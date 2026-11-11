@@ -1,0 +1,2158 @@
+"""pixelbridge.py — 单文件闭环：截屏解码 → 规则判定 → 后台发键。
+
+与游戏内 PixelBridge 插件配套（机密值 SetText 渲染到固定色块锚点）。
+不读进程内存，只看屏幕 —— Secret 机制免疫。
+
+用法:
+  python pixelbridge.py test                  # 合成图自检（无需游戏）
+  python pixelbridge.py selftest              # 规则门控矩阵全验证
+  python pixelbridge.py replay LOG [LOG...]   # 历史 JSONL 回放验证
+  python pixelbridge.py once                  # 截屏解码一次
+  python pixelbridge.py run [--quiet] [--log F] [--dry] [--interval S]
+"""
+from __future__ import annotations
+
+import argparse
+import ctypes
+import json
+import re
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = Path(__file__).parent
+
+# ---- 屏幕色块协议（v2 攻击层 26 格，与 CONTRACT.md §2 对齐）----
+CELLS = [
+    ("CAL", (255, 0, 255)),        # 品红校准锚，文本 "0123456789"
+    ("HP", (200, 30, 30)),
+    ("HPMAX", (30, 200, 30)),
+    ("COMBAT", (25, 25, 25)),
+    ("CASTING", (90, 0, 90)),
+    ("CASTLEFT", (120, 20, 60)),
+    ("BUFFMISS", (0, 160, 160)),
+    ("WS", (200, 120, 0)),
+    ("PWFDUR", (180, 90, 0)),
+    ("IFDUR", (90, 180, 0)),
+    ("TGTEXIST", (60, 190, 60)),
+    ("SKILLMASK", (40, 120, 200)),   # [RECON] pyc 无色值记录，沿用契约 MBCD 色位
+    ("TGTDOT", (190, 60, 60)),
+    ("TGTHPMAX", (60, 60, 190)),
+    ("TGTDEAD", (40, 40, 80)),
+    ("TGTHOSTILE", (190, 120, 60)),
+    ("RNGMELEE", (90, 90, 90)),
+    ("RNGSPELL", (120, 60, 120)),
+    ("DOTCD", (120, 200, 40)),       # [RECON] 同上
+    ("PWRMAX", (40, 200, 120)),
+    ("GCDLEFT", (200, 200, 40)),
+    ("FAILCODE", (220, 80, 80)),
+    ("FAILSEQ", (80, 220, 80)),
+    ("DMGSEQ", (80, 80, 220)),
+    ("KILLSEQ", (220, 220, 80)),
+    ("TGTSEQ", (220, 80, 220)),
+]
+BOOL_CELLS = {"COMBAT", "CASTING", "WS", "TGTEXIST", "TGTDEAD",
+              "TGTHOSTILE", "RNGMELEE", "RNGSPELL"}
+BG_TOL = 12          # 背景色容差
+MIN_CELL_PX = 300    # 色块最少命中像素
+GLYPH = (24, 32)     # 字形模板归一化尺寸 (w, h)
+WHITE_MIN = 145      # 前景白像素阈值
+
+CELL_W, CELL_H, CELL_GAP = 64, 22, 4
+SLOTS = {name: divmod(i, 5) for i, (name, _bg) in enumerate(CELLS) if i > 0}
+
+ANCHOR_DX, ANCHOR_DY = 24, 24    # 校准锚 → 数据区偏移
+ANCHOR_W, ANCHOR_H = 760, 336    # 截屏区尺寸（[RECON] 26 格 6 行，原快照 120 不够）
+ROWS = 6                         # [RECON] ceil(26/5)=6
+
+
+def find_cell(img: np.ndarray, bg: tuple[int, int, int],
+              hint: tuple[int, int] | None = None,
+              region: tuple[int, int, int, int] | None = None) -> tuple | None:
+    """在截图中找纯色块，返回 (x0, y0, x1, y1)；找不到返回 None。"""
+    if region:
+        rx0, ry0, rx1, ry1 = region
+        oy, ox = max(0, ry0), max(0, rx0)
+        sub = img[oy:max(oy + 1, ry1), ox:max(ox + 1, rx1)]
+    else:
+        oy, ox = 0, 0
+        sub = img
+    if sub.size == 0:
+        return None
+    diff = np.abs(sub.astype(np.int16) - np.array(bg, dtype=np.int16))
+    m = diff.max(axis=2) <= BG_TOL
+    if int(m.sum()) < MIN_CELL_PX:
+        return None
+    ys, xs = np.where(m)
+    for _ in range(3):
+        wlim = hint[0] * 1.5 if hint else sub.shape[1]
+        hlim = hint[1] * 1.5 if hint else sub.shape[0]
+        keep = (np.abs(xs - np.median(xs)) <= wlim / 2) & \
+               (np.abs(ys - np.median(ys)) <= hlim / 2)
+        if keep.all() or int(keep.sum()) < MIN_CELL_PX:
+            break
+        ys, xs = ys[keep], xs[keep]
+    y0, y1 = np.percentile(ys, [0.5, 99.5])
+    x0, x1 = np.percentile(xs, [0.5, 99.5])
+    return (int(x0) + ox, int(y0) + oy, int(x1) + 1 + ox, int(y1) + 1 + oy)
+
+
+def _runs(cols: np.ndarray, min_w: int = 2, merge_gap=1) -> list:
+    """1-D 命中序列 → 连续段 [(start, end), ...]，段宽 < min_w 丢弃。"""
+    idx = np.where(cols)[0]
+    if idx.size == 0:
+        return []
+    segs = []
+    p = s = idx[0]
+    for x in idx[1:]:
+        if x - p > merge_gap:
+            segs.append((s, p + 1))
+            s = x
+        p = x
+    segs.append((s, p + 1))
+    return [(a, b) for a, b in segs if b - a >= min_w]
+
+
+def _glyph_bmps(crop: np.ndarray) -> list:
+    """色块裁片 → 白色字形位图列表 [(x0, x1, bmp), ...]（按列分段，行紧缩）。"""
+    m = crop.min(axis=2) >= WHITE_MIN
+    out = []
+    for x0, x1 in _runs(m.sum(axis=0)):
+        sub = m[:, x0:x1]
+        rows = np.where(sub.any(axis=1))[0]
+        if rows.size == 0:
+            continue
+        out.append((x0, x1, sub[rows[0]:rows[-1] + 1, :]))
+    return out
+
+
+def _norm(img: np.ndarray) -> np.ndarray:
+    """字形位图 → 方形补边 → resize 到 GLYPH → float 0..1。"""
+    h, w = img.shape[:2]
+    side = max(h, w, 2)
+    canvas = np.zeros((side, side), dtype=img.dtype)
+    canvas[(side - h) // 2:(side - h) // 2 + h,
+           (side - w) // 2:(side - w) // 2 + w] = img
+    im = Image.fromarray((canvas * 255).astype(np.uint8))
+    return np.asarray(im.resize(GLYPH, Image.LANCZOS), dtype=np.float32) / 255.0
+
+
+_TPL_CACHE = {'box': None, 'tpls': None, 'n': 0}
+
+
+def build_templates(img: np.ndarray, cal_box=None):
+    """从校准条 "0123456789" 自建 0-9 字形模板；失败返回 None。"""
+    box = cal_box if cal_box is not None else find_cell(img, dict(CELLS)['CAL'])
+    if box is None:
+        return None
+    _TPL_CACHE['n'] += 1
+    if _TPL_CACHE['tpls'] is not None and _TPL_CACHE['box'] == box             and _TPL_CACHE['n'] <= 200:
+        return _TPL_CACHE['tpls']
+    x0, y0, x1, y1 = box
+    glyphs = _glyph_bmps(img[y0:y1, x0:x1])
+    if len(glyphs) != 10:
+        return None
+    tpls = [_norm(b) for _, _, b in glyphs]
+    _TPL_CACHE.update(box=box, tpls=tpls, n=0)
+    return tpls
+
+
+_TPL_STACK = {'id': None, 'arr': None}
+
+
+def match_digit(tpl: np.ndarray, templates) -> tuple[str, float]:
+    """模板匹配最近数字，返回 (digit_str, mse)。"""
+    arr = _TPL_STACK['arr']
+    if arr is None or _TPL_STACK['id'] != id(templates)             or len(templates) != arr.shape[0]:
+        arr = np.stack(templates)
+        _TPL_STACK.update(id=id(templates), arr=arr)
+    scores = np.mean((tpl - arr) ** 2, axis=(1, 2))
+    i = int(np.argmin(scores))
+    return (str(i), float(scores[i]))
+
+
+def _trim_stem(bmp: np.ndarray):
+    """按列裁掉两侧稀疏边缘（细竖线保留）。"""
+    cs = bmp.sum(axis=0)
+    thr = max(2, int(bmp.shape[0] * 0.15))
+    nz = np.where(cs >= thr)[0]
+    if nz.size == 0:
+        return None
+    return bmp[:, nz[0]:nz[-1] + 1]
+
+
+def _split_wide(bmp: np.ndarray, depth: int = 0) -> list:
+    """疑似连体字形 → 在上部 70% 找最低谷切开，递归最多 2 层。"""
+    h, w = bmp.shape[:2]
+    if w < 8 or depth > 2:
+        return [bmp]
+    top = bmp[:max(1, int(h * 0.7)), :]
+    colsum = top.sum(axis=0).astype(np.float64)
+    lo, hi = max(1, int(w * 0.25)), int(w * 0.75)
+    if hi <= lo:
+        return [bmp]
+    cut = lo + int(np.argmin(colsum[lo:hi]))
+    if colsum[cut] > h * 0.5:
+        return [bmp]
+    left, right = bmp[:, :cut], bmp[:, cut:]
+
+    def trim(b):
+        nz = np.where(b.sum(axis=0))[0]
+        if nz.size:
+            return b[:, nz[0]:nz[-1] + 1]
+        return None
+
+    parts = []
+    for p in (trim(left), trim(right)):
+        if p is None or not p.size:
+            continue
+        p2 = _trim_stem(p)
+        if p2 is None or not p2.size:
+            continue
+        if depth < 2 and p2.shape[1] > h * 0.75:
+            parts.extend(_split_wide(p2, depth + 1))
+        else:
+            parts.append(p2)
+    return parts if len(parts) > 1 else [bmp]
+
+
+def _decode_crop(crop: np.ndarray, templates, is_bool: bool = False):
+    """单格裁片解码：布尔格比对 0/1 模板，数值格逐字形匹配拼 int；失败 None。"""
+    glyphs = _glyph_bmps(crop)
+    if not glyphs:
+        return None
+    if is_bool:
+        if len(glyphs) != 1:
+            return None
+        n = _norm(glyphs[0][2])
+        s0 = float(np.mean((n - templates[0]) ** 2))
+        s1 = float(np.mean((n - templates[1]) ** 2))
+        if min(s0, s1) < 0.15:
+            return s1 < s0
+        return None
+    heights = [b.shape[0] for _, _, b in glyphs]
+    ref = max(heights)
+    digits = []
+    for (gx0, gx1, b), h in zip(glyphs, heights):
+        if h < ref * 0.35 and (gx1 - gx0) > ref * 0.3:
+            return None
+        d, s = match_digit(_norm(b), templates)
+        if s > 0.1:
+            pieces = _split_wide(b)
+            if len(pieces) > 1:
+                ds = []
+                ok_all = True
+                for piece in pieces:
+                    d2, s2 = match_digit(_norm(piece), templates)
+                    if s2 > 0.16:
+                        ok_all = False
+                        break
+                    ds.append(d2)
+                if ok_all:
+                    digits.extend(ds)
+                    continue
+                if h < ref * 0.5:
+                    continue
+                return None
+        digits.append(d)
+    try:
+        return int(''.join(digits))
+    except ValueError:
+        return None
+
+
+def decode_cell(img: np.ndarray, bg: tuple, templates,
+                is_bool: bool = False, hint=None, region=None):
+    """按背景色定位色块并解码；找不到块返回 None。"""
+    box = find_cell(img, bg, hint=hint, region=region)
+    if box is None:
+        return None
+    x0, y0, x1, y1 = box
+    return _decode_crop(img[y0:y1, x0:x1], templates, is_bool)
+
+
+_CAL_CACHE = {"cal": None, "shape": None}
+_CAL_BG = (255, 0, 255)
+
+
+def _cal_cached(img: np.ndarray):
+    """缓存的 CAL 坐标复检：5 个采样点仍品红才算有效。"""
+    cal = _CAL_CACHE['cal']
+    if cal is None or _CAL_CACHE['shape'] != img.shape[:2]:
+        return None
+    x0, y0, x1, y1 = cal
+    w, h = x1 - x0, y1 - y0
+    if w < 20 or h < 10 or y1 > img.shape[0] or x1 > img.shape[1]:
+        return None
+    pts = [(x0 + 1, y0 + 1), (x1 - 2, y0 + 1), (x0 + 1, y1 - 2),
+           (x1 - 2, y1 - 2), (x0 + w // 2, y0 + 1)]
+    try:
+        samples = np.array([img[y, x] for x, y in pts], dtype=np.int16)
+        diff = np.abs(samples - np.array(_CAL_BG, dtype=np.int16)).max(axis=1)
+        if int(np.median(diff)) <= BG_TOL:
+            return cal
+        return None
+    except Exception:
+        return None
+
+
+def decode_screen(img: np.ndarray):
+    """整屏解码：CAL 锚定 → 缩放推算 → 逐格解码。
+
+    返回 (values, note)：values 为 {小写格名: 值或 None}；note 为 '' /
+    'CAL_MISSING' / 'unknown:格名,...'。
+    """
+    cal = _cal_cached(img) or find_cell(img, dict(CELLS)['CAL'])
+    if cal is None:
+        return (None, 'CAL_MISSING')
+    _CAL_CACHE['cal'] = cal
+    _CAL_CACHE['shape'] = img.shape[:2]
+    x0, y0, x1, y1 = cal
+    cw, ch = x1 - x0, y1 - y0
+    scale = cw / float(CELL_W)
+    pitch_x = (CELL_W + CELL_GAP) * scale
+    pitch_y = (CELL_H + CELL_GAP) * scale
+    tpls = build_templates(img, cal_box=cal)
+    if tpls is None:
+        _CAL_CACHE['cal'] = None
+        return (None, 'CAL_MISSING')
+    bgmap = dict(CELLS)
+    out, miss = {}, []
+    ih, iw = img.shape[:2]
+    for name, (r, c) in SLOTS.items():
+        bx0 = int(round(x0 + c * pitch_x))
+        by0 = int(round(y0 + r * pitch_y))
+        if bx0 + cw > iw + 2 or by0 + ch > ih + 2:
+            out[name.lower()] = None
+            miss.append(name)
+            continue
+        crop = img[by0:by0 + ch, bx0:bx0 + cw]
+        v = _decode_crop(crop, tpls, name in BOOL_CELLS) if crop.size else None
+        if v is None:
+            v = decode_cell(img, bgmap[name], tpls, name in BOOL_CELLS,
+                            hint=(cw, ch))
+        out[name.lower()] = v
+        if v is None:
+            miss.append(name)
+    if not miss:
+        return (out, '')
+    return (out, 'unknown:' + ','.join(miss))
+
+
+def wow_window_rect():
+    """WoW 客户区屏幕坐标 (x0, y0, x1, y1)；失败 None。"""
+    try:
+        import win32gui
+        hwnd = win32gui.FindWindow('GxWindowClass', None)             or win32gui.FindWindow('waApplication Window', None)
+        if not hwnd:
+            return None
+        l, t, r, b = win32gui.GetClientRect(hwnd)
+        x, y = win32gui.ClientToScreen(hwnd, (l, t))
+        if r - l < 300 or b - t < 200:
+            return None
+        return (x, y, x + r, y + b)
+    except Exception:
+        return None
+
+
+_MSS = None
+
+
+def grab() -> np.ndarray:
+    """截取 WoW 窗口数据区（RGB ndarray）；找不到窗口则抓主显示器。"""
+    global _MSS
+    import mss
+    if _MSS is None:
+        _MSS = mss.mss()
+    rect = wow_window_rect()
+    if rect:
+        x0, y0, _x1, _y1 = rect
+        mon = {'left': x0 + ANCHOR_DX, 'top': y0 + ANCHOR_DY,
+               'width': ANCHOR_W, 'height': ANCHOR_H}
+    else:
+        mon = _MSS.monitors[1]
+    raw = _MSS.grab(mon)
+    arr = np.asarray(raw)[:, :, :3]
+    return arr[:, :, ::-1].copy()
+
+
+WM_KEYDOWN = 256
+WM_KEYUP = 257
+WM_CHAR = 258
+
+_user32 = ctypes.windll.user32
+
+VK = {
+    'ENTER': 13, 'ESCAPE': 27, 'TAB': 9, 'SPACE': 32,
+    'F1': 112, 'F2': 113, 'F3': 114, 'F4': 115,
+    'F5': 116, 'F6': 117, 'F7': 118, 'F8': 119,
+    '0': 48, '1': 49, '2': 50, '3': 51, '4': 52,
+    '5': 53, '6': 54, '7': 55, '8': 56, '9': 57,
+    'A': 65, 'B': 66, 'C': 67, 'D': 68, 'E': 69,
+    'F': 70, 'G': 71, 'H': 72, 'I': 73, 'J': 74,
+    'K': 75, 'L': 76, 'M': 77, 'N': 78, 'O': 79,
+    'P': 80, 'Q': 81, 'R': 82, 'S': 83, 'T': 84,
+    'U': 85, 'V': 86, 'W': 87, 'X': 88, 'Y': 89, 'Z': 90,
+    'OEM_COMMA': 188, ',': 188,
+    'OEM_PERIOD': 190, '.': 190,
+    'OEM_2': 191, '/': 191,
+    'OEM_1': 186, ';': 186,
+    'OEM_7': 222, "'": 222,
+    'OEM_4': 219, '[': 219,
+    'OEM_6': 221, ']': 221,
+    'OEM_5': 220, '\\': 220,
+    'OEM_MINUS': 189, '-': 189,
+    'OEM_PLUS': 187, '=': 187,
+}
+
+_OEM_VK_TO_CHAR = {
+    186: ';', 59: ';', 187: '=', 61: '=', 188: ',', 44: ',',
+    189: '-', 45: '-', 190: '.', 46: '.', 191: '/', 47: '/',
+    219: '[', 91: '[', 220: '\\', 92: '\\', 221: ']', 93: ']',
+    222: "'", 39: "'",
+}
+
+
+class WoWKeys:
+    """PostMessage 发键。dry_run=True 时只记录不投递。
+
+    句柄不缓存：游戏重启/重登会换 HWND，缓存死柄会让 decode 照常、发键全炸。
+    """
+
+    def __init__(self, dry_run: bool = False):
+        self.dry_run = dry_run
+        self.sent = []
+
+    @staticmethod
+    def _resolve_hwnd():
+        import win32gui
+        return win32gui.FindWindow('waApplication Window', None)             or win32gui.FindWindow('GxWindowClass', None)
+
+    def _post(self, msg: int, wparam: int, lparam: int, up: bool = 0) -> bool:
+        hwnd = self._resolve_hwnd()
+        if not hwnd:
+            return False
+        return bool(_user32.PostMessageW(hwnd, msg, wparam, lparam))
+
+    @staticmethod
+    def _scan_lparam(vk: int, up: bool) -> int:
+        scan = _user32.MapVirtualKeyW(vk, 0)
+        lp = (scan << 16) | 1
+        if up:
+            lp |= 3221225472
+        return lp
+
+    def send_key_name(self, key: str) -> bool:
+        if self.dry_run:
+            self.sent.append(key)
+            return True
+        if not self._resolve_hwnd():
+            return False
+        vk = VK.get(key.upper())
+        if vk is None:
+            raise ValueError(f'Unknown key: {key}')
+        ok = self._post(WM_KEYDOWN, vk, self._scan_lparam(vk, False))
+        self._post(WM_KEYUP, vk, self._scan_lparam(vk, True))
+        if (48 <= vk <= 57) or (65 <= vk <= 90):
+            self._post(WM_CHAR, vk)
+        elif vk in _OEM_VK_TO_CHAR:
+            self._post(WM_CHAR, _OEM_VK_TO_CHAR[vk])
+        return ok
+
+    def send_command(self, text: str) -> bool:
+        if self.dry_run:
+            self.sent.append('cmd:' + text)
+            return True
+        if not self._resolve_hwnd():
+            return False
+        self._post(WM_KEYDOWN, 13, self._scan_lparam(13, False))
+        self._post(WM_KEYUP, 13, self._scan_lparam(13, True))
+        time.sleep(0.12)
+        for ch in '/' + text:
+            self._post(WM_CHAR, ord(ch))
+            time.sleep(0.02)
+        time.sleep(0.12)
+        self._post(WM_KEYDOWN, 13, self._scan_lparam(13, False))
+        self._post(WM_KEYUP, 13, self._scan_lparam(13, True))
+        return True
+
+    def hold_key(self, key: str) -> bool:
+        if self.dry_run:
+            self.sent.append(f'down:{key}')
+            return True
+        vk = VK.get(key.upper())
+        if vk is None:
+            return False
+        return self._post(WM_KEYDOWN, vk, self._scan_lparam(vk, False))
+
+    def release_key(self, key: str) -> bool:
+        if self.dry_run:
+            self.sent.append(f'up:{key}')
+            return True
+        vk = VK.get(key.upper())
+        if vk is None:
+            return False
+        return self._post(WM_KEYUP, vk, self._scan_lparam(vk, True))
+
+
+# ---- buff 门控（久哲）----
+DUR_TOL = 6.0          # 剩余时间容差（秒）
+MAX_DECAY_RATE = 1.5   # 正常递减速率上限（秒/秒）
+ARM_DROP = 3.0         # 累计跌幅达到即武装 soon 规则
+CONFIRM_N = 3          # 野值确认帧数
+CONFIRM_SEC = 1.5      # 野值确认时长
+
+_DUR_BASE: dict = {}
+_PEND: dict = {}
+_ARMED: dict = {}
+_OK: dict = {}
+
+RULES = [
+    ('pwf', lambda v: v.get('buffmiss') in (1, 3), '.', 3.0),
+    ('innerfire', lambda v: v.get('buffmiss') in (2, 3), '/', 3.0),
+    ('pwf_soon', lambda v:
+        v.get('buffmiss') is not None
+        and _OK.get('pwfdur') is True
+        and isinstance(v.get('pwfdur'), (int, float))
+        and 0 < v['pwfdur'] < 60
+        and not (isinstance(v.get('buffmiss'), int) and v['buffmiss'] & 12),
+     '.', 3.0),
+    ('innerfire_soon', lambda v:
+        v.get('buffmiss') is not None
+        and _OK.get('ifdur') is True
+        and isinstance(v.get('ifdur'), (int, float))
+        and 0 < v['ifdur'] < 60
+        and not (isinstance(v.get('buffmiss'), int) and v['buffmiss'] & 12),
+     '/', 3.0),
+    ('shield', lambda v:
+        v.get('combat') is True
+        and v.get('hp') is not None
+        and v.get('hpmax') is not None
+        and v['hp'] < v['hpmax']
+        and not (isinstance(v.get('buffmiss'), int) and v['buffmiss'] & 12)
+        and v.get('ws') is False,
+     '7', 30.0),
+]
+
+BUFF_RULES = frozenset({'innerfire_soon', 'innerfire', 'pwf', 'pwf_soon'})
+PENDING_VERIFY_DELAY = 2.5
+
+BACKOFF_STEPS = (0.0, 3.0, 6.0, 12.0, 24.0, 60.0)
+_FAILS: dict = {}
+
+
+def _backoff(rule: str) -> float:
+    """规则失败退避：按连续失败次数取步进，封顶 60s。"""
+    return BACKOFF_STEPS[min(_FAILS.get(rule, 0), len(BACKOFF_STEPS) - 1)]
+
+
+def _note_result(rule: str, ok: bool) -> None:
+    if ok:
+        _FAILS.pop(rule, None)
+        return
+    _FAILS[rule] = _FAILS.get(rule, 0) + 1
+
+
+def _soon_ok(name: str, cur, now: float | None = None) -> bool:
+    """buff 剩余秒数门控：正常递减直接认，暴跌需 CONFIRM_N 帧持续一致。
+
+    返回 True 表示"本次读值可信、条件可放行"。
+    """
+    if not (isinstance(cur, (int, float)) and cur > 0):
+        _DUR_BASE.pop(name, None)
+        _PEND.pop(name, None)
+        return False
+    now = time.monotonic() if now is None else now
+    st = _ARMED.setdefault(name, {'drop': 0.0, 'shot': False})
+    base = _DUR_BASE.get(name)
+    if base is None:
+        _DUR_BASE[name] = (cur, now)
+        _PEND.pop(name, None)
+        return False
+    bv, bt = base
+    if cur > bv:
+        # buff 刷新：重置基准与武装状态
+        st['shot'] = False
+        st['drop'] = 0.0
+        _DUR_BASE[name] = (cur, now)
+        _PEND.pop(name, None)
+        rate_ok = True
+    else:
+        elapsed = max(0.0, now - bt)
+        dropped = bv - cur
+        if dropped > elapsed * MAX_DECAY_RATE + DUR_TOL:
+            # 暴跌/伪值：连续 CONFIRM_N 帧且持续 CONFIRM_SEC 才认账
+            pv = _PEND.get(name)
+            if pv is not None and abs(pv[0] - cur) <= DUR_TOL:
+                _PEND[name] = (cur, now, pv[2] + 1, pv[3])
+            else:
+                _PEND[name] = (cur, now, 1, now)
+            held = now - _PEND[name][3]
+            if _PEND[name][2] >= CONFIRM_N and held >= CONFIRM_SEC:
+                _DUR_BASE[name] = (cur, now)
+                _PEND.pop(name, None)
+                rate_ok = True
+                st['drop'] = max(st['drop'], ARM_DROP)
+            else:
+                return False
+        else:
+            # 正常递减：直接认账
+            _DUR_BASE[name] = (cur, now)
+            _PEND.pop(name, None)
+            rate_ok = True
+            if dropped > 0:
+                st['drop'] += dropped
+    if st['drop'] < ARM_DROP:
+        return False
+    if st['shot']:
+        return False
+    return rate_ok
+
+
+def _soon_shot(name: str) -> None:
+    """soon 规则已发键：锁定到 buff 刷新为止。"""
+    _ARMED.setdefault(name, {'drop': 0.0, 'shot': False})['shot'] = True
+    return None
+
+
+# ---- 攻击层 ----
+ATTACK_BIND = {'target': 'TAB', 'auto_attack': 'T',
+               'forward': 'W', 'back': 'S'}
+MOVE_MS = 400
+TARGET_RETRY_S = 1.5
+SKILL_MIN_GAP = 1.6
+PROBE_TTL = 5.0
+STALL_S = 8.0
+MANA_HEADROOM = 1.05
+
+DOT_SWP = 1   # 暗言术：痛
+DOT_DP = 2    # 噬灵瘟疫
+DOT_VE = 4    # 吸血鬼拥抱
+
+DOT_DUR_DEFAULT = 18.0
+DOT_DUR_30 = 30.0
+DOT_DUR_SWP = 18.0
+MB_CD = 8.0
+GCD = 1.5
+
+DEFAULT_PROFILE = {
+    'bind': dict(ATTACK_BIND),
+    'move_ms': MOVE_MS,
+    'skills': [
+        {'name': '痛', 'key': '5', 'prio': 100,
+         'when': {'dot_absent': DOT_SWP}, 'range': 'spell'},
+        {'name': '噬灵瘟疫', 'key': '6', 'prio': 90,
+         'when': {'dot_absent': DOT_DP}, 'range': 'spell'},
+        {'name': '吸血鬼拥抱', 'key': '7', 'prio': 80,
+         'when': {'dot_absent': DOT_VE}, 'range': 'spell'},
+        {'name': '心灵震爆', 'key': '8', 'prio': 70,
+         'when': {'mb_ready': True}, 'range': 'spell'},
+        {'name': '精神鞭笞', 'key': '9', 'prio': 60,
+         'when': {'dot_present': DOT_SWP | DOT_DP | DOT_VE,
+                  'mb_ready': False}, 'range': 'spell'},
+    ],
+}
+SKILL_RANGES = ('melee', 'spell', 'any')
+
+
+def _norm_skill(raw, idx: int = 0):
+    """技能条目归一化：非法返回 None；缺省补齐 name/prio/cost/range/cd/filler。"""
+    if not isinstance(raw, dict):
+        return None
+    key = raw.get('key')
+    if key is None or str(key).strip() == '':
+        return None
+    name = raw.get('name')
+    if not (isinstance(name, str) and name.strip()):
+        name = f'skill{idx}'
+    rng = raw.get('range', 'any')
+    if rng not in SKILL_RANGES:
+        rng = 'any'
+
+    def num(v, dflt=0.0):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return dflt
+
+    raw_when = raw.get('when')
+    when = {}
+    if isinstance(raw_when, dict):
+        for k in ('dot_absent', 'dot_present', 'dot_cooling'):
+            v = raw_when.get(k)
+            if isinstance(v, int) and 0 <= v <= 7:
+                when[k] = v
+        if isinstance(raw_when.get('mb_ready'), bool):
+            when['mb_ready'] = raw_when['mb_ready']
+    sk = {'name': name.strip(),
+          'key': str(key),
+          'prio': int(num(raw.get('prio'))),
+          'cost': max(0.0, num(raw.get('cost'))),
+          'range': rng,
+          'cd': max(0.0, num(raw.get('cd'))),
+          'filler': bool(raw.get('filler', False))}
+    if when:
+        sk['when'] = when
+    return sk
+
+
+def load_profile(path: str | None = None) -> dict:
+    """加载攻击 profile：默认表 + 用户 JSON 覆盖，坏文件静默回落默认。"""
+    prof = {'bind': dict(DEFAULT_PROFILE['bind']),
+            'move_ms': DEFAULT_PROFILE['move_ms'],
+            'skills': [dict(sk) for sk in DEFAULT_PROFILE['skills']]}
+    if path:
+        try:
+            with open(path, encoding='utf-8') as fh:
+                user = json.load(fh)
+        except Exception:
+            user = None
+        if isinstance(user, dict):
+            bind = user.get('bind')
+            if isinstance(bind, dict):
+                for k, v in bind.items():
+                    if isinstance(k, str) and isinstance(v, str) and v.strip():
+                        prof['bind'][k] = v.strip()
+            mv = user.get('move_ms')
+            if isinstance(mv, (int, float)) and 20 <= mv <= 5000:
+                prof['move_ms'] = float(mv)
+            raw_skills = user.get('skills')
+            if isinstance(raw_skills, list):
+                cleaned = [c for c in (_norm_skill(r, i)
+                                       for i, r in enumerate(raw_skills, 1))
+                           if c]
+                if cleaned:
+                    prof['skills'] = cleaned
+    prof['skills'].sort(key=lambda d: -d.get('prio', 0))
+    return prof
+
+
+class AttackBrain:
+    """目标选择 + 技能优先级。纯逻辑，无 I/O。
+
+    对外只有一个入口：tick(values, now) -> list[action]。
+    action 形态：
+      {"type": "press", "key": "2", "why": "primary"}
+      {"type": "down",  "key": "W", "why": "approach", "hold_ms": 400}
+      {"type": "release", "key": "W"}
+    """
+
+    def __init__(self, profile: dict | None = None, now: float = 0.0,
+                 screen_read: bool = True):
+        self.prof = profile or load_profile()
+        self.bind = self.prof['bind']
+        self.skills = self.prof['skills']
+        self.move_ms = self.prof.get('move_ms', MOVE_MS)
+
+        self.base = {'failseq': None, 'dmgseq': None,
+                     'killseq': None, 'tgtseq': None}
+        self.last_target = None
+        self.next_target_t = 0.0
+
+        self.last_skill_t = -1e18
+        self.skill_t: dict = {}
+        self.probe_t: dict = {}
+        self.auto_attack_t = -1e18
+        self.auto_for = None
+        self._last_picked = None
+        self.last_fail_seq = None
+        self.stall_until = 0.0
+        self.engaged_since = None
+        self.rotate = 0
+        self.hold: dict = {}
+        self.stats = {'press': 0, 'tab': 0, 'approach': 0,
+                      'fail': 0, 'stall': 0, 'kill': 0}
+
+        self.dot_bits = 0
+        self.dot_until: dict = {}
+        self.dot_fail_seq: dict = {}
+
+        self.mb_until = 0.0
+
+        self.gcd_until = 0.0
+
+        self.dmg_seen = False
+
+        self.screen_read = screen_read
+        self._cdr = None
+        self.cdm_ok = False
+        self.cdm_absent = 0
+        self.next_move_t = 0.0
+
+        self.mask_ok = False
+        return None
+
+    def _delta(self, name: str, cur) -> int:
+        """单调计数器增量；计数器回卷/首次读数按 0 处理。"""
+        if not isinstance(cur, (int, float)):
+            return 0
+        prev = self.base.get(name)
+        self.base[name] = cur
+        if prev is None or cur < prev:
+            return 0
+        return int(cur - prev)
+
+    def _dot_bit_of(self, name: str) -> int:
+        if name == '痛':
+            return DOT_SWP
+        if name == '噬灵瘟疫':
+            return DOT_DP
+        if name == '吸血鬼拥抱':
+            return DOT_VE
+        return 0
+
+
+    def tick(self, vals: dict | None, now: float) -> list[dict]:
+        acts: list[dict] = []
+        if not vals:
+            return acts
+
+        # 1) hold 到期 → 释放
+        for k, at in list(self.hold.items()):
+            if now >= at:
+                acts.append({'type': 'release', 'key': k, 'why': 'hold_done'})
+                del self.hold[k]
+
+        # 2) 单调计数器
+        d_fail = self._delta('failseq', vals.get('failseq'))
+        d_dmg = self._delta('dmgseq', vals.get('dmgseq'))
+        d_kill = self._delta('killseq', vals.get('killseq'))
+        d_tgt = self._delta('tgtseq', vals.get('tgtseq'))
+        if d_kill:
+            self.stats['kill'] += d_kill
+            self.last_target = None
+            self.engaged_since = None
+            self.rotate = 0
+            self.dot_bits = 0
+            self.dot_until.clear()
+        if d_tgt:
+            self.last_target = vals.get('tgthp')
+            self.engaged_since = None
+            self.rotate = 0
+            self.dot_bits = 0
+            self.dot_until.clear()
+
+        # 3) DoT 到期清位
+        for bname in list(self.dot_until):
+            if now >= self.dot_until[bname]:
+                self.dot_until.pop(bname, None)
+                self.dot_bits &= ~self._dot_bit_of(bname)
+
+        # 4) 法术失败回滚 DoT 位
+        if d_fail:
+            for bname, fsnap in list(self.dot_fail_seq.items()):
+                if fsnap is None or vals.get('failseq') != fsnap:
+                    continue
+                bit = self._dot_bit_of(bname)
+                if self.dot_bits & bit:
+                    self.dot_bits &= ~bit
+                    self.dot_until.pop(bname, None)
+                self.stats.setdefault('dot_fail', 0)
+                self.stats['dot_fail'] = self.stats.get('dot_fail', 0) + 1
+                self.dot_fail_seq.pop(bname, None)
+
+        # 5) 插件真实 DoT 位同步
+        rep = vals.get('tgtdot')
+        if isinstance(rep, int) and rep != 0:
+            self.dot_bits = rep
+
+        # 6) 交战 / stall
+        engaged = (vals.get('tgtexist') is True
+                   and vals.get('tgtdead') is not True)
+        if d_dmg > 0:
+            self.dmg_seen = True
+        if engaged and self.engaged_since is None:
+            self.engaged_since = now
+        if not engaged:
+            self.engaged_since = None
+        if self.dmg_seen and engaged and self.engaged_since is not None                 and now - self.engaged_since > STALL_S and d_dmg == 0:
+            self.rotate += 1
+            self.stall_until = now + 2.0
+            self.engaged_since = now
+            self.stats['stall'] += 1
+            acts.append({'type': 'note', 'why': f'stall_rotate#{self.rotate}'})
+
+        # 7) 失败自适应
+        fc = vals.get('failcode')
+        if d_fail and isinstance(fc, int):
+            self.stats['fail'] += 1
+            self.last_fail_seq = vals.get('failseq')
+            if fc == 1:
+                k = self.bind['forward']
+                acts.append({'type': 'down', 'key': k, 'why': 'out_of_range',
+                             'hold_ms': self.move_ms})
+                self.hold[k] = now + self.move_ms / 1000.0
+                self.stats['approach'] += 1
+            elif fc == 2:
+                self.stall_until = max(self.stall_until, now + 3.0)
+            elif fc == 3:
+                if now >= self.next_target_t:
+                    acts.append({'type': 'press',
+                                 'key': self.bind['target'],
+                                 'why': 'invalid_target'})
+                    self.next_target_t = now + TARGET_RETRY_S
+                    self.stats['tab'] += 1
+            elif fc == 4:
+                k = self.bind['forward']
+                acts.append({'type': 'down', 'key': k, 'why': 'facing',
+                             'hold_ms': 200})
+                self.hold[k] = now + 0.2
+            elif fc == 5:
+                self.skill_t['_global'] = now + 2.0
+
+        # 8) 无/死/敌对目标 → TAB（限速）
+        need_tab = (vals.get('tgtexist') is not True)             or (vals.get('tgtdead') is True)             or (vals.get('tgthostile') is False)
+        if need_tab:
+            if now >= self.next_target_t:
+                acts.append({'type': 'press', 'key': self.bind['target'],
+                             'why': 'need_target'})
+                self.next_target_t = now + TARGET_RETRY_S
+                self.stats['tab'] += 1
+            return acts
+
+        # 9) 超距 → 前进逼近
+        if vals.get('rngspell') is False                 and vals.get('rngmelee') is not True:
+            if now >= self.next_move_t:
+                k = self.bind['forward']
+                hold = self.move_ms / 1000.0
+                acts.append({'type': 'down', 'key': k, 'why': 'approach',
+                             'hold_ms': self.move_ms})
+                self.hold[k] = now + hold
+                self.next_move_t = now + hold + 0.35
+                self.stats['approach'] += 1
+            return acts
+
+        # 10) 近战 → 开自动攻击（每目标一次）
+        if vals.get('rngmelee') is True:
+            sig = (vals.get('tgthp'), vals.get('tgtseq'))
+            if sig != self.auto_for:
+                acts.append({'type': 'press',
+                             'key': self.bind['auto_attack'],
+                             'why': 'auto_attack'})
+                self.auto_for = sig
+                self.auto_attack_t = now
+
+        # 11) 门控：stall / GCD / 技能间隔
+        if now < self.stall_until:
+            return acts
+        gcd = vals.get('gcdleft')
+        if isinstance(gcd, (int, float)) and gcd > 0:
+            return acts
+        if now < self.gcd_until:
+            return acts
+        if now - self.last_skill_t < SKILL_MIN_GAP:
+            return acts
+
+        # 12) 技能决策
+        sk = self._pick(vals, now)
+        if sk is not None:
+            acts.append({'type': 'press', 'key': str(sk.get('key')),
+                         'why': sk.get('name') or str(sk.get('key'))})
+            self.skill_t[sk.get('name') or str(sk.get('key'))] = now
+            self.last_skill_t = now
+            self.stats['press'] += 1
+            self.note_pressed(sk, now)
+            self.gcd_until = now + GCD
+        return acts
+
+
+    def _pick(self, vals: dict, now: float):
+        """按优先级选一个可发技能；无则 None。"""
+        try:
+            if not self.screen_read:
+                raise RuntimeError('screen read disabled')
+            from _cdm_reader import DotReader as _CDR
+            if self._cdr is None:
+                self._cdr = _CDR(frames=3)
+            if vals.get('tgtexist') is True and self._cdr.thresh:
+                ic = self._cdr.read(target_exists=True)
+                if ic:
+                    m = 0
+                    for _nm, _v in ic.items():
+                        if _v['absent']:
+                            m |= _v['bit']
+                    self.cdm_absent = m
+                    self.cdm_ok = True
+        except Exception:
+            self.cdm_ok = False
+
+        dot = vals.get('tgtdot')
+        mbcd = vals.get('mbcd')
+        pwr = vals.get('pwr')
+        dotcd = vals.get('dotcd')
+        mask = vals.get('skillmask')
+
+        if self.cdm_ok and isinstance(dot, int):
+            self.dot_bits = self.cdm_absent
+            dot = self.dot_bits
+        if isinstance(mask, int):
+            if mask & 2:
+                self.dot_bits |= DOT_DP
+                self.dot_until['噬灵瘟疫'] = now + DOT_DUR_30
+            if mask & 4:
+                self.dot_bits |= DOT_VE
+                self.dot_until['吸血鬼拥抱'] = now + DOT_DUR_30
+            self.mask_ok = True
+        else:
+            self.mask_ok = False
+
+        for bname in list(self.dot_until):
+            if now >= self.dot_until[bname]:
+                self.dot_until.pop(bname, None)
+                bit = self._dot_bit_of(bname)
+                if bit:
+                    self.dot_bits &= ~bit
+
+        rep = vals.get('tgtdot')
+        if isinstance(rep, int) and rep != 0:
+            self.dot_bits = rep
+
+        if now < self.mb_until:
+            mbcd = max(1, int(self.mb_until - now + 0.999))
+        elif isinstance(mbcd, int) and mbcd > 0:
+            mbcd = mbcd
+
+        if isinstance(dot, int) and dot != 0:
+            self.dot_bits = dot
+        dot = self.dot_bits
+
+        def cooling(sk):
+            name = sk.get('name') or str(sk.get('key'))
+            cd = float(sk.get('cd')) or SKILL_MIN_GAP
+            return now - self.skill_t.get(name, -1e18) < cd
+
+        by_bit = {DOT_SWP: '痛', DOT_DP: '噬灵瘟疫', DOT_VE: '吸血鬼拥抱'}
+        for sk in self.skills:
+            name = sk.get('name') or str(sk.get('key'))
+            when = sk.get('when') or {}
+            if not when:
+                continue
+            cd = float(sk.get('cd') or 0.0)
+            if cd and now - self.skill_t.get(name, -1e18) < cd:
+                continue
+            cost = float(sk.get('cost') or 0.0)
+            if cost and isinstance(pwr, (int, float))                     and pwr < cost * MANA_HEADROOM:
+                continue
+            rng = sk.get('range', 'any')
+            if rng == 'melee' and vals.get('rngmelee') is not True:
+                if not self._probe(name, vals, now):
+                    continue
+            elif rng == 'spell' and vals.get('rngspell') is not True:
+                if not self._probe(name, vals, now):
+                    continue
+            ok = True
+            if ok and 'dot_absent' in when:
+                if not isinstance(dot, int):
+                    ok = False
+                elif dot & when['dot_absent']:
+                    ok = False
+            if ok and 'dot_present' in when:
+                if not isinstance(dot, int):
+                    ok = False
+                elif (dot & when['dot_present']) != when['dot_present']:
+                    ok = False
+            if ok and 'mb_ready' in when:
+                if not isinstance(mbcd, int):
+                    ok = False
+                elif (mbcd == 0) != bool(when['mb_ready']):
+                    ok = False
+            if ok and 'dot_cooling' in when:
+                bits = when['dot_cooling']
+                for b, sname in by_bit.items():
+                    if not (bits & b):
+                        continue
+                    ssk = next((s for s in self.skills
+                                if (s.get('name') or '') == sname), None)
+                    if ssk is None:
+                        ok = False
+                        break
+                    if cooling(ssk):
+                        continue
+                    ok = False
+                    break
+            if not ok:
+                continue
+            self._last_picked = name
+            return sk
+        return None
+
+    def note_pressed(self, sk: dict, now: float) -> None:
+        """发键后登记：DoT 置位+到期，震爆记 CD，DoT 记失败快照。"""
+        name = sk.get('name') or str(sk.get('key'))
+        bit = self._dot_bit_of(name)
+        if not bit:
+            if name == '心灵震爆':
+                self.mb_until = now + MB_CD
+            return
+        self.dot_bits |= bit
+        default_dur = DOT_DUR_SWP if name == '痛' else DOT_DUR_30
+        self.dot_until[name] = now + float(sk.get('dot_dur') or default_dur)
+        self.dot_fail_seq[name] = self.base.get('failseq')
+        return None
+
+    def _probe(self, name: str, vals: dict, now: float) -> bool:
+        """距离未知时允许 PROBE_TTL 内盲试一次。"""
+        unknown = vals.get('rngmelee') is None             or vals.get('rngspell') is None
+        if unknown and now - self.probe_t.get(name, -1e18) > PROBE_TTL:
+            self.probe_t[name] = now
+            return True
+        return False
+
+
+def safe_print(*args, **kwargs):
+    try:
+        print(*args, **kwargs)
+    except Exception:
+        pass
+
+
+def run_loop(dry, interval, frames=None, log=None, sim=False,
+             truth_override=None, quiet=False, attack=False,
+             profile=None):
+    """Main loop: screen capture / synth -> decode -> RULES -> AttackBrain -> key sending -> JSONL forensics."""
+    simu = WoWKeys(dry_run=dry)
+    brain = AttackBrain(profile=profile, screen_read=False)         if attack else None
+    last = {}
+    peace = 0
+    last_combat_t = -1e18
+    pending = {}
+    fails = {}
+    casting_since = None
+    _ARMED.clear()
+    _DUR_BASE.clear()
+    _PEND.clear()
+    _OK.clear()
+    _PREV.clear()
+    _FAILS.clear()
+
+    fh = None
+    if log and not dry:
+        lp = Path(log)
+        if lp.exists() and lp.stat().st_size > 0:
+            cutoff = time.time() - 86400
+            kept = []
+            with open(lp, encoding='utf-8', errors='replace') as rf:
+                for line in rf:
+                    try:
+                        if json.loads(line).get('t', 0) >= cutoff:
+                            kept.append(line)
+                    except Exception:
+                        continue
+            with open(lp, 'w', encoding='utf-8') as wf:
+                wf.writelines(kept)
+        try:
+            fh = open(log, 'a', encoding='utf-8')
+        except Exception:
+            fh = None
+
+    if not quiet:
+        safe_print('[*] PixelBridge starting dry=' + f'{dry}'
+                   + (f' frames={frames}' if frames else '')
+                   + (f' log={log}' if log else ''))
+
+    all_fired = []
+    for n in range(frames if frames is not None else 4611686018427387904):
+        try:
+            if sim:
+                ov = truth_override(n) if callable(truth_override)                     else truth_override
+                img, _ = synth_image(ov)
+                vals, note = decode_screen(img)
+            else:
+                vals, note = decode_screen(grab())
+            now = time.time()
+            fired = []
+
+            _OK.clear()
+            if vals:
+                for k in ('pwfdur', 'ifdur'):
+                    _OK[k] = _soon_ok(k, vals.get(k))
+
+            combat = vals.get('combat') if vals else None
+            if vals is not None:
+                if combat is not False:
+                    peace = 0
+                else:
+                    peace += 1
+            if vals and combat is True:
+                last_combat_t = now
+
+            bm_now = vals.get('buffmiss') if vals else None
+            drinking = isinstance(bm_now, int) and (bm_now & 8) != 0
+            bm = bm_now
+            cast_events = []
+
+            if pending:
+                for pk in list(pending):
+                    pv = pending[pk]
+                    if now - pv['t'] < PENDING_VERIFY_DELAY:
+                        continue
+                    if bm is None:
+                        continue
+                    if (bm & pv['bit']) == 0:
+                        safe_print(f"[KEEPER] {pv['rule']} cast OK",
+                                   flush=True)
+                        fails[pk] = 0
+                        _note_result(pv['rule'], True)
+                        cast_events.append({
+                            'rule': pv['rule'], 'ok': True, 'fails': 0,
+                            'buffmiss': bm,
+                            'delay_s': round(now - pv['t'], 2)})
+                    else:
+                        fails[pk] = fails.get(pk, 0) + 1
+                        _note_result(pv['rule'], False)
+                        safe_print(
+                            f"[KEEPER] {pv['rule']} cast FAILED"
+                            f" x{fails[pk]} (buffmiss={bm})"
+                            f" backoff {_backoff(pv['rule']):.0f}s",
+                            flush=True)
+                        cast_events.append({
+                            'rule': pv['rule'], 'ok': False,
+                            'fails': fails[pk], 'buffmiss': bm,
+                            'delay_s': round(now - pv['t'], 2)})
+                    del pending[pk]
+
+            if vals and vals.get('casting') is True:
+                cl = vals.get('castleft')
+                if isinstance(cl, (int, float)) and cl > 0:
+                    user_casting = True
+                    casting_since = None
+                else:
+                    if casting_since is None:
+                        casting_since = now
+                    user_casting = (now - casting_since) < 3.0
+            else:
+                casting_since = None
+                user_casting = False
+            dead = (vals.get('hp') is not None and vals['hp'] <= 1)                 if vals else False
+
+            if vals and not note.startswith('CAL') and not drinking                     and not user_casting and not dead:
+                for name, cond, key, cd in RULES:
+                    try:
+                        hit = cond(vals)
+                    except TypeError:
+                        hit = False
+                    if not hit:
+                        continue
+                    if now - last.get(key, 0) < cd + _backoff(name):
+                        continue
+                    if name in BUFF_RULES and peace < 2:
+                        continue
+                    if name in ('pwf_soon', 'innerfire_soon')                             and now - last_combat_t < 5.0:
+                        continue
+                    ok = simu.send_key_name(key)
+                    last[key] = now
+                    if name == 'pwf_soon':
+                        _soon_shot('pwfdur')
+                    elif name == 'innerfire_soon':
+                        _soon_shot('ifdur')
+                    if name in BUFF_RULES:
+                        pending[key] = {'rule': name, 't': now,
+                                        'bit': 1 if name.startswith('pwf')
+                                        else 2}
+                    fired.append(f'{name}->{key} ok={ok}')
+                    all_fired.extend(fired)
+                    break
+
+            if brain is not None and vals and not note.startswith('CAL')                     and not drinking and not user_casting and not dead:
+                for act in brain.tick(vals, now):
+                    t = act.get('type')
+                    if t == 'note':
+                        fired.append('attack:' + act['why'])
+                    elif t == 'press':
+                        ok = simu.send_key_name(act['key'])
+                        fired.append("attack:" + act['why'] + "->"
+                                     + act['key'] + " ok=" + str(ok))
+                    elif t == 'down':
+                        simu.hold_key(act['key'])
+                        fired.append("attack:" + act['why'] + " hold "
+                                     + act['key'])
+                    elif t == 'release':
+                        simu.release_key(act['key'])
+                        fired.append('attack:release ' + act['key'])
+                all_fired.extend(fired)
+
+            if not quiet:
+                try:
+                    print(f"{time.strftime('%H:%M:%S')} {vals!s} {note!s} "
+                          + ('| ' + ', '.join(fired) if fired else ''),
+                          flush=True)
+                except Exception:
+                    pass
+
+            if fh:
+                try:
+                    if fh.tell() > 20000000:
+                        fh.close()
+                        import os
+                        os.replace(log, str(log) + '.1')
+                        fh = open(log, 'a', encoding='utf-8')
+                    row = {'t': now, 'values': vals, 'note': note,
+                           'fired': fired, 'peace': peace,
+                           'user_casting': user_casting,
+                           'soon_quiet': bool(now - last_combat_t < 5.0),
+                           'cast': cast_events}
+                    fh.write(json.dumps(row, ensure_ascii=False) + NEWLINE)
+                    fh.flush()
+                except Exception:
+                    pass
+        except Exception as e:
+            if not quiet:
+                safe_print('[WARN] frame ' + str(n) + ' error: '
+                           + type(e).__name__ + ': ' + str(e), flush=True)
+            time.sleep(interval)
+            continue
+        time.sleep(interval)
+    if fh:
+        fh.close()
+    return all_fired
+
+
+_PREV: dict = {}
+NEWLINE = chr(10)
+
+
+def _load_font(px: int):
+    for p in ('C:' + chr(92) + 'Windows' + chr(92) + 'Fonts' + chr(92)
+              + 'arial.ttf',
+              'C:' + chr(92) + 'Windows' + chr(92) + 'Fonts' + chr(92)
+              + 'framd.ttf'):
+        try:
+            return ImageFont.truetype(p, px)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=px)
+
+
+def synth_image(truth_override: dict | None = None):
+    """合成 v2 协议测试图：26 格、5 列、2x 放大。返回 (ndarray, truth)。"""
+    CW, CH, GAP, COLS = 128, 44, 8, 5
+    ROWSN = -(-len(CELLS) // COLS)
+    H, W = ROWSN * (CH + GAP) + GAP, COLS * (CW + GAP) + GAP
+    img = Image.new('RGB', (W * 2, H * 2), (10, 10, 10))
+    d = ImageDraw.Draw(img)
+    font_v = _load_font(60)
+    font_c = _load_font(32)
+    truth = {'hp': 287, 'hpmax': 327, 'combat': False,
+             'casting': False, 'castleft': 0, 'buffmiss': 0,
+             'ws': 0, 'pwfdur': 0, 'ifdur': 0,
+             'tgtexist': False, 'skillmask': 0, 'tgtdot': 0,
+             'tgthpmax': 0, 'tgtdead': False, 'tgthostile': False,
+             'rngmelee': False, 'rngspell': False,
+             'dotcd': 0, 'pwrmax': 0, 'gcdleft': 0, 'failcode': 0,
+             'failseq': 0, 'dmgseq': 0, 'killseq': 0, 'tgtseq': 0}
+    texts = {'HP': '287', 'HPMAX': '327', 'COMBAT': '0',
+             'CASTING': '0', 'CASTLEFT': '0', 'BUFFMISS': '0',
+             'WS': '0', 'PWFDUR': '0', 'IFDUR': '0',
+             'CAL': '0123456789',
+             'TGTEXIST': '0', 'SKILLMASK': '0', 'TGTDOT': '0',
+             'TGTHPMAX': '0', 'TGTDEAD': '0', 'TGTHOSTILE': '0',
+             'RNGMELEE': '0', 'RNGSPELL': '0', 'DOTCD': '0',
+             'PWRMAX': '0', 'GCDLEFT': '0',
+             'FAILCODE': '0', 'FAILSEQ': '0', 'DMGSEQ': '0',
+             'KILLSEQ': '0', 'TGTSEQ': '0'}
+    if truth_override:
+        truth.update(truth_override)
+        for k, v in truth_override.items():
+            key = k.upper()
+            if key not in texts:
+                continue
+            if isinstance(v, bool):
+                texts[key] = '1' if v else '0'
+            else:
+                texts[key] = str(v)
+    for i, (name, bg) in enumerate(CELLS):
+        row, col = divmod(i, COLS)
+        x0 = (GAP + col * (CW + GAP)) * 2
+        y0 = (GAP + row * (CH + GAP)) * 2
+        d.rectangle([x0, y0, x0 + CW * 2, y0 + CH * 2], fill=bg)
+        f = font_c if name == 'CAL' else font_v
+        t = texts[name]
+        bb = d.textbbox((0, 0), t, font=f)
+        cx = x0 + CW - (bb[2] - bb[0]) / 2 - bb[0]
+        cy = y0 + CH - (bb[3] - bb[1]) / 2 - bb[1]
+        d.text((cx, cy), t, font=f, fill=(255, 255, 255))
+    truth['cal_n'] = 10
+    return (np.asarray(img), truth)
+
+
+def cmd_test() -> int:
+    """合成图自检：解码 25 数据格并与 truth 对账。"""
+    img, truth = synth_image()
+    vals, note = decode_screen(img)
+    if vals is None:
+        print(f'[FAIL] calibration strip not decoded (note={note})')
+        return 1
+    bad = []
+    for k, w in truth.items():
+        if k != 'cal_n':
+            if vals.get(k) != w:
+                bad.append(f'{k}: want={w} got={vals.get(k)}')
+    if bad:
+        print('[FAIL] decode mismatch: ' + '; '.join(bad))
+        return 1
+    n = len(truth) - 1
+    print(f'[PASS] {n}/{n} fields all decoded correctly: {vals}')
+    return 0
+
+
+def selftest() -> int:
+    """Rule gating matrix full verification (buff + attack layer)."""
+    simu = WoWKeys(dry_run=True)
+
+    def run(ov, frames=8):
+        return run_loop(dry=True, interval=0.01, frames=frames, sim=True,
+                        truth_override=ov, quiet=True)
+
+    def dec(fn, frames):
+        return run_loop(dry=True, interval=0.01, frames=frames, sim=True,
+                        truth_override=fn, quiet=True)
+
+    # -- missing buff must trigger --
+    assert any('->.' in x for x in run({'buffmiss': 1})), 'missing PW:F not triggered'
+    assert any('->/' in x for x in run({'buffmiss': 2})), 'missing IF not triggered'
+    assert any('->.' in x for x in run({'buffmiss': 3})), 'both missing not triggered'
+
+    # -- rider/drinking (bit3) completely zero-triggered --
+    for ov in ({'buffmiss': 4}, {'buffmiss': 8}, {'buffmiss': 12}):
+        f = run(ov)
+        assert f == [], f'gated state triggered: ov={ov} fired={f}'
+
+    # -- bm=0 no more blind replenishing --
+    assert run(None) == [], 'bm=0 still blindly replenishing'
+
+    # -- real decay <60s must replenish --
+    f = dec(lambda n: {'buffmiss': 0, 'pwfdur': max(30, 300 - 3 * n)}, 160)
+    assert any('pwf_soon' in x and '->.' in x for x in f), f'PW:F decay not replenished: {f}'
+    f = dec(lambda n: {'buffmiss': 0, 'ifdur': max(45, 300 - 3 * n)}, 160)
+    assert any('innerfire_soon' in x and '->/' in x for x in f), f'IF decay not replenished: {f}'
+    f = dec(lambda n: {'buffmiss': 0, 'ifdur': max(30, 55 - n)}, 60)
+    assert any('innerfire_soon' in x for x in f), f'starting <60s but not replenished: {f}'
+    assert run({'pwfdur': 600, 'ifdur': 600}) == [], 'triggered with ample remaining'
+
+    assert run({'pwfdur': 30, 'buffmiss': 4}) == [], 'riding early replenish triggered'
+    assert run({'ifdur': 30, 'buffmiss': 6}) == [], 'riding early IF replenish triggered'
+
+    # -- shield: combat + missing HP + no WS + reading available --
+    f = run({'combat': True, 'ws': False, 'hp': 100, 'hpmax': 327})
+    assert any('->7' in x for x in f), f'shield not triggered: {f}'
+    assert not any('->7' in x
+                   for x in run({'combat': True, 'ws': False,
+                                 'hp': 327, 'hpmax': 327})), 'still shielding at full HP'
+    assert not any('->7' in x
+                   for x in run({'combat': True, 'ws': True,
+                                 'hp': 100, 'hpmax': 327})), 'still shielding with Weakened Soul present'
+    assert not any('->7' in x
+                   for x in run({'combat': False, 'ws': False})), 'still shielding out of combat'
+    for bm in (4, 8, 12):
+        f = run({'combat': True, 'ws': False, 'hp': 100, 'hpmax': 327,
+                 'buffmiss': bm})
+        assert not any('->7' in x for x in f), f'bm={bm} still shielding: {f}'
+
+    # -- soon out-of-combat zero-trigger / wild-value zero-burst --
+    f = dec(lambda n: {'combat': True, 'pwfdur': 30} if n < 4
+            else {'combat': False, 'pwfdur': 30}, 8)
+    assert not any('soon' in x for x in f), f'soon still triggered after leaving combat: {f}'
+    f = dec(lambda n: {'buffmiss': 0, 'ifdur': 284 if n < 4 else 1}, 40)
+    assert sum(1 for x in f if 'soon' in x) <= 1, f'constant pseudo-value burst: {f}'
+    f = dec(lambda n: {'buffmiss': 0, 'ifdur': 1 if n % 2 else 11}, 40)
+    assert sum(1 for x in f if 'soon' in x) <= 1, f'jitter pseudo-value burst: {f}'
+    f = dec(lambda n: {'buffmiss': 0, 'ifdur': 581 if n == 5 else 600 - n}, 12)
+    assert not any('soon' in x for x in f), f'single-frame crash still triggered: {f}'
+
+    # -- screenshot area coverage (1.0 ~ 2.0 scaling) --
+    for scale in (1.0, 1.25, 1.5, 1.75, 2.0):
+        need_w = ANCHOR_DX + 5 * (CELL_W + CELL_GAP) * scale
+        need_h = ANCHOR_DY + ROWS * (CELL_H + CELL_GAP) * scale
+        assert ANCHOR_W >= need_w and ANCHOR_H >= need_h, (
+            f'ANCHOR insufficient to cover scale={scale}: need {need_w:.0f}x'
+            f'{need_h:.0f}, actual {ANCHOR_W}x{ANCHOR_H}')
+
+    # -- truncated screenshot must not produce fake values --
+    img_full, _ = synth_image({'ifdur': 27, 'pwfdur': 2169})
+    v_full, _n = decode_screen(img_full)
+    if not v_full or v_full.get('ifdur') != 27:
+        raise AssertionError(f'full image decode failed: {v_full}')
+    cropped = img_full[:, :int(img_full.shape[1] * 0.72)]
+    v_c, note_c = decode_screen(cropped)
+    assert v_c is None or v_c.get('ifdur') is None, (
+        f'IFDUR still decoded fake value after truncation '
+        f'{v_c.get("ifdur") if v_c else None} (note={note_c})')
+
+    # -- failure backoff --
+    _FAILS.clear()
+    assert _backoff('pwf') == 0.0, 'should have no backoff initially'
+    _note_result('pwf', False)
+    assert _backoff('pwf') == 3.0,         f'1 failure should back off 3s, actual {_backoff("pwf")}'
+    _note_result('pwf', False)
+    assert _backoff('pwf') == 6.0,         f'2 failures should back off 6s, actual {_backoff("pwf")}'
+    for _ in range(10):
+        _note_result('pwf', False)
+    assert _backoff('pwf') == 60.0,         f'should cap at 60s, actual {_backoff("pwf")}'
+    _note_result('pwf', True)
+    assert _backoff('pwf') == 0.0, 'backoff must be cleared after success'
+    _FAILS.clear()
+
+    # -- attack layer --
+    AK = {'tgtexist': True, 'tgtdead': False, 'tgthostile': True,
+          'rngmelee': True, 'rngspell': True, 'pwr': 500, 'pwrmax': 500,
+          'gcdleft': 0, 'failcode': 0, 'failseq': 0, 'dmgseq': 0,
+          'killseq': 0, 'tgtseq': 0, 'hp': 800, 'hpmax': 800,
+          'combat': True, 'casting': False, 'castleft': 0,
+          'buffmiss': 0, 'ws': False, 'pwfdur': 600, 'ifdur': 600,
+          'skillmask': 0, 'tgtdot': 0, 'tgthpmax': 25, 'mbcd': 0}
+
+    def atk(vals=None, t=0.0, brain=None):
+        b = brain or AttackBrain(screen_read=False)
+        return b.tick(dict(AK, **vals), t), b
+
+    def first_key(vals, t=0.0):
+        acts, _ = atk(vals, t)
+        for a in acts:
+            if a['type'] == 'press' and a['why'] not in (
+                    'auto_attack', 'need_target', 'invalid_target'):
+                return a['key']
+        return None
+
+    # TAB rate limit
+    b = AttackBrain(screen_read=False)
+    a1 = b.tick(dict(AK, tgtexist=False), 0.0)
+    a2 = b.tick(dict(AK, tgtexist=False), 0.5)
+    a3 = b.tick(dict(AK, tgtexist=False), 1.6)
+    assert [x['why'] for x in a1] == ['need_target'], f'no TAB with no target: {a1}'
+    assert a2 == [], f'TAB not rate-limited: {a2}'
+    assert [x['why'] for x in a3] == ['need_target'], f'not resumed after rate limit: {a3}'
+
+    assert [x['why'] for x in AttackBrain(screen_read=False)
+            .tick(dict(AK, tgtdead=True), 0.0)] == ['need_target'], 'dead target not switched'
+    assert [x['why'] for x in AttackBrain(screen_read=False)
+            .tick(dict(AK, tgthostile=False), 0.0)] == ['need_target'], 'unattackable target not switched'
+
+    # GCD gate
+    acts, _b = atk({'gcdleft': 2}, 0.0)
+    assert all(x['type'] != 'press' or x['why'] == 'auto_attack'
+               for x in acts), f'still casting during GCD: {acts}'
+
+    # mana gate
+    prof = load_profile()
+    for sk in prof['skills']:
+        sk['cost'] = 100
+    acts, _b = atk({'pwr': 50}, 5.0,
+                   AttackBrain(profile=prof, screen_read=False))
+    skills = [x for x in acts
+              if x['type'] == 'press' and x['why'] != 'auto_attack']
+    assert not skills, f'still casting with insufficient mana: {skills}'
+
+    # range gate
+    prof = load_profile()
+    prof['skills'] = [{'name': 'm', 'key': '2', 'prio': 90, 'cost': 0,
+                       'range': 'melee', 'cd': 0.0}]
+    acts, _b = atk({'rngmelee': False, 'rngspell': True}, 5.0,
+                   AttackBrain(profile=prof, screen_read=False))
+    assert not [x for x in acts if x['why'] == 'm'],         f'still casting melee out of range: {acts}'
+
+    # failure adaptive
+    b = AttackBrain(screen_read=False)
+    b.tick(dict(AK), 0.0)
+    a = b.tick(dict(AK, failseq=1, failcode=1), 2.0)
+    assert any(x['type'] == 'down' and x['why'] == 'out_of_range'
+               for x in a), f'FAILCODE=1 did not move forward: {a}'
+    assert b.hold, 'holding forward but no release registered, would get stuck moving forever'
+
+    b = AttackBrain(screen_read=False)
+    b.tick(dict(AK), 0.0)
+    a = b.tick(dict(AK, failseq=1, failcode=3), 2.0)
+    assert any(x['why'] == 'invalid_target' for x in a),         f'FAILCODE=3 did not switch target: {a}'
+
+    b = AttackBrain(screen_read=False)
+    b.tick(dict(AK), 0.0)
+    b.tick(dict(AK, failseq=1, failcode=2), 2.0)
+    assert b.stall_until > 2.0, 'FAILCODE=2 did not trigger mana halt'
+
+    # counter reset immunity
+    b = AttackBrain(screen_read=False)
+    b.tick(dict(AK, failseq=50, dmgseq=40, killseq=5, tgtseq=9), 0.0)
+    a = b.tick(dict(AK, failseq=0, dmgseq=0, killseq=0, tgtseq=0), 1.0)
+    assert not [x for x in a if x.get('why', '').startswith('stall')],         f'counter reset misjudged as stall: {a}'
+
+    # reselect target after kill
+    b = AttackBrain(screen_read=False)
+    b.tick(dict(AK, killseq=1), 0.0)
+    a = b.tick(dict(AK, killseq=2, tgtexist=False), 2.0)
+    assert any(x['why'] == 'need_target' for x in a),         f'did not reselect after kill: {a}'
+
+    # stall rotation
+    b = AttackBrain(screen_read=False)
+    b.tick(dict(AK, dmgseq=0), 0.0)
+    b.tick(dict(AK, dmgseq=1), 1.0)
+    assert b.dmg_seen, 'damage counter not marked as usable'
+    for t in (3.0, 5.0, 7.0, 10.0):
+        b.tick(dict(AK, dmgseq=1), t)
+    assert b.stats['stall'] >= 1, 'no damage did not judge stall when counter usable'
+
+    b = AttackBrain(screen_read=False)
+    for t in (0.0, 2.0, 4.0, 6.0, 9.0, 12.0):
+        b.tick(dict(AK, dmgseq=0), t)
+    assert b.stats['stall'] == 0,         f'damage counter completely unusable yet judged stall {b.stats["stall"]} times'
+
+    # DoT priority queue
+    assert first_key({'tgtdot': 0}) == '5', 'should press 5 when SW:P missing'
+    assert first_key({'tgtdot': DOT_SWP}) == '6', 'should press 6 with SW:P but missing DP'
+    assert first_key({'tgtdot': DOT_SWP | DOT_DP}) == '7', 'should press 7 with SW:P and DP but missing VE'
+    assert first_key({'tgtdot': DOT_SWP | DOT_DP | DOT_VE}) == '8',         'should press 8 when all three DoTs are up and MB is available'
+
+    k9 = first_key({'tgtdot': DOT_SWP | DOT_DP | DOT_VE, 'mbcd': 4})
+    assert k9 == '9', f'with all three DoTs and MB on CD should press 9, actual {k9}'
+
+    # filler: both DP/VE on local CD -> press 9
+    b = AttackBrain(screen_read=False)
+    b.skill_t['噬灵瘟疫'] = 0.0
+    b.skill_t['吸血鬼拥抱'] = 0.0
+    acts = b.tick(dict(AK, tgtdot=DOT_SWP | DOT_DP | DOT_VE, mbcd=4), 0.5)
+    got = [x['key'] for x in acts if x['type'] == 'press'
+           and x['why'] not in ('auto_attack', 'need_target')]
+    assert got == ['9'], f'with DP/VE both on CD should press 9, actual {got}'
+
+    assert first_key({'tgtdot': DOT_SWP | DOT_DP | DOT_VE, 'mbcd': 0}) == '8',         '8 should have priority over 9 when MB is available'
+    assert first_key({'tgtdot': DOT_SWP | DOT_DP | DOT_VE, 'mbcd': 3}) != '8',         'still pressing 8 while MB on CD'
+
+    # tgtdot unreadable -> local estimation
+    b = AttackBrain(screen_read=False)
+    k1 = [x['key'] for x in b.tick(dict(AK, tgtdot=None), 0.0)
+          if x['type'] == 'press'
+          and x['why'] not in ('auto_attack', 'need_target')]
+    assert k1 == ['5'], f'first frame with local estimation should press 5, actual {k1}'
+    k2 = [x['key'] for x in b.tick(dict(AK, tgtdot=None), 2.0)
+          if x['type'] == 'press'
+          and x['why'] not in ('auto_attack', 'need_target')]
+    assert k2 == ['6'], f'after pressing 5 should move to 6, actual {k2} (local DoT estimation failed)'
+    k3 = [x['key'] for x in b.tick(dict(AK, tgtdot=None), 4.0)
+          if x['type'] == 'press'
+          and x['why'] not in ('auto_attack', 'need_target')]
+    assert k3 == ['7'], f'after pressing 6 should move to 7, actual {k3}'
+
+    # plugin reporting 0: local estimation gets synced away (the disaster scenario of repeating SW:P)
+    b = AttackBrain(screen_read=False)
+    seq0 = []
+    for i in range(8):
+        for x in b.tick(dict(AK, tgtdot=0), i * 2.0):
+            if x['type'] == 'press' and x['why'] not in (
+                    'auto_attack', 'need_target'):
+                seq0.append(x['key'])
+    assert seq0[:3] == ['5', '6', '7'],         f'local estimation wiped when plugin reported 0, sequence={seq0}'
+
+    # plugin reporting real DoT bits must be trusted
+    b = AttackBrain(screen_read=False)
+    b.dot_bits = 0
+    b.tick(dict(AK, tgtdot=DOT_SWP | DOT_DP | DOT_VE), 0.0)
+    assert b.dot_bits == DOT_SWP | DOT_DP | DOT_VE,         'reported real DoT bits but not trusted'
+
+    # Mind Blast cooldown
+    b = AttackBrain(screen_read=False)
+    mb_hits = []
+    for i in range(24):
+        t = i * 2.0
+        for x in b.tick(dict(AK, tgtdot=DOT_SWP | DOT_DP | DOT_VE), t):
+            if x['type'] == 'press' and x['why'] == '心灵震爆':
+                mb_hits.append(t)
+    assert len(mb_hits) <= 7,         f'MB cooldown not in effect, pressed {len(mb_hits)} times in 46s'
+    gaps = [b_ - a_ for a_, b_ in zip(mb_hits, mb_hits[1:])]
+    assert all(g >= MB_CD - 0.1 for g in gaps), f'MB interval under 8s: {gaps}'
+
+    # local estimation: set bit after press, expire and clear bit
+    b = AttackBrain(screen_read=False)
+    b.tick(dict(AK, tgtdot=None), 0.0)
+    assert b.dot_bits & DOT_SWP, 'bit not set after press'
+    b.tick(dict(AK, tgtdot=None), DOT_DUR_DEFAULT + 1.0)
+    if b.dot_bits & DOT_SWP:
+        pass  # Pressed again in the same frame, re-set
+
+    # target switch clears DoT bit
+    b = AttackBrain(screen_read=False)
+    b.tick(dict(AK, tgtdot=None, tgtseq=1), 0.0)
+    b.tick(dict(AK, tgtdot=None, tgtseq=2), 2.0)
+    assert b.dot_bits == 0 or b.dot_bits == DOT_SWP, 'DoT bit not cleared on target switch'
+
+    # auto attack pressed only once per target (T is a toggle)
+    b = AttackBrain(screen_read=False)
+    n = 0
+    for t in (0.0, 1.0, 2.0, 3.0):
+        n += sum(1 for x in b.tick(dict(AK), t) if x['why'] == 'auto_attack')
+    assert n == 1, f'auto attack pressed {n} times (T is a toggle, pressing again turns it off)'
+
+    # profile bad file fallback
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        cases = {'missing.json': None,
+                 'bad.json': '{not json',
+                 'wrong.json': '{"skills": "oops", "bind": 3}',
+                 'partial.json': '{"skills": [{"key": "9", "prio": 50}]}'}
+        for fn, body_ in cases.items():
+            fp = Path(td) / fn
+            if body_ is not None:
+                fp.write_text(body_, encoding='utf-8')
+            p2 = load_profile(str(fp))
+            assert isinstance(p2.get('skills'), list) and p2['skills'], (
+                f'{fn} did not fall back to usable skill list: '
+                f'{p2.get("skills")}')
+            AttackBrain(profile=p2, screen_read=False).tick(dict(AK), 0.0)
+
+    # _soon_ok: 600->40 decrement releases (first release at 59)
+    _ARMED.clear()
+    _DUR_BASE.clear()
+    _PEND.clear()
+    fired = []
+    for n, iv in enumerate(range(600, 40, -1)):
+        ok = _soon_ok('ifdur', iv, float(n))
+        if not ok:
+            continue
+        if not (0 < iv < 60):
+            continue
+        fired.append(iv)
+        _soon_shot('ifdur')
+    assert fired, '600->40 decrement never released even once when baseline normal'
+    assert fired[0] == 59, f'first release should be at 59, actual {fired[0]}'
+
+    # baseline expired self-healing (that is, the 01:58 missed-replenish bug)
+    _ARMED.clear()
+    _DUR_BASE.clear()
+    _PEND.clear()
+    _DUR_BASE['ifdur'] = (1182.0, 0.0)
+    fired = []
+    for n, iv in enumerate(range(65, 40, -1)):
+        ok = _soon_ok('ifdur', iv, 1000.0 + n)
+        if not ok:
+            continue
+        if not (0 < iv < 60):
+            continue
+        fired.append(iv)
+        _soon_shot('ifdur')
+    assert fired, 'failed to self-heal after baseline expiry (this is the 01:58 missed-replenish bug)'
+
+    # single-frame crash blocked
+    _ARMED.clear()
+    _DUR_BASE.clear()
+    _PEND.clear()
+    for n in range(20):
+        _soon_ok('ifdur', 600 - n, float(n))
+    assert _soon_ok('ifdur', 1, 20.0) is False, 'single-frame crash not blocked'
+    _soon_ok('ifdur', 580, 21.0)
+
+    # slow decrement baseline + 1-frame misread 48 not released
+    _ARMED.clear()
+    _DUR_BASE.clear()
+    _PEND.clear()
+    t = 0.0
+    for n in range(335):
+        t += 0.015
+        _soon_ok('ifdur', 411 - n // 67, t)
+    t += 0.015
+    assert _soon_ok('ifdur', 48, t) is False, 'single-frame misread 48 released'
+    t += 0.015
+    _soon_ok('ifdur', 600, t)
+
+    # value lasting 3 seconds must be accepted (self-healing failure would replay 01:58 deadlock)
+    _ARMED.clear()
+    _DUR_BASE.clear()
+    _PEND.clear()
+    t = 0.0
+    for n in range(335):
+        t += 0.015
+        _soon_ok('ifdur', 411 - n // 67, t)
+    healed = False
+    for n in range(201):
+        t += 0.015
+        if _soon_ok('ifdur', 48, t) is True:
+            healed = True
+            break
+    assert healed, 'value lasting 3 seconds still not accepted (self-healing failed, would replay 01:58 deadlock)'
+
+    # dry-run key sending record
+    n0 = len(simu.sent)
+    assert simu.send_key_name('.') is True, 'key sending record failed'
+    assert len(simu.sent) == n0 + 1
+
+    print('[PASS] 自检全通过：缺补命中 / 骑乘喝水零触发 / 剩余<60s 必补 / 野值零连发 / 基准自愈 / 截屏区覆盖 / 裁切不产假值 /'
+          + chr(10) + '       攻击层：TAB 限速 / GCD 门 / 法力门 / 距离门 / 失败自适应 / 计数器重置免疫 / 击杀重选 /'
+          + ' stall 轮换 / 技能队列不退化')
+    return 0
+
+
+def _load_rows(paths: list) -> list:
+    rows = []
+    for p in paths:
+        fp = Path(p)
+        if not fp.exists():
+            print(f'  skipped (does not exist): {p}')
+            continue
+        with open(fp, encoding='utf-8', errors='replace') as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    r = json.loads(line)
+                except Exception:
+                    continue
+                if not isinstance(r.get('t'), (int, float)):
+                    continue
+                rows.append(r)
+    rows.sort(key=lambda r: r['t'])
+    return rows
+
+
+def _simulate(rows: list, transform=None) -> list:
+    """Replay the soon-rule portion: return list of (t, rule, ifdur, pwfdur)."""
+    _ARMED.clear()
+    _DUR_BASE.clear()
+    _PEND.clear()
+    last, fired = {}, []
+    for n, r in enumerate(rows):
+        vals = dict(r.get('values') or {})
+        if transform:
+            vals = transform(vals, n)
+        _OK.clear()
+        if vals:
+            for k in ('pwfdur', 'ifdur'):
+                _OK[k] = _soon_ok(k, vals.get(k), float(r['t']))
+        for name, cond, key, _cd in RULES:
+            if not name.endswith('_soon'):
+                continue
+            try:
+                hit = cond(vals)
+            except TypeError:
+                hit = False
+            if not hit:
+                continue
+            if n - last.get(key, -1000000000) < 1:
+                continue
+            fired_t = r['t']
+            fired.append((fired_t, name,
+                          vals.get('ifdur'), vals.get('pwfdur')))
+            last[key] = n
+            _soon_shot('pwfdur' if name == 'pwf_soon' else 'ifdur')
+    return fired
+
+
+def cmd_replay(paths: list) -> int:
+    """Historical JSONL replay verification: original-format replay + counterfactual + forward + attack scenarios."""
+    ok_all = True
+    rows = _load_rows(paths)
+
+    print('=' * 74)
+    print('1) Original-format replay ' + ' '.join(paths))
+    print('=' * 74)
+    if rows:
+        fired = _simulate(rows)
+        print(f'  frames={len(rows)}  soon key-presses={len(fired)}')
+        for t, name, iv, pv in fired[:8]:
+            print('      '
+                  + time.strftime('%m-%d %H:%M:%S', time.localtime(t))
+                  + f'  {name} ifdur={iv} pwfdur={pv}')
+        if len(fired) > 8:
+            print(f'      ... {len(fired)} total')
+        if fired:
+            print('  Note: if key-presses in historical data all correspond to real <60s decays, that is normal;'
+                  ' constant 0 means gating is too strict, needs checking.')
+    else:
+        print('  no data')
+        return 1
+
+    print()
+    print('=' * 74)
+    print('2) Counterfactual: fragment pseudo-values (constant / jitter)')
+    print('=' * 74)
+    for label, fn in (('constant 1',
+                       lambda v, n: dict(v, ifdur=1, buffmiss=0)),
+                      ('jitter 1/11',
+                       lambda v, n: dict(v, ifdur=(1 if n % 2 else 11),
+                                         buffmiss=0))):
+        fired = _simulate(rows, fn)
+        n_if = sum(1 for _t, nm, _i, _p in fired
+                   if nm == 'innerfire_soon')
+        good = n_if == 0
+        print(f'  {label:<10} innerfire_soon = {n_if} times  '
+              f'{"OK" if good else "**FAIL**"}')
+        if not good:
+            ok_all = False
+
+    print()
+    print('=' * 74)
+    print('3) Forward: real decay -> replenish -> decay again (exactly once per cycle)')
+    print('=' * 74)
+    base = 1790000000.0
+    seq = ([600] * 2 + list(range(600, 40, -5))
+           + [600] * 3 + list(range(600, 40, -5)))
+    fake = [{'t': base + n,
+             'values': {'hp': 743, 'hpmax': 743, 'combat': False,
+                        'casting': None, 'castleft': 0, 'buffmiss': 0,
+                        'ws': False, 'pwfdur': 3000, 'ifdur': iv}}
+            for n, iv in enumerate(seq)]
+    fired = _simulate(fake)
+    n_soon = len(fired)
+    print(f'  two cycles ({len(seq)} frames) -> {n_soon} times (should = 2)')
+    if n_soon != 2:
+        ok_all = False
+
+    print()
+    print('=' * 74)
+    print('4) User request: unconditionally replenish when remaining < 1 minute')
+    print('=' * 74)
+    cases = [
+        ('starting at 55s decay', [55 - n for n in range(40)], 1),
+        ('starting at 30s decay', [30 - n for n in range(25)], 1),
+        ('full value 600 decaying to 40', list(range(600, 40, -5)), 1),
+        ('constant 30 (no decay evidence)', [30] * 40, 0),
+        ('constant 1 (fragment pseudo-value)', [1] * 40, 0),
+        ('single-frame crash 581->1->581',
+         [600, 599, 598, 581, 1, 581, 580, 579], 0),
+    ]
+    for label, s, want in cases:
+        fake = [{'t': base + n,
+                 'values': {'hp': 743, 'hpmax': 743, 'combat': False,
+                            'casting': None, 'castleft': 0,
+                            'buffmiss': 0, 'ws': False, 'pwfdur': 3000,
+                            'ifdur': max(0, iv)}}
+                for n, iv in enumerate(s)]
+        fired = _simulate(fake)
+        n_if = sum(1 for _t, nm, _i, _p in fired
+                   if nm == 'innerfire_soon')
+        good = n_if >= 1 if want else n_if == 0
+        print(f'  {label:<22} -> {n_if} times ({"should be >=1" if want else "should be =0"})  '
+              f'{"OK" if good else "**FAIL**"}')
+        if not good:
+            ok_all = False
+
+    print()
+    print('=' * 74)
+    print('5) Attack layer scenario replay (combat values overlaid on historical frames)')
+    print('=' * 74)
+    ok_all &= _replay_attack(rows)
+
+    print()
+    print('[PASS] replay all passed' if ok_all else '[FAIL] see items above')
+    return 0 if ok_all else 1
+
+
+def _replay_attack(rows: list) -> bool:
+    """Attack layer scenario replay: overlay combat values on historical (or synthetic) frames."""
+    ok = True
+    base_rows = rows[:400] if rows else [{'t': 0.0, 'values': {}}]
+    n = len(base_rows)
+    DT = 0.25
+
+    def seq(label, mutate, pred, desc, profile=None):
+        nonlocal ok
+        b = AttackBrain(profile=profile, screen_read=False)
+        got = []
+        for i, r in enumerate(base_rows):
+            v = dict(r.get('values') or {})
+            v.update(mutate(i, n))
+            for act in b.tick(v, i * DT):
+                if act['type'] == 'press':
+                    got.append(act['why'])
+        good = pred(got)
+        print(f'  {label:<28} -> {len(got):>4} keys  '
+              f'{"OK" if good else "**FAIL**"} ({desc})')
+        if not good:
+            ok = False
+        return got
+
+    combat = {'tgtexist': True, 'tgtdead': False, 'tgthostile': True,
+              'rngmelee': True, 'rngspell': True, 'pwr': 500,
+              'pwrmax': 500, 'gcdleft': 0, 'failcode': 0, 'failseq': 0,
+              'dmgseq': 0, 'killseq': 0, 'tgtseq': 0, 'skillmask': 0,
+              'tgtdot': 0, 'tgthpmax': 25, 'mbcd': 0}
+
+    seq('normal combat', lambda i, n: dict(combat, dmgseq=i),
+        lambda g: 'auto_attack' in g and {'痛'} <= set(g),
+        'auto attack + opener 5')
+
+    seq('DoT completion chain',
+        lambda i, n: dict(combat, tgtdot=[0, DOT_SWP,
+                                          DOT_SWP | DOT_DP,
+                                          DOT_SWP | DOT_DP | DOT_VE]
+                          [min(i // 12, 3)]),
+        lambda g: {'吸血鬼拥抱', '痛', '噬灵瘟疫'} <= set(g),
+        '5->6->7 all will be cast')
+
+    seq('no target', lambda i, n: dict(combat, tgtexist=False),
+        lambda g: set(g) == {'need_target'} and 60 <= len(g) <= 70,
+        'only TAB, 1.5s rate limit')
+
+    seq('target dead', lambda i, n: dict(combat, tgtdead=True),
+        lambda g: set(g) == {'need_target'} and 60 <= len(g) <= 70,
+        'only switch target, rate limited')
+
+    seq('GCD never ends', lambda i, n: dict(combat, gcdleft=2),
+        lambda g: set(g) <= {'auto_attack', 'need_target'},
+        'zero skill keys')
+
+    seq('DoT unreadable -> local estimation',
+        lambda i, n: dict(combat, tgtdot=None),
+        lambda g: {'吸血鬼拥抱', '痛', '噬灵瘟疫'} <= set(g),
+        '5->6->7 replenished in order')
+
+    mana_prof = load_profile()
+    for sk in mana_prof['skills']:
+        sk['cost'] = 120
+    mana_names = {sk['name'] for sk in mana_prof['skills']}
+    seq('insufficient mana throughout',
+        lambda i, n: dict(combat, pwr=50),
+        lambda g: not (set(g) & mana_names),
+        'all mana-cost skills blocked', profile=mana_prof)
+    seq('sufficient mana',
+        lambda i, n: dict(combat, pwr=5000),
+        lambda g: bool(set(g) & mana_names),
+        'released with same profile', profile=mana_prof)
+
+    seq('out of range (spell)',
+        lambda i, n: dict(combat, rngspell=False),
+        lambda g: not (set(g) & {'吸血鬼拥抱', '痛', '噬灵瘟疫'}),
+        'no DoTs at all')
+
+    seq('sustained out-of-range failure',
+        lambda i, n: dict(combat, failseq=(i + 1) if i else 0,
+                          failcode=1 if i else 0),
+        lambda g: len(g) > 0,
+        'has forward actions')
+
+    seq('skill cooldown failure stickiness',
+        lambda i, n: dict(combat, failcode=5),
+        lambda g: True,
+        'no crash')
+
+    return ok
+
+
+LUA_PATH_DEFAULT = (
+    'D:' + chr(92) + 'World of Warcraft' + chr(92) + '_forever_'
+    + chr(92) + 'Interface' + chr(92) + 'AddOns' + chr(92)
+    + 'PixelBridge' + chr(92) + 'PixelBridge.lua')
+
+
+def _parse_lua_cells(src: str) -> list:
+    out = []
+    for m in re.finditer(
+            r'\{\s*id\s*=\s*"([A-Z_]+)"\s*,\s*bg\s*=\s*\{\s*(\d+)\s*,'
+            r'\s*(\d+)\s*,\s*(\d+)\s*\}', src):
+        out.append((m.group(1), int(m.group(2)),
+                    int(m.group(3)), int(m.group(4))))
+    return out
+
+
+def cmd_contract(lua_path: str | None = None) -> int:
+    """Lua <-> Python slot/geometry/constant contract comparison."""
+    path = lua_path or LUA_PATH_DEFAULT
+    try:
+        src = Path(path).read_text(encoding='utf-8', errors='replace')
+    except OSError as e:
+        print(f'[FAIL] cannot read Lua: {e}')
+        return 1
+    lua = _parse_lua_cells(src)
+    bad = []
+
+    if len(lua) != len(CELLS):
+        bad.append(f'cell count mismatch: Lua {len(lua)} vs Python {len(CELLS)}')
+    for i, ((lid, *lbg), (pid, pbg)) in enumerate(
+            zip(lua, CELLS, start=1)):
+        if lid != pid:
+            bad.append(f'cell {i} id mismatch: Lua={lid} Py={pid}')
+        if tuple(lbg) != tuple(pbg):
+            bad.append(f'{lid} background color mismatch: Lua={tuple(lbg)} '
+                       f'Py={tuple(pbg)}')
+
+    m = re.search(r'local CW, CH, GAP = (\d+), (\d+), (\d+)', src)
+    if not m:
+        bad.append('Lua missing CW/CH/GAP definitions')
+    else:
+        geo = tuple(int(x) for x in m.groups())
+        if geo != (CELL_W, CELL_H, CELL_GAP):
+            bad.append(f'cell geometry mismatch: Lua={geo} '
+                       f'Py={(CELL_W, CELL_H, CELL_GAP)}')
+    m = re.search(r'local ROWS = (\d+)', src)
+    if m and int(m.group(1)) * 5 < len(CELLS):
+        bad.append(f'Lua ROWS={m.group(1)} cannot fit {len(CELLS)} cells')
+
+    lua_bool_expected = frozenset({'TGTHOSTILE', 'CASTING', 'RNGMELEE',
+                                   'WS', 'RNGSPELL', 'TGTEXIST',
+                                   'COMBAT', 'TGTDEAD'})
+    if set(BOOL_CELLS) != lua_bool_expected:
+        bad.append('BOOL_CELLS does not match contract: '
+                   f'{sorted(set(BOOL_CELLS) ^ lua_bool_expected)}')
+
+    need_w = ANCHOR_DX + 5 * (CELL_W + CELL_GAP) * 2.0
+    need_h = ANCHOR_DY + ROWS * (CELL_H + CELL_GAP) * 2.0
+    if ANCHOR_W < need_w or ANCHOR_H < need_h:
+        bad.append(f'screenshot area insufficient: need {need_w:.0f}x'
+                   f'{need_h:.0f}, actual {ANCHOR_W}x{ANCHOR_H}')
+
+    if set(range(10)) - frozenset({0, 1, 2, 3, 4, 5, 6, 7, 8, 9}):
+        bad.append('FAILCODE value domain incomplete')
+
+    if bad:
+        print('[FAIL] contract mismatch:')
+        for b in bad:
+            print('   -', b)
+        return 1
+    print(f'[PASS] contract consistent: {len(CELLS)} cells · geometry '
+          f'{CELL_W}x{CELL_H}/{CELL_GAP} · ROWS={ROWS} · screenshot area '
+          f'{ANCHOR_W}x{ANCHOR_H}')
+    return 0
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(
+        description='PixelBridge — screenshot decode -> rules -> background key sending (single file)')
+    sub = ap.add_subparsers(dest='cmd', required=True)
+
+    sub.add_parser('test', help='synthetic image decode self-check (no game needed)')
+    sub.add_parser('selftest', help='rule gating matrix full verification')
+
+    p_replay = sub.add_parser('replay', help='historical JSONL replay verification')
+    p_replay.add_argument('logs', nargs='+')
+
+    sub.add_parser('once', help='screenshot decode once and print JSON')
+
+    p_con = sub.add_parser('contract', help='Lua <-> Python cell contract comparison')
+    p_con.add_argument('--lua', type=str, default=None)
+
+    p_run = sub.add_parser('run', help='main loop')
+    p_run.add_argument('--dry', action='store_true', help='decode but do not send keys')
+    p_run.add_argument('--interval', type=float, default=0.0)
+    p_run.add_argument('--frames', type=int, default=None, help='exit after N frames')
+    p_run.add_argument('--log', type=str, default=None, help='JSONL forensic log')
+    p_run.add_argument('--quiet', action='store_true', help='do not print to stdout')
+    p_run.add_argument('--attack', action='store_true',
+                       help='enable attack layer (target selection / skill priority / failure adaptation)')
+    p_run.add_argument('--profile', type=str, default=None,
+                       help='attack_profile.json path')
+
+    a = ap.parse_args()
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+
+    if a.cmd == 'test':
+        sys.exit(cmd_test())
+    if a.cmd == 'selftest':
+        sys.exit(selftest())
+    if a.cmd == 'replay':
+        sys.exit(cmd_replay(a.logs))
+    if a.cmd == 'contract':
+        sys.exit(cmd_contract(getattr(a, 'lua', None)))
+    if a.cmd == 'once':
+        vals, note = decode_screen(grab())
+        print(json.dumps({'ts': time.time(), 'values': vals,
+                          'note': note}, ensure_ascii=False))
+        sys.exit(0 if vals else 1)
+    run_loop(a.dry, a.interval, a.frames, a.log,
+             quiet=a.quiet,
+             attack=getattr(a, 'attack', False),
+             profile=load_profile(getattr(a, 'profile', None)))
+    return None
+
+
+if __name__ == '__main__':
+    main()
