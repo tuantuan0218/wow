@@ -1,0 +1,11 @@
+{
+ "method": "anchored: seed=official names, expand=±16B array walk",
+ "registry_total": 0,
+ "in_official_count": 0,
+ "official_total": 479,
+ "in_runtime_count": 0,
+ "extra_count": 0,
+ "extra": [],
+ "in_official": [],
+ "registry": {}
+}

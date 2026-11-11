@@ -1,0 +1,89 @@
+{
+ "top_files": [
+  "!ForeverHub\\Reminders.lua",
+  "PureApiTest\\PureApiTest.lua",
+  "RXPGuides\\functions.lua",
+  "RXPGuides.bak.20260101\\functions.lua",
+  "RXPGuides\\RXPGuides.lua"
+ ],
+ "hits": {
+  "!ForeverHub\\Reminders.lua": [
+   "62: local function Secret(value)",
+   "76: if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then",
+   "77: local data = C_UnitAuras.GetAuraDataByIndex(\"player\", index, \"HELPFUL\")",
+   "85: if Secret(name) or Secret(expires) then return false end",
+   "371: if unit ~= \"player\" or Secret(spellID) then return end"
+  ],
+  "PureApiTest\\PureApiTest.lua": [
+   "60: return C_UnitAuras.GetPlayerAuraBySpellID(588) ~= nil",
+   "63: local a = C_UnitAuras.GetPlayerAuraBySpellID(588)",
+   "69: local a = C_UnitAuras.GetPlayerAuraBySpellID(588)",
+   "76: local a = C_UnitAuras.GetAuraDataByIndex(\"player\", i, \"HELPFUL\")",
+   "83: -- ── C_Secrets 各开关实际值 ──",
+   "85: \"ShouldUnitHealthBeSecret\", \"ShouldUnitHealthMaxBeSecret\",",
+   "86: \"ShouldUnitPowerBeSecret\", \"ShouldUnitPowerMaxBeSecret\",",
+   "87: \"ShouldUnitAuraBeSecret\", \"ShouldAurasBeSecret\",",
+   "88: \"ShouldUnitComparisonBeSecret\", \"ShouldUnitIdentityBeSecret\",",
+   "89: \"ShouldUnitStatsBeSecret\", \"ShouldCooldownsBeSecret\",",
+   "90: \"ShouldSpellCooldownBeSecret\", \"ShouldUnitSpellCastingBeSecret\",",
+   "92: if type(C_Secrets) == \"table\" then",
+   "94: local fn = C_Secrets[nm]",
+   "102: -- 把 C_Secrets 全部函数名列出来",
+   "104: for k, v in pairs(C_Secrets) do"
+  ],
+  "RXPGuides\\functions.lua": [
+   "16: local GetSpellCooldown = addon.GetSpellCooldown",
+   "48: if not (UnitAura and UnitBuff and UnitDebuff) then",
+   "49: addon.UnitAura = function(unitToken, index, filter)",
+   "50: if C_Secrets and C_Secrets.ShouldAurasBeSecret() then",
+   "53: local auraData = C_UnitAuras.GetAuraDataByIndex(unitToken, index, filter);",
+   "61: if C_Secrets and C_Secrets.ShouldAurasBeSecret() then",
+   "64: local auraData = C_UnitAuras.GetBuffDataByIndex(unitToken, index, filter);",
+   "72: if C_Secrets and C_Secrets.ShouldAurasBeSecret() then",
+   "75: local auraData = C_UnitAuras.GetDebuffDataByIndex(unitToken, index, filter);",
+   "84: local UnitAura = addon.UnitAura or _G.UnitAura",
+   "6367: start, duration = GetSpellCooldown(id)",
+   "6378: if addon.IsSecretValue(start) or addon.IsSecretValue(duration)",
+   "6388: local arStart, arDuration = GetSpellCooldown(556)",
+   "6389: if arStart and arDuration and not addon.IsSecretValue(arStart) and",
+   "6390: not addon.IsSecretValue(arDuration) then",
+   "6692: local UnitAura = _G.UnitAura",
+   "6693: if not UnitAura then",
+   "6694: UnitAura = function(unitToken, index, filter)",
+   "6695: local auraData = C_UnitAuras.GetAuraDataByIndex(unitToken, index, filter);",
+   "6704: _, id = UnitAura(\"vehicle\", i)",
+   "6760: local _, _, _, _, _, _, _, _, _, id = UnitAura(\"player\", i)",
+   "7876: if C_Secrets and C_Secrets.ShouldAurasBeSecret() then"
+  ],
+  "RXPGuides.bak.20260101\\functions.lua": [
+   "16: local GetSpellCooldown = addon.GetSpellCooldown",
+   "48: if not (UnitAura and UnitBuff and UnitDebuff) then",
+   "49: addon.UnitAura = function(unitToken, index, filter)",
+   "50: if C_Secrets and C_Secrets.ShouldAurasBeSecret() then",
+   "53: local auraData = C_UnitAuras.GetAuraDataByIndex(unitToken, index, filter);",
+   "61: if C_Secrets and C_Secrets.ShouldAurasBeSecret() then",
+   "64: local auraData = C_UnitAuras.GetBuffDataByIndex(unitToken, index, filter);",
+   "72: if C_Secrets and C_Secrets.ShouldAurasBeSecret() then",
+   "75: local auraData = C_UnitAuras.GetDebuffDataByIndex(unitToken, index, filter);",
+   "84: local UnitAura = addon.UnitAura or _G.UnitAura",
+   "6373: start, duration = GetSpellCooldown(id)",
+   "6384: if addon.IsSecretValue(start) or addon.IsSecretValue(duration)",
+   "6394: local arStart, arDuration = GetSpellCooldown(556)",
+   "6395: if arStart and arDuration and not addon.IsSecretValue(arStart) and",
+   "6396: not addon.IsSecretValue(arDuration) then",
+   "6699: local UnitAura = _G.UnitAura",
+   "6700: if not UnitAura then",
+   "6701: UnitAura = function(unitToken, index, filter)",
+   "6702: local auraData = C_UnitAuras.GetAuraDataByIndex(unitToken, index, filter);",
+   "6711: _, id = UnitAura(\"vehicle\", i)",
+   "6767: local _, _, _, _, _, _, _, _, _, id = UnitAura(\"player\", i)",
+   "7887: if C_Secrets and C_Secrets.ShouldAurasBeSecret() then"
+  ],
+  "RXPGuides\\RXPGuides.lua": [
+   "54: local GetSpellCooldown = _G.GetSpellCooldown or function(spellIdentifier)",
+   "55: if C_Spell and C_Spell.GetSpellCooldown then",
+   "56: local info = C_Spell.GetSpellCooldown(spellIdentifier)",
+   "70: addon.GetSpellCooldown = GetSpellCooldown"
+  ]
+ }
+}

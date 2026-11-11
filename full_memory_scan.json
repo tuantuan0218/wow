@@ -1,0 +1,95 @@
+{
+ "pid": 74436,
+ "scanned_mb": 2056.2,
+ "regions": 2364,
+ "errors": 0,
+ "api_hits": {
+  "GetNextCastSpell": [
+   "0x22fcb535d48",
+   "0x7ff7d3625c08",
+   "0x7ff7d3625c38"
+  ],
+  "GetSpellCooldown": [
+   "0x22fd2a6e130",
+   "0x7ff7d369c891",
+   "0x7ff7d369c8c0",
+   "0x7ff7d36a1510"
+  ],
+  "ShouldAurasBeSecret": [
+   "0x22fd2a6e2f0",
+   "0x7ff7d369c960"
+  ],
+  "UnitHealth": [
+   "0x22fd2a23e86",
+   "0x7ff7d369c2ef",
+   "0x7ff7d369c315",
+   "0x7ff7d369c43e"
+  ],
+  "UnitCanAttack": [
+   "0x22fd79f7154",
+   "0x22fd79f7640",
+   "0x22fd79f825b",
+   "0x2309408c910",
+   "0x7ff7d36b83c0",
+   "0x7ff7d36b83e6"
+  ],
+  "C_Secrets": [
+   "0x23070ad64e0",
+   "0x7ff7d369c059",
+   "0x7ff7d369c0e7",
+   "0x7ff7d369c147"
+  ],
+  "UnitAffectingCombat": [
+   "0x23071608a00",
+   "0x7ff7d36b79ee",
+   "0x7ff7d36b7b70"
+  ],
+  "GetSpellName": [
+   "0x2308edf1540",
+   "0x7ff7d36a0fe8",
+   "0x7ff7d36a108c"
+  ],
+  "SetSpellAutoCastEnabled": [
+   "0x230927b4e28",
+   "0x7ff7d36a1dbf",
+   "0x7ff7d36a1df8"
+  ],
+  "GetAuraDataByIndex": [
+   "0x7ff7d36bccc0",
+   "0x7ff7d36bcd00"
+  ],
+  "C_AssistedCombat": [
+   "0x7ff7d3625b58",
+   "0x7ff7d3625bf7"
+  ],
+  "GetSpellInfo": [
+   "0x7ff7d36a1448",
+   "0x7ff7d36a14f1"
+  ],
+  "UnitCanAssist": [
+   "0x7ff7d36b82d6",
+   "0x7ff7d36b8408"
+  ],
+  "UnitThreatSituation": [
+   "0x7ff7d36bafee",
+   "0x7ff7d36bb868",
+   "0x7ff7d36cd0ae"
+  ],
+  "IsSpellInRange": [
+   "0x7ff7d36a2078",
+   "0x7ff7d36a210f"
+  ],
+  "GetSpellAutoCast": [
+   "0x7ff7d36a08f8",
+   "0x7ff7d36a09a8"
+  ],
+  "GetSpellCharges": [
+   "0x7ff7d36a0a12",
+   "0x7ff7d36a1588"
+  ],
+  "GetSpellPowerCost": [
+   "0x7ff7d36a1022",
+   "0x7ff7d36a1120"
+  ]
+ }
+}

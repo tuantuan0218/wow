@@ -1,0 +1,4800 @@
+{
+ "quadrants": {
+  "RB": 469,
+  "-B": 10
+ },
+ "total": 479,
+ "runtime_consistent": 469,
+ "rows": [
+  {
+   "key": "C_AssistedCombat.GetActionSpell",
+   "ns": "C_AssistedCombat",
+   "name": "GetActionSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_AssistedCombat.GetNextCastSpell",
+   "ns": "C_AssistedCombat",
+   "name": "GetNextCastSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_AssistedCombat.GetRotationSpells",
+   "ns": "C_AssistedCombat",
+   "name": "GetRotationSpells",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_AssistedCombat.IsAvailable",
+   "ns": "C_AssistedCombat",
+   "name": "IsAvailable",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_AuraContainerUtil.ProcessAuraTooltipBackdropOptions",
+   "ns": "C_AuraContainerUtil",
+   "name": "ProcessAuraTooltipBackdropOptions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_AuraContainerUtil.ProcessAuraTooltipNineSliceOptions",
+   "ns": "C_AuraContainerUtil",
+   "name": "ProcessAuraTooltipNineSliceOptions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_AuraContainerUtil.ProcessAuraTooltipTextureSliceOptions",
+   "ns": "C_AuraContainerUtil",
+   "name": "ProcessAuraTooltipTextureSliceOptions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_AuraContainerUtil.ProcessCustomAuraButtonApplicationBarOptions",
+   "ns": "C_AuraContainerUtil",
+   "name": "ProcessCustomAuraButtonApplicationBarOptions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_AuraContainerUtil.ProcessCustomAuraButtonApplicationCountOptions",
+   "ns": "C_AuraContainerUtil",
+   "name": "ProcessCustomAuraButtonApplicationCountOptions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions",
+   "ns": "C_AuraContainerUtil",
+   "name": "ProcessCustomAuraButtonCasterNameOptions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextOptions",
+   "ns": "C_AuraContainerUtil",
+   "name": "ProcessCustomAuraButtonDispelTypeTextOptions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextureOptions",
+   "ns": "C_AuraContainerUtil",
+   "name": "ProcessCustomAuraButtonDispelTypeTextureOptions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_AuraContainerUtil.ProcessCustomAuraButtonDurationBarOptions",
+   "ns": "C_AuraContainerUtil",
+   "name": "ProcessCustomAuraButtonDurationBarOptions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_AuraContainerUtil.ProcessCustomAuraButtonDurationTextOptions",
+   "ns": "C_AuraContainerUtil",
+   "name": "ProcessCustomAuraButtonDurationTextOptions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CombatLog.ApplyFilterSettings",
+   "ns": "C_CombatLog",
+   "name": "ApplyFilterSettings",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_CombatLog.AreFilteredEventsEnabled",
+   "ns": "C_CombatLog",
+   "name": "AreFilteredEventsEnabled",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CombatLog.ClearEntries",
+   "ns": "C_CombatLog",
+   "name": "ClearEntries",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CombatLog.DoesObjectMatchFilter",
+   "ns": "C_CombatLog",
+   "name": "DoesObjectMatchFilter",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CombatLog.GetEntryRetentionTime",
+   "ns": "C_CombatLog",
+   "name": "GetEntryRetentionTime",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CombatLog.GetMessageLimit",
+   "ns": "C_CombatLog",
+   "name": "GetMessageLimit",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CombatLog.IsCombatLogRestricted",
+   "ns": "C_CombatLog",
+   "name": "IsCombatLogRestricted",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CombatLog.RefilterEntries",
+   "ns": "C_CombatLog",
+   "name": "RefilterEntries",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CombatLog.SetEntryRetentionTime",
+   "ns": "C_CombatLog",
+   "name": "SetEntryRetentionTime",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CombatLog.SetFilteredEventsEnabled",
+   "ns": "C_CombatLog",
+   "name": "SetFilteredEventsEnabled",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CombatLog.SetMessageLimit",
+   "ns": "C_CombatLog",
+   "name": "SetMessageLimit",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CombatLogSecure.AddEventFilter",
+   "ns": "C_CombatLogSecure",
+   "name": "AddEventFilter",
+   "runtime": false,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_CombatLogSecure.ClearEventFilters",
+   "ns": "C_CombatLogSecure",
+   "name": "ClearEventFilters",
+   "runtime": false,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_CombatLogSecure.CreateCombatLogMessage",
+   "ns": "C_CombatLogSecure",
+   "name": "CreateCombatLogMessage",
+   "runtime": false,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_CombatLogSecure.GetCurrentEntryInfo",
+   "ns": "C_CombatLogSecure",
+   "name": "GetCurrentEntryInfo",
+   "runtime": false,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_CombatLogSecure.GetCurrentEventInfo",
+   "ns": "C_CombatLogSecure",
+   "name": "GetCurrentEventInfo",
+   "runtime": false,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_CombatLogSecure.GetEntryCount",
+   "ns": "C_CombatLogSecure",
+   "name": "GetEntryCount",
+   "runtime": false,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_CombatLogSecure.SeekToNewestEntry",
+   "ns": "C_CombatLogSecure",
+   "name": "SeekToNewestEntry",
+   "runtime": false,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_CombatLogSecure.SeekToPreviousEntry",
+   "ns": "C_CombatLogSecure",
+   "name": "SeekToPreviousEntry",
+   "runtime": false,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_CombatLogSecure.ShouldShowCurrentEntry",
+   "ns": "C_CombatLogSecure",
+   "name": "ShouldShowCurrentEntry",
+   "runtime": false,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_CooldownViewer.GetCooldownViewerCategorySet",
+   "ns": "C_CooldownViewer",
+   "name": "GetCooldownViewerCategorySet",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CooldownViewer.GetCooldownViewerCooldownInfo",
+   "ns": "C_CooldownViewer",
+   "name": "GetCooldownViewerCooldownInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CooldownViewer.GetGroupBuffItems",
+   "ns": "C_CooldownViewer",
+   "name": "GetGroupBuffItems",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CooldownViewer.GetLayoutData",
+   "ns": "C_CooldownViewer",
+   "name": "GetLayoutData",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CooldownViewer.GetValidAlertTypes",
+   "ns": "C_CooldownViewer",
+   "name": "GetValidAlertTypes",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CooldownViewer.IsCooldownViewerAvailable",
+   "ns": "C_CooldownViewer",
+   "name": "IsCooldownViewerAvailable",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_CooldownViewer.SetLayoutData",
+   "ns": "C_CooldownViewer",
+   "name": "SetLayoutData",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_DamageMeter.GetAvailableCombatSessions",
+   "ns": "C_DamageMeter",
+   "name": "GetAvailableCombatSessions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_DamageMeter.GetCombatSessionFromID",
+   "ns": "C_DamageMeter",
+   "name": "GetCombatSessionFromID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_DamageMeter.GetCombatSessionFromType",
+   "ns": "C_DamageMeter",
+   "name": "GetCombatSessionFromType",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_DamageMeter.GetCombatSessionSourceFromID",
+   "ns": "C_DamageMeter",
+   "name": "GetCombatSessionSourceFromID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_DamageMeter.GetCombatSessionSourceFromType",
+   "ns": "C_DamageMeter",
+   "name": "GetCombatSessionSourceFromType",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_DamageMeter.GetSessionDurationSeconds",
+   "ns": "C_DamageMeter",
+   "name": "GetSessionDurationSeconds",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_DamageMeter.IsDamageMeterAvailable",
+   "ns": "C_DamageMeter",
+   "name": "IsDamageMeterAvailable",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_DamageMeter.ResetAllCombatSessions",
+   "ns": "C_DamageMeter",
+   "name": "ResetAllCombatSessions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.AddEditModeEvents",
+   "ns": "C_EncounterTimeline",
+   "name": "AddEditModeEvents",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.AddScriptEvent",
+   "ns": "C_EncounterTimeline",
+   "name": "AddScriptEvent",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.CancelAllScriptEvents",
+   "ns": "C_EncounterTimeline",
+   "name": "CancelAllScriptEvents",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.CancelEditModeEvents",
+   "ns": "C_EncounterTimeline",
+   "name": "CancelEditModeEvents",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.CancelScriptEvent",
+   "ns": "C_EncounterTimeline",
+   "name": "CancelScriptEvent",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.FinishScriptEvent",
+   "ns": "C_EncounterTimeline",
+   "name": "FinishScriptEvent",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetCurrentTime",
+   "ns": "C_EncounterTimeline",
+   "name": "GetCurrentTime",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetEventColor",
+   "ns": "C_EncounterTimeline",
+   "name": "GetEventColor",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetEventCountBySource",
+   "ns": "C_EncounterTimeline",
+   "name": "GetEventCountBySource",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetEventHighlightTime",
+   "ns": "C_EncounterTimeline",
+   "name": "GetEventHighlightTime",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetEventInfo",
+   "ns": "C_EncounterTimeline",
+   "name": "GetEventInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetEventList",
+   "ns": "C_EncounterTimeline",
+   "name": "GetEventList",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetEventState",
+   "ns": "C_EncounterTimeline",
+   "name": "GetEventState",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetEventTimeElapsed",
+   "ns": "C_EncounterTimeline",
+   "name": "GetEventTimeElapsed",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetEventTimeRemaining",
+   "ns": "C_EncounterTimeline",
+   "name": "GetEventTimeRemaining",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetEventTimer",
+   "ns": "C_EncounterTimeline",
+   "name": "GetEventTimer",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetEventTrack",
+   "ns": "C_EncounterTimeline",
+   "name": "GetEventTrack",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetSortedEventList",
+   "ns": "C_EncounterTimeline",
+   "name": "GetSortedEventList",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetTrackInfo",
+   "ns": "C_EncounterTimeline",
+   "name": "GetTrackInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetTrackList",
+   "ns": "C_EncounterTimeline",
+   "name": "GetTrackList",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetTrackMaxEventDuration",
+   "ns": "C_EncounterTimeline",
+   "name": "GetTrackMaxEventDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetTrackType",
+   "ns": "C_EncounterTimeline",
+   "name": "GetTrackType",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.GetViewType",
+   "ns": "C_EncounterTimeline",
+   "name": "GetViewType",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.HasActiveEvents",
+   "ns": "C_EncounterTimeline",
+   "name": "HasActiveEvents",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.HasAnyEvents",
+   "ns": "C_EncounterTimeline",
+   "name": "HasAnyEvents",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.HasPausedEvents",
+   "ns": "C_EncounterTimeline",
+   "name": "HasPausedEvents",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.HasVisibleEvents",
+   "ns": "C_EncounterTimeline",
+   "name": "HasVisibleEvents",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.IsEventBlocked",
+   "ns": "C_EncounterTimeline",
+   "name": "IsEventBlocked",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.IsFeatureAvailable",
+   "ns": "C_EncounterTimeline",
+   "name": "IsFeatureAvailable",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.IsFeatureEnabled",
+   "ns": "C_EncounterTimeline",
+   "name": "IsFeatureEnabled",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.PauseScriptEvent",
+   "ns": "C_EncounterTimeline",
+   "name": "PauseScriptEvent",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.ResumeScriptEvent",
+   "ns": "C_EncounterTimeline",
+   "name": "ResumeScriptEvent",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.SetEventIconTextures",
+   "ns": "C_EncounterTimeline",
+   "name": "SetEventIconTextures",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_EncounterTimeline.SetViewType",
+   "ns": "C_EncounterTimeline",
+   "name": "SetViewType",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_LossOfControl.GetActiveLossOfControlData",
+   "ns": "C_LossOfControl",
+   "name": "GetActiveLossOfControlData",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_LossOfControl.GetActiveLossOfControlDataByUnit",
+   "ns": "C_LossOfControl",
+   "name": "GetActiveLossOfControlDataByUnit",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_LossOfControl.GetActiveLossOfControlDataCount",
+   "ns": "C_LossOfControl",
+   "name": "GetActiveLossOfControlDataCount",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_LossOfControl.GetActiveLossOfControlDataCountByUnit",
+   "ns": "C_LossOfControl",
+   "name": "GetActiveLossOfControlDataCountByUnit",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_LossOfControl.GetActiveLossOfControlDuration",
+   "ns": "C_LossOfControl",
+   "name": "GetActiveLossOfControlDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_RestrictedActions.CheckAllowProtectedFunctions",
+   "ns": "C_RestrictedActions",
+   "name": "CheckAllowProtectedFunctions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_RestrictedActions.GetAddOnRestrictionState",
+   "ns": "C_RestrictedActions",
+   "name": "GetAddOnRestrictionState",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_RestrictedActions.InCombatLockdown",
+   "ns": "C_RestrictedActions",
+   "name": "InCombatLockdown",
+   "runtime": false,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_RestrictedActions.IsAddOnRestrictionActive",
+   "ns": "C_RestrictedActions",
+   "name": "IsAddOnRestrictionActive",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.CanCompareUnitTokens",
+   "ns": "C_Secrets",
+   "name": "CanCompareUnitTokens",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.GetPowerTypeSecrecy",
+   "ns": "C_Secrets",
+   "name": "GetPowerTypeSecrecy",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.GetSpellAuraSecrecy",
+   "ns": "C_Secrets",
+   "name": "GetSpellAuraSecrecy",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.GetSpellCastSecrecy",
+   "ns": "C_Secrets",
+   "name": "GetSpellCastSecrecy",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.GetSpellCooldownSecrecy",
+   "ns": "C_Secrets",
+   "name": "GetSpellCooldownSecrecy",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.HasSecretRestrictions",
+   "ns": "C_Secrets",
+   "name": "HasSecretRestrictions",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldActionCooldownBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldActionCooldownBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldAurasBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldAurasBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldCooldownsBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldCooldownsBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldSpellAuraBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldSpellAuraBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldSpellBookItemCooldownBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldSpellBookItemCooldownBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldSpellCooldownBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldSpellCooldownBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldTotemSlotBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldTotemSlotBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldTotemSpellBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldTotemSpellBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldUnitAuraIndexBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldUnitAuraIndexBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldUnitAuraInstanceBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldUnitAuraInstanceBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldUnitAuraSlotBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldUnitAuraSlotBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldUnitComparisonBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldUnitComparisonBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldUnitHealthMaxBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldUnitHealthMaxBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldUnitIdentityBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldUnitIdentityBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldUnitPowerBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldUnitPowerBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldUnitPowerMaxBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldUnitPowerMaxBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldUnitSpellCastBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldUnitSpellCastBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldUnitSpellCastingBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldUnitSpellCastingBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldUnitStatsBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldUnitStatsBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldUnitThreatStateBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldUnitThreatStateBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Secrets.ShouldUnitThreatValuesBeSecret",
+   "ns": "C_Secrets",
+   "name": "ShouldUnitThreatValuesBeSecret",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.CastSpellBookItem",
+   "ns": "C_SpellBook",
+   "name": "CastSpellBookItem",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.ContainsAnyDisenchantSpell",
+   "ns": "C_SpellBook",
+   "name": "ContainsAnyDisenchantSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.FindBaseSpellByID",
+   "ns": "C_SpellBook",
+   "name": "FindBaseSpellByID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.FindFlyoutSlotBySpellID",
+   "ns": "C_SpellBook",
+   "name": "FindFlyoutSlotBySpellID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.FindSpellBookSlotForSpell",
+   "ns": "C_SpellBook",
+   "name": "FindSpellBookSlotForSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.FindSpellOverrideByID",
+   "ns": "C_SpellBook",
+   "name": "FindSpellOverrideByID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetCurrentLevelSpells",
+   "ns": "C_SpellBook",
+   "name": "GetCurrentLevelSpells",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetNumSpellBookSkillLines",
+   "ns": "C_SpellBook",
+   "name": "GetNumSpellBookSkillLines",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSkillLineIndexByID",
+   "ns": "C_SpellBook",
+   "name": "GetSkillLineIndexByID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemAutoCast",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemAutoCast",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemCastCount",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemCastCount",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemChargeDuration",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemChargeDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemCharges",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemCharges",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemCooldown",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemCooldown",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemCooldownDuration",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemCooldownDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemDescription",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemDescription",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemInfo",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemLevelLearned",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemLevelLearned",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemLink",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemLink",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemLossOfControlCooldownDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemLossOfControlCooldownInfo",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemLossOfControlCooldownInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemName",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemName",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemPowerCost",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemPowerCost",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemSkillLineIndex",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemSkillLineIndex",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemTexture",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemTexture",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemTradeSkillLink",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemTradeSkillLink",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookItemType",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookItemType",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.GetSpellBookSkillLineInfo",
+   "ns": "C_SpellBook",
+   "name": "GetSpellBookSkillLineInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.HasPetSpells",
+   "ns": "C_SpellBook",
+   "name": "HasPetSpells",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.IsAutoAttackSpellBookItem",
+   "ns": "C_SpellBook",
+   "name": "IsAutoAttackSpellBookItem",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.IsClassTalentSpellBookItem",
+   "ns": "C_SpellBook",
+   "name": "IsClassTalentSpellBookItem",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.IsPvPTalentSpellBookItem",
+   "ns": "C_SpellBook",
+   "name": "IsPvPTalentSpellBookItem",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.IsRangedAutoAttackSpellBookItem",
+   "ns": "C_SpellBook",
+   "name": "IsRangedAutoAttackSpellBookItem",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.IsSpellBookItemHarmful",
+   "ns": "C_SpellBook",
+   "name": "IsSpellBookItemHarmful",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.IsSpellBookItemHelpful",
+   "ns": "C_SpellBook",
+   "name": "IsSpellBookItemHelpful",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.IsSpellBookItemInRange",
+   "ns": "C_SpellBook",
+   "name": "IsSpellBookItemInRange",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.IsSpellBookItemOffSpec",
+   "ns": "C_SpellBook",
+   "name": "IsSpellBookItemOffSpec",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.IsSpellBookItemPassive",
+   "ns": "C_SpellBook",
+   "name": "IsSpellBookItemPassive",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.IsSpellBookItemUsable",
+   "ns": "C_SpellBook",
+   "name": "IsSpellBookItemUsable",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.IsSpellInSpellBook",
+   "ns": "C_SpellBook",
+   "name": "IsSpellInSpellBook",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.IsSpellKnown",
+   "ns": "C_SpellBook",
+   "name": "IsSpellKnown",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.IsSpellKnownOrInSpellBook",
+   "ns": "C_SpellBook",
+   "name": "IsSpellKnownOrInSpellBook",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.PickupSpellBookItem",
+   "ns": "C_SpellBook",
+   "name": "PickupSpellBookItem",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.SetSpellBookItemAutoCastEnabled",
+   "ns": "C_SpellBook",
+   "name": "SetSpellBookItemAutoCastEnabled",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.SpellBookItemHasRange",
+   "ns": "C_SpellBook",
+   "name": "SpellBookItemHasRange",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_SpellBook.ToggleSpellBookItemAutoCast",
+   "ns": "C_SpellBook",
+   "name": "ToggleSpellBookItemAutoCast",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.CancelSpellByID",
+   "ns": "C_Spell",
+   "name": "CancelSpellByID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_Spell.DoesSpellExist",
+   "ns": "C_Spell",
+   "name": "DoesSpellExist",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.EnableSpellRangeCheck",
+   "ns": "C_Spell",
+   "name": "EnableSpellRangeCheck",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetAuraStatChanges",
+   "ns": "C_Spell",
+   "name": "GetAuraStatChanges",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetBaseSpell",
+   "ns": "C_Spell",
+   "name": "GetBaseSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetDeadlyDebuffInfo",
+   "ns": "C_Spell",
+   "name": "GetDeadlyDebuffInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetItemModifiedAppearancesApplied",
+   "ns": "C_Spell",
+   "name": "GetItemModifiedAppearancesApplied",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetLastCategoryCooldownSource",
+   "ns": "C_Spell",
+   "name": "GetLastCategoryCooldownSource",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetMawPowerLinkBySpellID",
+   "ns": "C_Spell",
+   "name": "GetMawPowerLinkBySpellID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetMawPowerRarityInfoBySpellID",
+   "ns": "C_Spell",
+   "name": "GetMawPowerRarityInfoBySpellID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetOverrideSpell",
+   "ns": "C_Spell",
+   "name": "GetOverrideSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSchoolString",
+   "ns": "C_Spell",
+   "name": "GetSchoolString",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellAutoCast",
+   "ns": "C_Spell",
+   "name": "GetSpellAutoCast",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellCastCount",
+   "ns": "C_Spell",
+   "name": "GetSpellCastCount",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellChargeDuration",
+   "ns": "C_Spell",
+   "name": "GetSpellChargeDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellCharges",
+   "ns": "C_Spell",
+   "name": "GetSpellCharges",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellCooldown",
+   "ns": "C_Spell",
+   "name": "GetSpellCooldown",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellCooldownDuration",
+   "ns": "C_Spell",
+   "name": "GetSpellCooldownDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellDescription",
+   "ns": "C_Spell",
+   "name": "GetSpellDescription",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellDescriptionForItemLocation",
+   "ns": "C_Spell",
+   "name": "GetSpellDescriptionForItemLocation",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellDisplayCount",
+   "ns": "C_Spell",
+   "name": "GetSpellDisplayCount",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellIDForSpellIdentifier",
+   "ns": "C_Spell",
+   "name": "GetSpellIDForSpellIdentifier",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellInfo",
+   "ns": "C_Spell",
+   "name": "GetSpellInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellLevelLearned",
+   "ns": "C_Spell",
+   "name": "GetSpellLevelLearned",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellLink",
+   "ns": "C_Spell",
+   "name": "GetSpellLink",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellLossOfControlCooldownDuration",
+   "ns": "C_Spell",
+   "name": "GetSpellLossOfControlCooldownDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellLossOfControlCooldownInfo",
+   "ns": "C_Spell",
+   "name": "GetSpellLossOfControlCooldownInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellMaxCumulativeAuraApplications",
+   "ns": "C_Spell",
+   "name": "GetSpellMaxCumulativeAuraApplications",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellName",
+   "ns": "C_Spell",
+   "name": "GetSpellName",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellPowerCost",
+   "ns": "C_Spell",
+   "name": "GetSpellPowerCost",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellQueueWindow",
+   "ns": "C_Spell",
+   "name": "GetSpellQueueWindow",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellSkillLineAbilityRank",
+   "ns": "C_Spell",
+   "name": "GetSpellSkillLineAbilityRank",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellSubtext",
+   "ns": "C_Spell",
+   "name": "GetSpellSubtext",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellTexture",
+   "ns": "C_Spell",
+   "name": "GetSpellTexture",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetSpellTradeSkillLink",
+   "ns": "C_Spell",
+   "name": "GetSpellTradeSkillLink",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.GetVisibilityInfo",
+   "ns": "C_Spell",
+   "name": "GetVisibilityInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsAutoAttackSpell",
+   "ns": "C_Spell",
+   "name": "IsAutoAttackSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsAutoRepeatSpell",
+   "ns": "C_Spell",
+   "name": "IsAutoRepeatSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsClassTalentSpell",
+   "ns": "C_Spell",
+   "name": "IsClassTalentSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsConsumableSpell",
+   "ns": "C_Spell",
+   "name": "IsConsumableSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsCurrentSpell",
+   "ns": "C_Spell",
+   "name": "IsCurrentSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsExternalDefensive",
+   "ns": "C_Spell",
+   "name": "IsExternalDefensive",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsPressHoldReleaseSpell",
+   "ns": "C_Spell",
+   "name": "IsPressHoldReleaseSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsPriorityAura",
+   "ns": "C_Spell",
+   "name": "IsPriorityAura",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsPvPTalentSpell",
+   "ns": "C_Spell",
+   "name": "IsPvPTalentSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsRangedAutoAttackSpell",
+   "ns": "C_Spell",
+   "name": "IsRangedAutoAttackSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsSelfBuff",
+   "ns": "C_Spell",
+   "name": "IsSelfBuff",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsSpellCrowdControl",
+   "ns": "C_Spell",
+   "name": "IsSpellCrowdControl",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsSpellDataCached",
+   "ns": "C_Spell",
+   "name": "IsSpellDataCached",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsSpellDisabled",
+   "ns": "C_Spell",
+   "name": "IsSpellDisabled",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsSpellHarmful",
+   "ns": "C_Spell",
+   "name": "IsSpellHarmful",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsSpellHelpful",
+   "ns": "C_Spell",
+   "name": "IsSpellHelpful",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsSpellImportant",
+   "ns": "C_Spell",
+   "name": "IsSpellImportant",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsSpellInRange",
+   "ns": "C_Spell",
+   "name": "IsSpellInRange",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsSpellPassive",
+   "ns": "C_Spell",
+   "name": "IsSpellPassive",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.IsSpellUsable",
+   "ns": "C_Spell",
+   "name": "IsSpellUsable",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.PickupSpell",
+   "ns": "C_Spell",
+   "name": "PickupSpell",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.RequestLoadSpellData",
+   "ns": "C_Spell",
+   "name": "RequestLoadSpellData",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.SetSpellAutoCastEnabled",
+   "ns": "C_Spell",
+   "name": "SetSpellAutoCastEnabled",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.SpellHasRange",
+   "ns": "C_Spell",
+   "name": "SpellHasRange",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.TargetSpellChecksItemCondition",
+   "ns": "C_Spell",
+   "name": "TargetSpellChecksItemCondition",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.TargetSpellIsEnchanting",
+   "ns": "C_Spell",
+   "name": "TargetSpellIsEnchanting",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.TargetSpellJumpsUpgradeTrack",
+   "ns": "C_Spell",
+   "name": "TargetSpellJumpsUpgradeTrack",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.TargetSpellReplacesBonusTree",
+   "ns": "C_Spell",
+   "name": "TargetSpellReplacesBonusTree",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_Spell.ToggleSpellAutoCast",
+   "ns": "C_Spell",
+   "name": "ToggleSpellAutoCast",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_System.GetFrameStack",
+   "ns": "C_System",
+   "name": "GetFrameStack",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.AddAuraSound",
+   "ns": "C_UnitAuras",
+   "name": "AddAuraSound",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_UnitAuras.AddBlockedAura",
+   "ns": "C_UnitAuras",
+   "name": "AddBlockedAura",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.AddPrivateAuraAnchor",
+   "ns": "C_UnitAuras",
+   "name": "AddPrivateAuraAnchor",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.AuraIsBigDefensive",
+   "ns": "C_UnitAuras",
+   "name": "AuraIsBigDefensive",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.AuraIsPrivate",
+   "ns": "C_UnitAuras",
+   "name": "AuraIsPrivate",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.CancelAuraByInstanceID",
+   "ns": "C_UnitAuras",
+   "name": "CancelAuraByInstanceID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_UnitAuras.ClearBlockedAuras",
+   "ns": "C_UnitAuras",
+   "name": "ClearBlockedAuras",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.DoesAuraHaveExpirationTime",
+   "ns": "C_UnitAuras",
+   "name": "DoesAuraHaveExpirationTime",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetAuraApplicationDisplayCount",
+   "ns": "C_UnitAuras",
+   "name": "GetAuraApplicationDisplayCount",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetAuraBaseDuration",
+   "ns": "C_UnitAuras",
+   "name": "GetAuraBaseDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetAuraCasterGUID",
+   "ns": "C_UnitAuras",
+   "name": "GetAuraCasterGUID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetAuraDataByAuraInstanceID",
+   "ns": "C_UnitAuras",
+   "name": "GetAuraDataByAuraInstanceID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetAuraDataByIndex",
+   "ns": "C_UnitAuras",
+   "name": "GetAuraDataByIndex",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetAuraDataBySlot",
+   "ns": "C_UnitAuras",
+   "name": "GetAuraDataBySlot",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetAuraDataBySpellName",
+   "ns": "C_UnitAuras",
+   "name": "GetAuraDataBySpellName",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetAuraDispelTypeColor",
+   "ns": "C_UnitAuras",
+   "name": "GetAuraDispelTypeColor",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetAuraDuration",
+   "ns": "C_UnitAuras",
+   "name": "GetAuraDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetAuraSlots",
+   "ns": "C_UnitAuras",
+   "name": "GetAuraSlots",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetBuffDataByIndex",
+   "ns": "C_UnitAuras",
+   "name": "GetBuffDataByIndex",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetCooldownAuraBySpellID",
+   "ns": "C_UnitAuras",
+   "name": "GetCooldownAuraBySpellID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetDebuffDataByIndex",
+   "ns": "C_UnitAuras",
+   "name": "GetDebuffDataByIndex",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetGroupBuffVisualAlerts",
+   "ns": "C_UnitAuras",
+   "name": "GetGroupBuffVisualAlerts",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetHiddenGroupBuffs",
+   "ns": "C_UnitAuras",
+   "name": "GetHiddenGroupBuffs",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetPlayerAuraBySpellID",
+   "ns": "C_UnitAuras",
+   "name": "GetPlayerAuraBySpellID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetRefreshCarryOverDuration",
+   "ns": "C_UnitAuras",
+   "name": "GetRefreshCarryOverDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetRefreshExtendedDuration",
+   "ns": "C_UnitAuras",
+   "name": "GetRefreshExtendedDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetUnitAuraBySpellID",
+   "ns": "C_UnitAuras",
+   "name": "GetUnitAuraBySpellID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetUnitAuraInstanceIDs",
+   "ns": "C_UnitAuras",
+   "name": "GetUnitAuraInstanceIDs",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.GetUnitAuras",
+   "ns": "C_UnitAuras",
+   "name": "GetUnitAuras",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.IsAuraFilteredOutByInstanceID",
+   "ns": "C_UnitAuras",
+   "name": "IsAuraFilteredOutByInstanceID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.RemoveAuraSound",
+   "ns": "C_UnitAuras",
+   "name": "RemoveAuraSound",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.RemovePrivateAuraAnchor",
+   "ns": "C_UnitAuras",
+   "name": "RemovePrivateAuraAnchor",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.ResetAuraDataProvider",
+   "ns": "C_UnitAuras",
+   "name": "ResetAuraDataProvider",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.SetGroupBuffVisualAlerts",
+   "ns": "C_UnitAuras",
+   "name": "SetGroupBuffVisualAlerts",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_UnitAuras.SetHiddenGroupBuffs",
+   "ns": "C_UnitAuras",
+   "name": "SetHiddenGroupBuffs",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": true
+  },
+  {
+   "key": "C_UnitAuras.SetPrivateWarningTextAnchor",
+   "ns": "C_UnitAuras",
+   "name": "SetPrivateWarningTextAnchor",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.SwitchAuraDataProvider",
+   "ns": "C_UnitAuras",
+   "name": "SwitchAuraDataProvider",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "C_UnitAuras.WantsAlteredForm",
+   "ns": "C_UnitAuras",
+   "name": "WantsAlteredForm",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "CanEjectPassengerFromSeat",
+   "ns": "",
+   "name": "CanEjectPassengerFromSeat",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "CanSwitchVehicleSeat",
+   "ns": "",
+   "name": "CanSwitchVehicleSeat",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "ClosestGameObjectPosition",
+   "ns": "",
+   "name": "ClosestGameObjectPosition",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "ClosestUnitPosition",
+   "ns": "",
+   "name": "ClosestUnitPosition",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "CreateUnitHealPredictionCalculator",
+   "ns": "",
+   "name": "CreateUnitHealPredictionCalculator",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "EjectPassengerFromSeat",
+   "ns": "",
+   "name": "EjectPassengerFromSeat",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetComboPoints",
+   "ns": "",
+   "name": "GetComboPoints",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetNegativeCorruptionEffectInfo",
+   "ns": "",
+   "name": "GetNegativeCorruptionEffectInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitChargedPowerPoints",
+   "ns": "",
+   "name": "GetUnitChargedPowerPoints",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitEmpowerHoldAtMaxTime",
+   "ns": "",
+   "name": "GetUnitEmpowerHoldAtMaxTime",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitEmpowerMinHoldTime",
+   "ns": "",
+   "name": "GetUnitEmpowerMinHoldTime",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitEmpowerStageDuration",
+   "ns": "",
+   "name": "GetUnitEmpowerStageDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitHealthModifier",
+   "ns": "",
+   "name": "GetUnitHealthModifier",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitMaxHealthModifier",
+   "ns": "",
+   "name": "GetUnitMaxHealthModifier",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitPowerBarInfo",
+   "ns": "",
+   "name": "GetUnitPowerBarInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitPowerBarInfoByID",
+   "ns": "",
+   "name": "GetUnitPowerBarInfoByID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitPowerBarStrings",
+   "ns": "",
+   "name": "GetUnitPowerBarStrings",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitPowerBarStringsByID",
+   "ns": "",
+   "name": "GetUnitPowerBarStringsByID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitPowerBarTextureInfo",
+   "ns": "",
+   "name": "GetUnitPowerBarTextureInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitPowerBarTextureInfoByID",
+   "ns": "",
+   "name": "GetUnitPowerBarTextureInfoByID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitPowerModifier",
+   "ns": "",
+   "name": "GetUnitPowerModifier",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitSpeed",
+   "ns": "",
+   "name": "GetUnitSpeed",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetUnitTotalModifiedMaxHealthPercent",
+   "ns": "",
+   "name": "GetUnitTotalModifiedMaxHealthPercent",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetVehicleUIIndicator",
+   "ns": "",
+   "name": "GetVehicleUIIndicator",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "GetVehicleUIIndicatorSeat",
+   "ns": "",
+   "name": "GetVehicleUIIndicatorSeat",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "IsFalling",
+   "ns": "",
+   "name": "IsFalling",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "IsFlying",
+   "ns": "",
+   "name": "IsFlying",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "IsPlayerInGuildFromGUID",
+   "ns": "",
+   "name": "IsPlayerInGuildFromGUID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "IsSubmerged",
+   "ns": "",
+   "name": "IsSubmerged",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "IsSwimming",
+   "ns": "",
+   "name": "IsSwimming",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "IsUnitModelReadyForUI",
+   "ns": "",
+   "name": "IsUnitModelReadyForUI",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "PlayerIsPVPInactive",
+   "ns": "",
+   "name": "PlayerIsPVPInactive",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "PlayerIsSpellTarget",
+   "ns": "",
+   "name": "PlayerIsSpellTarget",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "PlayerVehicleHasComboPoints",
+   "ns": "",
+   "name": "PlayerVehicleHasComboPoints",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": false,
+   "hasRestrictions": false
+  },
+  {
+   "key": "ReportPlayerIsPVPAFK",
+   "ns": "",
+   "name": "ReportPlayerIsPVPAFK",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": true
+  },
+  {
+   "key": "ResistancePercent",
+   "ns": "",
+   "name": "ResistancePercent",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "SetPortraitTexture",
+   "ns": "",
+   "name": "SetPortraitTexture",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "SetPortraitTextureFromCreatureDisplayID",
+   "ns": "",
+   "name": "SetPortraitTextureFromCreatureDisplayID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "SetUnitCursorTexture",
+   "ns": "",
+   "name": "SetUnitCursorTexture",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitAffectingCombat",
+   "ns": "",
+   "name": "UnitAffectingCombat",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitAlliedRaceInfo",
+   "ns": "",
+   "name": "UnitAlliedRaceInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitArmor",
+   "ns": "",
+   "name": "UnitArmor",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitAttackPower",
+   "ns": "",
+   "name": "UnitAttackPower",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitAttackSpeed",
+   "ns": "",
+   "name": "UnitAttackSpeed",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitBattlePetLevel",
+   "ns": "",
+   "name": "UnitBattlePetLevel",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitBattlePetSpeciesID",
+   "ns": "",
+   "name": "UnitBattlePetSpeciesID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitBattlePetType",
+   "ns": "",
+   "name": "UnitBattlePetType",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitCanAssist",
+   "ns": "",
+   "name": "UnitCanAssist",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitCanAttack",
+   "ns": "",
+   "name": "UnitCanAttack",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitCanCooperate",
+   "ns": "",
+   "name": "UnitCanCooperate",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitCanPetBattle",
+   "ns": "",
+   "name": "UnitCanPetBattle",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitCastingDuration",
+   "ns": "",
+   "name": "UnitCastingDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitCastingInfo",
+   "ns": "",
+   "name": "UnitCastingInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitChannelDuration",
+   "ns": "",
+   "name": "UnitChannelDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitChannelInfo",
+   "ns": "",
+   "name": "UnitChannelInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitChromieTimeID",
+   "ns": "",
+   "name": "UnitChromieTimeID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitClass",
+   "ns": "",
+   "name": "UnitClass",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitClassBase",
+   "ns": "",
+   "name": "UnitClassBase",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitClassFromGUID",
+   "ns": "",
+   "name": "UnitClassFromGUID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitClassification",
+   "ns": "",
+   "name": "UnitClassification",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitControllingVehicle",
+   "ns": "",
+   "name": "UnitControllingVehicle",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitCreatureFamily",
+   "ns": "",
+   "name": "UnitCreatureFamily",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitCreatureID",
+   "ns": "",
+   "name": "UnitCreatureID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitCreatureType",
+   "ns": "",
+   "name": "UnitCreatureType",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitDamage",
+   "ns": "",
+   "name": "UnitDamage",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitDetailedThreatSituation",
+   "ns": "",
+   "name": "UnitDetailedThreatSituation",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitDistanceSquared",
+   "ns": "",
+   "name": "UnitDistanceSquared",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitEffectiveLevel",
+   "ns": "",
+   "name": "UnitEffectiveLevel",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitEmpoweredChannelDuration",
+   "ns": "",
+   "name": "UnitEmpoweredChannelDuration",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitEmpoweredStageDurations",
+   "ns": "",
+   "name": "UnitEmpoweredStageDurations",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitEmpoweredStagePercentages",
+   "ns": "",
+   "name": "UnitEmpoweredStagePercentages",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitExists",
+   "ns": "",
+   "name": "UnitExists",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitFactionGroup",
+   "ns": "",
+   "name": "UnitFactionGroup",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitFullName",
+   "ns": "",
+   "name": "UnitFullName",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitGUID",
+   "ns": "",
+   "name": "UnitGUID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitGetDetailedHealPrediction",
+   "ns": "",
+   "name": "UnitGetDetailedHealPrediction",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitGetIncomingHeals",
+   "ns": "",
+   "name": "UnitGetIncomingHeals",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitGetTotalAbsorbs",
+   "ns": "",
+   "name": "UnitGetTotalAbsorbs",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitGetTotalHealAbsorbs",
+   "ns": "",
+   "name": "UnitGetTotalHealAbsorbs",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitGroupRolesAssigned",
+   "ns": "",
+   "name": "UnitGroupRolesAssigned",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitGroupRolesAssignedEnum",
+   "ns": "",
+   "name": "UnitGroupRolesAssignedEnum",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitHPPerStamina",
+   "ns": "",
+   "name": "UnitHPPerStamina",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitHasPowerType",
+   "ns": "",
+   "name": "UnitHasPowerType",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitHasRelicSlot",
+   "ns": "",
+   "name": "UnitHasRelicSlot",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitHasVehiclePlayerFrameUI",
+   "ns": "",
+   "name": "UnitHasVehiclePlayerFrameUI",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitHasVehicleUI",
+   "ns": "",
+   "name": "UnitHasVehicleUI",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitHealthMax",
+   "ns": "",
+   "name": "UnitHealthMax",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitHealthMissing",
+   "ns": "",
+   "name": "UnitHealthMissing",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitHealthPercent",
+   "ns": "",
+   "name": "UnitHealthPercent",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitHealth",
+   "ns": "",
+   "name": "UnitHealth",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitHonor",
+   "ns": "",
+   "name": "UnitHonor",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitHonorLevel",
+   "ns": "",
+   "name": "UnitHonorLevel",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitHonorMax",
+   "ns": "",
+   "name": "UnitHonorMax",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitInAnyGroup",
+   "ns": "",
+   "name": "UnitInAnyGroup",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitInBattleground",
+   "ns": "",
+   "name": "UnitInBattleground",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitInOtherParty",
+   "ns": "",
+   "name": "UnitInOtherParty",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitInParty",
+   "ns": "",
+   "name": "UnitInParty",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitInPartyIsAI",
+   "ns": "",
+   "name": "UnitInPartyIsAI",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitInPartyShard",
+   "ns": "",
+   "name": "UnitInPartyShard",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitInRaid",
+   "ns": "",
+   "name": "UnitInRaid",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitInRange",
+   "ns": "",
+   "name": "UnitInRange",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitInSubgroup",
+   "ns": "",
+   "name": "UnitInSubgroup",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitInVehicle",
+   "ns": "",
+   "name": "UnitInVehicle",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitInVehicleControlSeat",
+   "ns": "",
+   "name": "UnitInVehicleControlSeat",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitInVehicleHidesPetFrame",
+   "ns": "",
+   "name": "UnitInVehicleHidesPetFrame",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsAFK",
+   "ns": "",
+   "name": "UnitIsAFK",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsBattlePet",
+   "ns": "",
+   "name": "UnitIsBattlePet",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsBattlePetCompanion",
+   "ns": "",
+   "name": "UnitIsBattlePetCompanion",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsBossMob",
+   "ns": "",
+   "name": "UnitIsBossMob",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsCharmed",
+   "ns": "",
+   "name": "UnitIsCharmed",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsConnected",
+   "ns": "",
+   "name": "UnitIsConnected",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsControlling",
+   "ns": "",
+   "name": "UnitIsControlling",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsCorpse",
+   "ns": "",
+   "name": "UnitIsCorpse",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsDND",
+   "ns": "",
+   "name": "UnitIsDND",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsDead",
+   "ns": "",
+   "name": "UnitIsDead",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsDeadOrGhost",
+   "ns": "",
+   "name": "UnitIsDeadOrGhost",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsEnemy",
+   "ns": "",
+   "name": "UnitIsEnemy",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsFeignDeath",
+   "ns": "",
+   "name": "UnitIsFeignDeath",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsFriend",
+   "ns": "",
+   "name": "UnitIsFriend",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsGameObject",
+   "ns": "",
+   "name": "UnitIsGameObject",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsGhost",
+   "ns": "",
+   "name": "UnitIsGhost",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsGroupAssistant",
+   "ns": "",
+   "name": "UnitIsGroupAssistant",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsGroupLeader",
+   "ns": "",
+   "name": "UnitIsGroupLeader",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsHumanPlayer",
+   "ns": "",
+   "name": "UnitIsHumanPlayer",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsInMyGuild",
+   "ns": "",
+   "name": "UnitIsInMyGuild",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsInteractable",
+   "ns": "",
+   "name": "UnitIsInteractable",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsLieutenant",
+   "ns": "",
+   "name": "UnitIsLieutenant",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsMercenary",
+   "ns": "",
+   "name": "UnitIsMercenary",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsMinion",
+   "ns": "",
+   "name": "UnitIsMinion",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsNPCAsPlayer",
+   "ns": "",
+   "name": "UnitIsNPCAsPlayer",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsOtherPlayersBattlePet",
+   "ns": "",
+   "name": "UnitIsOtherPlayersBattlePet",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsOtherPlayersPet",
+   "ns": "",
+   "name": "UnitIsOtherPlayersPet",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsOwnerOrControllerOfUnit",
+   "ns": "",
+   "name": "UnitIsOwnerOrControllerOfUnit",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsPVP",
+   "ns": "",
+   "name": "UnitIsPVP",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsPVPFreeForAll",
+   "ns": "",
+   "name": "UnitIsPVPFreeForAll",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsPVPSanctuary",
+   "ns": "",
+   "name": "UnitIsPVPSanctuary",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsPlayer",
+   "ns": "",
+   "name": "UnitIsPlayer",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsPlayerControlledOrGroupMember",
+   "ns": "",
+   "name": "UnitIsPlayerControlledOrGroupMember",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsPossessed",
+   "ns": "",
+   "name": "UnitIsPossessed",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsQuestBoss",
+   "ns": "",
+   "name": "UnitIsQuestBoss",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsRaidOfficer",
+   "ns": "",
+   "name": "UnitIsRaidOfficer",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsSameServer",
+   "ns": "",
+   "name": "UnitIsSameServer",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsTapDenied",
+   "ns": "",
+   "name": "UnitIsTapDenied",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsTrivial",
+   "ns": "",
+   "name": "UnitIsTrivial",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsUnconscious",
+   "ns": "",
+   "name": "UnitIsUnconscious",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsUnit",
+   "ns": "",
+   "name": "UnitIsUnit",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsVisible",
+   "ns": "",
+   "name": "UnitIsVisible",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitIsWildBattlePet",
+   "ns": "",
+   "name": "UnitIsWildBattlePet",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitLeadsAnyGroup",
+   "ns": "",
+   "name": "UnitLeadsAnyGroup",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitLevel",
+   "ns": "",
+   "name": "UnitLevel",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitName",
+   "ns": "",
+   "name": "UnitName",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitNameFromGUID",
+   "ns": "",
+   "name": "UnitNameFromGUID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitNameUnmodified",
+   "ns": "",
+   "name": "UnitNameUnmodified",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitNameplateShowsWidgetsOnly",
+   "ns": "",
+   "name": "UnitNameplateShowsWidgetsOnly",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitNumPowerBarTimers",
+   "ns": "",
+   "name": "UnitNumPowerBarTimers",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitOnTaxi",
+   "ns": "",
+   "name": "UnitOnTaxi",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitOwnerGUID",
+   "ns": "",
+   "name": "UnitOwnerGUID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPVPName",
+   "ns": "",
+   "name": "UnitPVPName",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPartialPower",
+   "ns": "",
+   "name": "UnitPartialPower",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPercentHealthFromGUID",
+   "ns": "",
+   "name": "UnitPercentHealthFromGUID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPhaseReason",
+   "ns": "",
+   "name": "UnitPhaseReason",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPlayerControlled",
+   "ns": "",
+   "name": "UnitPlayerControlled",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPlayerOrPetInParty",
+   "ns": "",
+   "name": "UnitPlayerOrPetInParty",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPlayerOrPetInRaid",
+   "ns": "",
+   "name": "UnitPlayerOrPetInRaid",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPosition",
+   "ns": "",
+   "name": "UnitPosition",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPower",
+   "ns": "",
+   "name": "UnitPower",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPowerBarID",
+   "ns": "",
+   "name": "UnitPowerBarID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPowerBarTimerInfo",
+   "ns": "",
+   "name": "UnitPowerBarTimerInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPowerDisplayMod",
+   "ns": "",
+   "name": "UnitPowerDisplayMod",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPowerMax",
+   "ns": "",
+   "name": "UnitPowerMax",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPowerMissing",
+   "ns": "",
+   "name": "UnitPowerMissing",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPowerPercent",
+   "ns": "",
+   "name": "UnitPowerPercent",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPowerType",
+   "ns": "",
+   "name": "UnitPowerType",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitPvpClassification",
+   "ns": "",
+   "name": "UnitPvpClassification",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitQuestTrivialLevelRange",
+   "ns": "",
+   "name": "UnitQuestTrivialLevelRange",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitQuestTrivialLevelRangeScaling",
+   "ns": "",
+   "name": "UnitQuestTrivialLevelRangeScaling",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitRace",
+   "ns": "",
+   "name": "UnitRace",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitRangedAttackPower",
+   "ns": "",
+   "name": "UnitRangedAttackPower",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitRangedDamage",
+   "ns": "",
+   "name": "UnitRangedDamage",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitReaction",
+   "ns": "",
+   "name": "UnitReaction",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitRealmRelationship",
+   "ns": "",
+   "name": "UnitRealmRelationship",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitSelectionColor",
+   "ns": "",
+   "name": "UnitSelectionColor",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitSelectionType",
+   "ns": "",
+   "name": "UnitSelectionType",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitSex",
+   "ns": "",
+   "name": "UnitSex",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitSexBase",
+   "ns": "",
+   "name": "UnitSexBase",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitShouldDisplayName",
+   "ns": "",
+   "name": "UnitShouldDisplayName",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitShouldDisplaySpellTargetName",
+   "ns": "",
+   "name": "UnitShouldDisplaySpellTargetName",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitSpellHaste",
+   "ns": "",
+   "name": "UnitSpellHaste",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitSpellTargetClass",
+   "ns": "",
+   "name": "UnitSpellTargetClass",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitSpellTargetName",
+   "ns": "",
+   "name": "UnitSpellTargetName",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": true,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitStagger",
+   "ns": "",
+   "name": "UnitStagger",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitStat",
+   "ns": "",
+   "name": "UnitStat",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitSwitchToVehicleSeat",
+   "ns": "",
+   "name": "UnitSwitchToVehicleSeat",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitTargetsVehicleInRaidUI",
+   "ns": "",
+   "name": "UnitTargetsVehicleInRaidUI",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitThreatLeadSituation",
+   "ns": "",
+   "name": "UnitThreatLeadSituation",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitThreatPercentageOfLead",
+   "ns": "",
+   "name": "UnitThreatPercentageOfLead",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitThreatSituation",
+   "ns": "",
+   "name": "UnitThreatSituation",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitTokenFromGUID",
+   "ns": "",
+   "name": "UnitTokenFromGUID",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitTreatAsPlayerForDisplay",
+   "ns": "",
+   "name": "UnitTreatAsPlayerForDisplay",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitTrialBankedLevels",
+   "ns": "",
+   "name": "UnitTrialBankedLevels",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitTrialXP",
+   "ns": "",
+   "name": "UnitTrialXP",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitUsingVehicle",
+   "ns": "",
+   "name": "UnitUsingVehicle",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitVehicleSeatCount",
+   "ns": "",
+   "name": "UnitVehicleSeatCount",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitVehicleSeatInfo",
+   "ns": "",
+   "name": "UnitVehicleSeatInfo",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitVehicleSkin",
+   "ns": "",
+   "name": "UnitVehicleSkin",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitWeaponAttackPower",
+   "ns": "",
+   "name": "UnitWeaponAttackPower",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitWidgetSet",
+   "ns": "",
+   "name": "UnitWidgetSet",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitXP",
+   "ns": "",
+   "name": "UnitXP",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "UnitXPMax",
+   "ns": "",
+   "name": "UnitXPMax",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  },
+  {
+   "key": "WorldLootObjectExists",
+   "ns": "",
+   "name": "WorldLootObjectExists",
+   "runtime": true,
+   "binary": true,
+   "secretReturns": false,
+   "secretArguments": true,
+   "hasRestrictions": false
+  }
+ ]
+}

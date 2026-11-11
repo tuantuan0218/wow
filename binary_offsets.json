@@ -1,0 +1,4383 @@
+{
+ "binary": "D:\\World of Warcraft\\_forever_\\Wow.exe",
+ "binary_size": 102995664,
+ "unique_strings": 1114940,
+ "names_total": 479,
+ "names_found_exact": 479,
+ "names_found_contains": 0,
+ "ns_stats": {
+  "C_AssistedCombat": {
+   "total": 4,
+   "in_bin": 4
+  },
+  "C_AuraContainerUtil": {
+   "total": 10,
+   "in_bin": 10
+  },
+  "C_CombatLog": {
+   "total": 11,
+   "in_bin": 11
+  },
+  "C_CombatLogSecure": {
+   "total": 9,
+   "in_bin": 9
+  },
+  "C_CooldownViewer": {
+   "total": 7,
+   "in_bin": 7
+  },
+  "C_DamageMeter": {
+   "total": 8,
+   "in_bin": 8
+  },
+  "C_EncounterTimeline": {
+   "total": 34,
+   "in_bin": 34
+  },
+  "C_LossOfControl": {
+   "total": 5,
+   "in_bin": 5
+  },
+  "C_RestrictedActions": {
+   "total": 4,
+   "in_bin": 4
+  },
+  "C_Secrets": {
+   "total": 27,
+   "in_bin": 27
+  },
+  "C_SpellBook": {
+   "total": 46,
+   "in_bin": 46
+  },
+  "C_Spell": {
+   "total": 65,
+   "in_bin": 65
+  },
+  "C_System": {
+   "total": 1,
+   "in_bin": 1
+  },
+  "C_UnitAuras": {
+   "total": 38,
+   "in_bin": 38
+  },
+  "(全局)": {
+   "total": 210,
+   "in_bin": 210
+  }
+ },
+ "offsets": {
+  "GetActionSpell": {
+   "fulls": [
+    "C_AssistedCombat.GetActionSpell"
+   ],
+   "offsets": [
+    88753096
+   ],
+   "how": "exact"
+  },
+  "GetNextCastSpell": {
+   "fulls": [
+    "C_AssistedCombat.GetNextCastSpell"
+   ],
+   "offsets": [
+    88753208
+   ],
+   "how": "exact"
+  },
+  "GetRotationSpells": {
+   "fulls": [
+    "C_AssistedCombat.GetRotationSpells"
+   ],
+   "offsets": [
+    88752944
+   ],
+   "how": "exact"
+  },
+  "IsAvailable": {
+   "fulls": [
+    "C_AssistedCombat.IsAvailable"
+   ],
+   "offsets": [
+    88752968
+   ],
+   "how": "exact"
+  },
+  "ProcessAuraTooltipBackdropOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessAuraTooltipBackdropOptions"
+   ],
+   "offsets": [
+    88763400
+   ],
+   "how": "exact"
+  },
+  "ProcessAuraTooltipNineSliceOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessAuraTooltipNineSliceOptions"
+   ],
+   "offsets": [
+    88763528
+   ],
+   "how": "exact"
+  },
+  "ProcessAuraTooltipTextureSliceOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessAuraTooltipTextureSliceOptions"
+   ],
+   "offsets": [
+    88765024
+   ],
+   "how": "exact"
+  },
+  "ProcessCustomAuraButtonApplicationBarOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonApplicationBarOptions"
+   ],
+   "offsets": [
+    88765168
+   ],
+   "how": "exact"
+  },
+  "ProcessCustomAuraButtonApplicationCountOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonApplicationCountOptions"
+   ],
+   "offsets": [
+    88765320
+   ],
+   "how": "exact"
+  },
+  "ProcessCustomAuraButtonCasterNameOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions"
+   ],
+   "offsets": [
+    88765472
+   ],
+   "how": "exact"
+  },
+  "ProcessCustomAuraButtonDispelTypeTextOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextOptions"
+   ],
+   "offsets": [
+    88764424
+   ],
+   "how": "exact"
+  },
+  "ProcessCustomAuraButtonDispelTypeTextureOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextureOptions"
+   ],
+   "offsets": [
+    88764584
+   ],
+   "how": "exact"
+  },
+  "ProcessCustomAuraButtonDurationBarOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonDurationBarOptions"
+   ],
+   "offsets": [
+    88764736
+   ],
+   "how": "exact"
+  },
+  "ProcessCustomAuraButtonDurationTextOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonDurationTextOptions"
+   ],
+   "offsets": [
+    88764880
+   ],
+   "how": "exact"
+  },
+  "ApplyFilterSettings": {
+   "fulls": [
+    "C_CombatLog.ApplyFilterSettings"
+   ],
+   "offsets": [
+    88876872
+   ],
+   "how": "exact"
+  },
+  "AreFilteredEventsEnabled": {
+   "fulls": [
+    "C_CombatLog.AreFilteredEventsEnabled"
+   ],
+   "offsets": [
+    88876896
+   ],
+   "how": "exact"
+  },
+  "ClearEntries": {
+   "fulls": [
+    "C_CombatLog.ClearEntries"
+   ],
+   "offsets": [
+    88876456
+   ],
+   "how": "exact"
+  },
+  "DoesObjectMatchFilter": {
+   "fulls": [
+    "C_CombatLog.DoesObjectMatchFilter"
+   ],
+   "offsets": [
+    88876568
+   ],
+   "how": "exact"
+  },
+  "GetEntryRetentionTime": {
+   "fulls": [
+    "C_CombatLog.GetEntryRetentionTime"
+   ],
+   "offsets": [
+    88876672
+   ],
+   "how": "exact"
+  },
+  "GetMessageLimit": {
+   "fulls": [
+    "C_CombatLog.GetMessageLimit"
+   ],
+   "offsets": [
+    88877936
+   ],
+   "how": "exact"
+  },
+  "IsCombatLogRestricted": {
+   "fulls": [
+    "C_CombatLog.IsCombatLogRestricted"
+   ],
+   "offsets": [
+    88877952
+   ],
+   "how": "exact"
+  },
+  "RefilterEntries": {
+   "fulls": [
+    "C_CombatLog.RefilterEntries"
+   ],
+   "offsets": [
+    88877976
+   ],
+   "how": "exact"
+  },
+  "SetEntryRetentionTime": {
+   "fulls": [
+    "C_CombatLog.SetEntryRetentionTime"
+   ],
+   "offsets": [
+    88877696
+   ],
+   "how": "exact"
+  },
+  "SetFilteredEventsEnabled": {
+   "fulls": [
+    "C_CombatLog.SetFilteredEventsEnabled"
+   ],
+   "offsets": [
+    88877776
+   ],
+   "how": "exact"
+  },
+  "SetMessageLimit": {
+   "fulls": [
+    "C_CombatLog.SetMessageLimit"
+   ],
+   "offsets": [
+    88877864
+   ],
+   "how": "exact"
+  },
+  "AddEventFilter": {
+   "fulls": [
+    "C_CombatLogSecure.AddEventFilter"
+   ],
+   "offsets": [
+    88877904
+   ],
+   "how": "exact"
+  },
+  "ClearEventFilters": {
+   "fulls": [
+    "C_CombatLogSecure.ClearEventFilters"
+   ],
+   "offsets": [
+    88876472
+   ],
+   "how": "exact"
+  },
+  "CreateCombatLogMessage": {
+   "fulls": [
+    "C_CombatLogSecure.CreateCombatLogMessage"
+   ],
+   "offsets": [
+    88878520
+   ],
+   "how": "exact"
+  },
+  "GetCurrentEntryInfo": {
+   "fulls": [
+    "C_CombatLogSecure.GetCurrentEntryInfo"
+   ],
+   "offsets": [
+    88877544
+   ],
+   "how": "exact"
+  },
+  "GetCurrentEventInfo": {
+   "fulls": [
+    "C_CombatLogSecure.GetCurrentEventInfo"
+   ],
+   "offsets": [
+    88877568
+   ],
+   "how": "exact"
+  },
+  "GetEntryCount": {
+   "fulls": [
+    "C_CombatLogSecure.GetEntryCount"
+   ],
+   "offsets": [
+    88876656
+   ],
+   "how": "exact"
+  },
+  "SeekToNewestEntry": {
+   "fulls": [
+    "C_CombatLogSecure.SeekToNewestEntry"
+   ],
+   "offsets": [
+    88878080
+   ],
+   "how": "exact"
+  },
+  "SeekToPreviousEntry": {
+   "fulls": [
+    "C_CombatLogSecure.SeekToPreviousEntry"
+   ],
+   "offsets": [
+    88878192
+   ],
+   "how": "exact"
+  },
+  "ShouldShowCurrentEntry": {
+   "fulls": [
+    "C_CombatLogSecure.ShouldShowCurrentEntry"
+   ],
+   "offsets": [
+    88877880
+   ],
+   "how": "exact"
+  },
+  "GetCooldownViewerCategorySet": {
+   "fulls": [
+    "C_CooldownViewer.GetCooldownViewerCategorySet"
+   ],
+   "offsets": [
+    88906264
+   ],
+   "how": "exact"
+  },
+  "GetCooldownViewerCooldownInfo": {
+   "fulls": [
+    "C_CooldownViewer.GetCooldownViewerCooldownInfo"
+   ],
+   "offsets": [
+    88906320
+   ],
+   "how": "exact"
+  },
+  "GetGroupBuffItems": {
+   "fulls": [
+    "C_CooldownViewer.GetGroupBuffItems"
+   ],
+   "offsets": [
+    88906296
+   ],
+   "how": "exact"
+  },
+  "GetLayoutData": {
+   "fulls": [
+    "C_CooldownViewer.GetLayoutData"
+   ],
+   "offsets": [
+    88906432
+   ],
+   "how": "exact"
+  },
+  "GetValidAlertTypes": {
+   "fulls": [
+    "C_CooldownViewer.GetValidAlertTypes"
+   ],
+   "offsets": [
+    88906480
+   ],
+   "how": "exact"
+  },
+  "IsCooldownViewerAvailable": {
+   "fulls": [
+    "C_CooldownViewer.IsCooldownViewerAvailable"
+   ],
+   "offsets": [
+    88906448
+   ],
+   "how": "exact"
+  },
+  "SetLayoutData": {
+   "fulls": [
+    "C_CooldownViewer.SetLayoutData"
+   ],
+   "offsets": [
+    88905240
+   ],
+   "how": "exact"
+  },
+  "GetAvailableCombatSessions": {
+   "fulls": [
+    "C_DamageMeter.GetAvailableCombatSessions"
+   ],
+   "offsets": [
+    88935024
+   ],
+   "how": "exact"
+  },
+  "GetCombatSessionFromID": {
+   "fulls": [
+    "C_DamageMeter.GetCombatSessionFromID"
+   ],
+   "offsets": [
+    88934376
+   ],
+   "how": "exact"
+  },
+  "GetCombatSessionFromType": {
+   "fulls": [
+    "C_DamageMeter.GetCombatSessionFromType"
+   ],
+   "offsets": [
+    88934528
+   ],
+   "how": "exact"
+  },
+  "GetCombatSessionSourceFromID": {
+   "fulls": [
+    "C_DamageMeter.GetCombatSessionSourceFromID"
+   ],
+   "offsets": [
+    88934688
+   ],
+   "how": "exact"
+  },
+  "GetCombatSessionSourceFromType": {
+   "fulls": [
+    "C_DamageMeter.GetCombatSessionSourceFromType"
+   ],
+   "offsets": [
+    88934808
+   ],
+   "how": "exact"
+  },
+  "GetSessionDurationSeconds": {
+   "fulls": [
+    "C_DamageMeter.GetSessionDurationSeconds"
+   ],
+   "offsets": [
+    88934144
+   ],
+   "how": "exact"
+  },
+  "IsDamageMeterAvailable": {
+   "fulls": [
+    "C_DamageMeter.IsDamageMeterAvailable"
+   ],
+   "offsets": [
+    88934120
+   ],
+   "how": "exact"
+  },
+  "ResetAllCombatSessions": {
+   "fulls": [
+    "C_DamageMeter.ResetAllCombatSessions"
+   ],
+   "offsets": [
+    88934192
+   ],
+   "how": "exact"
+  },
+  "AddEditModeEvents": {
+   "fulls": [
+    "C_EncounterTimeline.AddEditModeEvents"
+   ],
+   "offsets": [
+    88965368
+   ],
+   "how": "exact"
+  },
+  "AddScriptEvent": {
+   "fulls": [
+    "C_EncounterTimeline.AddScriptEvent"
+   ],
+   "offsets": [
+    88965408
+   ],
+   "how": "exact"
+  },
+  "CancelAllScriptEvents": {
+   "fulls": [
+    "C_EncounterTimeline.CancelAllScriptEvents"
+   ],
+   "offsets": [
+    88965520
+   ],
+   "how": "exact"
+  },
+  "CancelEditModeEvents": {
+   "fulls": [
+    "C_EncounterTimeline.CancelEditModeEvents"
+   ],
+   "offsets": [
+    88965496
+   ],
+   "how": "exact"
+  },
+  "CancelScriptEvent": {
+   "fulls": [
+    "C_EncounterTimeline.CancelScriptEvent"
+   ],
+   "offsets": [
+    88964960
+   ],
+   "how": "exact"
+  },
+  "FinishScriptEvent": {
+   "fulls": [
+    "C_EncounterTimeline.FinishScriptEvent"
+   ],
+   "offsets": [
+    88965040
+   ],
+   "how": "exact"
+  },
+  "GetCurrentTime": {
+   "fulls": [
+    "C_EncounterTimeline.GetCurrentTime"
+   ],
+   "offsets": [
+    88965208
+   ],
+   "how": "exact"
+  },
+  "GetEventColor": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventColor"
+   ],
+   "offsets": [
+    88960744
+   ],
+   "how": "exact"
+  },
+  "GetEventCountBySource": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventCountBySource"
+   ],
+   "offsets": [
+    88965224
+   ],
+   "how": "exact"
+  },
+  "GetEventHighlightTime": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventHighlightTime"
+   ],
+   "offsets": [
+    88964624
+   ],
+   "how": "exact"
+  },
+  "GetEventInfo": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventInfo"
+   ],
+   "offsets": [
+    88796680
+   ],
+   "how": "exact"
+  },
+  "GetEventList": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventList"
+   ],
+   "offsets": [
+    88960848
+   ],
+   "how": "exact"
+  },
+  "GetEventState": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventState"
+   ],
+   "offsets": [
+    88964648
+   ],
+   "how": "exact"
+  },
+  "GetEventTimeElapsed": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventTimeElapsed"
+   ],
+   "offsets": [
+    88964736
+   ],
+   "how": "exact"
+  },
+  "GetEventTimeRemaining": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventTimeRemaining"
+   ],
+   "offsets": [
+    88964848
+   ],
+   "how": "exact"
+  },
+  "GetEventTimer": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventTimer"
+   ],
+   "offsets": [
+    88966664
+   ],
+   "how": "exact"
+  },
+  "GetEventTrack": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventTrack"
+   ],
+   "offsets": [
+    88966760
+   ],
+   "how": "exact"
+  },
+  "GetSortedEventList": {
+   "fulls": [
+    "C_EncounterTimeline.GetSortedEventList"
+   ],
+   "offsets": [
+    88966864
+   ],
+   "how": "exact"
+  },
+  "GetTrackInfo": {
+   "fulls": [
+    "C_EncounterTimeline.GetTrackInfo"
+   ],
+   "offsets": [
+    88966968
+   ],
+   "how": "exact"
+  },
+  "GetTrackList": {
+   "fulls": [
+    "C_EncounterTimeline.GetTrackList"
+   ],
+   "offsets": [
+    88966472
+   ],
+   "how": "exact"
+  },
+  "GetTrackMaxEventDuration": {
+   "fulls": [
+    "C_EncounterTimeline.GetTrackMaxEventDuration"
+   ],
+   "offsets": [
+    88966568
+   ],
+   "how": "exact"
+  },
+  "GetTrackType": {
+   "fulls": [
+    "C_EncounterTimeline.GetTrackType"
+   ],
+   "offsets": [
+    88966616
+   ],
+   "how": "exact"
+  },
+  "GetViewType": {
+   "fulls": [
+    "C_EncounterTimeline.GetViewType"
+   ],
+   "offsets": [
+    88966600
+   ],
+   "how": "exact"
+  },
+  "HasActiveEvents": {
+   "fulls": [
+    "C_EncounterTimeline.HasActiveEvents"
+   ],
+   "offsets": [
+    88966648
+   ],
+   "how": "exact"
+  },
+  "HasAnyEvents": {
+   "fulls": [
+    "C_EncounterTimeline.HasAnyEvents"
+   ],
+   "offsets": [
+    88966632
+   ],
+   "how": "exact"
+  },
+  "HasPausedEvents": {
+   "fulls": [
+    "C_EncounterTimeline.HasPausedEvents"
+   ],
+   "offsets": [
+    88966144
+   ],
+   "how": "exact"
+  },
+  "HasVisibleEvents": {
+   "fulls": [
+    "C_EncounterTimeline.HasVisibleEvents"
+   ],
+   "offsets": [
+    88966120
+   ],
+   "how": "exact"
+  },
+  "IsEventBlocked": {
+   "fulls": [
+    "C_EncounterTimeline.IsEventBlocked"
+   ],
+   "offsets": [
+    88966160
+   ],
+   "how": "exact"
+  },
+  "IsFeatureAvailable": {
+   "fulls": [
+    "C_EncounterTimeline.IsFeatureAvailable"
+   ],
+   "offsets": [
+    88966272
+   ],
+   "how": "exact"
+  },
+  "IsFeatureEnabled": {
+   "fulls": [
+    "C_EncounterTimeline.IsFeatureEnabled"
+   ],
+   "offsets": [
+    88966248
+   ],
+   "how": "exact"
+  },
+  "PauseScriptEvent": {
+   "fulls": [
+    "C_EncounterTimeline.PauseScriptEvent"
+   ],
+   "offsets": [
+    88966296
+   ],
+   "how": "exact"
+  },
+  "ResumeScriptEvent": {
+   "fulls": [
+    "C_EncounterTimeline.ResumeScriptEvent"
+   ],
+   "offsets": [
+    88965624
+   ],
+   "how": "exact"
+  },
+  "SetEventIconTextures": {
+   "fulls": [
+    "C_EncounterTimeline.SetEventIconTextures"
+   ],
+   "offsets": [
+    88965704
+   ],
+   "how": "exact"
+  },
+  "SetViewType": {
+   "fulls": [
+    "C_EncounterTimeline.SetViewType"
+   ],
+   "offsets": [
+    88965816
+   ],
+   "how": "exact"
+  },
+  "GetActiveLossOfControlData": {
+   "fulls": [
+    "C_LossOfControl.GetActiveLossOfControlData"
+   ],
+   "offsets": [
+    89123048
+   ],
+   "how": "exact"
+  },
+  "GetActiveLossOfControlDataByUnit": {
+   "fulls": [
+    "C_LossOfControl.GetActiveLossOfControlDataByUnit"
+   ],
+   "offsets": [
+    89123408
+   ],
+   "how": "exact"
+  },
+  "GetActiveLossOfControlDataCount": {
+   "fulls": [
+    "C_LossOfControl.GetActiveLossOfControlDataCount"
+   ],
+   "offsets": [
+    89123448
+   ],
+   "how": "exact"
+  },
+  "GetActiveLossOfControlDataCountByUnit": {
+   "fulls": [
+    "C_LossOfControl.GetActiveLossOfControlDataCountByUnit"
+   ],
+   "offsets": [
+    89123368
+   ],
+   "how": "exact"
+  },
+  "GetActiveLossOfControlDuration": {
+   "fulls": [
+    "C_LossOfControl.GetActiveLossOfControlDuration"
+   ],
+   "offsets": [
+    89122944
+   ],
+   "how": "exact"
+  },
+  "CheckAllowProtectedFunctions": {
+   "fulls": [
+    "C_RestrictedActions.CheckAllowProtectedFunctions"
+   ],
+   "offsets": [
+    89229792
+   ],
+   "how": "exact"
+  },
+  "GetAddOnRestrictionState": {
+   "fulls": [
+    "C_RestrictedActions.GetAddOnRestrictionState"
+   ],
+   "offsets": [
+    89229640
+   ],
+   "how": "exact"
+  },
+  "InCombatLockdown": {
+   "fulls": [
+    "C_RestrictedActions.InCombatLockdown"
+   ],
+   "offsets": [
+    89229880
+   ],
+   "how": "exact"
+  },
+  "IsAddOnRestrictionActive": {
+   "fulls": [
+    "C_RestrictedActions.IsAddOnRestrictionActive"
+   ],
+   "offsets": [
+    89229824
+   ],
+   "how": "exact"
+  },
+  "CanCompareUnitTokens": {
+   "fulls": [
+    "C_Secrets.CanCompareUnitTokens"
+   ],
+   "offsets": [
+    89237640
+   ],
+   "how": "exact"
+  },
+  "GetPowerTypeSecrecy": {
+   "fulls": [
+    "C_Secrets.GetPowerTypeSecrecy"
+   ],
+   "offsets": [
+    89237872
+   ],
+   "how": "exact"
+  },
+  "GetSpellAuraSecrecy": {
+   "fulls": [
+    "C_Secrets.GetSpellAuraSecrecy"
+   ],
+   "offsets": [
+    89237784
+   ],
+   "how": "exact"
+  },
+  "GetSpellCastSecrecy": {
+   "fulls": [
+    "C_Secrets.GetSpellCastSecrecy"
+   ],
+   "offsets": [
+    89239848
+   ],
+   "how": "exact"
+  },
+  "GetSpellCooldownSecrecy": {
+   "fulls": [
+    "C_Secrets.GetSpellCooldownSecrecy"
+   ],
+   "offsets": [
+    89239744
+   ],
+   "how": "exact"
+  },
+  "HasSecretRestrictions": {
+   "fulls": [
+    "C_Secrets.HasSecretRestrictions"
+   ],
+   "offsets": [
+    89239928
+   ],
+   "how": "exact"
+  },
+  "ShouldActionCooldownBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldActionCooldownBeSecret"
+   ],
+   "offsets": [
+    89239872
+   ],
+   "how": "exact"
+  },
+  "ShouldAurasBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldAurasBeSecret"
+   ],
+   "offsets": [
+    89239904
+   ],
+   "how": "exact"
+  },
+  "ShouldCooldownsBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldCooldownsBeSecret"
+   ],
+   "offsets": [
+    89239312
+   ],
+   "how": "exact"
+  },
+  "ShouldSpellAuraBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldSpellAuraBeSecret"
+   ],
+   "offsets": [
+    89239184
+   ],
+   "how": "exact"
+  },
+  "ShouldSpellBookItemCooldownBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldSpellBookItemCooldownBeSecret"
+   ],
+   "offsets": [
+    89239528
+   ],
+   "how": "exact"
+  },
+  "ShouldSpellCooldownBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldSpellCooldownBeSecret"
+   ],
+   "offsets": [
+    89239424
+   ],
+   "how": "exact"
+  },
+  "ShouldTotemSlotBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldTotemSlotBeSecret"
+   ],
+   "offsets": [
+    89238832
+   ],
+   "how": "exact"
+  },
+  "ShouldTotemSpellBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldTotemSpellBeSecret"
+   ],
+   "offsets": [
+    89238704
+   ],
+   "how": "exact"
+  },
+  "ShouldUnitAuraIndexBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitAuraIndexBeSecret"
+   ],
+   "offsets": [
+    89239056
+   ],
+   "how": "exact"
+  },
+  "ShouldUnitAuraInstanceBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitAuraInstanceBeSecret"
+   ],
+   "offsets": [
+    89238944
+   ],
+   "how": "exact"
+  },
+  "ShouldUnitAuraSlotBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitAuraSlotBeSecret"
+   ],
+   "offsets": [
+    89238328
+   ],
+   "how": "exact"
+  },
+  "ShouldUnitComparisonBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitComparisonBeSecret"
+   ],
+   "offsets": [
+    89238200
+   ],
+   "how": "exact"
+  },
+  "ShouldUnitHealthMaxBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitHealthMaxBeSecret"
+   ],
+   "offsets": [
+    89238584
+   ],
+   "how": "exact"
+  },
+  "ShouldUnitIdentityBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitIdentityBeSecret"
+   ],
+   "offsets": [
+    89238464
+   ],
+   "how": "exact"
+  },
+  "ShouldUnitPowerBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitPowerBeSecret"
+   ],
+   "offsets": [
+    89240864
+   ],
+   "how": "exact"
+  },
+  "ShouldUnitPowerMaxBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitPowerMaxBeSecret"
+   ],
+   "offsets": [
+    89240736
+   ],
+   "how": "exact"
+  },
+  "ShouldUnitSpellCastBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitSpellCastBeSecret"
+   ],
+   "offsets": [
+    89241048
+   ],
+   "how": "exact"
+  },
+  "ShouldUnitSpellCastingBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitSpellCastingBeSecret"
+   ],
+   "offsets": [
+    89240992
+   ],
+   "how": "exact"
+  },
+  "ShouldUnitStatsBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitStatsBeSecret"
+   ],
+   "offsets": [
+    89241024
+   ],
+   "how": "exact"
+  },
+  "ShouldUnitThreatStateBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitThreatStateBeSecret"
+   ],
+   "offsets": [
+    89240640
+   ],
+   "how": "exact"
+  },
+  "ShouldUnitThreatValuesBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitThreatValuesBeSecret"
+   ],
+   "offsets": [
+    89240512
+   ],
+   "how": "exact"
+  },
+  "CastSpellBookItem": {
+   "fulls": [
+    "C_SpellBook.CastSpellBookItem"
+   ],
+   "offsets": [
+    89263840
+   ],
+   "how": "exact"
+  },
+  "ContainsAnyDisenchantSpell": {
+   "fulls": [
+    "C_SpellBook.ContainsAnyDisenchantSpell"
+   ],
+   "offsets": [
+    89263864
+   ],
+   "how": "exact"
+  },
+  "FindBaseSpellByID": {
+   "fulls": [
+    "C_SpellBook.FindBaseSpellByID"
+   ],
+   "offsets": [
+    89263384
+   ],
+   "how": "exact"
+  },
+  "FindFlyoutSlotBySpellID": {
+   "fulls": [
+    "C_SpellBook.FindFlyoutSlotBySpellID"
+   ],
+   "offsets": [
+    89263288
+   ],
+   "how": "exact"
+  },
+  "FindSpellBookSlotForSpell": {
+   "fulls": [
+    "C_SpellBook.FindSpellBookSlotForSpell"
+   ],
+   "offsets": [
+    89263712
+   ],
+   "how": "exact"
+  },
+  "FindSpellOverrideByID": {
+   "fulls": [
+    "C_SpellBook.FindSpellOverrideByID"
+   ],
+   "offsets": [
+    89263488
+   ],
+   "how": "exact"
+  },
+  "GetCurrentLevelSpells": {
+   "fulls": [
+    "C_SpellBook.GetCurrentLevelSpells"
+   ],
+   "offsets": [
+    89262792
+   ],
+   "how": "exact"
+  },
+  "GetNumSpellBookSkillLines": {
+   "fulls": [
+    "C_SpellBook.GetNumSpellBookSkillLines"
+   ],
+   "offsets": [
+    89262816
+   ],
+   "how": "exact"
+  },
+  "GetSkillLineIndexByID": {
+   "fulls": [
+    "C_SpellBook.GetSkillLineIndexByID"
+   ],
+   "offsets": [
+    89263184
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemAutoCast": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemAutoCast"
+   ],
+   "offsets": [
+    89263064
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemCastCount": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemCastCount"
+   ],
+   "offsets": [
+    89265904
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemChargeDuration": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemChargeDuration"
+   ],
+   "offsets": [
+    89265784
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemCharges": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemCharges"
+   ],
+   "offsets": [
+    89266144
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemCooldown": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemCooldown"
+   ],
+   "offsets": [
+    89266024
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemCooldownDuration": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemCooldownDuration"
+   ],
+   "offsets": [
+    89265416
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemDescription": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemDescription"
+   ],
+   "offsets": [
+    89265272
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemInfo": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemInfo"
+   ],
+   "offsets": [
+    89265672
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemLevelLearned": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemLevelLearned"
+   ],
+   "offsets": [
+    89265544
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemLink": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemLink"
+   ],
+   "offsets": [
+    89264888
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemLossOfControlCooldownDuration": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration"
+   ],
+   "offsets": [
+    89264744
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemLossOfControlCooldownInfo": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemLossOfControlCooldownInfo"
+   ],
+   "offsets": [
+    89265128
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemName": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemName"
+   ],
+   "offsets": [
+    89264992
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemPowerCost": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemPowerCost"
+   ],
+   "offsets": [
+    89264368
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemSkillLineIndex": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemSkillLineIndex"
+   ],
+   "offsets": [
+    89264248
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemTexture": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemTexture"
+   ],
+   "offsets": [
+    89264608
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemTradeSkillLink": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemTradeSkillLink"
+   ],
+   "offsets": [
+    89264488
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookItemType": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemType"
+   ],
+   "offsets": [
+    89267792
+   ],
+   "how": "exact"
+  },
+  "GetSpellBookSkillLineInfo": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookSkillLineInfo"
+   ],
+   "offsets": [
+    89267656
+   ],
+   "how": "exact"
+  },
+  "HasPetSpells": {
+   "fulls": [
+    "C_SpellBook.HasPetSpells"
+   ],
+   "offsets": [
+    89267944
+   ],
+   "how": "exact"
+  },
+  "IsAutoAttackSpellBookItem": {
+   "fulls": [
+    "C_SpellBook.IsAutoAttackSpellBookItem"
+   ],
+   "offsets": [
+    89267816
+   ],
+   "how": "exact"
+  },
+  "IsClassTalentSpellBookItem": {
+   "fulls": [
+    "C_SpellBook.IsClassTalentSpellBookItem"
+   ],
+   "offsets": [
+    89267232
+   ],
+   "how": "exact"
+  },
+  "IsPvPTalentSpellBookItem": {
+   "fulls": [
+    "C_SpellBook.IsPvPTalentSpellBookItem"
+   ],
+   "offsets": [
+    89267104
+   ],
+   "how": "exact"
+  },
+  "IsRangedAutoAttackSpellBookItem": {
+   "fulls": [
+    "C_SpellBook.IsRangedAutoAttackSpellBookItem"
+   ],
+   "offsets": [
+    89267456
+   ],
+   "how": "exact"
+  },
+  "IsSpellBookItemHarmful": {
+   "fulls": [
+    "C_SpellBook.IsSpellBookItemHarmful"
+   ],
+   "offsets": [
+    89267344
+   ],
+   "how": "exact"
+  },
+  "IsSpellBookItemHelpful": {
+   "fulls": [
+    "C_SpellBook.IsSpellBookItemHelpful"
+   ],
+   "offsets": [
+    89266752
+   ],
+   "how": "exact"
+  },
+  "IsSpellBookItemInRange": {
+   "fulls": [
+    "C_SpellBook.IsSpellBookItemInRange"
+   ],
+   "offsets": [
+    89266632
+   ],
+   "how": "exact"
+  },
+  "IsSpellBookItemOffSpec": {
+   "fulls": [
+    "C_SpellBook.IsSpellBookItemOffSpec"
+   ],
+   "offsets": [
+    89266288
+   ],
+   "how": "exact"
+  },
+  "IsSpellBookItemPassive": {
+   "fulls": [
+    "C_SpellBook.IsSpellBookItemPassive"
+   ],
+   "offsets": [
+    89266168
+   ],
+   "how": "exact"
+  },
+  "IsSpellBookItemUsable": {
+   "fulls": [
+    "C_SpellBook.IsSpellBookItemUsable"
+   ],
+   "offsets": [
+    89266504
+   ],
+   "how": "exact"
+  },
+  "IsSpellInSpellBook": {
+   "fulls": [
+    "C_SpellBook.IsSpellInSpellBook"
+   ],
+   "offsets": [
+    89266400
+   ],
+   "how": "exact"
+  },
+  "IsSpellKnown": {
+   "fulls": [
+    "C_SpellBook.IsSpellKnown"
+   ],
+   "offsets": [
+    89268784
+   ],
+   "how": "exact"
+  },
+  "IsSpellKnownOrInSpellBook": {
+   "fulls": [
+    "C_SpellBook.IsSpellKnownOrInSpellBook"
+   ],
+   "offsets": [
+    89268696
+   ],
+   "how": "exact"
+  },
+  "PickupSpellBookItem": {
+   "fulls": [
+    "C_SpellBook.PickupSpellBookItem"
+   ],
+   "offsets": [
+    89269024
+   ],
+   "how": "exact"
+  },
+  "SetSpellBookItemAutoCastEnabled": {
+   "fulls": [
+    "C_SpellBook.SetSpellBookItemAutoCastEnabled"
+   ],
+   "offsets": [
+    89268496
+   ],
+   "how": "exact"
+  },
+  "SpellBookItemHasRange": {
+   "fulls": [
+    "C_SpellBook.SpellBookItemHasRange"
+   ],
+   "offsets": [
+    89268408
+   ],
+   "how": "exact"
+  },
+  "ToggleSpellBookItemAutoCast": {
+   "fulls": [
+    "C_SpellBook.ToggleSpellBookItemAutoCast"
+   ],
+   "offsets": [
+    89268648
+   ],
+   "how": "exact"
+  },
+  "CancelSpellByID": {
+   "fulls": [
+    "C_Spell.CancelSpellByID"
+   ],
+   "offsets": [
+    89257744
+   ],
+   "how": "exact"
+  },
+  "DoesSpellExist": {
+   "fulls": [
+    "C_Spell.DoesSpellExist"
+   ],
+   "offsets": [
+    89257688
+   ],
+   "how": "exact"
+  },
+  "EnableSpellRangeCheck": {
+   "fulls": [
+    "C_Spell.EnableSpellRangeCheck"
+   ],
+   "offsets": [
+    89257936
+   ],
+   "how": "exact"
+  },
+  "GetAuraStatChanges": {
+   "fulls": [
+    "C_Spell.GetAuraStatChanges"
+   ],
+   "offsets": [
+    89257848
+   ],
+   "how": "exact"
+  },
+  "GetBaseSpell": {
+   "fulls": [
+    "C_Spell.GetBaseSpell"
+   ],
+   "offsets": [
+    89257280
+   ],
+   "how": "exact"
+  },
+  "GetDeadlyDebuffInfo": {
+   "fulls": [
+    "C_Spell.GetDeadlyDebuffInfo"
+   ],
+   "offsets": [
+    89257168
+   ],
+   "how": "exact"
+  },
+  "GetItemModifiedAppearancesApplied": {
+   "fulls": [
+    "C_Spell.GetItemModifiedAppearancesApplied"
+   ],
+   "offsets": [
+    89257296
+   ],
+   "how": "exact"
+  },
+  "GetLastCategoryCooldownSource": {
+   "fulls": [
+    "C_Spell.GetLastCategoryCooldownSource"
+   ],
+   "offsets": [
+    89256736
+   ],
+   "how": "exact"
+  },
+  "GetMawPowerLinkBySpellID": {
+   "fulls": [
+    "C_Spell.GetMawPowerLinkBySpellID"
+   ],
+   "offsets": [
+    89256600
+   ],
+   "how": "exact"
+  },
+  "GetMawPowerRarityInfoBySpellID": {
+   "fulls": [
+    "C_Spell.GetMawPowerRarityInfoBySpellID"
+   ],
+   "offsets": [
+    89256920
+   ],
+   "how": "exact"
+  },
+  "GetOverrideSpell": {
+   "fulls": [
+    "C_Spell.GetOverrideSpell"
+   ],
+   "offsets": [
+    89256832
+   ],
+   "how": "exact"
+  },
+  "GetSchoolString": {
+   "fulls": [
+    "C_Spell.GetSchoolString"
+   ],
+   "offsets": [
+    89256280
+   ],
+   "how": "exact"
+  },
+  "GetSpellAutoCast": {
+   "fulls": [
+    "C_Spell.GetSpellAutoCast"
+   ],
+   "offsets": [
+    89256184
+   ],
+   "how": "exact"
+  },
+  "GetSpellCastCount": {
+   "fulls": [
+    "C_Spell.GetSpellCastCount"
+   ],
+   "offsets": [
+    89256504
+   ],
+   "how": "exact"
+  },
+  "GetSpellChargeDuration": {
+   "fulls": [
+    "C_Spell.GetSpellChargeDuration"
+   ],
+   "offsets": [
+    89256400
+   ],
+   "how": "exact"
+  },
+  "GetSpellCharges": {
+   "fulls": [
+    "C_Spell.GetSpellCharges"
+   ],
+   "offsets": [
+    89259400
+   ],
+   "how": "exact"
+  },
+  "GetSpellCooldown": {
+   "fulls": [
+    "C_Spell.GetSpellCooldown"
+   ],
+   "offsets": [
+    89259280
+   ],
+   "how": "exact"
+  },
+  "GetSpellCooldownDuration": {
+   "fulls": [
+    "C_Spell.GetSpellCooldownDuration"
+   ],
+   "offsets": [
+    89259640
+   ],
+   "how": "exact"
+  },
+  "GetSpellDescription": {
+   "fulls": [
+    "C_Spell.GetSpellDescription"
+   ],
+   "offsets": [
+    89259504
+   ],
+   "how": "exact"
+  },
+  "GetSpellDescriptionForItemLocation": {
+   "fulls": [
+    "C_Spell.GetSpellDescriptionForItemLocation"
+   ],
+   "offsets": [
+    89258912
+   ],
+   "how": "exact"
+  },
+  "GetSpellDisplayCount": {
+   "fulls": [
+    "C_Spell.GetSpellDisplayCount"
+   ],
+   "offsets": [
+    89258800
+   ],
+   "how": "exact"
+  },
+  "GetSpellIDForSpellIdentifier": {
+   "fulls": [
+    "C_Spell.GetSpellIDForSpellIdentifier"
+   ],
+   "offsets": [
+    89259184
+   ],
+   "how": "exact"
+  },
+  "GetSpellInfo": {
+   "fulls": [
+    "C_Spell.GetSpellInfo"
+   ],
+   "offsets": [
+    89259080
+   ],
+   "how": "exact"
+  },
+  "GetSpellLevelLearned": {
+   "fulls": [
+    "C_Spell.GetSpellLevelLearned"
+   ],
+   "offsets": [
+    89258424
+   ],
+   "how": "exact"
+  },
+  "GetSpellLink": {
+   "fulls": [
+    "C_Spell.GetSpellLink"
+   ],
+   "offsets": [
+    89258320
+   ],
+   "how": "exact"
+  },
+  "GetSpellLossOfControlCooldownDuration": {
+   "fulls": [
+    "C_Spell.GetSpellLossOfControlCooldownDuration"
+   ],
+   "offsets": [
+    89258664
+   ],
+   "how": "exact"
+  },
+  "GetSpellLossOfControlCooldownInfo": {
+   "fulls": [
+    "C_Spell.GetSpellLossOfControlCooldownInfo"
+   ],
+   "offsets": [
+    89258528
+   ],
+   "how": "exact"
+  },
+  "GetSpellMaxCumulativeAuraApplications": {
+   "fulls": [
+    "C_Spell.GetSpellMaxCumulativeAuraApplications"
+   ],
+   "offsets": [
+    89258056
+   ],
+   "how": "exact"
+  },
+  "GetSpellName": {
+   "fulls": [
+    "C_Spell.GetSpellName"
+   ],
+   "offsets": [
+    89257960
+   ],
+   "how": "exact"
+  },
+  "GetSpellPowerCost": {
+   "fulls": [
+    "C_Spell.GetSpellPowerCost"
+   ],
+   "offsets": [
+    89258272
+   ],
+   "how": "exact"
+  },
+  "GetSpellQueueWindow": {
+   "fulls": [
+    "C_Spell.GetSpellQueueWindow"
+   ],
+   "offsets": [
+    89258296
+   ],
+   "how": "exact"
+  },
+  "GetSpellSkillLineAbilityRank": {
+   "fulls": [
+    "C_Spell.GetSpellSkillLineAbilityRank"
+   ],
+   "offsets": [
+    89258240
+   ],
+   "how": "exact"
+  },
+  "GetSpellSubtext": {
+   "fulls": [
+    "C_Spell.GetSpellSubtext"
+   ],
+   "offsets": [
+    89261136
+   ],
+   "how": "exact"
+  },
+  "GetSpellTexture": {
+   "fulls": [
+    "C_Spell.GetSpellTexture"
+   ],
+   "offsets": [
+    89261048
+   ],
+   "how": "exact"
+  },
+  "GetSpellTradeSkillLink": {
+   "fulls": [
+    "C_Spell.GetSpellTradeSkillLink"
+   ],
+   "offsets": [
+    89261376
+   ],
+   "how": "exact"
+  },
+  "GetVisibilityInfo": {
+   "fulls": [
+    "C_Spell.GetVisibilityInfo"
+   ],
+   "offsets": [
+    89260632
+   ],
+   "how": "exact"
+  },
+  "IsAutoAttackSpell": {
+   "fulls": [
+    "C_Spell.IsAutoAttackSpell"
+   ],
+   "offsets": [
+    89260840
+   ],
+   "how": "exact"
+  },
+  "IsAutoRepeatSpell": {
+   "fulls": [
+    "C_Spell.IsAutoRepeatSpell"
+   ],
+   "offsets": [
+    89260744
+   ],
+   "how": "exact"
+  },
+  "IsClassTalentSpell": {
+   "fulls": [
+    "C_Spell.IsClassTalentSpell"
+   ],
+   "offsets": [
+    89260232
+   ],
+   "how": "exact"
+  },
+  "IsConsumableSpell": {
+   "fulls": [
+    "C_Spell.IsConsumableSpell"
+   ],
+   "offsets": [
+    89260136
+   ],
+   "how": "exact"
+  },
+  "IsCurrentSpell": {
+   "fulls": [
+    "C_Spell.IsCurrentSpell"
+   ],
+   "offsets": [
+    89260440
+   ],
+   "how": "exact"
+  },
+  "IsExternalDefensive": {
+   "fulls": [
+    "C_Spell.IsExternalDefensive"
+   ],
+   "offsets": [
+    89260328
+   ],
+   "how": "exact"
+  },
+  "IsPressHoldReleaseSpell": {
+   "fulls": [
+    "C_Spell.IsPressHoldReleaseSpell"
+   ],
+   "offsets": [
+    89259848
+   ],
+   "how": "exact"
+  },
+  "IsPriorityAura": {
+   "fulls": [
+    "C_Spell.IsPriorityAura"
+   ],
+   "offsets": [
+    89259752
+   ],
+   "how": "exact"
+  },
+  "IsPvPTalentSpell": {
+   "fulls": [
+    "C_Spell.IsPvPTalentSpell"
+   ],
+   "offsets": [
+    89260024
+   ],
+   "how": "exact"
+  },
+  "IsRangedAutoAttackSpell": {
+   "fulls": [
+    "C_Spell.IsRangedAutoAttackSpell"
+   ],
+   "offsets": [
+    89259936
+   ],
+   "how": "exact"
+  },
+  "IsSelfBuff": {
+   "fulls": [
+    "C_Spell.IsSelfBuff"
+   ],
+   "offsets": [
+    89262504
+   ],
+   "how": "exact"
+  },
+  "IsSpellCrowdControl": {
+   "fulls": [
+    "C_Spell.IsSpellCrowdControl"
+   ],
+   "offsets": [
+    89262400
+   ],
+   "how": "exact"
+  },
+  "IsSpellDataCached": {
+   "fulls": [
+    "C_Spell.IsSpellDataCached"
+   ],
+   "offsets": [
+    89262696
+   ],
+   "how": "exact"
+  },
+  "IsSpellDisabled": {
+   "fulls": [
+    "C_Spell.IsSpellDisabled"
+   ],
+   "offsets": [
+    89262608
+   ],
+   "how": "exact"
+  },
+  "IsSpellHarmful": {
+   "fulls": [
+    "C_Spell.IsSpellHarmful"
+   ],
+   "offsets": [
+    89262104
+   ],
+   "how": "exact"
+  },
+  "IsSpellHelpful": {
+   "fulls": [
+    "C_Spell.IsSpellHelpful"
+   ],
+   "offsets": [
+    89262008
+   ],
+   "how": "exact"
+  },
+  "IsSpellImportant": {
+   "fulls": [
+    "C_Spell.IsSpellImportant"
+   ],
+   "offsets": [
+    89262296
+   ],
+   "how": "exact"
+  },
+  "IsSpellInRange": {
+   "fulls": [
+    "C_Spell.IsSpellInRange"
+   ],
+   "offsets": [
+    89262200
+   ],
+   "how": "exact"
+  },
+  "IsSpellPassive": {
+   "fulls": [
+    "C_Spell.IsSpellPassive"
+   ],
+   "offsets": [
+    89261768
+   ],
+   "how": "exact"
+  },
+  "IsSpellUsable": {
+   "fulls": [
+    "C_Spell.IsSpellUsable"
+   ],
+   "offsets": [
+    89261704
+   ],
+   "how": "exact"
+  },
+  "PickupSpell": {
+   "fulls": [
+    "C_Spell.PickupSpell"
+   ],
+   "offsets": [
+    89261960
+   ],
+   "how": "exact"
+  },
+  "RequestLoadSpellData": {
+   "fulls": [
+    "C_Spell.RequestLoadSpellData"
+   ],
+   "offsets": [
+    89261936
+   ],
+   "how": "exact"
+  },
+  "SetSpellAutoCastEnabled": {
+   "fulls": [
+    "C_Spell.SetSpellAutoCastEnabled"
+   ],
+   "offsets": [
+    89261560
+   ],
+   "how": "exact"
+  },
+  "SpellHasRange": {
+   "fulls": [
+    "C_Spell.SpellHasRange"
+   ],
+   "offsets": [
+    89261464
+   ],
+   "how": "exact"
+  },
+  "TargetSpellChecksItemCondition": {
+   "fulls": [
+    "C_Spell.TargetSpellChecksItemCondition"
+   ],
+   "offsets": [
+    89261648
+   ],
+   "how": "exact"
+  },
+  "TargetSpellIsEnchanting": {
+   "fulls": [
+    "C_Spell.TargetSpellIsEnchanting"
+   ],
+   "offsets": [
+    89261680
+   ],
+   "how": "exact"
+  },
+  "TargetSpellJumpsUpgradeTrack": {
+   "fulls": [
+    "C_Spell.TargetSpellJumpsUpgradeTrack"
+   ],
+   "offsets": [
+    89261584
+   ],
+   "how": "exact"
+  },
+  "TargetSpellReplacesBonusTree": {
+   "fulls": [
+    "C_Spell.TargetSpellReplacesBonusTree"
+   ],
+   "offsets": [
+    89261616
+   ],
+   "how": "exact"
+  },
+  "ToggleSpellAutoCast": {
+   "fulls": [
+    "C_Spell.ToggleSpellAutoCast"
+   ],
+   "offsets": [
+    89264072
+   ],
+   "how": "exact"
+  },
+  "GetFrameStack": {
+   "fulls": [
+    "C_System.GetFrameStack"
+   ],
+   "offsets": [
+    89283080
+   ],
+   "how": "exact"
+  },
+  "AddAuraSound": {
+   "fulls": [
+    "C_UnitAuras.AddAuraSound"
+   ],
+   "offsets": [
+    89372856
+   ],
+   "how": "exact"
+  },
+  "AddBlockedAura": {
+   "fulls": [
+    "C_UnitAuras.AddBlockedAura"
+   ],
+   "offsets": [
+    89372656
+   ],
+   "how": "exact"
+  },
+  "AddPrivateAuraAnchor": {
+   "fulls": [
+    "C_UnitAuras.AddPrivateAuraAnchor"
+   ],
+   "offsets": [
+    89372568
+   ],
+   "how": "exact"
+  },
+  "AuraIsBigDefensive": {
+   "fulls": [
+    "C_UnitAuras.AuraIsBigDefensive"
+   ],
+   "offsets": [
+    89372776
+   ],
+   "how": "exact"
+  },
+  "AuraIsPrivate": {
+   "fulls": [
+    "C_UnitAuras.AuraIsPrivate"
+   ],
+   "offsets": [
+    89372696
+   ],
+   "how": "exact"
+  },
+  "CancelAuraByInstanceID": {
+   "fulls": [
+    "C_UnitAuras.CancelAuraByInstanceID"
+   ],
+   "offsets": [
+    89372672
+   ],
+   "how": "exact"
+  },
+  "ClearBlockedAuras": {
+   "fulls": [
+    "C_UnitAuras.ClearBlockedAuras"
+   ],
+   "offsets": [
+    89372072
+   ],
+   "how": "exact"
+  },
+  "DoesAuraHaveExpirationTime": {
+   "fulls": [
+    "C_UnitAuras.DoesAuraHaveExpirationTime"
+   ],
+   "offsets": [
+    89372456
+   ],
+   "how": "exact"
+  },
+  "GetAuraApplicationDisplayCount": {
+   "fulls": [
+    "C_UnitAuras.GetAuraApplicationDisplayCount"
+   ],
+   "offsets": [
+    89372296
+   ],
+   "how": "exact"
+  },
+  "GetAuraBaseDuration": {
+   "fulls": [
+    "C_UnitAuras.GetAuraBaseDuration"
+   ],
+   "offsets": [
+    89371752
+   ],
+   "how": "exact"
+  },
+  "GetAuraCasterGUID": {
+   "fulls": [
+    "C_UnitAuras.GetAuraCasterGUID"
+   ],
+   "offsets": [
+    89371656
+   ],
+   "how": "exact"
+  },
+  "GetAuraDataByAuraInstanceID": {
+   "fulls": [
+    "C_UnitAuras.GetAuraDataByAuraInstanceID"
+   ],
+   "offsets": [
+    89371952
+   ],
+   "how": "exact"
+  },
+  "GetAuraDataByIndex": {
+   "fulls": [
+    "C_UnitAuras.GetAuraDataByIndex"
+   ],
+   "offsets": [
+    89371840
+   ],
+   "how": "exact"
+  },
+  "GetAuraDataBySlot": {
+   "fulls": [
+    "C_UnitAuras.GetAuraDataBySlot"
+   ],
+   "offsets": [
+    89374488
+   ],
+   "how": "exact"
+  },
+  "GetAuraDataBySpellName": {
+   "fulls": [
+    "C_UnitAuras.GetAuraDataBySpellName"
+   ],
+   "offsets": [
+    89374376
+   ],
+   "how": "exact"
+  },
+  "GetAuraDispelTypeColor": {
+   "fulls": [
+    "C_UnitAuras.GetAuraDispelTypeColor"
+   ],
+   "offsets": [
+    89374728
+   ],
+   "how": "exact"
+  },
+  "GetAuraDuration": {
+   "fulls": [
+    "C_UnitAuras.GetAuraDuration"
+   ],
+   "offsets": [
+    89374632
+   ],
+   "how": "exact"
+  },
+  "GetAuraSlots": {
+   "fulls": [
+    "C_UnitAuras.GetAuraSlots"
+   ],
+   "offsets": [
+    89374096
+   ],
+   "how": "exact"
+  },
+  "GetBuffDataByIndex": {
+   "fulls": [
+    "C_UnitAuras.GetBuffDataByIndex"
+   ],
+   "offsets": [
+    89373984
+   ],
+   "how": "exact"
+  },
+  "GetCooldownAuraBySpellID": {
+   "fulls": [
+    "C_UnitAuras.GetCooldownAuraBySpellID"
+   ],
+   "offsets": [
+    89374256
+   ],
+   "how": "exact"
+  },
+  "GetDebuffDataByIndex": {
+   "fulls": [
+    "C_UnitAuras.GetDebuffDataByIndex"
+   ],
+   "offsets": [
+    89374144
+   ],
+   "how": "exact"
+  },
+  "GetGroupBuffVisualAlerts": {
+   "fulls": [
+    "C_UnitAuras.GetGroupBuffVisualAlerts"
+   ],
+   "offsets": [
+    89374112
+   ],
+   "how": "exact"
+  },
+  "GetHiddenGroupBuffs": {
+   "fulls": [
+    "C_UnitAuras.GetHiddenGroupBuffs"
+   ],
+   "offsets": [
+    89373632
+   ],
+   "how": "exact"
+  },
+  "GetPlayerAuraBySpellID": {
+   "fulls": [
+    "C_UnitAuras.GetPlayerAuraBySpellID"
+   ],
+   "offsets": [
+    89373536
+   ],
+   "how": "exact"
+  },
+  "GetRefreshCarryOverDuration": {
+   "fulls": [
+    "C_UnitAuras.GetRefreshCarryOverDuration"
+   ],
+   "offsets": [
+    89373872
+   ],
+   "how": "exact"
+  },
+  "GetRefreshExtendedDuration": {
+   "fulls": [
+    "C_UnitAuras.GetRefreshExtendedDuration"
+   ],
+   "offsets": [
+    89373736
+   ],
+   "how": "exact"
+  },
+  "GetUnitAuraBySpellID": {
+   "fulls": [
+    "C_UnitAuras.GetUnitAuraBySpellID"
+   ],
+   "offsets": [
+    89373208
+   ],
+   "how": "exact"
+  },
+  "GetUnitAuraInstanceIDs": {
+   "fulls": [
+    "C_UnitAuras.GetUnitAuraInstanceIDs"
+   ],
+   "offsets": [
+    89373064
+   ],
+   "how": "exact"
+  },
+  "GetUnitAuras": {
+   "fulls": [
+    "C_UnitAuras.GetUnitAuras"
+   ],
+   "offsets": [
+    89373416
+   ],
+   "how": "exact"
+  },
+  "IsAuraFilteredOutByInstanceID": {
+   "fulls": [
+    "C_UnitAuras.IsAuraFilteredOutByInstanceID"
+   ],
+   "offsets": [
+    89373384
+   ],
+   "how": "exact"
+  },
+  "RemoveAuraSound": {
+   "fulls": [
+    "C_UnitAuras.RemoveAuraSound"
+   ],
+   "offsets": [
+    89375880
+   ],
+   "how": "exact"
+  },
+  "RemovePrivateAuraAnchor": {
+   "fulls": [
+    "C_UnitAuras.RemovePrivateAuraAnchor"
+   ],
+   "offsets": [
+    89375800
+   ],
+   "how": "exact"
+  },
+  "ResetAuraDataProvider": {
+   "fulls": [
+    "C_UnitAuras.ResetAuraDataProvider"
+   ],
+   "offsets": [
+    89375776
+   ],
+   "how": "exact"
+  },
+  "SetGroupBuffVisualAlerts": {
+   "fulls": [
+    "C_UnitAuras.SetGroupBuffVisualAlerts"
+   ],
+   "offsets": [
+    89375976
+   ],
+   "how": "exact"
+  },
+  "SetHiddenGroupBuffs": {
+   "fulls": [
+    "C_UnitAuras.SetHiddenGroupBuffs"
+   ],
+   "offsets": [
+    89375896
+   ],
+   "how": "exact"
+  },
+  "SetPrivateWarningTextAnchor": {
+   "fulls": [
+    "C_UnitAuras.SetPrivateWarningTextAnchor"
+   ],
+   "offsets": [
+    89375600
+   ],
+   "how": "exact"
+  },
+  "SwitchAuraDataProvider": {
+   "fulls": [
+    "C_UnitAuras.SwitchAuraDataProvider"
+   ],
+   "offsets": [
+    89375576
+   ],
+   "how": "exact"
+  },
+  "WantsAlteredForm": {
+   "fulls": [
+    "C_UnitAuras.WantsAlteredForm"
+   ],
+   "offsets": [
+    89375752
+   ],
+   "how": "exact"
+  },
+  "CanEjectPassengerFromSeat": {
+   "fulls": [
+    "CanEjectPassengerFromSeat"
+   ],
+   "offsets": [
+    89348416
+   ],
+   "how": "exact"
+  },
+  "CanSwitchVehicleSeat": {
+   "fulls": [
+    "CanSwitchVehicleSeat"
+   ],
+   "offsets": [
+    89348392
+   ],
+   "how": "exact"
+  },
+  "ClosestGameObjectPosition": {
+   "fulls": [
+    "ClosestGameObjectPosition"
+   ],
+   "offsets": [
+    89348616
+   ],
+   "how": "exact"
+  },
+  "ClosestUnitPosition": {
+   "fulls": [
+    "ClosestUnitPosition"
+   ],
+   "offsets": [
+    89348520
+   ],
+   "how": "exact"
+  },
+  "CreateUnitHealPredictionCalculator": {
+   "fulls": [
+    "CreateUnitHealPredictionCalculator"
+   ],
+   "offsets": [
+    89348208
+   ],
+   "how": "exact"
+  },
+  "EjectPassengerFromSeat": {
+   "fulls": [
+    "EjectPassengerFromSeat"
+   ],
+   "offsets": [
+    89348136
+   ],
+   "how": "exact"
+  },
+  "GetComboPoints": {
+   "fulls": [
+    "GetComboPoints"
+   ],
+   "offsets": [
+    89348376
+   ],
+   "how": "exact"
+  },
+  "GetNegativeCorruptionEffectInfo": {
+   "fulls": [
+    "GetNegativeCorruptionEffectInfo"
+   ],
+   "offsets": [
+    89348344
+   ],
+   "how": "exact"
+  },
+  "GetUnitChargedPowerPoints": {
+   "fulls": [
+    "GetUnitChargedPowerPoints"
+   ],
+   "offsets": [
+    89348248
+   ],
+   "how": "exact"
+  },
+  "GetUnitEmpowerHoldAtMaxTime": {
+   "fulls": [
+    "GetUnitEmpowerHoldAtMaxTime"
+   ],
+   "offsets": [
+    89350328
+   ],
+   "how": "exact"
+  },
+  "GetUnitEmpowerMinHoldTime": {
+   "fulls": [
+    "GetUnitEmpowerMinHoldTime"
+   ],
+   "offsets": [
+    89350232
+   ],
+   "how": "exact"
+  },
+  "GetUnitEmpowerStageDuration": {
+   "fulls": [
+    "GetUnitEmpowerStageDuration"
+   ],
+   "offsets": [
+    89350504
+   ],
+   "how": "exact"
+  },
+  "GetUnitHealthModifier": {
+   "fulls": [
+    "GetUnitHealthModifier"
+   ],
+   "offsets": [
+    89350424
+   ],
+   "how": "exact"
+  },
+  "GetUnitMaxHealthModifier": {
+   "fulls": [
+    "GetUnitMaxHealthModifier"
+   ],
+   "offsets": [
+    89349960
+   ],
+   "how": "exact"
+  },
+  "GetUnitPowerBarInfo": {
+   "fulls": [
+    "GetUnitPowerBarInfo"
+   ],
+   "offsets": [
+    89349880
+   ],
+   "how": "exact"
+  },
+  "GetUnitPowerBarInfoByID": {
+   "fulls": [
+    "GetUnitPowerBarInfoByID"
+   ],
+   "offsets": [
+    89350152
+   ],
+   "how": "exact"
+  },
+  "GetUnitPowerBarStrings": {
+   "fulls": [
+    "GetUnitPowerBarStrings"
+   ],
+   "offsets": [
+    89350048
+   ],
+   "how": "exact"
+  },
+  "GetUnitPowerBarStringsByID": {
+   "fulls": [
+    "GetUnitPowerBarStringsByID"
+   ],
+   "offsets": [
+    89349560
+   ],
+   "how": "exact"
+  },
+  "GetUnitPowerBarTextureInfo": {
+   "fulls": [
+    "GetUnitPowerBarTextureInfo"
+   ],
+   "offsets": [
+    89349424
+   ],
+   "how": "exact"
+  },
+  "GetUnitPowerBarTextureInfoByID": {
+   "fulls": [
+    "GetUnitPowerBarTextureInfoByID"
+   ],
+   "offsets": [
+    89349752
+   ],
+   "how": "exact"
+  },
+  "GetUnitPowerModifier": {
+   "fulls": [
+    "GetUnitPowerModifier"
+   ],
+   "offsets": [
+    89349672
+   ],
+   "how": "exact"
+  },
+  "GetUnitSpeed": {
+   "fulls": [
+    "GetUnitSpeed"
+   ],
+   "offsets": [
+    89349032
+   ],
+   "how": "exact"
+  },
+  "GetUnitTotalModifiedMaxHealthPercent": {
+   "fulls": [
+    "GetUnitTotalModifiedMaxHealthPercent"
+   ],
+   "offsets": [
+    89348912
+   ],
+   "how": "exact"
+  },
+  "GetVehicleUIIndicator": {
+   "fulls": [
+    "GetVehicleUIIndicator"
+   ],
+   "offsets": [
+    89349296
+   ],
+   "how": "exact"
+  },
+  "GetVehicleUIIndicatorSeat": {
+   "fulls": [
+    "GetVehicleUIIndicatorSeat"
+   ],
+   "offsets": [
+    89349144
+   ],
+   "how": "exact"
+  },
+  "IsFalling": {
+   "fulls": [
+    "IsFalling"
+   ],
+   "offsets": [
+    89351792
+   ],
+   "how": "exact"
+  },
+  "IsFlying": {
+   "fulls": [
+    "IsFlying"
+   ],
+   "offsets": [
+    89351736
+   ],
+   "how": "exact"
+  },
+  "IsPlayerInGuildFromGUID": {
+   "fulls": [
+    "IsPlayerInGuildFromGUID"
+   ],
+   "offsets": [
+    89351912
+   ],
+   "how": "exact"
+  },
+  "IsSubmerged": {
+   "fulls": [
+    "IsSubmerged"
+   ],
+   "offsets": [
+    89351848
+   ],
+   "how": "exact"
+  },
+  "IsSwimming": {
+   "fulls": [
+    "IsSwimming"
+   ],
+   "offsets": [
+    89351528
+   ],
+   "how": "exact"
+  },
+  "IsUnitModelReadyForUI": {
+   "fulls": [
+    "IsUnitModelReadyForUI"
+   ],
+   "offsets": [
+    89351448
+   ],
+   "how": "exact"
+  },
+  "PlayerIsPVPInactive": {
+   "fulls": [
+    "PlayerIsPVPInactive"
+   ],
+   "offsets": [
+    89351664
+   ],
+   "how": "exact"
+  },
+  "PlayerIsSpellTarget": {
+   "fulls": [
+    "PlayerIsSpellTarget"
+   ],
+   "offsets": [
+    89351592
+   ],
+   "how": "exact"
+  },
+  "PlayerVehicleHasComboPoints": {
+   "fulls": [
+    "PlayerVehicleHasComboPoints"
+   ],
+   "offsets": [
+    89351144
+   ],
+   "how": "exact"
+  },
+  "ReportPlayerIsPVPAFK": {
+   "fulls": [
+    "ReportPlayerIsPVPAFK"
+   ],
+   "offsets": [
+    89351048
+   ],
+   "how": "exact"
+  },
+  "ResistancePercent": {
+   "fulls": [
+    "ResistancePercent"
+   ],
+   "offsets": [
+    89351352
+   ],
+   "how": "exact"
+  },
+  "SetPortraitTexture": {
+   "fulls": [
+    "SetPortraitTexture"
+   ],
+   "offsets": [
+    88733376
+   ],
+   "how": "exact"
+  },
+  "SetPortraitTextureFromCreatureDisplayID": {
+   "fulls": [
+    "SetPortraitTextureFromCreatureDisplayID"
+   ],
+   "offsets": [
+    89350808
+   ],
+   "how": "exact"
+  },
+  "SetUnitCursorTexture": {
+   "fulls": [
+    "SetUnitCursorTexture"
+   ],
+   "offsets": [
+    89350664
+   ],
+   "how": "exact"
+  },
+  "UnitAffectingCombat": {
+   "fulls": [
+    "UnitAffectingCombat"
+   ],
+   "offsets": [
+    89351024
+   ],
+   "how": "exact"
+  },
+  "UnitAlliedRaceInfo": {
+   "fulls": [
+    "UnitAlliedRaceInfo"
+   ],
+   "offsets": [
+    89350912
+   ],
+   "how": "exact"
+  },
+  "UnitArmor": {
+   "fulls": [
+    "UnitArmor"
+   ],
+   "offsets": [
+    89353432
+   ],
+   "how": "exact"
+  },
+  "UnitAttackPower": {
+   "fulls": [
+    "UnitAttackPower"
+   ],
+   "offsets": [
+    89353336
+   ],
+   "how": "exact"
+  },
+  "UnitAttackSpeed": {
+   "fulls": [
+    "UnitAttackSpeed"
+   ],
+   "offsets": [
+    89353576
+   ],
+   "how": "exact"
+  },
+  "UnitBattlePetLevel": {
+   "fulls": [
+    "UnitBattlePetLevel"
+   ],
+   "offsets": [
+    89353504
+   ],
+   "how": "exact"
+  },
+  "UnitBattlePetSpeciesID": {
+   "fulls": [
+    "UnitBattlePetSpeciesID"
+   ],
+   "offsets": [
+    89353072
+   ],
+   "how": "exact"
+  },
+  "UnitBattlePetType": {
+   "fulls": [
+    "UnitBattlePetType"
+   ],
+   "offsets": [
+    89353000
+   ],
+   "how": "exact"
+  },
+  "UnitCanAssist": {
+   "fulls": [
+    "UnitCanAssist"
+   ],
+   "offsets": [
+    89353224
+   ],
+   "how": "exact"
+  },
+  "UnitCanAttack": {
+   "fulls": [
+    "UnitCanAttack"
+   ],
+   "offsets": [
+    89353152
+   ],
+   "how": "exact"
+  },
+  "UnitCanCooperate": {
+   "fulls": [
+    "UnitCanCooperate"
+   ],
+   "offsets": [
+    89352584
+   ],
+   "how": "exact"
+  },
+  "UnitCanPetBattle": {
+   "fulls": [
+    "UnitCanPetBattle"
+   ],
+   "offsets": [
+    89352504
+   ],
+   "how": "exact"
+  },
+  "UnitCastingDuration": {
+   "fulls": [
+    "UnitCastingDuration"
+   ],
+   "offsets": [
+    89352864
+   ],
+   "how": "exact"
+  },
+  "UnitCastingInfo": {
+   "fulls": [
+    "UnitCastingInfo"
+   ],
+   "offsets": [
+    89352664
+   ],
+   "how": "exact"
+  },
+  "UnitChannelDuration": {
+   "fulls": [
+    "UnitChannelDuration"
+   ],
+   "offsets": [
+    89352240
+   ],
+   "how": "exact"
+  },
+  "UnitChannelInfo": {
+   "fulls": [
+    "UnitChannelInfo"
+   ],
+   "offsets": [
+    89352048
+   ],
+   "how": "exact"
+  },
+  "UnitChromieTimeID": {
+   "fulls": [
+    "UnitChromieTimeID"
+   ],
+   "offsets": [
+    89352424
+   ],
+   "how": "exact"
+  },
+  "UnitClass": {
+   "fulls": [
+    "UnitClass"
+   ],
+   "offsets": [
+    89352328
+   ],
+   "how": "exact"
+  },
+  "UnitClassBase": {
+   "fulls": [
+    "UnitClassBase"
+   ],
+   "offsets": [
+    89354944
+   ],
+   "how": "exact"
+  },
+  "UnitClassFromGUID": {
+   "fulls": [
+    "UnitClassFromGUID"
+   ],
+   "offsets": [
+    89354832
+   ],
+   "how": "exact"
+  },
+  "UnitClassification": {
+   "fulls": [
+    "UnitClassification"
+   ],
+   "offsets": [
+    89355096
+   ],
+   "how": "exact"
+  },
+  "UnitControllingVehicle": {
+   "fulls": [
+    "UnitControllingVehicle"
+   ],
+   "offsets": [
+    89355016
+   ],
+   "how": "exact"
+  },
+  "UnitCreatureFamily": {
+   "fulls": [
+    "UnitCreatureFamily"
+   ],
+   "offsets": [
+    89354544
+   ],
+   "how": "exact"
+  },
+  "UnitCreatureID": {
+   "fulls": [
+    "UnitCreatureID"
+   ],
+   "offsets": [
+    89354528
+   ],
+   "how": "exact"
+  },
+  "UnitCreatureType": {
+   "fulls": [
+    "UnitCreatureType"
+   ],
+   "offsets": [
+    89354712
+   ],
+   "how": "exact"
+  },
+  "UnitDamage": {
+   "fulls": [
+    "UnitDamage"
+   ],
+   "offsets": [
+    89354568
+   ],
+   "how": "exact"
+  },
+  "UnitDetailedThreatSituation": {
+   "fulls": [
+    "UnitDetailedThreatSituation"
+   ],
+   "offsets": [
+    89354008
+   ],
+   "how": "exact"
+  },
+  "UnitDistanceSquared": {
+   "fulls": [
+    "UnitDistanceSquared"
+   ],
+   "offsets": [
+    89354320
+   ],
+   "how": "exact"
+  },
+  "UnitEffectiveLevel": {
+   "fulls": [
+    "UnitEffectiveLevel"
+   ],
+   "offsets": [
+    89354248
+   ],
+   "how": "exact"
+  },
+  "UnitEmpoweredChannelDuration": {
+   "fulls": [
+    "UnitEmpoweredChannelDuration"
+   ],
+   "offsets": [
+    89353688
+   ],
+   "how": "exact"
+  },
+  "UnitEmpoweredStageDurations": {
+   "fulls": [
+    "UnitEmpoweredStageDurations"
+   ],
+   "offsets": [
+    89353592
+   ],
+   "how": "exact"
+  },
+  "UnitEmpoweredStagePercentages": {
+   "fulls": [
+    "UnitEmpoweredStagePercentages"
+   ],
+   "offsets": [
+    89353880
+   ],
+   "how": "exact"
+  },
+  "UnitExists": {
+   "fulls": [
+    "UnitExists"
+   ],
+   "offsets": [
+    89353816
+   ],
+   "how": "exact"
+  },
+  "UnitFactionGroup": {
+   "fulls": [
+    "UnitFactionGroup"
+   ],
+   "offsets": [
+    89356200
+   ],
+   "how": "exact"
+  },
+  "UnitFullName": {
+   "fulls": [
+    "UnitFullName"
+   ],
+   "offsets": [
+    89356128
+   ],
+   "how": "exact"
+  },
+  "UnitGUID": {
+   "fulls": [
+    "UnitGUID"
+   ],
+   "offsets": [
+    89356440
+   ],
+   "how": "exact"
+  },
+  "UnitGetDetailedHealPrediction": {
+   "fulls": [
+    "UnitGetDetailedHealPrediction"
+   ],
+   "offsets": [
+    89356320
+   ],
+   "how": "exact"
+  },
+  "UnitGetIncomingHeals": {
+   "fulls": [
+    "UnitGetIncomingHeals"
+   ],
+   "offsets": [
+    89355880
+   ],
+   "how": "exact"
+  },
+  "UnitGetTotalAbsorbs": {
+   "fulls": [
+    "UnitGetTotalAbsorbs"
+   ],
+   "offsets": [
+    89355808
+   ],
+   "how": "exact"
+  },
+  "UnitGetTotalHealAbsorbs": {
+   "fulls": [
+    "UnitGetTotalHealAbsorbs"
+   ],
+   "offsets": [
+    89356048
+   ],
+   "how": "exact"
+  },
+  "UnitGroupRolesAssigned": {
+   "fulls": [
+    "UnitGroupRolesAssigned"
+   ],
+   "offsets": [
+    89355968
+   ],
+   "how": "exact"
+  },
+  "UnitGroupRolesAssignedEnum": {
+   "fulls": [
+    "UnitGroupRolesAssignedEnum"
+   ],
+   "offsets": [
+    89355536
+   ],
+   "how": "exact"
+  },
+  "UnitHPPerStamina": {
+   "fulls": [
+    "UnitHPPerStamina"
+   ],
+   "offsets": [
+    89355464
+   ],
+   "how": "exact"
+  },
+  "UnitHasPowerType": {
+   "fulls": [
+    "UnitHasPowerType"
+   ],
+   "offsets": [
+    89355120
+   ],
+   "how": "exact"
+  },
+  "UnitHasRelicSlot": {
+   "fulls": [
+    "UnitHasRelicSlot"
+   ],
+   "offsets": [
+    89355392
+   ],
+   "how": "exact"
+  },
+  "UnitHasVehiclePlayerFrameUI": {
+   "fulls": [
+    "UnitHasVehiclePlayerFrameUI"
+   ],
+   "offsets": [
+    89355296
+   ],
+   "how": "exact"
+  },
+  "UnitHasVehicleUI": {
+   "fulls": [
+    "UnitHasVehicleUI"
+   ],
+   "offsets": [
+    89357424
+   ],
+   "how": "exact"
+  },
+  "UnitHealthMax": {
+   "fulls": [
+    "UnitHealthMax"
+   ],
+   "offsets": [
+    89357360
+   ],
+   "how": "exact"
+  },
+  "UnitHealthMissing": {
+   "fulls": [
+    "UnitHealthMissing"
+   ],
+   "offsets": [
+    89357592
+   ],
+   "how": "exact"
+  },
+  "UnitHealthPercent": {
+   "fulls": [
+    "UnitHealthPercent"
+   ],
+   "offsets": [
+    89357496
+   ],
+   "how": "exact"
+  },
+  "UnitHealth": {
+   "fulls": [
+    "UnitHealth"
+   ],
+   "offsets": [
+    89357160
+   ],
+   "how": "exact"
+  },
+  "UnitHonor": {
+   "fulls": [
+    "UnitHonor"
+   ],
+   "offsets": [
+    89357104
+   ],
+   "how": "exact"
+  },
+  "UnitHonorLevel": {
+   "fulls": [
+    "UnitHonorLevel"
+   ],
+   "offsets": [
+    89357296
+   ],
+   "how": "exact"
+  },
+  "UnitHonorMax": {
+   "fulls": [
+    "UnitHonorMax"
+   ],
+   "offsets": [
+    89357232
+   ],
+   "how": "exact"
+  },
+  "UnitInAnyGroup": {
+   "fulls": [
+    "UnitInAnyGroup"
+   ],
+   "offsets": [
+    89356872
+   ],
+   "how": "exact"
+  },
+  "UnitInBattleground": {
+   "fulls": [
+    "UnitInBattleground"
+   ],
+   "offsets": [
+    89356784
+   ],
+   "how": "exact"
+  },
+  "UnitInOtherParty": {
+   "fulls": [
+    "UnitInOtherParty"
+   ],
+   "offsets": [
+    89357024
+   ],
+   "how": "exact"
+  },
+  "UnitInParty": {
+   "fulls": [
+    "UnitInParty"
+   ],
+   "offsets": [
+    89356952
+   ],
+   "how": "exact"
+  },
+  "UnitInPartyIsAI": {
+   "fulls": [
+    "UnitInPartyIsAI"
+   ],
+   "offsets": [
+    89356576
+   ],
+   "how": "exact"
+  },
+  "UnitInPartyShard": {
+   "fulls": [
+    "UnitInPartyShard"
+   ],
+   "offsets": [
+    89356496
+   ],
+   "how": "exact"
+  },
+  "UnitInRaid": {
+   "fulls": [
+    "UnitInRaid"
+   ],
+   "offsets": [
+    89356712
+   ],
+   "how": "exact"
+  },
+  "UnitInRange": {
+   "fulls": [
+    "UnitInRange"
+   ],
+   "offsets": [
+    89356640
+   ],
+   "how": "exact"
+  },
+  "UnitInSubgroup": {
+   "fulls": [
+    "UnitInSubgroup"
+   ],
+   "offsets": [
+    89358536
+   ],
+   "how": "exact"
+  },
+  "UnitInVehicle": {
+   "fulls": [
+    "UnitInVehicle"
+   ],
+   "offsets": [
+    89358472
+   ],
+   "how": "exact"
+  },
+  "UnitInVehicleControlSeat": {
+   "fulls": [
+    "UnitInVehicleControlSeat"
+   ],
+   "offsets": [
+    89358712
+   ],
+   "how": "exact"
+  },
+  "UnitInVehicleHidesPetFrame": {
+   "fulls": [
+    "UnitInVehicleHidesPetFrame"
+   ],
+   "offsets": [
+    89358616
+   ],
+   "how": "exact"
+  },
+  "UnitIsAFK": {
+   "fulls": [
+    "UnitIsAFK"
+   ],
+   "offsets": [
+    89358264
+   ],
+   "how": "exact"
+  },
+  "UnitIsBattlePet": {
+   "fulls": [
+    "UnitIsBattlePet"
+   ],
+   "offsets": [
+    89358200
+   ],
+   "how": "exact"
+  },
+  "UnitIsBattlePetCompanion": {
+   "fulls": [
+    "UnitIsBattlePetCompanion"
+   ],
+   "offsets": [
+    89358384
+   ],
+   "how": "exact"
+  },
+  "UnitIsBossMob": {
+   "fulls": [
+    "UnitIsBossMob"
+   ],
+   "offsets": [
+    89358320
+   ],
+   "how": "exact"
+  },
+  "UnitIsCharmed": {
+   "fulls": [
+    "UnitIsCharmed"
+   ],
+   "offsets": [
+    89358000
+   ],
+   "how": "exact"
+  },
+  "UnitIsConnected": {
+   "fulls": [
+    "UnitIsConnected"
+   ],
+   "offsets": [
+    89357928
+   ],
+   "how": "exact"
+  },
+  "UnitIsControlling": {
+   "fulls": [
+    "UnitIsControlling"
+   ],
+   "offsets": [
+    89358128
+   ],
+   "how": "exact"
+  },
+  "UnitIsCorpse": {
+   "fulls": [
+    "UnitIsCorpse"
+   ],
+   "offsets": [
+    89358064
+   ],
+   "how": "exact"
+  },
+  "UnitIsDND": {
+   "fulls": [
+    "UnitIsDND"
+   ],
+   "offsets": [
+    89357736
+   ],
+   "how": "exact"
+  },
+  "UnitIsDead": {
+   "fulls": [
+    "UnitIsDead"
+   ],
+   "offsets": [
+    89357680
+   ],
+   "how": "exact"
+  },
+  "UnitIsDeadOrGhost": {
+   "fulls": [
+    "UnitIsDeadOrGhost"
+   ],
+   "offsets": [
+    89357856
+   ],
+   "how": "exact"
+  },
+  "UnitIsEnemy": {
+   "fulls": [
+    "UnitIsEnemy"
+   ],
+   "offsets": [
+    89357792
+   ],
+   "how": "exact"
+  },
+  "UnitIsFeignDeath": {
+   "fulls": [
+    "UnitIsFeignDeath"
+   ],
+   "offsets": [
+    89359816
+   ],
+   "how": "exact"
+  },
+  "UnitIsFriend": {
+   "fulls": [
+    "UnitIsFriend"
+   ],
+   "offsets": [
+    89359744
+   ],
+   "how": "exact"
+  },
+  "UnitIsGameObject": {
+   "fulls": [
+    "UnitIsGameObject"
+   ],
+   "offsets": [
+    89359944
+   ],
+   "how": "exact"
+  },
+  "UnitIsGhost": {
+   "fulls": [
+    "UnitIsGhost"
+   ],
+   "offsets": [
+    89359888
+   ],
+   "how": "exact"
+  },
+  "UnitIsGroupAssistant": {
+   "fulls": [
+    "UnitIsGroupAssistant"
+   ],
+   "offsets": [
+    89359496
+   ],
+   "how": "exact"
+  },
+  "UnitIsGroupLeader": {
+   "fulls": [
+    "UnitIsGroupLeader"
+   ],
+   "offsets": [
+    89359392
+   ],
+   "how": "exact"
+  },
+  "UnitIsHumanPlayer": {
+   "fulls": [
+    "UnitIsHumanPlayer"
+   ],
+   "offsets": [
+    89359656
+   ],
+   "how": "exact"
+  },
+  "UnitIsInMyGuild": {
+   "fulls": [
+    "UnitIsInMyGuild"
+   ],
+   "offsets": [
+    89359192
+   ],
+   "how": "exact"
+  },
+  "UnitIsInteractable": {
+   "fulls": [
+    "UnitIsInteractable"
+   ],
+   "offsets": [
+    89359112
+   ],
+   "how": "exact"
+  },
+  "UnitIsLieutenant": {
+   "fulls": [
+    "UnitIsLieutenant"
+   ],
+   "offsets": [
+    89359320
+   ],
+   "how": "exact"
+  },
+  "UnitIsMercenary": {
+   "fulls": [
+    "UnitIsMercenary"
+   ],
+   "offsets": [
+    89359256
+   ],
+   "how": "exact"
+  },
+  "UnitIsMinion": {
+   "fulls": [
+    "UnitIsMinion"
+   ],
+   "offsets": [
+    89358872
+   ],
+   "how": "exact"
+  },
+  "UnitIsNPCAsPlayer": {
+   "fulls": [
+    "UnitIsNPCAsPlayer"
+   ],
+   "offsets": [
+    89358800
+   ],
+   "how": "exact"
+  },
+  "UnitIsOtherPlayersBattlePet": {
+   "fulls": [
+    "UnitIsOtherPlayersBattlePet"
+   ],
+   "offsets": [
+    89359016
+   ],
+   "how": "exact"
+  },
+  "UnitIsOtherPlayersPet": {
+   "fulls": [
+    "UnitIsOtherPlayersPet"
+   ],
+   "offsets": [
+    89358936
+   ],
+   "how": "exact"
+  },
+  "UnitIsOwnerOrControllerOfUnit": {
+   "fulls": [
+    "UnitIsOwnerOrControllerOfUnit"
+   ],
+   "offsets": [
+    89360960
+   ],
+   "how": "exact"
+  },
+  "UnitIsPVP": {
+   "fulls": [
+    "UnitIsPVP"
+   ],
+   "offsets": [
+    89360904
+   ],
+   "how": "exact"
+  },
+  "UnitIsPVPFreeForAll": {
+   "fulls": [
+    "UnitIsPVPFreeForAll"
+   ],
+   "offsets": [
+    89361184
+   ],
+   "how": "exact"
+  },
+  "UnitIsPVPSanctuary": {
+   "fulls": [
+    "UnitIsPVPSanctuary"
+   ],
+   "offsets": [
+    89361104
+   ],
+   "how": "exact"
+  },
+  "UnitIsPlayer": {
+   "fulls": [
+    "UnitIsPlayer"
+   ],
+   "offsets": [
+    89360704
+   ],
+   "how": "exact"
+  },
+  "UnitIsPlayerControlledOrGroupMember": {
+   "fulls": [
+    "UnitIsPlayerControlledOrGroupMember"
+   ],
+   "offsets": [
+    89360592
+   ],
+   "how": "exact"
+  },
+  "UnitIsPossessed": {
+   "fulls": [
+    "UnitIsPossessed"
+   ],
+   "offsets": [
+    89360840
+   ],
+   "how": "exact"
+  },
+  "UnitIsQuestBoss": {
+   "fulls": [
+    "UnitIsQuestBoss"
+   ],
+   "offsets": [
+    89360776
+   ],
+   "how": "exact"
+  },
+  "UnitIsRaidOfficer": {
+   "fulls": [
+    "UnitIsRaidOfficer"
+   ],
+   "offsets": [
+    89360392
+   ],
+   "how": "exact"
+  },
+  "UnitIsSameServer": {
+   "fulls": [
+    "UnitIsSameServer"
+   ],
+   "offsets": [
+    89184128
+   ],
+   "how": "exact"
+  },
+  "UnitIsTapDenied": {
+   "fulls": [
+    "UnitIsTapDenied"
+   ],
+   "offsets": [
+    89360576
+   ],
+   "how": "exact"
+  },
+  "UnitIsTrivial": {
+   "fulls": [
+    "UnitIsTrivial"
+   ],
+   "offsets": [
+    89360512
+   ],
+   "how": "exact"
+  },
+  "UnitIsUnconscious": {
+   "fulls": [
+    "UnitIsUnconscious"
+   ],
+   "offsets": [
+    89360128
+   ],
+   "how": "exact"
+  },
+  "UnitIsUnit": {
+   "fulls": [
+    "UnitIsUnit"
+   ],
+   "offsets": [
+    89360064
+   ],
+   "how": "exact"
+  },
+  "UnitIsVisible": {
+   "fulls": [
+    "UnitIsVisible"
+   ],
+   "offsets": [
+    89360272
+   ],
+   "how": "exact"
+  },
+  "UnitIsWildBattlePet": {
+   "fulls": [
+    "UnitIsWildBattlePet"
+   ],
+   "offsets": [
+    89360200
+   ],
+   "how": "exact"
+  },
+  "UnitLeadsAnyGroup": {
+   "fulls": [
+    "UnitLeadsAnyGroup"
+   ],
+   "offsets": [
+    89362416
+   ],
+   "how": "exact"
+  },
+  "UnitLevel": {
+   "fulls": [
+    "UnitLevel"
+   ],
+   "offsets": [
+    89299552
+   ],
+   "how": "exact"
+  },
+  "UnitName": {
+   "fulls": [
+    "UnitName"
+   ],
+   "offsets": [
+    89299104
+   ],
+   "how": "exact"
+  },
+  "UnitNameFromGUID": {
+   "fulls": [
+    "UnitNameFromGUID"
+   ],
+   "offsets": [
+    89362616
+   ],
+   "how": "exact"
+  },
+  "UnitNameUnmodified": {
+   "fulls": [
+    "UnitNameUnmodified"
+   ],
+   "offsets": [
+    89362528
+   ],
+   "how": "exact"
+  },
+  "UnitNameplateShowsWidgetsOnly": {
+   "fulls": [
+    "UnitNameplateShowsWidgetsOnly"
+   ],
+   "offsets": [
+    89362104
+   ],
+   "how": "exact"
+  },
+  "UnitNumPowerBarTimers": {
+   "fulls": [
+    "UnitNumPowerBarTimers"
+   ],
+   "offsets": [
+    89362024
+   ],
+   "how": "exact"
+  },
+  "UnitOnTaxi": {
+   "fulls": [
+    "UnitOnTaxi"
+   ],
+   "offsets": [
+    89362240
+   ],
+   "how": "exact"
+  },
+  "UnitOwnerGUID": {
+   "fulls": [
+    "UnitOwnerGUID"
+   ],
+   "offsets": [
+    89362176
+   ],
+   "how": "exact"
+  },
+  "UnitPVPName": {
+   "fulls": [
+    "UnitPVPName"
+   ],
+   "offsets": [
+    89361816
+   ],
+   "how": "exact"
+  },
+  "UnitPartialPower": {
+   "fulls": [
+    "UnitPartialPower"
+   ],
+   "offsets": [
+    89361704
+   ],
+   "how": "exact"
+  },
+  "UnitPercentHealthFromGUID": {
+   "fulls": [
+    "UnitPercentHealthFromGUID"
+   ],
+   "offsets": [
+    89361952
+   ],
+   "how": "exact"
+  },
+  "UnitPhaseReason": {
+   "fulls": [
+    "UnitPhaseReason"
+   ],
+   "offsets": [
+    89361888
+   ],
+   "how": "exact"
+  },
+  "UnitPlayerControlled": {
+   "fulls": [
+    "UnitPlayerControlled"
+   ],
+   "offsets": [
+    89361432
+   ],
+   "how": "exact"
+  },
+  "UnitPlayerOrPetInParty": {
+   "fulls": [
+    "UnitPlayerOrPetInParty"
+   ],
+   "offsets": [
+    89361328
+   ],
+   "how": "exact"
+  },
+  "UnitPlayerOrPetInRaid": {
+   "fulls": [
+    "UnitPlayerOrPetInRaid"
+   ],
+   "offsets": [
+    89361600
+   ],
+   "how": "exact"
+  },
+  "UnitPosition": {
+   "fulls": [
+    "UnitPosition"
+   ],
+   "offsets": [
+    89361528
+   ],
+   "how": "exact"
+  },
+  "UnitPower": {
+   "fulls": [
+    "UnitPower"
+   ],
+   "offsets": [
+    89364048
+   ],
+   "how": "exact"
+  },
+  "UnitPowerBarID": {
+   "fulls": [
+    "UnitPowerBarID"
+   ],
+   "offsets": [
+    89363984
+   ],
+   "how": "exact"
+  },
+  "UnitPowerBarTimerInfo": {
+   "fulls": [
+    "UnitPowerBarTimerInfo"
+   ],
+   "offsets": [
+    89364232
+   ],
+   "how": "exact"
+  },
+  "UnitPowerDisplayMod": {
+   "fulls": [
+    "UnitPowerDisplayMod"
+   ],
+   "offsets": [
+    89364144
+   ],
+   "how": "exact"
+  },
+  "UnitPowerMax": {
+   "fulls": [
+    "UnitPowerMax"
+   ],
+   "offsets": [
+    89363680
+   ],
+   "how": "exact"
+  },
+  "UnitPowerMissing": {
+   "fulls": [
+    "UnitPowerMissing"
+   ],
+   "offsets": [
+    89363576
+   ],
+   "how": "exact"
+  },
+  "UnitPowerPercent": {
+   "fulls": [
+    "UnitPowerPercent"
+   ],
+   "offsets": [
+    89363856
+   ],
+   "how": "exact"
+  },
+  "UnitPowerType": {
+   "fulls": [
+    "UnitPowerType"
+   ],
+   "offsets": [
+    89363760
+   ],
+   "how": "exact"
+  },
+  "UnitPvpClassification": {
+   "fulls": [
+    "UnitPvpClassification"
+   ],
+   "offsets": [
+    89363240
+   ],
+   "how": "exact"
+  },
+  "UnitQuestTrivialLevelRange": {
+   "fulls": [
+    "UnitQuestTrivialLevelRange"
+   ],
+   "offsets": [
+    89363144
+   ],
+   "how": "exact"
+  },
+  "UnitQuestTrivialLevelRangeScaling": {
+   "fulls": [
+    "UnitQuestTrivialLevelRangeScaling"
+   ],
+   "offsets": [
+    89363440
+   ],
+   "how": "exact"
+  },
+  "UnitRace": {
+   "fulls": [
+    "UnitRace"
+   ],
+   "offsets": [
+    89363344
+   ],
+   "how": "exact"
+  },
+  "UnitRangedAttackPower": {
+   "fulls": [
+    "UnitRangedAttackPower"
+   ],
+   "offsets": [
+    89362816
+   ],
+   "how": "exact"
+  },
+  "UnitRangedDamage": {
+   "fulls": [
+    "UnitRangedDamage"
+   ],
+   "offsets": [
+    89362696
+   ],
+   "how": "exact"
+  },
+  "UnitReaction": {
+   "fulls": [
+    "UnitReaction"
+   ],
+   "offsets": [
+    89363056
+   ],
+   "how": "exact"
+  },
+  "UnitRealmRelationship": {
+   "fulls": [
+    "UnitRealmRelationship"
+   ],
+   "offsets": [
+    89362968
+   ],
+   "how": "exact"
+  },
+  "UnitSelectionColor": {
+   "fulls": [
+    "UnitSelectionColor"
+   ],
+   "offsets": [
+    89365368
+   ],
+   "how": "exact"
+  },
+  "UnitSelectionType": {
+   "fulls": [
+    "UnitSelectionType"
+   ],
+   "offsets": [
+    89365576
+   ],
+   "how": "exact"
+  },
+  "UnitSex": {
+   "fulls": [
+    "UnitSex"
+   ],
+   "offsets": [
+    89365528
+   ],
+   "how": "exact"
+  },
+  "UnitSexBase": {
+   "fulls": [
+    "UnitSexBase"
+   ],
+   "offsets": [
+    89365112
+   ],
+   "how": "exact"
+  },
+  "UnitShouldDisplayName": {
+   "fulls": [
+    "UnitShouldDisplayName"
+   ],
+   "offsets": [
+    89365032
+   ],
+   "how": "exact"
+  },
+  "UnitShouldDisplaySpellTargetName": {
+   "fulls": [
+    "UnitShouldDisplaySpellTargetName"
+   ],
+   "offsets": [
+    89365248
+   ],
+   "how": "exact"
+  },
+  "UnitSpellHaste": {
+   "fulls": [
+    "UnitSpellHaste"
+   ],
+   "offsets": [
+    89365184
+   ],
+   "how": "exact"
+  },
+  "UnitSpellTargetClass": {
+   "fulls": [
+    "UnitSpellTargetClass"
+   ],
+   "offsets": [
+    89364752
+   ],
+   "how": "exact"
+  },
+  "UnitSpellTargetName": {
+   "fulls": [
+    "UnitSpellTargetName"
+   ],
+   "offsets": [
+    89364672
+   ],
+   "how": "exact"
+  },
+  "UnitStagger": {
+   "fulls": [
+    "UnitStagger"
+   ],
+   "offsets": [
+    89364952
+   ],
+   "how": "exact"
+  },
+  "UnitStat": {
+   "fulls": [
+    "UnitStat"
+   ],
+   "offsets": [
+    89364832
+   ],
+   "how": "exact"
+  },
+  "UnitSwitchToVehicleSeat": {
+   "fulls": [
+    "UnitSwitchToVehicleSeat"
+   ],
+   "offsets": [
+    89364416
+   ],
+   "how": "exact"
+  },
+  "UnitTargetsVehicleInRaidUI": {
+   "fulls": [
+    "UnitTargetsVehicleInRaidUI"
+   ],
+   "offsets": [
+    89364320
+   ],
+   "how": "exact"
+  },
+  "UnitThreatLeadSituation": {
+   "fulls": [
+    "UnitThreatLeadSituation"
+   ],
+   "offsets": [
+    89364608
+   ],
+   "how": "exact"
+  },
+  "UnitThreatPercentageOfLead": {
+   "fulls": [
+    "UnitThreatPercentageOfLead"
+   ],
+   "offsets": [
+    89364504
+   ],
+   "how": "exact"
+  },
+  "UnitThreatSituation": {
+   "fulls": [
+    "UnitThreatSituation"
+   ],
+   "offsets": [
+    89366632
+   ],
+   "how": "exact"
+  },
+  "UnitTokenFromGUID": {
+   "fulls": [
+    "UnitTokenFromGUID"
+   ],
+   "offsets": [
+    89366552
+   ],
+   "how": "exact"
+  },
+  "UnitTreatAsPlayerForDisplay": {
+   "fulls": [
+    "UnitTreatAsPlayerForDisplay"
+   ],
+   "offsets": [
+    89366816
+   ],
+   "how": "exact"
+  },
+  "UnitTrialBankedLevels": {
+   "fulls": [
+    "UnitTrialBankedLevels"
+   ],
+   "offsets": [
+    89366696
+   ],
+   "how": "exact"
+  },
+  "UnitTrialXP": {
+   "fulls": [
+    "UnitTrialXP"
+   ],
+   "offsets": [
+    89366240
+   ],
+   "how": "exact"
+  },
+  "UnitUsingVehicle": {
+   "fulls": [
+    "UnitUsingVehicle"
+   ],
+   "offsets": [
+    89366464
+   ],
+   "how": "exact"
+  },
+  "UnitVehicleSeatCount": {
+   "fulls": [
+    "UnitVehicleSeatCount"
+   ],
+   "offsets": [
+    89366384
+   ],
+   "how": "exact"
+  },
+  "UnitVehicleSeatInfo": {
+   "fulls": [
+    "UnitVehicleSeatInfo"
+   ],
+   "offsets": [
+    89365976
+   ],
+   "how": "exact"
+  },
+  "UnitVehicleSkin": {
+   "fulls": [
+    "UnitVehicleSkin"
+   ],
+   "offsets": [
+    89365912
+   ],
+   "how": "exact"
+  },
+  "UnitWeaponAttackPower": {
+   "fulls": [
+    "UnitWeaponAttackPower"
+   ],
+   "offsets": [
+    89366104
+   ],
+   "how": "exact"
+  },
+  "UnitWidgetSet": {
+   "fulls": [
+    "UnitWidgetSet"
+   ],
+   "offsets": [
+    89366040
+   ],
+   "how": "exact"
+  },
+  "UnitXP": {
+   "fulls": [
+    "UnitXP"
+   ],
+   "offsets": [
+    89365712
+   ],
+   "how": "exact"
+  },
+  "UnitXPMax": {
+   "fulls": [
+    "UnitXPMax"
+   ],
+   "offsets": [
+    89365656
+   ],
+   "how": "exact"
+  },
+  "WorldLootObjectExists": {
+   "fulls": [
+    "WorldLootObjectExists"
+   ],
+   "offsets": [
+    89365760
+   ],
+   "how": "exact"
+  }
+ }
+}

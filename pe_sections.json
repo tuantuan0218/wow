@@ -1,0 +1,5879 @@
+{
+ "binary": "D:\\World of Warcraft\\_forever_\\Wow.exe",
+ "image_base": 5368709120,
+ "sections": [
+  {
+   "name": ".text",
+   "vaddr": 4096,
+   "vsize": 70210108,
+   "raw": 1024,
+   "rawsize": 70210560,
+   "chars": 1610612768
+  },
+  {
+   "name": ".rdata",
+   "vaddr": 70217728,
+   "vsize": 26686046,
+   "raw": 70211584,
+   "rawsize": 26686464,
+   "chars": 1073741888
+  },
+  {
+   "name": ".data",
+   "vaddr": 96907264,
+   "vsize": 42370145,
+   "raw": 96898048,
+   "rawsize": 2351104,
+   "chars": 3221225536
+  },
+  {
+   "name": ".pdata",
+   "vaddr": 139280384,
+   "vsize": 2637180,
+   "raw": 99249152,
+   "rawsize": 2637312,
+   "chars": 1073741888
+  },
+  {
+   "name": "_RDATA",
+   "vaddr": 141918208,
+   "vsize": 140512,
+   "raw": 101886464,
+   "rawsize": 140800,
+   "chars": 1073741888
+  },
+  {
+   "name": ".rsrc",
+   "vaddr": 142061568,
+   "vsize": 559144,
+   "raw": 102027264,
+   "rawsize": 559616,
+   "chars": 1073741888
+  },
+  {
+   "name": ".reloc",
+   "vaddr": 142622720,
+   "vsize": 398184,
+   "raw": 102586880,
+   "rawsize": 398336,
+   "chars": 1107296320
+  }
+ ],
+ "api_section_distribution": {
+  ".rdata": 479
+ },
+ "per_api": {
+  "GetActionSpell": {
+   "fulls": [
+    "C_AssistedCombat.GetActionSpell"
+   ],
+   "offsets": [
+    88753096
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetNextCastSpell": {
+   "fulls": [
+    "C_AssistedCombat.GetNextCastSpell"
+   ],
+   "offsets": [
+    88753208
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetRotationSpells": {
+   "fulls": [
+    "C_AssistedCombat.GetRotationSpells"
+   ],
+   "offsets": [
+    88752944
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsAvailable": {
+   "fulls": [
+    "C_AssistedCombat.IsAvailable"
+   ],
+   "offsets": [
+    88752968
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ProcessAuraTooltipBackdropOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessAuraTooltipBackdropOptions"
+   ],
+   "offsets": [
+    88763400
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ProcessAuraTooltipNineSliceOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessAuraTooltipNineSliceOptions"
+   ],
+   "offsets": [
+    88763528
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ProcessAuraTooltipTextureSliceOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessAuraTooltipTextureSliceOptions"
+   ],
+   "offsets": [
+    88765024
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ProcessCustomAuraButtonApplicationBarOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonApplicationBarOptions"
+   ],
+   "offsets": [
+    88765168
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ProcessCustomAuraButtonApplicationCountOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonApplicationCountOptions"
+   ],
+   "offsets": [
+    88765320
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ProcessCustomAuraButtonCasterNameOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions"
+   ],
+   "offsets": [
+    88765472
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ProcessCustomAuraButtonDispelTypeTextOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextOptions"
+   ],
+   "offsets": [
+    88764424
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ProcessCustomAuraButtonDispelTypeTextureOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonDispelTypeTextureOptions"
+   ],
+   "offsets": [
+    88764584
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ProcessCustomAuraButtonDurationBarOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonDurationBarOptions"
+   ],
+   "offsets": [
+    88764736
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ProcessCustomAuraButtonDurationTextOptions": {
+   "fulls": [
+    "C_AuraContainerUtil.ProcessCustomAuraButtonDurationTextOptions"
+   ],
+   "offsets": [
+    88764880
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ApplyFilterSettings": {
+   "fulls": [
+    "C_CombatLog.ApplyFilterSettings"
+   ],
+   "offsets": [
+    88876872
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "AreFilteredEventsEnabled": {
+   "fulls": [
+    "C_CombatLog.AreFilteredEventsEnabled"
+   ],
+   "offsets": [
+    88876896
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ClearEntries": {
+   "fulls": [
+    "C_CombatLog.ClearEntries"
+   ],
+   "offsets": [
+    88876456
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "DoesObjectMatchFilter": {
+   "fulls": [
+    "C_CombatLog.DoesObjectMatchFilter"
+   ],
+   "offsets": [
+    88876568
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetEntryRetentionTime": {
+   "fulls": [
+    "C_CombatLog.GetEntryRetentionTime"
+   ],
+   "offsets": [
+    88876672
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetMessageLimit": {
+   "fulls": [
+    "C_CombatLog.GetMessageLimit"
+   ],
+   "offsets": [
+    88877936
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsCombatLogRestricted": {
+   "fulls": [
+    "C_CombatLog.IsCombatLogRestricted"
+   ],
+   "offsets": [
+    88877952
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "RefilterEntries": {
+   "fulls": [
+    "C_CombatLog.RefilterEntries"
+   ],
+   "offsets": [
+    88877976
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetEntryRetentionTime": {
+   "fulls": [
+    "C_CombatLog.SetEntryRetentionTime"
+   ],
+   "offsets": [
+    88877696
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetFilteredEventsEnabled": {
+   "fulls": [
+    "C_CombatLog.SetFilteredEventsEnabled"
+   ],
+   "offsets": [
+    88877776
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetMessageLimit": {
+   "fulls": [
+    "C_CombatLog.SetMessageLimit"
+   ],
+   "offsets": [
+    88877864
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "AddEventFilter": {
+   "fulls": [
+    "C_CombatLogSecure.AddEventFilter"
+   ],
+   "offsets": [
+    88877904
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ClearEventFilters": {
+   "fulls": [
+    "C_CombatLogSecure.ClearEventFilters"
+   ],
+   "offsets": [
+    88876472
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "CreateCombatLogMessage": {
+   "fulls": [
+    "C_CombatLogSecure.CreateCombatLogMessage"
+   ],
+   "offsets": [
+    88878520
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetCurrentEntryInfo": {
+   "fulls": [
+    "C_CombatLogSecure.GetCurrentEntryInfo"
+   ],
+   "offsets": [
+    88877544
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetCurrentEventInfo": {
+   "fulls": [
+    "C_CombatLogSecure.GetCurrentEventInfo"
+   ],
+   "offsets": [
+    88877568
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetEntryCount": {
+   "fulls": [
+    "C_CombatLogSecure.GetEntryCount"
+   ],
+   "offsets": [
+    88876656
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SeekToNewestEntry": {
+   "fulls": [
+    "C_CombatLogSecure.SeekToNewestEntry"
+   ],
+   "offsets": [
+    88878080
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SeekToPreviousEntry": {
+   "fulls": [
+    "C_CombatLogSecure.SeekToPreviousEntry"
+   ],
+   "offsets": [
+    88878192
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldShowCurrentEntry": {
+   "fulls": [
+    "C_CombatLogSecure.ShouldShowCurrentEntry"
+   ],
+   "offsets": [
+    88877880
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetCooldownViewerCategorySet": {
+   "fulls": [
+    "C_CooldownViewer.GetCooldownViewerCategorySet"
+   ],
+   "offsets": [
+    88906264
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetCooldownViewerCooldownInfo": {
+   "fulls": [
+    "C_CooldownViewer.GetCooldownViewerCooldownInfo"
+   ],
+   "offsets": [
+    88906320
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetGroupBuffItems": {
+   "fulls": [
+    "C_CooldownViewer.GetGroupBuffItems"
+   ],
+   "offsets": [
+    88906296
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetLayoutData": {
+   "fulls": [
+    "C_CooldownViewer.GetLayoutData"
+   ],
+   "offsets": [
+    88906432
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetValidAlertTypes": {
+   "fulls": [
+    "C_CooldownViewer.GetValidAlertTypes"
+   ],
+   "offsets": [
+    88906480
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsCooldownViewerAvailable": {
+   "fulls": [
+    "C_CooldownViewer.IsCooldownViewerAvailable"
+   ],
+   "offsets": [
+    88906448
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetLayoutData": {
+   "fulls": [
+    "C_CooldownViewer.SetLayoutData"
+   ],
+   "offsets": [
+    88905240
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetAvailableCombatSessions": {
+   "fulls": [
+    "C_DamageMeter.GetAvailableCombatSessions"
+   ],
+   "offsets": [
+    88935024
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetCombatSessionFromID": {
+   "fulls": [
+    "C_DamageMeter.GetCombatSessionFromID"
+   ],
+   "offsets": [
+    88934376
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetCombatSessionFromType": {
+   "fulls": [
+    "C_DamageMeter.GetCombatSessionFromType"
+   ],
+   "offsets": [
+    88934528
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetCombatSessionSourceFromID": {
+   "fulls": [
+    "C_DamageMeter.GetCombatSessionSourceFromID"
+   ],
+   "offsets": [
+    88934688
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetCombatSessionSourceFromType": {
+   "fulls": [
+    "C_DamageMeter.GetCombatSessionSourceFromType"
+   ],
+   "offsets": [
+    88934808
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSessionDurationSeconds": {
+   "fulls": [
+    "C_DamageMeter.GetSessionDurationSeconds"
+   ],
+   "offsets": [
+    88934144
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsDamageMeterAvailable": {
+   "fulls": [
+    "C_DamageMeter.IsDamageMeterAvailable"
+   ],
+   "offsets": [
+    88934120
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ResetAllCombatSessions": {
+   "fulls": [
+    "C_DamageMeter.ResetAllCombatSessions"
+   ],
+   "offsets": [
+    88934192
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "AddEditModeEvents": {
+   "fulls": [
+    "C_EncounterTimeline.AddEditModeEvents"
+   ],
+   "offsets": [
+    88965368
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "AddScriptEvent": {
+   "fulls": [
+    "C_EncounterTimeline.AddScriptEvent"
+   ],
+   "offsets": [
+    88965408
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "CancelAllScriptEvents": {
+   "fulls": [
+    "C_EncounterTimeline.CancelAllScriptEvents"
+   ],
+   "offsets": [
+    88965520
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "CancelEditModeEvents": {
+   "fulls": [
+    "C_EncounterTimeline.CancelEditModeEvents"
+   ],
+   "offsets": [
+    88965496
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "CancelScriptEvent": {
+   "fulls": [
+    "C_EncounterTimeline.CancelScriptEvent"
+   ],
+   "offsets": [
+    88964960
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "FinishScriptEvent": {
+   "fulls": [
+    "C_EncounterTimeline.FinishScriptEvent"
+   ],
+   "offsets": [
+    88965040
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetCurrentTime": {
+   "fulls": [
+    "C_EncounterTimeline.GetCurrentTime"
+   ],
+   "offsets": [
+    88965208
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetEventColor": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventColor"
+   ],
+   "offsets": [
+    88960744
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetEventCountBySource": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventCountBySource"
+   ],
+   "offsets": [
+    88965224
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetEventHighlightTime": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventHighlightTime"
+   ],
+   "offsets": [
+    88964624
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetEventInfo": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventInfo"
+   ],
+   "offsets": [
+    88796680
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetEventList": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventList"
+   ],
+   "offsets": [
+    88960848
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetEventState": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventState"
+   ],
+   "offsets": [
+    88964648
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetEventTimeElapsed": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventTimeElapsed"
+   ],
+   "offsets": [
+    88964736
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetEventTimeRemaining": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventTimeRemaining"
+   ],
+   "offsets": [
+    88964848
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetEventTimer": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventTimer"
+   ],
+   "offsets": [
+    88966664
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetEventTrack": {
+   "fulls": [
+    "C_EncounterTimeline.GetEventTrack"
+   ],
+   "offsets": [
+    88966760
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSortedEventList": {
+   "fulls": [
+    "C_EncounterTimeline.GetSortedEventList"
+   ],
+   "offsets": [
+    88966864
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetTrackInfo": {
+   "fulls": [
+    "C_EncounterTimeline.GetTrackInfo"
+   ],
+   "offsets": [
+    88966968
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetTrackList": {
+   "fulls": [
+    "C_EncounterTimeline.GetTrackList"
+   ],
+   "offsets": [
+    88966472
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetTrackMaxEventDuration": {
+   "fulls": [
+    "C_EncounterTimeline.GetTrackMaxEventDuration"
+   ],
+   "offsets": [
+    88966568
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetTrackType": {
+   "fulls": [
+    "C_EncounterTimeline.GetTrackType"
+   ],
+   "offsets": [
+    88966616
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetViewType": {
+   "fulls": [
+    "C_EncounterTimeline.GetViewType"
+   ],
+   "offsets": [
+    88966600
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "HasActiveEvents": {
+   "fulls": [
+    "C_EncounterTimeline.HasActiveEvents"
+   ],
+   "offsets": [
+    88966648
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "HasAnyEvents": {
+   "fulls": [
+    "C_EncounterTimeline.HasAnyEvents"
+   ],
+   "offsets": [
+    88966632
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "HasPausedEvents": {
+   "fulls": [
+    "C_EncounterTimeline.HasPausedEvents"
+   ],
+   "offsets": [
+    88966144
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "HasVisibleEvents": {
+   "fulls": [
+    "C_EncounterTimeline.HasVisibleEvents"
+   ],
+   "offsets": [
+    88966120
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsEventBlocked": {
+   "fulls": [
+    "C_EncounterTimeline.IsEventBlocked"
+   ],
+   "offsets": [
+    88966160
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsFeatureAvailable": {
+   "fulls": [
+    "C_EncounterTimeline.IsFeatureAvailable"
+   ],
+   "offsets": [
+    88966272
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsFeatureEnabled": {
+   "fulls": [
+    "C_EncounterTimeline.IsFeatureEnabled"
+   ],
+   "offsets": [
+    88966248
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "PauseScriptEvent": {
+   "fulls": [
+    "C_EncounterTimeline.PauseScriptEvent"
+   ],
+   "offsets": [
+    88966296
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ResumeScriptEvent": {
+   "fulls": [
+    "C_EncounterTimeline.ResumeScriptEvent"
+   ],
+   "offsets": [
+    88965624
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetEventIconTextures": {
+   "fulls": [
+    "C_EncounterTimeline.SetEventIconTextures"
+   ],
+   "offsets": [
+    88965704
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetViewType": {
+   "fulls": [
+    "C_EncounterTimeline.SetViewType"
+   ],
+   "offsets": [
+    88965816
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetActiveLossOfControlData": {
+   "fulls": [
+    "C_LossOfControl.GetActiveLossOfControlData"
+   ],
+   "offsets": [
+    89123048
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetActiveLossOfControlDataByUnit": {
+   "fulls": [
+    "C_LossOfControl.GetActiveLossOfControlDataByUnit"
+   ],
+   "offsets": [
+    89123408
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetActiveLossOfControlDataCount": {
+   "fulls": [
+    "C_LossOfControl.GetActiveLossOfControlDataCount"
+   ],
+   "offsets": [
+    89123448
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetActiveLossOfControlDataCountByUnit": {
+   "fulls": [
+    "C_LossOfControl.GetActiveLossOfControlDataCountByUnit"
+   ],
+   "offsets": [
+    89123368
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetActiveLossOfControlDuration": {
+   "fulls": [
+    "C_LossOfControl.GetActiveLossOfControlDuration"
+   ],
+   "offsets": [
+    89122944
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "CheckAllowProtectedFunctions": {
+   "fulls": [
+    "C_RestrictedActions.CheckAllowProtectedFunctions"
+   ],
+   "offsets": [
+    89229792
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetAddOnRestrictionState": {
+   "fulls": [
+    "C_RestrictedActions.GetAddOnRestrictionState"
+   ],
+   "offsets": [
+    89229640
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "InCombatLockdown": {
+   "fulls": [
+    "C_RestrictedActions.InCombatLockdown"
+   ],
+   "offsets": [
+    89229880
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsAddOnRestrictionActive": {
+   "fulls": [
+    "C_RestrictedActions.IsAddOnRestrictionActive"
+   ],
+   "offsets": [
+    89229824
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "CanCompareUnitTokens": {
+   "fulls": [
+    "C_Secrets.CanCompareUnitTokens"
+   ],
+   "offsets": [
+    89237640
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetPowerTypeSecrecy": {
+   "fulls": [
+    "C_Secrets.GetPowerTypeSecrecy"
+   ],
+   "offsets": [
+    89237872
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellAuraSecrecy": {
+   "fulls": [
+    "C_Secrets.GetSpellAuraSecrecy"
+   ],
+   "offsets": [
+    89237784
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellCastSecrecy": {
+   "fulls": [
+    "C_Secrets.GetSpellCastSecrecy"
+   ],
+   "offsets": [
+    89239848
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellCooldownSecrecy": {
+   "fulls": [
+    "C_Secrets.GetSpellCooldownSecrecy"
+   ],
+   "offsets": [
+    89239744
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "HasSecretRestrictions": {
+   "fulls": [
+    "C_Secrets.HasSecretRestrictions"
+   ],
+   "offsets": [
+    89239928
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldActionCooldownBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldActionCooldownBeSecret"
+   ],
+   "offsets": [
+    89239872
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldAurasBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldAurasBeSecret"
+   ],
+   "offsets": [
+    89239904
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldCooldownsBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldCooldownsBeSecret"
+   ],
+   "offsets": [
+    89239312
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldSpellAuraBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldSpellAuraBeSecret"
+   ],
+   "offsets": [
+    89239184
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldSpellBookItemCooldownBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldSpellBookItemCooldownBeSecret"
+   ],
+   "offsets": [
+    89239528
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldSpellCooldownBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldSpellCooldownBeSecret"
+   ],
+   "offsets": [
+    89239424
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldTotemSlotBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldTotemSlotBeSecret"
+   ],
+   "offsets": [
+    89238832
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldTotemSpellBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldTotemSpellBeSecret"
+   ],
+   "offsets": [
+    89238704
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldUnitAuraIndexBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitAuraIndexBeSecret"
+   ],
+   "offsets": [
+    89239056
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldUnitAuraInstanceBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitAuraInstanceBeSecret"
+   ],
+   "offsets": [
+    89238944
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldUnitAuraSlotBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitAuraSlotBeSecret"
+   ],
+   "offsets": [
+    89238328
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldUnitComparisonBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitComparisonBeSecret"
+   ],
+   "offsets": [
+    89238200
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldUnitHealthMaxBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitHealthMaxBeSecret"
+   ],
+   "offsets": [
+    89238584
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldUnitIdentityBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitIdentityBeSecret"
+   ],
+   "offsets": [
+    89238464
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldUnitPowerBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitPowerBeSecret"
+   ],
+   "offsets": [
+    89240864
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldUnitPowerMaxBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitPowerMaxBeSecret"
+   ],
+   "offsets": [
+    89240736
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldUnitSpellCastBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitSpellCastBeSecret"
+   ],
+   "offsets": [
+    89241048
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldUnitSpellCastingBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitSpellCastingBeSecret"
+   ],
+   "offsets": [
+    89240992
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldUnitStatsBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitStatsBeSecret"
+   ],
+   "offsets": [
+    89241024
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldUnitThreatStateBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitThreatStateBeSecret"
+   ],
+   "offsets": [
+    89240640
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ShouldUnitThreatValuesBeSecret": {
+   "fulls": [
+    "C_Secrets.ShouldUnitThreatValuesBeSecret"
+   ],
+   "offsets": [
+    89240512
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "CastSpellBookItem": {
+   "fulls": [
+    "C_SpellBook.CastSpellBookItem"
+   ],
+   "offsets": [
+    89263840
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ContainsAnyDisenchantSpell": {
+   "fulls": [
+    "C_SpellBook.ContainsAnyDisenchantSpell"
+   ],
+   "offsets": [
+    89263864
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "FindBaseSpellByID": {
+   "fulls": [
+    "C_SpellBook.FindBaseSpellByID"
+   ],
+   "offsets": [
+    89263384
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "FindFlyoutSlotBySpellID": {
+   "fulls": [
+    "C_SpellBook.FindFlyoutSlotBySpellID"
+   ],
+   "offsets": [
+    89263288
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "FindSpellBookSlotForSpell": {
+   "fulls": [
+    "C_SpellBook.FindSpellBookSlotForSpell"
+   ],
+   "offsets": [
+    89263712
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "FindSpellOverrideByID": {
+   "fulls": [
+    "C_SpellBook.FindSpellOverrideByID"
+   ],
+   "offsets": [
+    89263488
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetCurrentLevelSpells": {
+   "fulls": [
+    "C_SpellBook.GetCurrentLevelSpells"
+   ],
+   "offsets": [
+    89262792
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetNumSpellBookSkillLines": {
+   "fulls": [
+    "C_SpellBook.GetNumSpellBookSkillLines"
+   ],
+   "offsets": [
+    89262816
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSkillLineIndexByID": {
+   "fulls": [
+    "C_SpellBook.GetSkillLineIndexByID"
+   ],
+   "offsets": [
+    89263184
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemAutoCast": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemAutoCast"
+   ],
+   "offsets": [
+    89263064
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemCastCount": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemCastCount"
+   ],
+   "offsets": [
+    89265904
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemChargeDuration": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemChargeDuration"
+   ],
+   "offsets": [
+    89265784
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemCharges": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemCharges"
+   ],
+   "offsets": [
+    89266144
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemCooldown": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemCooldown"
+   ],
+   "offsets": [
+    89266024
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemCooldownDuration": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemCooldownDuration"
+   ],
+   "offsets": [
+    89265416
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemDescription": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemDescription"
+   ],
+   "offsets": [
+    89265272
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemInfo": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemInfo"
+   ],
+   "offsets": [
+    89265672
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemLevelLearned": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemLevelLearned"
+   ],
+   "offsets": [
+    89265544
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemLink": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemLink"
+   ],
+   "offsets": [
+    89264888
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemLossOfControlCooldownDuration": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration"
+   ],
+   "offsets": [
+    89264744
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemLossOfControlCooldownInfo": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemLossOfControlCooldownInfo"
+   ],
+   "offsets": [
+    89265128
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemName": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemName"
+   ],
+   "offsets": [
+    89264992
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemPowerCost": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemPowerCost"
+   ],
+   "offsets": [
+    89264368
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemSkillLineIndex": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemSkillLineIndex"
+   ],
+   "offsets": [
+    89264248
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemTexture": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemTexture"
+   ],
+   "offsets": [
+    89264608
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemTradeSkillLink": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemTradeSkillLink"
+   ],
+   "offsets": [
+    89264488
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookItemType": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookItemType"
+   ],
+   "offsets": [
+    89267792
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellBookSkillLineInfo": {
+   "fulls": [
+    "C_SpellBook.GetSpellBookSkillLineInfo"
+   ],
+   "offsets": [
+    89267656
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "HasPetSpells": {
+   "fulls": [
+    "C_SpellBook.HasPetSpells"
+   ],
+   "offsets": [
+    89267944
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsAutoAttackSpellBookItem": {
+   "fulls": [
+    "C_SpellBook.IsAutoAttackSpellBookItem"
+   ],
+   "offsets": [
+    89267816
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsClassTalentSpellBookItem": {
+   "fulls": [
+    "C_SpellBook.IsClassTalentSpellBookItem"
+   ],
+   "offsets": [
+    89267232
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsPvPTalentSpellBookItem": {
+   "fulls": [
+    "C_SpellBook.IsPvPTalentSpellBookItem"
+   ],
+   "offsets": [
+    89267104
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsRangedAutoAttackSpellBookItem": {
+   "fulls": [
+    "C_SpellBook.IsRangedAutoAttackSpellBookItem"
+   ],
+   "offsets": [
+    89267456
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellBookItemHarmful": {
+   "fulls": [
+    "C_SpellBook.IsSpellBookItemHarmful"
+   ],
+   "offsets": [
+    89267344
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellBookItemHelpful": {
+   "fulls": [
+    "C_SpellBook.IsSpellBookItemHelpful"
+   ],
+   "offsets": [
+    89266752
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellBookItemInRange": {
+   "fulls": [
+    "C_SpellBook.IsSpellBookItemInRange"
+   ],
+   "offsets": [
+    89266632
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellBookItemOffSpec": {
+   "fulls": [
+    "C_SpellBook.IsSpellBookItemOffSpec"
+   ],
+   "offsets": [
+    89266288
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellBookItemPassive": {
+   "fulls": [
+    "C_SpellBook.IsSpellBookItemPassive"
+   ],
+   "offsets": [
+    89266168
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellBookItemUsable": {
+   "fulls": [
+    "C_SpellBook.IsSpellBookItemUsable"
+   ],
+   "offsets": [
+    89266504
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellInSpellBook": {
+   "fulls": [
+    "C_SpellBook.IsSpellInSpellBook"
+   ],
+   "offsets": [
+    89266400
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellKnown": {
+   "fulls": [
+    "C_SpellBook.IsSpellKnown"
+   ],
+   "offsets": [
+    89268784
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellKnownOrInSpellBook": {
+   "fulls": [
+    "C_SpellBook.IsSpellKnownOrInSpellBook"
+   ],
+   "offsets": [
+    89268696
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "PickupSpellBookItem": {
+   "fulls": [
+    "C_SpellBook.PickupSpellBookItem"
+   ],
+   "offsets": [
+    89269024
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetSpellBookItemAutoCastEnabled": {
+   "fulls": [
+    "C_SpellBook.SetSpellBookItemAutoCastEnabled"
+   ],
+   "offsets": [
+    89268496
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SpellBookItemHasRange": {
+   "fulls": [
+    "C_SpellBook.SpellBookItemHasRange"
+   ],
+   "offsets": [
+    89268408
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ToggleSpellBookItemAutoCast": {
+   "fulls": [
+    "C_SpellBook.ToggleSpellBookItemAutoCast"
+   ],
+   "offsets": [
+    89268648
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "CancelSpellByID": {
+   "fulls": [
+    "C_Spell.CancelSpellByID"
+   ],
+   "offsets": [
+    89257744
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "DoesSpellExist": {
+   "fulls": [
+    "C_Spell.DoesSpellExist"
+   ],
+   "offsets": [
+    89257688
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "EnableSpellRangeCheck": {
+   "fulls": [
+    "C_Spell.EnableSpellRangeCheck"
+   ],
+   "offsets": [
+    89257936
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetAuraStatChanges": {
+   "fulls": [
+    "C_Spell.GetAuraStatChanges"
+   ],
+   "offsets": [
+    89257848
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetBaseSpell": {
+   "fulls": [
+    "C_Spell.GetBaseSpell"
+   ],
+   "offsets": [
+    89257280
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetDeadlyDebuffInfo": {
+   "fulls": [
+    "C_Spell.GetDeadlyDebuffInfo"
+   ],
+   "offsets": [
+    89257168
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetItemModifiedAppearancesApplied": {
+   "fulls": [
+    "C_Spell.GetItemModifiedAppearancesApplied"
+   ],
+   "offsets": [
+    89257296
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetLastCategoryCooldownSource": {
+   "fulls": [
+    "C_Spell.GetLastCategoryCooldownSource"
+   ],
+   "offsets": [
+    89256736
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetMawPowerLinkBySpellID": {
+   "fulls": [
+    "C_Spell.GetMawPowerLinkBySpellID"
+   ],
+   "offsets": [
+    89256600
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetMawPowerRarityInfoBySpellID": {
+   "fulls": [
+    "C_Spell.GetMawPowerRarityInfoBySpellID"
+   ],
+   "offsets": [
+    89256920
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetOverrideSpell": {
+   "fulls": [
+    "C_Spell.GetOverrideSpell"
+   ],
+   "offsets": [
+    89256832
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSchoolString": {
+   "fulls": [
+    "C_Spell.GetSchoolString"
+   ],
+   "offsets": [
+    89256280
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellAutoCast": {
+   "fulls": [
+    "C_Spell.GetSpellAutoCast"
+   ],
+   "offsets": [
+    89256184
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellCastCount": {
+   "fulls": [
+    "C_Spell.GetSpellCastCount"
+   ],
+   "offsets": [
+    89256504
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellChargeDuration": {
+   "fulls": [
+    "C_Spell.GetSpellChargeDuration"
+   ],
+   "offsets": [
+    89256400
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellCharges": {
+   "fulls": [
+    "C_Spell.GetSpellCharges"
+   ],
+   "offsets": [
+    89259400
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellCooldown": {
+   "fulls": [
+    "C_Spell.GetSpellCooldown"
+   ],
+   "offsets": [
+    89259280
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellCooldownDuration": {
+   "fulls": [
+    "C_Spell.GetSpellCooldownDuration"
+   ],
+   "offsets": [
+    89259640
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellDescription": {
+   "fulls": [
+    "C_Spell.GetSpellDescription"
+   ],
+   "offsets": [
+    89259504
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellDescriptionForItemLocation": {
+   "fulls": [
+    "C_Spell.GetSpellDescriptionForItemLocation"
+   ],
+   "offsets": [
+    89258912
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellDisplayCount": {
+   "fulls": [
+    "C_Spell.GetSpellDisplayCount"
+   ],
+   "offsets": [
+    89258800
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellIDForSpellIdentifier": {
+   "fulls": [
+    "C_Spell.GetSpellIDForSpellIdentifier"
+   ],
+   "offsets": [
+    89259184
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellInfo": {
+   "fulls": [
+    "C_Spell.GetSpellInfo"
+   ],
+   "offsets": [
+    89259080
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellLevelLearned": {
+   "fulls": [
+    "C_Spell.GetSpellLevelLearned"
+   ],
+   "offsets": [
+    89258424
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellLink": {
+   "fulls": [
+    "C_Spell.GetSpellLink"
+   ],
+   "offsets": [
+    89258320
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellLossOfControlCooldownDuration": {
+   "fulls": [
+    "C_Spell.GetSpellLossOfControlCooldownDuration"
+   ],
+   "offsets": [
+    89258664
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellLossOfControlCooldownInfo": {
+   "fulls": [
+    "C_Spell.GetSpellLossOfControlCooldownInfo"
+   ],
+   "offsets": [
+    89258528
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellMaxCumulativeAuraApplications": {
+   "fulls": [
+    "C_Spell.GetSpellMaxCumulativeAuraApplications"
+   ],
+   "offsets": [
+    89258056
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellName": {
+   "fulls": [
+    "C_Spell.GetSpellName"
+   ],
+   "offsets": [
+    89257960
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellPowerCost": {
+   "fulls": [
+    "C_Spell.GetSpellPowerCost"
+   ],
+   "offsets": [
+    89258272
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellQueueWindow": {
+   "fulls": [
+    "C_Spell.GetSpellQueueWindow"
+   ],
+   "offsets": [
+    89258296
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellSkillLineAbilityRank": {
+   "fulls": [
+    "C_Spell.GetSpellSkillLineAbilityRank"
+   ],
+   "offsets": [
+    89258240
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellSubtext": {
+   "fulls": [
+    "C_Spell.GetSpellSubtext"
+   ],
+   "offsets": [
+    89261136
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellTexture": {
+   "fulls": [
+    "C_Spell.GetSpellTexture"
+   ],
+   "offsets": [
+    89261048
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetSpellTradeSkillLink": {
+   "fulls": [
+    "C_Spell.GetSpellTradeSkillLink"
+   ],
+   "offsets": [
+    89261376
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetVisibilityInfo": {
+   "fulls": [
+    "C_Spell.GetVisibilityInfo"
+   ],
+   "offsets": [
+    89260632
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsAutoAttackSpell": {
+   "fulls": [
+    "C_Spell.IsAutoAttackSpell"
+   ],
+   "offsets": [
+    89260840
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsAutoRepeatSpell": {
+   "fulls": [
+    "C_Spell.IsAutoRepeatSpell"
+   ],
+   "offsets": [
+    89260744
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsClassTalentSpell": {
+   "fulls": [
+    "C_Spell.IsClassTalentSpell"
+   ],
+   "offsets": [
+    89260232
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsConsumableSpell": {
+   "fulls": [
+    "C_Spell.IsConsumableSpell"
+   ],
+   "offsets": [
+    89260136
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsCurrentSpell": {
+   "fulls": [
+    "C_Spell.IsCurrentSpell"
+   ],
+   "offsets": [
+    89260440
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsExternalDefensive": {
+   "fulls": [
+    "C_Spell.IsExternalDefensive"
+   ],
+   "offsets": [
+    89260328
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsPressHoldReleaseSpell": {
+   "fulls": [
+    "C_Spell.IsPressHoldReleaseSpell"
+   ],
+   "offsets": [
+    89259848
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsPriorityAura": {
+   "fulls": [
+    "C_Spell.IsPriorityAura"
+   ],
+   "offsets": [
+    89259752
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsPvPTalentSpell": {
+   "fulls": [
+    "C_Spell.IsPvPTalentSpell"
+   ],
+   "offsets": [
+    89260024
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsRangedAutoAttackSpell": {
+   "fulls": [
+    "C_Spell.IsRangedAutoAttackSpell"
+   ],
+   "offsets": [
+    89259936
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSelfBuff": {
+   "fulls": [
+    "C_Spell.IsSelfBuff"
+   ],
+   "offsets": [
+    89262504
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellCrowdControl": {
+   "fulls": [
+    "C_Spell.IsSpellCrowdControl"
+   ],
+   "offsets": [
+    89262400
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellDataCached": {
+   "fulls": [
+    "C_Spell.IsSpellDataCached"
+   ],
+   "offsets": [
+    89262696
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellDisabled": {
+   "fulls": [
+    "C_Spell.IsSpellDisabled"
+   ],
+   "offsets": [
+    89262608
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellHarmful": {
+   "fulls": [
+    "C_Spell.IsSpellHarmful"
+   ],
+   "offsets": [
+    89262104
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellHelpful": {
+   "fulls": [
+    "C_Spell.IsSpellHelpful"
+   ],
+   "offsets": [
+    89262008
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellImportant": {
+   "fulls": [
+    "C_Spell.IsSpellImportant"
+   ],
+   "offsets": [
+    89262296
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellInRange": {
+   "fulls": [
+    "C_Spell.IsSpellInRange"
+   ],
+   "offsets": [
+    89262200
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellPassive": {
+   "fulls": [
+    "C_Spell.IsSpellPassive"
+   ],
+   "offsets": [
+    89261768
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSpellUsable": {
+   "fulls": [
+    "C_Spell.IsSpellUsable"
+   ],
+   "offsets": [
+    89261704
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "PickupSpell": {
+   "fulls": [
+    "C_Spell.PickupSpell"
+   ],
+   "offsets": [
+    89261960
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "RequestLoadSpellData": {
+   "fulls": [
+    "C_Spell.RequestLoadSpellData"
+   ],
+   "offsets": [
+    89261936
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetSpellAutoCastEnabled": {
+   "fulls": [
+    "C_Spell.SetSpellAutoCastEnabled"
+   ],
+   "offsets": [
+    89261560
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SpellHasRange": {
+   "fulls": [
+    "C_Spell.SpellHasRange"
+   ],
+   "offsets": [
+    89261464
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "TargetSpellChecksItemCondition": {
+   "fulls": [
+    "C_Spell.TargetSpellChecksItemCondition"
+   ],
+   "offsets": [
+    89261648
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "TargetSpellIsEnchanting": {
+   "fulls": [
+    "C_Spell.TargetSpellIsEnchanting"
+   ],
+   "offsets": [
+    89261680
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "TargetSpellJumpsUpgradeTrack": {
+   "fulls": [
+    "C_Spell.TargetSpellJumpsUpgradeTrack"
+   ],
+   "offsets": [
+    89261584
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "TargetSpellReplacesBonusTree": {
+   "fulls": [
+    "C_Spell.TargetSpellReplacesBonusTree"
+   ],
+   "offsets": [
+    89261616
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ToggleSpellAutoCast": {
+   "fulls": [
+    "C_Spell.ToggleSpellAutoCast"
+   ],
+   "offsets": [
+    89264072
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetFrameStack": {
+   "fulls": [
+    "C_System.GetFrameStack"
+   ],
+   "offsets": [
+    89283080
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "AddAuraSound": {
+   "fulls": [
+    "C_UnitAuras.AddAuraSound"
+   ],
+   "offsets": [
+    89372856
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "AddBlockedAura": {
+   "fulls": [
+    "C_UnitAuras.AddBlockedAura"
+   ],
+   "offsets": [
+    89372656
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "AddPrivateAuraAnchor": {
+   "fulls": [
+    "C_UnitAuras.AddPrivateAuraAnchor"
+   ],
+   "offsets": [
+    89372568
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "AuraIsBigDefensive": {
+   "fulls": [
+    "C_UnitAuras.AuraIsBigDefensive"
+   ],
+   "offsets": [
+    89372776
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "AuraIsPrivate": {
+   "fulls": [
+    "C_UnitAuras.AuraIsPrivate"
+   ],
+   "offsets": [
+    89372696
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "CancelAuraByInstanceID": {
+   "fulls": [
+    "C_UnitAuras.CancelAuraByInstanceID"
+   ],
+   "offsets": [
+    89372672
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ClearBlockedAuras": {
+   "fulls": [
+    "C_UnitAuras.ClearBlockedAuras"
+   ],
+   "offsets": [
+    89372072
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "DoesAuraHaveExpirationTime": {
+   "fulls": [
+    "C_UnitAuras.DoesAuraHaveExpirationTime"
+   ],
+   "offsets": [
+    89372456
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetAuraApplicationDisplayCount": {
+   "fulls": [
+    "C_UnitAuras.GetAuraApplicationDisplayCount"
+   ],
+   "offsets": [
+    89372296
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetAuraBaseDuration": {
+   "fulls": [
+    "C_UnitAuras.GetAuraBaseDuration"
+   ],
+   "offsets": [
+    89371752
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetAuraCasterGUID": {
+   "fulls": [
+    "C_UnitAuras.GetAuraCasterGUID"
+   ],
+   "offsets": [
+    89371656
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetAuraDataByAuraInstanceID": {
+   "fulls": [
+    "C_UnitAuras.GetAuraDataByAuraInstanceID"
+   ],
+   "offsets": [
+    89371952
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetAuraDataByIndex": {
+   "fulls": [
+    "C_UnitAuras.GetAuraDataByIndex"
+   ],
+   "offsets": [
+    89371840
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetAuraDataBySlot": {
+   "fulls": [
+    "C_UnitAuras.GetAuraDataBySlot"
+   ],
+   "offsets": [
+    89374488
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetAuraDataBySpellName": {
+   "fulls": [
+    "C_UnitAuras.GetAuraDataBySpellName"
+   ],
+   "offsets": [
+    89374376
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetAuraDispelTypeColor": {
+   "fulls": [
+    "C_UnitAuras.GetAuraDispelTypeColor"
+   ],
+   "offsets": [
+    89374728
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetAuraDuration": {
+   "fulls": [
+    "C_UnitAuras.GetAuraDuration"
+   ],
+   "offsets": [
+    89374632
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetAuraSlots": {
+   "fulls": [
+    "C_UnitAuras.GetAuraSlots"
+   ],
+   "offsets": [
+    89374096
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetBuffDataByIndex": {
+   "fulls": [
+    "C_UnitAuras.GetBuffDataByIndex"
+   ],
+   "offsets": [
+    89373984
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetCooldownAuraBySpellID": {
+   "fulls": [
+    "C_UnitAuras.GetCooldownAuraBySpellID"
+   ],
+   "offsets": [
+    89374256
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetDebuffDataByIndex": {
+   "fulls": [
+    "C_UnitAuras.GetDebuffDataByIndex"
+   ],
+   "offsets": [
+    89374144
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetGroupBuffVisualAlerts": {
+   "fulls": [
+    "C_UnitAuras.GetGroupBuffVisualAlerts"
+   ],
+   "offsets": [
+    89374112
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetHiddenGroupBuffs": {
+   "fulls": [
+    "C_UnitAuras.GetHiddenGroupBuffs"
+   ],
+   "offsets": [
+    89373632
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetPlayerAuraBySpellID": {
+   "fulls": [
+    "C_UnitAuras.GetPlayerAuraBySpellID"
+   ],
+   "offsets": [
+    89373536
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetRefreshCarryOverDuration": {
+   "fulls": [
+    "C_UnitAuras.GetRefreshCarryOverDuration"
+   ],
+   "offsets": [
+    89373872
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetRefreshExtendedDuration": {
+   "fulls": [
+    "C_UnitAuras.GetRefreshExtendedDuration"
+   ],
+   "offsets": [
+    89373736
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitAuraBySpellID": {
+   "fulls": [
+    "C_UnitAuras.GetUnitAuraBySpellID"
+   ],
+   "offsets": [
+    89373208
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitAuraInstanceIDs": {
+   "fulls": [
+    "C_UnitAuras.GetUnitAuraInstanceIDs"
+   ],
+   "offsets": [
+    89373064
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitAuras": {
+   "fulls": [
+    "C_UnitAuras.GetUnitAuras"
+   ],
+   "offsets": [
+    89373416
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsAuraFilteredOutByInstanceID": {
+   "fulls": [
+    "C_UnitAuras.IsAuraFilteredOutByInstanceID"
+   ],
+   "offsets": [
+    89373384
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "RemoveAuraSound": {
+   "fulls": [
+    "C_UnitAuras.RemoveAuraSound"
+   ],
+   "offsets": [
+    89375880
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "RemovePrivateAuraAnchor": {
+   "fulls": [
+    "C_UnitAuras.RemovePrivateAuraAnchor"
+   ],
+   "offsets": [
+    89375800
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ResetAuraDataProvider": {
+   "fulls": [
+    "C_UnitAuras.ResetAuraDataProvider"
+   ],
+   "offsets": [
+    89375776
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetGroupBuffVisualAlerts": {
+   "fulls": [
+    "C_UnitAuras.SetGroupBuffVisualAlerts"
+   ],
+   "offsets": [
+    89375976
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetHiddenGroupBuffs": {
+   "fulls": [
+    "C_UnitAuras.SetHiddenGroupBuffs"
+   ],
+   "offsets": [
+    89375896
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetPrivateWarningTextAnchor": {
+   "fulls": [
+    "C_UnitAuras.SetPrivateWarningTextAnchor"
+   ],
+   "offsets": [
+    89375600
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SwitchAuraDataProvider": {
+   "fulls": [
+    "C_UnitAuras.SwitchAuraDataProvider"
+   ],
+   "offsets": [
+    89375576
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "WantsAlteredForm": {
+   "fulls": [
+    "C_UnitAuras.WantsAlteredForm"
+   ],
+   "offsets": [
+    89375752
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "CanEjectPassengerFromSeat": {
+   "fulls": [
+    "CanEjectPassengerFromSeat"
+   ],
+   "offsets": [
+    89348416
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "CanSwitchVehicleSeat": {
+   "fulls": [
+    "CanSwitchVehicleSeat"
+   ],
+   "offsets": [
+    89348392
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ClosestGameObjectPosition": {
+   "fulls": [
+    "ClosestGameObjectPosition"
+   ],
+   "offsets": [
+    89348616
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ClosestUnitPosition": {
+   "fulls": [
+    "ClosestUnitPosition"
+   ],
+   "offsets": [
+    89348520
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "CreateUnitHealPredictionCalculator": {
+   "fulls": [
+    "CreateUnitHealPredictionCalculator"
+   ],
+   "offsets": [
+    89348208
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "EjectPassengerFromSeat": {
+   "fulls": [
+    "EjectPassengerFromSeat"
+   ],
+   "offsets": [
+    89348136
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetComboPoints": {
+   "fulls": [
+    "GetComboPoints"
+   ],
+   "offsets": [
+    89348376
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetNegativeCorruptionEffectInfo": {
+   "fulls": [
+    "GetNegativeCorruptionEffectInfo"
+   ],
+   "offsets": [
+    89348344
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitChargedPowerPoints": {
+   "fulls": [
+    "GetUnitChargedPowerPoints"
+   ],
+   "offsets": [
+    89348248
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitEmpowerHoldAtMaxTime": {
+   "fulls": [
+    "GetUnitEmpowerHoldAtMaxTime"
+   ],
+   "offsets": [
+    89350328
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitEmpowerMinHoldTime": {
+   "fulls": [
+    "GetUnitEmpowerMinHoldTime"
+   ],
+   "offsets": [
+    89350232
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitEmpowerStageDuration": {
+   "fulls": [
+    "GetUnitEmpowerStageDuration"
+   ],
+   "offsets": [
+    89350504
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitHealthModifier": {
+   "fulls": [
+    "GetUnitHealthModifier"
+   ],
+   "offsets": [
+    89350424
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitMaxHealthModifier": {
+   "fulls": [
+    "GetUnitMaxHealthModifier"
+   ],
+   "offsets": [
+    89349960
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitPowerBarInfo": {
+   "fulls": [
+    "GetUnitPowerBarInfo"
+   ],
+   "offsets": [
+    89349880
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitPowerBarInfoByID": {
+   "fulls": [
+    "GetUnitPowerBarInfoByID"
+   ],
+   "offsets": [
+    89350152
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitPowerBarStrings": {
+   "fulls": [
+    "GetUnitPowerBarStrings"
+   ],
+   "offsets": [
+    89350048
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitPowerBarStringsByID": {
+   "fulls": [
+    "GetUnitPowerBarStringsByID"
+   ],
+   "offsets": [
+    89349560
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitPowerBarTextureInfo": {
+   "fulls": [
+    "GetUnitPowerBarTextureInfo"
+   ],
+   "offsets": [
+    89349424
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitPowerBarTextureInfoByID": {
+   "fulls": [
+    "GetUnitPowerBarTextureInfoByID"
+   ],
+   "offsets": [
+    89349752
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitPowerModifier": {
+   "fulls": [
+    "GetUnitPowerModifier"
+   ],
+   "offsets": [
+    89349672
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitSpeed": {
+   "fulls": [
+    "GetUnitSpeed"
+   ],
+   "offsets": [
+    89349032
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetUnitTotalModifiedMaxHealthPercent": {
+   "fulls": [
+    "GetUnitTotalModifiedMaxHealthPercent"
+   ],
+   "offsets": [
+    89348912
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetVehicleUIIndicator": {
+   "fulls": [
+    "GetVehicleUIIndicator"
+   ],
+   "offsets": [
+    89349296
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "GetVehicleUIIndicatorSeat": {
+   "fulls": [
+    "GetVehicleUIIndicatorSeat"
+   ],
+   "offsets": [
+    89349144
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsFalling": {
+   "fulls": [
+    "IsFalling"
+   ],
+   "offsets": [
+    89351792
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsFlying": {
+   "fulls": [
+    "IsFlying"
+   ],
+   "offsets": [
+    89351736
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsPlayerInGuildFromGUID": {
+   "fulls": [
+    "IsPlayerInGuildFromGUID"
+   ],
+   "offsets": [
+    89351912
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSubmerged": {
+   "fulls": [
+    "IsSubmerged"
+   ],
+   "offsets": [
+    89351848
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsSwimming": {
+   "fulls": [
+    "IsSwimming"
+   ],
+   "offsets": [
+    89351528
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "IsUnitModelReadyForUI": {
+   "fulls": [
+    "IsUnitModelReadyForUI"
+   ],
+   "offsets": [
+    89351448
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "PlayerIsPVPInactive": {
+   "fulls": [
+    "PlayerIsPVPInactive"
+   ],
+   "offsets": [
+    89351664
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "PlayerIsSpellTarget": {
+   "fulls": [
+    "PlayerIsSpellTarget"
+   ],
+   "offsets": [
+    89351592
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "PlayerVehicleHasComboPoints": {
+   "fulls": [
+    "PlayerVehicleHasComboPoints"
+   ],
+   "offsets": [
+    89351144
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ReportPlayerIsPVPAFK": {
+   "fulls": [
+    "ReportPlayerIsPVPAFK"
+   ],
+   "offsets": [
+    89351048
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "ResistancePercent": {
+   "fulls": [
+    "ResistancePercent"
+   ],
+   "offsets": [
+    89351352
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetPortraitTexture": {
+   "fulls": [
+    "SetPortraitTexture"
+   ],
+   "offsets": [
+    88733376
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetPortraitTextureFromCreatureDisplayID": {
+   "fulls": [
+    "SetPortraitTextureFromCreatureDisplayID"
+   ],
+   "offsets": [
+    89350808
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "SetUnitCursorTexture": {
+   "fulls": [
+    "SetUnitCursorTexture"
+   ],
+   "offsets": [
+    89350664
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitAffectingCombat": {
+   "fulls": [
+    "UnitAffectingCombat"
+   ],
+   "offsets": [
+    89351024
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitAlliedRaceInfo": {
+   "fulls": [
+    "UnitAlliedRaceInfo"
+   ],
+   "offsets": [
+    89350912
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitArmor": {
+   "fulls": [
+    "UnitArmor"
+   ],
+   "offsets": [
+    89353432
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitAttackPower": {
+   "fulls": [
+    "UnitAttackPower"
+   ],
+   "offsets": [
+    89353336
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitAttackSpeed": {
+   "fulls": [
+    "UnitAttackSpeed"
+   ],
+   "offsets": [
+    89353576
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitBattlePetLevel": {
+   "fulls": [
+    "UnitBattlePetLevel"
+   ],
+   "offsets": [
+    89353504
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitBattlePetSpeciesID": {
+   "fulls": [
+    "UnitBattlePetSpeciesID"
+   ],
+   "offsets": [
+    89353072
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitBattlePetType": {
+   "fulls": [
+    "UnitBattlePetType"
+   ],
+   "offsets": [
+    89353000
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitCanAssist": {
+   "fulls": [
+    "UnitCanAssist"
+   ],
+   "offsets": [
+    89353224
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitCanAttack": {
+   "fulls": [
+    "UnitCanAttack"
+   ],
+   "offsets": [
+    89353152
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitCanCooperate": {
+   "fulls": [
+    "UnitCanCooperate"
+   ],
+   "offsets": [
+    89352584
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitCanPetBattle": {
+   "fulls": [
+    "UnitCanPetBattle"
+   ],
+   "offsets": [
+    89352504
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitCastingDuration": {
+   "fulls": [
+    "UnitCastingDuration"
+   ],
+   "offsets": [
+    89352864
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitCastingInfo": {
+   "fulls": [
+    "UnitCastingInfo"
+   ],
+   "offsets": [
+    89352664
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitChannelDuration": {
+   "fulls": [
+    "UnitChannelDuration"
+   ],
+   "offsets": [
+    89352240
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitChannelInfo": {
+   "fulls": [
+    "UnitChannelInfo"
+   ],
+   "offsets": [
+    89352048
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitChromieTimeID": {
+   "fulls": [
+    "UnitChromieTimeID"
+   ],
+   "offsets": [
+    89352424
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitClass": {
+   "fulls": [
+    "UnitClass"
+   ],
+   "offsets": [
+    89352328
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitClassBase": {
+   "fulls": [
+    "UnitClassBase"
+   ],
+   "offsets": [
+    89354944
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitClassFromGUID": {
+   "fulls": [
+    "UnitClassFromGUID"
+   ],
+   "offsets": [
+    89354832
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitClassification": {
+   "fulls": [
+    "UnitClassification"
+   ],
+   "offsets": [
+    89355096
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitControllingVehicle": {
+   "fulls": [
+    "UnitControllingVehicle"
+   ],
+   "offsets": [
+    89355016
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitCreatureFamily": {
+   "fulls": [
+    "UnitCreatureFamily"
+   ],
+   "offsets": [
+    89354544
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitCreatureID": {
+   "fulls": [
+    "UnitCreatureID"
+   ],
+   "offsets": [
+    89354528
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitCreatureType": {
+   "fulls": [
+    "UnitCreatureType"
+   ],
+   "offsets": [
+    89354712
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitDamage": {
+   "fulls": [
+    "UnitDamage"
+   ],
+   "offsets": [
+    89354568
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitDetailedThreatSituation": {
+   "fulls": [
+    "UnitDetailedThreatSituation"
+   ],
+   "offsets": [
+    89354008
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitDistanceSquared": {
+   "fulls": [
+    "UnitDistanceSquared"
+   ],
+   "offsets": [
+    89354320
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitEffectiveLevel": {
+   "fulls": [
+    "UnitEffectiveLevel"
+   ],
+   "offsets": [
+    89354248
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitEmpoweredChannelDuration": {
+   "fulls": [
+    "UnitEmpoweredChannelDuration"
+   ],
+   "offsets": [
+    89353688
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitEmpoweredStageDurations": {
+   "fulls": [
+    "UnitEmpoweredStageDurations"
+   ],
+   "offsets": [
+    89353592
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitEmpoweredStagePercentages": {
+   "fulls": [
+    "UnitEmpoweredStagePercentages"
+   ],
+   "offsets": [
+    89353880
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitExists": {
+   "fulls": [
+    "UnitExists"
+   ],
+   "offsets": [
+    89353816
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitFactionGroup": {
+   "fulls": [
+    "UnitFactionGroup"
+   ],
+   "offsets": [
+    89356200
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitFullName": {
+   "fulls": [
+    "UnitFullName"
+   ],
+   "offsets": [
+    89356128
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitGUID": {
+   "fulls": [
+    "UnitGUID"
+   ],
+   "offsets": [
+    89356440
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitGetDetailedHealPrediction": {
+   "fulls": [
+    "UnitGetDetailedHealPrediction"
+   ],
+   "offsets": [
+    89356320
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitGetIncomingHeals": {
+   "fulls": [
+    "UnitGetIncomingHeals"
+   ],
+   "offsets": [
+    89355880
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitGetTotalAbsorbs": {
+   "fulls": [
+    "UnitGetTotalAbsorbs"
+   ],
+   "offsets": [
+    89355808
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitGetTotalHealAbsorbs": {
+   "fulls": [
+    "UnitGetTotalHealAbsorbs"
+   ],
+   "offsets": [
+    89356048
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitGroupRolesAssigned": {
+   "fulls": [
+    "UnitGroupRolesAssigned"
+   ],
+   "offsets": [
+    89355968
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitGroupRolesAssignedEnum": {
+   "fulls": [
+    "UnitGroupRolesAssignedEnum"
+   ],
+   "offsets": [
+    89355536
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitHPPerStamina": {
+   "fulls": [
+    "UnitHPPerStamina"
+   ],
+   "offsets": [
+    89355464
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitHasPowerType": {
+   "fulls": [
+    "UnitHasPowerType"
+   ],
+   "offsets": [
+    89355120
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitHasRelicSlot": {
+   "fulls": [
+    "UnitHasRelicSlot"
+   ],
+   "offsets": [
+    89355392
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitHasVehiclePlayerFrameUI": {
+   "fulls": [
+    "UnitHasVehiclePlayerFrameUI"
+   ],
+   "offsets": [
+    89355296
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitHasVehicleUI": {
+   "fulls": [
+    "UnitHasVehicleUI"
+   ],
+   "offsets": [
+    89357424
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitHealthMax": {
+   "fulls": [
+    "UnitHealthMax"
+   ],
+   "offsets": [
+    89357360
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitHealthMissing": {
+   "fulls": [
+    "UnitHealthMissing"
+   ],
+   "offsets": [
+    89357592
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitHealthPercent": {
+   "fulls": [
+    "UnitHealthPercent"
+   ],
+   "offsets": [
+    89357496
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitHealth": {
+   "fulls": [
+    "UnitHealth"
+   ],
+   "offsets": [
+    89357160
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitHonor": {
+   "fulls": [
+    "UnitHonor"
+   ],
+   "offsets": [
+    89357104
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitHonorLevel": {
+   "fulls": [
+    "UnitHonorLevel"
+   ],
+   "offsets": [
+    89357296
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitHonorMax": {
+   "fulls": [
+    "UnitHonorMax"
+   ],
+   "offsets": [
+    89357232
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitInAnyGroup": {
+   "fulls": [
+    "UnitInAnyGroup"
+   ],
+   "offsets": [
+    89356872
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitInBattleground": {
+   "fulls": [
+    "UnitInBattleground"
+   ],
+   "offsets": [
+    89356784
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitInOtherParty": {
+   "fulls": [
+    "UnitInOtherParty"
+   ],
+   "offsets": [
+    89357024
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitInParty": {
+   "fulls": [
+    "UnitInParty"
+   ],
+   "offsets": [
+    89356952
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitInPartyIsAI": {
+   "fulls": [
+    "UnitInPartyIsAI"
+   ],
+   "offsets": [
+    89356576
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitInPartyShard": {
+   "fulls": [
+    "UnitInPartyShard"
+   ],
+   "offsets": [
+    89356496
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitInRaid": {
+   "fulls": [
+    "UnitInRaid"
+   ],
+   "offsets": [
+    89356712
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitInRange": {
+   "fulls": [
+    "UnitInRange"
+   ],
+   "offsets": [
+    89356640
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitInSubgroup": {
+   "fulls": [
+    "UnitInSubgroup"
+   ],
+   "offsets": [
+    89358536
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitInVehicle": {
+   "fulls": [
+    "UnitInVehicle"
+   ],
+   "offsets": [
+    89358472
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitInVehicleControlSeat": {
+   "fulls": [
+    "UnitInVehicleControlSeat"
+   ],
+   "offsets": [
+    89358712
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitInVehicleHidesPetFrame": {
+   "fulls": [
+    "UnitInVehicleHidesPetFrame"
+   ],
+   "offsets": [
+    89358616
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsAFK": {
+   "fulls": [
+    "UnitIsAFK"
+   ],
+   "offsets": [
+    89358264
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsBattlePet": {
+   "fulls": [
+    "UnitIsBattlePet"
+   ],
+   "offsets": [
+    89358200
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsBattlePetCompanion": {
+   "fulls": [
+    "UnitIsBattlePetCompanion"
+   ],
+   "offsets": [
+    89358384
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsBossMob": {
+   "fulls": [
+    "UnitIsBossMob"
+   ],
+   "offsets": [
+    89358320
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsCharmed": {
+   "fulls": [
+    "UnitIsCharmed"
+   ],
+   "offsets": [
+    89358000
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsConnected": {
+   "fulls": [
+    "UnitIsConnected"
+   ],
+   "offsets": [
+    89357928
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsControlling": {
+   "fulls": [
+    "UnitIsControlling"
+   ],
+   "offsets": [
+    89358128
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsCorpse": {
+   "fulls": [
+    "UnitIsCorpse"
+   ],
+   "offsets": [
+    89358064
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsDND": {
+   "fulls": [
+    "UnitIsDND"
+   ],
+   "offsets": [
+    89357736
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsDead": {
+   "fulls": [
+    "UnitIsDead"
+   ],
+   "offsets": [
+    89357680
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsDeadOrGhost": {
+   "fulls": [
+    "UnitIsDeadOrGhost"
+   ],
+   "offsets": [
+    89357856
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsEnemy": {
+   "fulls": [
+    "UnitIsEnemy"
+   ],
+   "offsets": [
+    89357792
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsFeignDeath": {
+   "fulls": [
+    "UnitIsFeignDeath"
+   ],
+   "offsets": [
+    89359816
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsFriend": {
+   "fulls": [
+    "UnitIsFriend"
+   ],
+   "offsets": [
+    89359744
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsGameObject": {
+   "fulls": [
+    "UnitIsGameObject"
+   ],
+   "offsets": [
+    89359944
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsGhost": {
+   "fulls": [
+    "UnitIsGhost"
+   ],
+   "offsets": [
+    89359888
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsGroupAssistant": {
+   "fulls": [
+    "UnitIsGroupAssistant"
+   ],
+   "offsets": [
+    89359496
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsGroupLeader": {
+   "fulls": [
+    "UnitIsGroupLeader"
+   ],
+   "offsets": [
+    89359392
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsHumanPlayer": {
+   "fulls": [
+    "UnitIsHumanPlayer"
+   ],
+   "offsets": [
+    89359656
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsInMyGuild": {
+   "fulls": [
+    "UnitIsInMyGuild"
+   ],
+   "offsets": [
+    89359192
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsInteractable": {
+   "fulls": [
+    "UnitIsInteractable"
+   ],
+   "offsets": [
+    89359112
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsLieutenant": {
+   "fulls": [
+    "UnitIsLieutenant"
+   ],
+   "offsets": [
+    89359320
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsMercenary": {
+   "fulls": [
+    "UnitIsMercenary"
+   ],
+   "offsets": [
+    89359256
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsMinion": {
+   "fulls": [
+    "UnitIsMinion"
+   ],
+   "offsets": [
+    89358872
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsNPCAsPlayer": {
+   "fulls": [
+    "UnitIsNPCAsPlayer"
+   ],
+   "offsets": [
+    89358800
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsOtherPlayersBattlePet": {
+   "fulls": [
+    "UnitIsOtherPlayersBattlePet"
+   ],
+   "offsets": [
+    89359016
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsOtherPlayersPet": {
+   "fulls": [
+    "UnitIsOtherPlayersPet"
+   ],
+   "offsets": [
+    89358936
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsOwnerOrControllerOfUnit": {
+   "fulls": [
+    "UnitIsOwnerOrControllerOfUnit"
+   ],
+   "offsets": [
+    89360960
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsPVP": {
+   "fulls": [
+    "UnitIsPVP"
+   ],
+   "offsets": [
+    89360904
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsPVPFreeForAll": {
+   "fulls": [
+    "UnitIsPVPFreeForAll"
+   ],
+   "offsets": [
+    89361184
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsPVPSanctuary": {
+   "fulls": [
+    "UnitIsPVPSanctuary"
+   ],
+   "offsets": [
+    89361104
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsPlayer": {
+   "fulls": [
+    "UnitIsPlayer"
+   ],
+   "offsets": [
+    89360704
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsPlayerControlledOrGroupMember": {
+   "fulls": [
+    "UnitIsPlayerControlledOrGroupMember"
+   ],
+   "offsets": [
+    89360592
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsPossessed": {
+   "fulls": [
+    "UnitIsPossessed"
+   ],
+   "offsets": [
+    89360840
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsQuestBoss": {
+   "fulls": [
+    "UnitIsQuestBoss"
+   ],
+   "offsets": [
+    89360776
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsRaidOfficer": {
+   "fulls": [
+    "UnitIsRaidOfficer"
+   ],
+   "offsets": [
+    89360392
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsSameServer": {
+   "fulls": [
+    "UnitIsSameServer"
+   ],
+   "offsets": [
+    89184128
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsTapDenied": {
+   "fulls": [
+    "UnitIsTapDenied"
+   ],
+   "offsets": [
+    89360576
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsTrivial": {
+   "fulls": [
+    "UnitIsTrivial"
+   ],
+   "offsets": [
+    89360512
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsUnconscious": {
+   "fulls": [
+    "UnitIsUnconscious"
+   ],
+   "offsets": [
+    89360128
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsUnit": {
+   "fulls": [
+    "UnitIsUnit"
+   ],
+   "offsets": [
+    89360064
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsVisible": {
+   "fulls": [
+    "UnitIsVisible"
+   ],
+   "offsets": [
+    89360272
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitIsWildBattlePet": {
+   "fulls": [
+    "UnitIsWildBattlePet"
+   ],
+   "offsets": [
+    89360200
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitLeadsAnyGroup": {
+   "fulls": [
+    "UnitLeadsAnyGroup"
+   ],
+   "offsets": [
+    89362416
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitLevel": {
+   "fulls": [
+    "UnitLevel"
+   ],
+   "offsets": [
+    89299552
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitName": {
+   "fulls": [
+    "UnitName"
+   ],
+   "offsets": [
+    89299104
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitNameFromGUID": {
+   "fulls": [
+    "UnitNameFromGUID"
+   ],
+   "offsets": [
+    89362616
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitNameUnmodified": {
+   "fulls": [
+    "UnitNameUnmodified"
+   ],
+   "offsets": [
+    89362528
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitNameplateShowsWidgetsOnly": {
+   "fulls": [
+    "UnitNameplateShowsWidgetsOnly"
+   ],
+   "offsets": [
+    89362104
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitNumPowerBarTimers": {
+   "fulls": [
+    "UnitNumPowerBarTimers"
+   ],
+   "offsets": [
+    89362024
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitOnTaxi": {
+   "fulls": [
+    "UnitOnTaxi"
+   ],
+   "offsets": [
+    89362240
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitOwnerGUID": {
+   "fulls": [
+    "UnitOwnerGUID"
+   ],
+   "offsets": [
+    89362176
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPVPName": {
+   "fulls": [
+    "UnitPVPName"
+   ],
+   "offsets": [
+    89361816
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPartialPower": {
+   "fulls": [
+    "UnitPartialPower"
+   ],
+   "offsets": [
+    89361704
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPercentHealthFromGUID": {
+   "fulls": [
+    "UnitPercentHealthFromGUID"
+   ],
+   "offsets": [
+    89361952
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPhaseReason": {
+   "fulls": [
+    "UnitPhaseReason"
+   ],
+   "offsets": [
+    89361888
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPlayerControlled": {
+   "fulls": [
+    "UnitPlayerControlled"
+   ],
+   "offsets": [
+    89361432
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPlayerOrPetInParty": {
+   "fulls": [
+    "UnitPlayerOrPetInParty"
+   ],
+   "offsets": [
+    89361328
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPlayerOrPetInRaid": {
+   "fulls": [
+    "UnitPlayerOrPetInRaid"
+   ],
+   "offsets": [
+    89361600
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPosition": {
+   "fulls": [
+    "UnitPosition"
+   ],
+   "offsets": [
+    89361528
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPower": {
+   "fulls": [
+    "UnitPower"
+   ],
+   "offsets": [
+    89364048
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPowerBarID": {
+   "fulls": [
+    "UnitPowerBarID"
+   ],
+   "offsets": [
+    89363984
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPowerBarTimerInfo": {
+   "fulls": [
+    "UnitPowerBarTimerInfo"
+   ],
+   "offsets": [
+    89364232
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPowerDisplayMod": {
+   "fulls": [
+    "UnitPowerDisplayMod"
+   ],
+   "offsets": [
+    89364144
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPowerMax": {
+   "fulls": [
+    "UnitPowerMax"
+   ],
+   "offsets": [
+    89363680
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPowerMissing": {
+   "fulls": [
+    "UnitPowerMissing"
+   ],
+   "offsets": [
+    89363576
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPowerPercent": {
+   "fulls": [
+    "UnitPowerPercent"
+   ],
+   "offsets": [
+    89363856
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPowerType": {
+   "fulls": [
+    "UnitPowerType"
+   ],
+   "offsets": [
+    89363760
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitPvpClassification": {
+   "fulls": [
+    "UnitPvpClassification"
+   ],
+   "offsets": [
+    89363240
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitQuestTrivialLevelRange": {
+   "fulls": [
+    "UnitQuestTrivialLevelRange"
+   ],
+   "offsets": [
+    89363144
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitQuestTrivialLevelRangeScaling": {
+   "fulls": [
+    "UnitQuestTrivialLevelRangeScaling"
+   ],
+   "offsets": [
+    89363440
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitRace": {
+   "fulls": [
+    "UnitRace"
+   ],
+   "offsets": [
+    89363344
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitRangedAttackPower": {
+   "fulls": [
+    "UnitRangedAttackPower"
+   ],
+   "offsets": [
+    89362816
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitRangedDamage": {
+   "fulls": [
+    "UnitRangedDamage"
+   ],
+   "offsets": [
+    89362696
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitReaction": {
+   "fulls": [
+    "UnitReaction"
+   ],
+   "offsets": [
+    89363056
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitRealmRelationship": {
+   "fulls": [
+    "UnitRealmRelationship"
+   ],
+   "offsets": [
+    89362968
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitSelectionColor": {
+   "fulls": [
+    "UnitSelectionColor"
+   ],
+   "offsets": [
+    89365368
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitSelectionType": {
+   "fulls": [
+    "UnitSelectionType"
+   ],
+   "offsets": [
+    89365576
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitSex": {
+   "fulls": [
+    "UnitSex"
+   ],
+   "offsets": [
+    89365528
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitSexBase": {
+   "fulls": [
+    "UnitSexBase"
+   ],
+   "offsets": [
+    89365112
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitShouldDisplayName": {
+   "fulls": [
+    "UnitShouldDisplayName"
+   ],
+   "offsets": [
+    89365032
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitShouldDisplaySpellTargetName": {
+   "fulls": [
+    "UnitShouldDisplaySpellTargetName"
+   ],
+   "offsets": [
+    89365248
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitSpellHaste": {
+   "fulls": [
+    "UnitSpellHaste"
+   ],
+   "offsets": [
+    89365184
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitSpellTargetClass": {
+   "fulls": [
+    "UnitSpellTargetClass"
+   ],
+   "offsets": [
+    89364752
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitSpellTargetName": {
+   "fulls": [
+    "UnitSpellTargetName"
+   ],
+   "offsets": [
+    89364672
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitStagger": {
+   "fulls": [
+    "UnitStagger"
+   ],
+   "offsets": [
+    89364952
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitStat": {
+   "fulls": [
+    "UnitStat"
+   ],
+   "offsets": [
+    89364832
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitSwitchToVehicleSeat": {
+   "fulls": [
+    "UnitSwitchToVehicleSeat"
+   ],
+   "offsets": [
+    89364416
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitTargetsVehicleInRaidUI": {
+   "fulls": [
+    "UnitTargetsVehicleInRaidUI"
+   ],
+   "offsets": [
+    89364320
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitThreatLeadSituation": {
+   "fulls": [
+    "UnitThreatLeadSituation"
+   ],
+   "offsets": [
+    89364608
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitThreatPercentageOfLead": {
+   "fulls": [
+    "UnitThreatPercentageOfLead"
+   ],
+   "offsets": [
+    89364504
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitThreatSituation": {
+   "fulls": [
+    "UnitThreatSituation"
+   ],
+   "offsets": [
+    89366632
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitTokenFromGUID": {
+   "fulls": [
+    "UnitTokenFromGUID"
+   ],
+   "offsets": [
+    89366552
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitTreatAsPlayerForDisplay": {
+   "fulls": [
+    "UnitTreatAsPlayerForDisplay"
+   ],
+   "offsets": [
+    89366816
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitTrialBankedLevels": {
+   "fulls": [
+    "UnitTrialBankedLevels"
+   ],
+   "offsets": [
+    89366696
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitTrialXP": {
+   "fulls": [
+    "UnitTrialXP"
+   ],
+   "offsets": [
+    89366240
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitUsingVehicle": {
+   "fulls": [
+    "UnitUsingVehicle"
+   ],
+   "offsets": [
+    89366464
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitVehicleSeatCount": {
+   "fulls": [
+    "UnitVehicleSeatCount"
+   ],
+   "offsets": [
+    89366384
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitVehicleSeatInfo": {
+   "fulls": [
+    "UnitVehicleSeatInfo"
+   ],
+   "offsets": [
+    89365976
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitVehicleSkin": {
+   "fulls": [
+    "UnitVehicleSkin"
+   ],
+   "offsets": [
+    89365912
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitWeaponAttackPower": {
+   "fulls": [
+    "UnitWeaponAttackPower"
+   ],
+   "offsets": [
+    89366104
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitWidgetSet": {
+   "fulls": [
+    "UnitWidgetSet"
+   ],
+   "offsets": [
+    89366040
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitXP": {
+   "fulls": [
+    "UnitXP"
+   ],
+   "offsets": [
+    89365712
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "UnitXPMax": {
+   "fulls": [
+    "UnitXPMax"
+   ],
+   "offsets": [
+    89365656
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  },
+  "WorldLootObjectExists": {
+   "fulls": [
+    "WorldLootObjectExists"
+   ],
+   "offsets": [
+    89365760
+   ],
+   "sections": {
+    ".rdata": 1
+   },
+   "main": ".rdata"
+  }
+ },
+ "neighbor_pointer_examples": [
+  {
+   "name": "C_CooldownViewer.GetLayoutData",
+   "ptrs": [
+    [
+     "0x54c9afb",
+     ".text",
+     "0x14104c580"
+    ],
+    [
+     "0x54c9b03",
+     ".text",
+     "0x14032c190"
+    ],
+    [
+     "0x54c9b0b",
+     ".text",
+     "0x1402e1640"
+    ]
+   ]
+  },
+  {
+   "name": "C_CooldownViewer.GetValidAlertTypes",
+   "ptrs": [
+    [
+     "0x54c9af6",
+     ".text",
+     "0x14104c580"
+    ],
+    [
+     "0x54c9afe",
+     ".text",
+     "0x14032c190"
+    ],
+    [
+     "0x54c9b06",
+     ".text",
+     "0x1402e1640"
+    ]
+   ]
+  },
+  {
+   "name": "C_CooldownViewer.IsCooldownViewerAvailable",
+   "ptrs": [
+    [
+     "0x54c9aef",
+     ".text",
+     "0x14104c580"
+    ],
+    [
+     "0x54c9af7",
+     ".text",
+     "0x14032c190"
+    ],
+    [
+     "0x54c9aff",
+     ".text",
+     "0x1402e1640"
+    ]
+   ]
+  }
+ ],
+ "neighbor_ptr_hits": 3,
+ "sampled": 60
+}

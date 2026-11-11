@@ -1,0 +1,161 @@
+{
+ "new": {
+  "image_base": 5368709120,
+  "entry": 719344,
+  "checksum": 102998143,
+  "timestamp": 1794004569,
+  "sections": [
+   {
+    "name": ".text",
+    "vaddr": 4096,
+    "vsize": 70210108,
+    "raw": 1024,
+    "rawsize": 70210560
+   },
+   {
+    "name": ".rdata",
+    "vaddr": 70217728,
+    "vsize": 26686046,
+    "raw": 70211584,
+    "rawsize": 26686464
+   },
+   {
+    "name": ".data",
+    "vaddr": 96907264,
+    "vsize": 42370145,
+    "raw": 96898048,
+    "rawsize": 2351104
+   },
+   {
+    "name": ".pdata",
+    "vaddr": 139280384,
+    "vsize": 2637180,
+    "raw": 99249152,
+    "rawsize": 2637312
+   },
+   {
+    "name": "_RDATA",
+    "vaddr": 141918208,
+    "vsize": 140512,
+    "raw": 101886464,
+    "rawsize": 140800
+   },
+   {
+    "name": ".rsrc",
+    "vaddr": 142061568,
+    "vsize": 559144,
+    "raw": 102027264,
+    "rawsize": 559616
+   },
+   {
+    "name": ".reloc",
+    "vaddr": 142622720,
+    "vsize": 398184,
+    "raw": 102586880,
+    "rawsize": 398336
+   }
+  ]
+ },
+ "old": {
+  "image_base": 5368709120,
+  "entry": 722144,
+  "checksum": 109949983,
+  "timestamp": 1793312317,
+  "sections": [
+   {
+    "name": ".text",
+    "vaddr": 4096,
+    "vsize": 72015020,
+    "raw": 1024,
+    "rawsize": 72015360
+   },
+   {
+    "name": ".rdata",
+    "vaddr": 72019968,
+    "vsize": 27632446,
+    "raw": 72016384,
+    "rawsize": 27632640
+   },
+   {
+    "name": ".data",
+    "vaddr": 99655680,
+    "vsize": 42339009,
+    "raw": 99649024,
+    "rawsize": 6555136
+   },
+   {
+    "name": ".pdata",
+    "vaddr": 141996032,
+    "vsize": 2635728,
+    "raw": 106204160,
+    "rawsize": 2635776
+   },
+   {
+    "name": "_RDATA",
+    "vaddr": 144633856,
+    "vsize": 140512,
+    "raw": 108839936,
+    "rawsize": 140800
+   },
+   {
+    "name": ".rsrc",
+    "vaddr": 144777216,
+    "vsize": 559144,
+    "raw": 108980736,
+    "rawsize": 559616
+   },
+   {
+    "name": ".reloc",
+    "vaddr": 145338368,
+    "vsize": 398152,
+    "raw": 109540352,
+    "rawsize": 398336
+   }
+  ]
+ },
+ "rows": [
+  {
+   "name": ".text",
+   "new": 70210560,
+   "old": 72015360,
+   "diff": -1804800
+  },
+  {
+   "name": ".rdata",
+   "new": 26686464,
+   "old": 27632640,
+   "diff": -946176
+  },
+  {
+   "name": ".data",
+   "new": 2351104,
+   "old": 6555136,
+   "diff": -4204032
+  },
+  {
+   "name": ".pdata",
+   "new": 2637312,
+   "old": 2635776,
+   "diff": 1536
+  },
+  {
+   "name": "_RDATA",
+   "new": 140800,
+   "old": 140800,
+   "diff": 0
+  },
+  {
+   "name": ".rsrc",
+   "new": 559616,
+   "old": 559616,
+   "diff": 0
+  },
+  {
+   "name": ".reloc",
+   "new": 398336,
+   "old": 398336,
+   "diff": 0
+  }
+ ],
+ "total_diff": -6953472
+}
