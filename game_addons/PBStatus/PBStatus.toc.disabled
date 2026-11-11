@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: PBStatus
+## Notes: 极小状态指示块（战斗/目标），供外部截屏读取
+## Author: local
+## Version: 1.0
+PBStatus.lua

@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: PBRotate
+## Notes: v10.1 — Ask 模式 + NewTicker + 官方辅助战斗驱动
+## Author: local
+## Version: 10.1
+## SavedVariables: PBFinalDB PBFinalDB2
+PBRotate.lua

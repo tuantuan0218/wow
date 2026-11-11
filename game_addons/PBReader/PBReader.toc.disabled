@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: PBReader
+## Notes: 只读目标光环，绝不施法/发键，避免自身被 taint
+## Author: local
+## Version: 1.0
+## SavedVariables: PBReaderDB
+PBReader.lua

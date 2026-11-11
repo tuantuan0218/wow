@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: PBFinal
+## Notes: 决定性实验探针（GetNextCastSpell + 可比矩阵 + 源码溯源）
+## Author: local
+## Version: 1.0
+## SavedVariables: PBFinalDB
+PBFinal.lua

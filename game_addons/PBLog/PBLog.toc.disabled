@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: PBLog
+## Notes: 用 Lua 错误日志向外部输出数据（零 UI）
+## Author: local
+## Version: 1.0
+PBLog.lua

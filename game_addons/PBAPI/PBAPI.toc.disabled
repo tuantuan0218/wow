@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: PBAPI
+## Notes: API 枚举 + 探测
+## Author: local
+## Version: 4.0
+## SavedVariables: PBApiDB
+PBAPI.lua

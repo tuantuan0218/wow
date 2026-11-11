@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: PBProbe
+## Notes: 纯 API 通道探测（不创建任何 UI）
+## Author: local
+## Version: 1.0
+## SavedVariables: PBProbeDB
+PBProbe.lua

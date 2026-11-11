@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: PBDebug
+## Notes: 用 debug.getinfo 抽取源码级 API 清单（溯源 + 签名）
+## Author: local
+## Version: 1.0
+## SavedVariables: PBDebugDB
+PBDebug.lua

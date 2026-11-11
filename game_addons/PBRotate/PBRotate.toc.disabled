@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: PBRotate
+## Notes: API 判定 + 写宏执行
+## Author: local
+## Version: 7.0
+## SavedVariables: PBRotateDB
+PBRotate.lua

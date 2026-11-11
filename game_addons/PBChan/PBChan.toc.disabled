@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: PBChan
+## Notes: 通道测试 + 深度探测
+## Author: local
+## Version: 2.0
+## SavedVariables: PBChanDB PBProbe2DB
+PBChan.lua
+PBProbe2.lua
