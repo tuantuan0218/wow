@@ -1,0 +1,5290 @@
+{
+ "module_docstring": "pixelbridge.py — 单文件闭环：截屏解码 → 规则判定 → 后台发键。\n\n与游戏内 PixelBridge 插件配套（机密值 SetText 渲染到固定色块锚点）。\n不读进程内存，只看屏幕 —— Secret 机制免疫。\n\n用法:\n  python pixelbridge.py test                  # 合成图自检（无需游戏）\n  python pixelbridge.py selftest              # 规则门控矩阵全验证\n  python pixelbridge.py replay LOG [LOG...]   # 历史 JSONL 回放验证\n  python pixelbridge.py once                  # 截屏解码一次\n  python pixelbridge.py run [--quiet] [--log F] [--dry] [--interval S]\n",
+ "module_names": [
+  "__conditional_annotations__",
+  "__doc__",
+  "__future__",
+  "annotations",
+  "argparse",
+  "ctypes",
+  "json",
+  "re",
+  "sys",
+  "time",
+  "pathlib",
+  "Path",
+  "numpy",
+  "np",
+  "PIL",
+  "Image",
+  "ImageDraw",
+  "ImageFont",
+  "__file__",
+  "parent",
+  "HERE",
+  "CELLS",
+  "BOOL_CELLS",
+  "BG_TOL",
+  "MIN_CELL_PX",
+  "GLYPH",
+  "WHITE_MIN",
+  "CELL_W",
+  "CELL_H",
+  "CELL_GAP",
+  "enumerate",
+  "divmod",
+  "SLOTS",
+  "ANCHOR_DX",
+  "ANCHOR_DY",
+  "ANCHOR_W",
+  "ANCHOR_H",
+  "ROWS",
+  "_MSS",
+  "find_cell",
+  "_runs",
+  "_glyph_bmps",
+  "_norm",
+  "_TPL_CACHE",
+  "build_templates",
+  "_TPL_STACK",
+  "match_digit",
+  "_trim_stem",
+  "_split_wide",
+  "_decode_crop",
+  "decode_cell",
+  "_CAL_CACHE",
+  "_CAL_BG",
+  "_cal_cached",
+  "decode_screen",
+  "wow_window_rect",
+  "grab",
+  "WM_KEYDOWN",
+  "WM_KEYUP",
+  "WM_CHAR",
+  "windll",
+  "user32",
+  "_user32",
+  "VK",
+  "_OEM_VK_TO_CHAR",
+  "WoWKeys",
+  "DUR_TOL",
+  "MAX_DECAY_RATE",
+  "ARM_DROP",
+  "CONFIRM_N",
+  "CONFIRM_SEC",
+  "_DUR_BASE",
+  "__annotations__",
+  "_PEND",
+  "_ARMED",
+  "_OK",
+  "RULES",
+  "BUFF_RULES",
+  "PENDING_VERIFY_DELAY",
+  "BACKOFF_STEPS",
+  "_FAILS",
+  "_backoff",
+  "_note_result",
+  "_soon_ok",
+  "_soon_shot",
+  "ATTACK_BIND",
+  "MOVE_MS",
+  "TARGET_RETRY_S",
+  "SKILL_MIN_GAP",
+  "PROBE_TTL",
+  "STALL_S",
+  "MANA_HEADROOM",
+  "DOT_SWP",
+  "DOT_DP",
+  "DOT_VE",
+  "DOT_DUR_DEFAULT",
+  "DOT_DUR_30",
+  "DOT_DUR_SWP",
+  "MB_CD",
+  "GCD",
+  "dict",
+  "DEFAULT_PROFILE",
+  "SKILL_RANGES",
+  "_norm_skill",
+  "load_profile",
+  "AttackBrain",
+  "safe_print",
+  "run_loop",
+  "_PREV",
+  "_load_font",
+  "synth_image",
+  "cmd_test",
+  "selftest",
+  "_load_rows",
+  "_simulate",
+  "cmd_replay",
+  "_replay_attack",
+  "LUA_PATH_DEFAULT",
+  "_parse_lua_cells",
+  "cmd_contract",
+  "main",
+  "__name__"
+ ],
+ "functions": [
+  {
+   "qualname": "<module>",
+   "firstlineno": 1,
+   "argcount": 0,
+   "varnames": [
+    "i",
+    "name",
+    "_bg"
+   ],
+   "names": [
+    "__conditional_annotations__",
+    "__doc__",
+    "__future__",
+    "annotations",
+    "argparse",
+    "ctypes",
+    "json",
+    "re",
+    "sys",
+    "time",
+    "pathlib",
+    "Path",
+    "numpy",
+    "np",
+    "PIL",
+    "Image",
+    "ImageDraw",
+    "ImageFont",
+    "__file__",
+    "parent",
+    "HERE",
+    "CELLS",
+    "BOOL_CELLS",
+    "BG_TOL",
+    "MIN_CELL_PX",
+    "GLYPH",
+    "WHITE_MIN",
+    "CELL_W",
+    "CELL_H",
+    "CELL_GAP",
+    "enumerate",
+    "divmod",
+    "SLOTS",
+    "ANCHOR_DX",
+    "ANCHOR_DY",
+    "ANCHOR_W",
+    "ANCHOR_H",
+    "ROWS",
+    "_MSS",
+    "find_cell",
+    "_runs",
+    "_glyph_bmps",
+    "_norm",
+    "_TPL_CACHE",
+    "build_templates",
+    "_TPL_STACK",
+    "match_digit",
+    "_trim_stem",
+    "_split_wide",
+    "_decode_crop",
+    "decode_cell",
+    "_CAL_CACHE",
+    "_CAL_BG",
+    "_cal_cached",
+    "decode_screen",
+    "wow_window_rect",
+    "grab",
+    "WM_KEYDOWN",
+    "WM_KEYUP",
+    "WM_CHAR",
+    "windll",
+    "user32",
+    "_user32",
+    "VK",
+    "_OEM_VK_TO_CHAR",
+    "WoWKeys",
+    "DUR_TOL",
+    "MAX_DECAY_RATE",
+    "ARM_DROP",
+    "CONFIRM_N",
+    "CONFIRM_SEC",
+    "_DUR_BASE",
+    "__annotations__",
+    "_PEND",
+    "_ARMED",
+    "_OK",
+    "RULES",
+    "BUFF_RULES",
+    "PENDING_VERIFY_DELAY",
+    "BACKOFF_STEPS",
+    "_FAILS",
+    "_backoff",
+    "_note_result",
+    "_soon_ok",
+    "_soon_shot",
+    "ATTACK_BIND",
+    "MOVE_MS",
+    "TARGET_RETRY_S",
+    "SKILL_MIN_GAP",
+    "PROBE_TTL",
+    "STALL_S",
+    "MANA_HEADROOM",
+    "DOT_SWP",
+    "DOT_DP",
+    "DOT_VE",
+    "DOT_DUR_DEFAULT",
+    "DOT_DUR_30",
+    "DOT_DUR_SWP",
+    "MB_CD",
+    "GCD",
+    "dict",
+    "DEFAULT_PROFILE",
+    "SKILL_RANGES",
+    "_norm_skill",
+    "load_profile",
+    "AttackBrain",
+    "safe_print",
+    "run_loop",
+    "_PREV",
+    "_load_font",
+    "synth_image",
+    "cmd_test",
+    "selftest",
+    "_load_rows",
+    "_simulate",
+    "cmd_replay",
+    "_replay_attack",
+    "LUA_PATH_DEFAULT",
+    "_parse_lua_cells",
+    "cmd_contract",
+    "main",
+    "__name__"
+   ],
+   "consts": [
+    "'pixelbridge.py — 单文件闭环：截屏解码 → 规则判定 → 后台发键。\\n\\n与游戏内 PixelBridge 插件配套（机密值 SetText 渲染到固定色块锚点）。\\n不读进程内存，只看屏幕 —— Secret 机制免疫。\\n\\n用法:\\n  python pixelbridge.py test                  # 合成图自检（无需游戏）\\n  python pixelbridge.py selftest              # 规则门控矩阵全验证\\n  python pixelbridge.py replay LOG [LOG...]   # 历史 JSONL 回放验证\\n  python pixelbridge.py once                  # 截屏解码一次\\n  python pixelbridge.py run [--quiet] [--log F] [--dry] [--interval S]\\n'",
+    "('annotations',)",
+    "None",
+    "('Path',)",
+    "('Image', 'ImageDraw', 'ImageFont')",
+    "'COMBAT'",
+    "300",
+    "760",
+    "<code:__annotate__>",
+    "<code:find_cell>",
+    "<code:__annotate__>",
+    "<code:_runs>",
+    "<code:__annotate__>",
+    "<code:_glyph_bmps>",
+    "<code:__annotate__>",
+    "<code:_norm>",
+    "'box'",
+    "'tpls'",
+    "'n'",
+    "<code:__annotate__>",
+    "<code:build_templates>",
+    "'id'",
+    "'arr'",
+    "<code:__annotate__>",
+    "<code:match_digit>",
+    "<code:__annotate__>",
+    "<code:_trim_stem>",
+    "<code:__annotate__>",
+    "<code:_split_wide>",
+    "<code:__annotate__>",
+    "<code:_decode_crop>",
+    "<code:__annotate__>",
+    "<code:decode_cell>",
+    "'cal'",
+    "'shape'",
+    "<code:__annotate__>",
+    "<code:_cal_cached>",
+    "<code:__annotate__>",
+    "<code:decode_screen>",
+    "<code:wow_window_rect>",
+    "<code:__annotate__>",
+    "<code:grab>",
+    "256",
+    "257",
+    "258",
+    "'ENTER'",
+    "'ESCAPE'",
+    "'TAB'",
+    "'SPACE'",
+    "'F1'",
+    "'F2'",
+    "'F3'",
+    "'F4'",
+    "'F5'",
+    "'F6'",
+    "'F7'",
+    "'F8'",
+    "'0'",
+    "'1'",
+    "'2'",
+    "'3'",
+    "'4'",
+    "'5'",
+    "'6'",
+    "'7'",
+    "'8'",
+    "'9'",
+    "'A'",
+    "'B'",
+    "'C'",
+    "'D'",
+    "'E'",
+    "'F'",
+    "'G'",
+    "'H'",
+    "'I'",
+    "'J'",
+    "'K'",
+    "'L'",
+    "'M'",
+    "'N'",
+    "'O'",
+    "'P'",
+    "'Q'",
+    "'R'",
+    "'S'",
+    "'T'",
+    "'U'",
+    "'V'",
+    "'W'",
+    "'X'",
+    "'Y'",
+    "'Z'",
+    "'OEM_COMMA'",
+    "','",
+    "'OEM_PERIOD'",
+    "'.'",
+    "'OEM_2'",
+    "'/'",
+    "'OEM_1'",
+    "';'",
+    "'OEM_7'",
+    "\"'\"",
+    "'OEM_4'",
+    "'['",
+    "'OEM_6'",
+    "']'",
+    "'OEM_5'",
+    "'\\\\'",
+    "'OEM_MINUS'",
+    "'-'",
+    "'OEM_PLUS'",
+    "'='",
+    "<code:WoWKeys>",
+    "'WoWKeys'",
+    "6.0",
+    "1.5",
+    "3.0",
+    "'dict'",
+    "'_DUR_BASE'",
+    "'_PEND'",
+    "'_ARMED'",
+    "'_OK'",
+    "'pwf'",
+    "<code:<lambda>>",
+    "'innerfire'",
+    "<code:<lambda>>",
+    "'pwf_soon'",
+    "<code:<lambda>>",
+    "'innerfire_soon'",
+    "<code:<lambda>>",
+    "'shield'",
+    "<code:<lambda>>",
+    "30.0",
+    "2.5",
+    "'_FAILS'",
+    "<code:__annotate__>",
+    "<code:_backoff>",
+    "<code:__annotate__>",
+    "<code:_note_result>",
+    "<code:__annotate__>",
+    "<code:_soon_ok>",
+    "<code:__annotate__>",
+    "<code:_soon_shot>",
+    "'target'",
+    "'auto_attack'",
+    "'forward'",
+    "'back'",
+    "400",
+    "1.6",
+    "5.0",
+    "8.0",
+    "1.05",
+    "18.0",
+    "'bind'",
+    "'move_ms'",
+    "'skills'",
+    "'name'",
+    "'痛'",
+    "'key'",
+    "'prio'",
+    "'when'",
+    "'dot_absent'",
+    "'range'",
+    "'spell'",
+    "'噬灵瘟疫'",
+    "'吸血鬼拥抱'",
+    "'心灵震爆'",
+    "'mb_ready'",
+    "True",
+    "'精神鞭笞'",
+    "'dot_present'",
+    "False",
+    "<code:__annotate__>",
+    "<code:_norm_skill>",
+    "<code:__annotate__>",
+    "<code:load_profile>",
+    "<code:AttackBrain>",
+    "'AttackBrain'",
+    "<code:safe_print>",
+    "<code:__annotate__>",
+    "<code:run_loop>",
+    "'_PREV'",
+    "<code:__annotate__>",
+    "<code:_load_font>",
+    "<code:__annotate__>",
+    "<code:synth_image>",
+    "<code:__annotate__>",
+    "<code:cmd_test>",
+    "<code:__annotate__>",
+    "<code:selftest>",
+    "<code:__annotate__>",
+    "<code:_load_rows>",
+    "<code:__annotate__>",
+    "<code:_simulate>",
+    "<code:__annotate__>",
+    "<code:cmd_replay>",
+    "<code:__annotate__>",
+    "<code:_replay_attack>",
+    "'D:\\\\World of Warcraft\\\\_forever_\\\\Interface\\\\AddOns\\\\PixelBridge\\\\PixelBridge.lua'",
+    "<code:__annotate__>",
+    "<code:_parse_lua_cells>",
+    "<code:__annotate__>",
+    "<code:cmd_contract>",
+    "<code:__annotate__>",
+    "<code:main>",
+    "'__main__'",
+    "(255, 0, 255)",
+    "('CAL', (255, 0, 255))",
+    "('COMBAT', (25, 25, 25))",
+    "(24, 32)",
+    "(None, None)",
+    "(2, 1)",
+    "(None,)",
+    "(0,)",
+    "frozenset({'innerfire_soon', 'innerfire', 'pwf', 'pwf_soon'})",
+    "(0.0, 3.0, 6.0, 12.0, 24.0, 60.0)",
+    "('melee', 'spell', 'any')",
+    "(None, None, False, None, False, False, None)"
+   ],
+   "docstring": "pixelbridge.py — 单文件闭环：截屏解码 → 规则判定 → 后台发键。\n\n与游戏内 PixelBridge 插件配套（机密值 SetText 渲染到固定色块锚点）。\n不读进程内存，只看屏幕 —— Secret 机制免疫。\n\n用法:\n  python pixelbridge.py test                  # 合成图自检（无需游戏）\n  python pixelbridge.py selftest              # 规则门控矩阵全验证\n  python pixelbridge.py replay LOG [LOG...]   # 历史 JSONL 回放验证\n  python pixelbridge.py once                  # 截屏解码一次\n  python pixelbridge.py run [--quiet] [--log F] [--dry] [--interval S]\n"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 68,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'img'",
+    "'np.ndarray'",
+    "'bg'",
+    "'tuple[int, int, int]'",
+    "'hint'",
+    "'tuple[int, int] | None'",
+    "'region'",
+    "'tuple[int, int, int, int] | None'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.find_cell",
+   "firstlineno": 68,
+   "argcount": 4,
+   "varnames": [
+    "img",
+    "bg",
+    "hint",
+    "region",
+    "rx0",
+    "ry0",
+    "rx1",
+    "ry1",
+    "ox",
+    "oy",
+    "sub",
+    "diff",
+    "m",
+    "ys",
+    "xs",
+    "_",
+    "wlim",
+    "hlim",
+    "keep",
+    "y0",
+    "y1",
+    "x0",
+    "x1"
+   ],
+   "names": [
+    "max",
+    "size",
+    "np",
+    "abs",
+    "astype",
+    "int16",
+    "array",
+    "BG_TOL",
+    "int",
+    "sum",
+    "MIN_CELL_PX",
+    "where",
+    "range",
+    "shape",
+    "median",
+    "all",
+    "percentile"
+   ],
+   "consts": [
+    "'按背景色找格子，返回 (x0,y0,x1,y1) 或 None。\\n\\nregion 限定搜索窗口；hint=(w,h) 参考格尺寸，用于中位数聚类收紧 ——\\n把散进窗口的游戏世界同色像素剔掉。\\n'",
+    "None",
+    "('dtype',)",
+    "('axis',)",
+    "1.5",
+    "0.5",
+    "99.5"
+   ],
+   "docstring": "按背景色找格子，返回 (x0,y0,x1,y1) 或 None。\n\nregion 限定搜索窗口；hint=(w,h) 参考格尺寸，用于中位数聚类收紧 ——\n把散进窗口的游戏世界同色像素剔掉。\n"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 102,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'cols'",
+    "'np.ndarray'",
+    "'min_w'",
+    "'int'",
+    "'merge_gap'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._runs",
+   "firstlineno": 102,
+   "argcount": 3,
+   "varnames": [
+    "cols",
+    "min_w",
+    "merge_gap",
+    "idx",
+    "segs",
+    "s",
+    "p",
+    "x",
+    "a",
+    "b"
+   ],
+   "names": [
+    "np",
+    "where",
+    "size",
+    "append"
+   ],
+   "consts": [
+    "'列投影 → 字形列区间（含小间隙合并）。'",
+    "slice(1, None, None)"
+   ],
+   "docstring": "列投影 → 字形列区间（含小间隙合并）。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 120,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'crop'",
+    "'np.ndarray'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._glyph_bmps",
+   "firstlineno": 120,
+   "argcount": 1,
+   "varnames": [
+    "crop",
+    "m",
+    "out",
+    "x0",
+    "x1",
+    "sub",
+    "rows"
+   ],
+   "names": [
+    "min",
+    "WHITE_MIN",
+    "_runs",
+    "sum",
+    "np",
+    "where",
+    "any",
+    "size",
+    "append"
+   ],
+   "consts": [
+    "'格子图 → [(x0,x1, 位图)]，位图为白字掩码按行裁剪。'",
+    "('axis',)",
+    "slice(None, None, None)",
+    "-1"
+   ],
+   "docstring": "格子图 → [(x0,x1, 位图)]，位图为白字掩码按行裁剪。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 133,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'bmp'",
+    "'np.ndarray'",
+    "'return'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._norm",
+   "firstlineno": 133,
+   "argcount": 1,
+   "varnames": [
+    "bmp",
+    "h",
+    "w",
+    "side",
+    "canvas",
+    "im"
+   ],
+   "names": [
+    "shape",
+    "max",
+    "np",
+    "zeros",
+    "dtype",
+    "Image",
+    "fromarray",
+    "astype",
+    "uint8",
+    "asarray",
+    "resize",
+    "GLYPH",
+    "LANCZOS",
+    "float32"
+   ],
+   "consts": [
+    "\"字形位图 → 归一化模板。\\n\\n以 max(h,w) 为边长放进方形画布、居中，**保留纵横比**后再缩放。\\n直接拉伸到 24×32 会把窄字形（'1' 仅 5px 宽）横向放大近 5 倍，\\n与校准条 9pt '1' 的比例完全不符，匹配分被推到 0.12+ 而整格丢弃。\\n\"",
+    "slice(None, 2, None)",
+    "('dtype',)",
+    "255.0"
+   ],
+   "docstring": "字形位图 → 归一化模板。\n\n以 max(h,w) 为边长放进方形画布、居中，**保留纵横比**后再缩放。\n直接拉伸到 24×32 会把窄字形（'1' 仅 5px 宽）横向放大近 5 倍，\n与校准条 9pt '1' 的比例完全不符，匹配分被推到 0.12+ 而整格丢弃。\n"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 152,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'img'",
+    "'np.ndarray'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.build_templates",
+   "firstlineno": 152,
+   "argcount": 2,
+   "varnames": [
+    "img",
+    "cal_box",
+    "box",
+    "x0",
+    "y0",
+    "x1",
+    "y1",
+    "glyphs",
+    "_",
+    "b",
+    "tpls"
+   ],
+   "names": [
+    "find_cell",
+    "dict",
+    "CELLS",
+    "_TPL_CACHE",
+    "_glyph_bmps",
+    "len",
+    "_norm",
+    "update"
+   ],
+   "consts": [
+    "\"校准条 '0123456789' → 10 张字形模板。\\n\\n缓存：字形与 UI 缩放无关，仅当 CAL 盒尺寸变化或累计 200 帧刷新。\\n\"",
+    "None",
+    "'CAL'",
+    "'n'",
+    "'tpls'",
+    "'box'",
+    "('box', 'tpls', 'n')"
+   ],
+   "docstring": "校准条 '0123456789' → 10 张字形模板。\n\n缓存：字形与 UI 缩放无关，仅当 CAL 盒尺寸变化或累计 200 帧刷新。\n"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 176,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'tpl'",
+    "'np.ndarray'",
+    "'return'",
+    "'tuple[str, float]'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.match_digit",
+   "firstlineno": 176,
+   "argcount": 2,
+   "varnames": [
+    "tpl",
+    "templates",
+    "arr",
+    "scores",
+    "i"
+   ],
+   "names": [
+    "_TPL_STACK",
+    "id",
+    "len",
+    "shape",
+    "np",
+    "stack",
+    "update",
+    "mean",
+    "int",
+    "argmin",
+    "str",
+    "float"
+   ],
+   "consts": [
+    "'向量化：一次广播算 10 个模板的 MSE（与逐字循环结果一致，实测约 6× 快）。'",
+    "'arr'",
+    "'id'",
+    "('id', 'arr')",
+    "('axis',)",
+    "(1, 2)"
+   ],
+   "docstring": "向量化：一次广播算 10 个模板的 MSE（与逐字循环结果一致，实测约 6× 快）。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 188,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'bmp'",
+    "'np.ndarray'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._trim_stem",
+   "firstlineno": 188,
+   "argcount": 1,
+   "varnames": [
+    "bmp",
+    "cs",
+    "thr",
+    "nz"
+   ],
+   "names": [
+    "sum",
+    "max",
+    "int",
+    "shape",
+    "np",
+    "where",
+    "size"
+   ],
+   "consts": [
+    "'按列白像素数裁边：去掉只有 1-2px 高的衬线/粘连底座，保留主干。'",
+    "('axis',)",
+    "0.15",
+    "None",
+    "slice(None, None, None)",
+    "-1"
+   ],
+   "docstring": "按列白像素数裁边：去掉只有 1-2px 高的衬线/粘连底座，保留主干。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 198,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'bmp'",
+    "'np.ndarray'",
+    "'depth'",
+    "'int'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._split_wide",
+   "firstlineno": 198,
+   "argcount": 2,
+   "varnames": [
+    "bmp",
+    "depth",
+    "h",
+    "w",
+    "top",
+    "colsum",
+    "lo",
+    "hi",
+    "cut",
+    "left",
+    "right",
+    "trim",
+    "parts",
+    "p",
+    "p2"
+   ],
+   "names": [
+    "shape",
+    "max",
+    "int",
+    "sum",
+    "astype",
+    "np",
+    "float64",
+    "argmin",
+    "size",
+    "_trim_stem",
+    "extend",
+    "_split_wide",
+    "append",
+    "len"
+   ],
+   "consts": [
+    "\"宽字形切分：两个 '1' 底部衬线粘连 → 在上 70% 高度找最空白列切开。\"",
+    "None",
+    "0.7",
+    "slice(None, None, None)",
+    "('axis',)",
+    "0.25",
+    "0.75",
+    "0.5",
+    "<code:trim>"
+   ],
+   "docstring": "宽字形切分：两个 '1' 底部衬线粘连 → 在上 70% 高度找最空白列切开。"
+  },
+  {
+   "qualname": "<module>._split_wide.trim",
+   "firstlineno": 213,
+   "argcount": 1,
+   "varnames": [
+    "b",
+    "nz"
+   ],
+   "names": [
+    "np",
+    "where",
+    "sum",
+    "size"
+   ],
+   "consts": [
+    "0",
+    "('axis',)",
+    "slice(None, None, None)",
+    "None",
+    "-1"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 231,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'crop'",
+    "'np.ndarray'",
+    "'is_bool'",
+    "'bool'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._decode_crop",
+   "firstlineno": 231,
+   "argcount": 3,
+   "varnames": [
+    "crop",
+    "templates",
+    "is_bool",
+    "glyphs",
+    "n",
+    "s0",
+    "s1",
+    "_",
+    "b",
+    "heights",
+    "ref",
+    "digits",
+    "gx0",
+    "gx1",
+    "h",
+    "d",
+    "s",
+    "pieces",
+    "ds",
+    "ok_all",
+    "piece",
+    "d2",
+    "s2"
+   ],
+   "names": [
+    "_glyph_bmps",
+    "len",
+    "_norm",
+    "float",
+    "np",
+    "mean",
+    "min",
+    "shape",
+    "max",
+    "zip",
+    "match_digit",
+    "_split_wide",
+    "append",
+    "extend",
+    "int",
+    "join",
+    "ValueError"
+   ],
+   "consts": [
+    "'已裁好的格子图 → int/bool/None。'",
+    "None",
+    "0.15",
+    "0.35",
+    "0.3",
+    "0.1",
+    "True",
+    "0.16",
+    "False",
+    "0.5",
+    "''"
+   ],
+   "docstring": "已裁好的格子图 → int/bool/None。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 275,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'img'",
+    "'np.ndarray'",
+    "'is_bool'",
+    "'bool'",
+    "'hint'",
+    "'tuple[int, int] | None'",
+    "'region'",
+    "'tuple[int, int, int, int] | None'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.decode_cell",
+   "firstlineno": 275,
+   "argcount": 6,
+   "varnames": [
+    "img",
+    "bg",
+    "templates",
+    "is_bool",
+    "hint",
+    "region",
+    "box",
+    "x0",
+    "y0",
+    "x1",
+    "y1"
+   ],
+   "names": [
+    "find_cell",
+    "_decode_crop"
+   ],
+   "consts": [
+    "'返回 int / bool / None（未知）。'",
+    "('hint', 'region')",
+    "None"
+   ],
+   "docstring": "返回 int / bool / None（未知）。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 295,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'return'",
+    "'tuple | None'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._cal_cached",
+   "firstlineno": 295,
+   "argcount": 1,
+   "varnames": [
+    "img",
+    "cal",
+    "x0",
+    "y0",
+    "x1",
+    "y1",
+    "h",
+    "w",
+    "pts",
+    "x",
+    "y",
+    "samples",
+    "diff"
+   ],
+   "names": [
+    "_CAL_CACHE",
+    "shape",
+    "np",
+    "array",
+    "int16",
+    "Exception",
+    "abs",
+    "_CAL_BG",
+    "max",
+    "int",
+    "median",
+    "BG_TOL"
+   ],
+   "consts": [
+    "'返回校验通过的缓存 CAL 盒，否则 None（调用方走全屏 find_cell）。'",
+    "'cal'",
+    "None",
+    "'shape'",
+    "slice(None, 2, None)",
+    "('dtype',)",
+    "('axis',)"
+   ],
+   "docstring": "返回校验通过的缓存 CAL 盒，否则 None（调用方走全屏 find_cell）。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 314,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'img'",
+    "'np.ndarray'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.decode_screen",
+   "firstlineno": 314,
+   "argcount": 1,
+   "varnames": [
+    "img",
+    "cal",
+    "x0",
+    "y0",
+    "x1",
+    "y1",
+    "cw",
+    "ch",
+    "scale",
+    "pitch_x",
+    "pitch_y",
+    "tpls",
+    "bgmap",
+    "out",
+    "miss",
+    "ih",
+    "iw",
+    "name",
+    "r",
+    "c",
+    "bx0",
+    "by0",
+    "crop",
+    "v"
+   ],
+   "names": [
+    "_cal_cached",
+    "find_cell",
+    "dict",
+    "CELLS",
+    "shape",
+    "_CAL_CACHE",
+    "float",
+    "CELL_W",
+    "CELL_GAP",
+    "CELL_H",
+    "build_templates",
+    "SLOTS",
+    "items",
+    "int",
+    "round",
+    "lower",
+    "append",
+    "size",
+    "_decode_crop",
+    "BOOL_CELLS",
+    "decode_cell",
+    "join"
+   ],
+   "consts": [
+    "'锚点网格法：品红 CAL 锁定作基准 → 全格按精确网格几何裁剪。\\n\\n返回 (values_dict | None, note)。\\n'",
+    "'CAL'",
+    "None",
+    "slice(None, 2, None)",
+    "'cal'",
+    "'shape'",
+    "('cal_box',)",
+    "('hint',)",
+    "''",
+    "'unknown:'",
+    "','",
+    "(None, 'CAL_MISSING')"
+   ],
+   "docstring": "锚点网格法：品红 CAL 锁定作基准 → 全格按精确网格几何裁剪。\n\n返回 (values_dict | None, note)。\n"
+  },
+  {
+   "qualname": "<module>.wow_window_rect",
+   "firstlineno": 358,
+   "argcount": 0,
+   "varnames": [
+    "win32gui",
+    "hwnd",
+    "l",
+    "t",
+    "r",
+    "b",
+    "x",
+    "y"
+   ],
+   "names": [
+    "win32gui",
+    "FindWindow",
+    "GetClientRect",
+    "ClientToScreen",
+    "Exception"
+   ],
+   "consts": [
+    "'WoW 窗口客户区 (x0,y0,x1,y1)；找不到或过小返回 None。'",
+    "None",
+    "'GxWindowClass'",
+    "'waApplication Window'",
+    "300"
+   ],
+   "docstring": "WoW 窗口客户区 (x0,y0,x1,y1)；找不到或过小返回 None。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 375,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'return'",
+    "'np.ndarray'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.grab",
+   "firstlineno": 375,
+   "argcount": 0,
+   "varnames": [
+    "mss",
+    "rect",
+    "x0",
+    "y0",
+    "_x1",
+    "_y1",
+    "mon",
+    "raw",
+    "arr"
+   ],
+   "names": [
+    "mss",
+    "_MSS",
+    "MSS",
+    "wow_window_rect",
+    "ANCHOR_DX",
+    "ANCHOR_DY",
+    "ANCHOR_W",
+    "ANCHOR_H",
+    "monitors",
+    "grab",
+    "np",
+    "asarray",
+    "copy"
+   ],
+   "consts": [
+    "'取锚点区 RGB。mss 截屏（grab 实测约 15ms/帧）。'",
+    "None",
+    "'left'",
+    "'top'",
+    "'width'",
+    "'height'",
+    "slice(None, None, None)",
+    "(slice(None, None, None), slice(None, None, None), slice(None, 3, None))",
+    "-1"
+   ],
+   "docstring": "取锚点区 RGB。mss 截屏（grab 实测约 15ms/帧）。"
+  },
+  {
+   "qualname": "<module>.WoWKeys",
+   "firstlineno": 433,
+   "argcount": 0,
+   "varnames": [],
+   "names": [
+    "__name__",
+    "__module__",
+    "__qualname__",
+    "__firstlineno__",
+    "__doc__",
+    "__init__",
+    "staticmethod",
+    "_resolve_hwnd",
+    "_post",
+    "_scan_lparam",
+    "send_key_name",
+    "send_command",
+    "hold_key",
+    "release_key",
+    "__static_attributes__"
+   ],
+   "consts": [
+    "'WoWKeys'",
+    "433",
+    "'PostMessage 发键。dry_run=True 时只记录不投递。\\n\\n句柄不缓存：游戏重启/重登会换 HWND，缓存死柄会让 decode 照常、发键全炸。\\n'",
+    "<code:__annotate__>",
+    "<code:__init__>",
+    "<code:_resolve_hwnd>",
+    "<code:__annotate__>",
+    "<code:_post>",
+    "<code:__annotate__>",
+    "<code:_scan_lparam>",
+    "<code:__annotate__>",
+    "<code:send_key_name>",
+    "<code:__annotate__>",
+    "<code:send_command>",
+    "<code:__annotate__>",
+    "<code:hold_key>",
+    "<code:__annotate__>",
+    "<code:release_key>",
+    "('dry_run', 'sent')",
+    "None",
+    "(False,)",
+    "(0,)"
+   ],
+   "docstring": "WoWKeys"
+  },
+  {
+   "qualname": "<module>.WoWKeys.__annotate__",
+   "firstlineno": 439,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'dry_run'",
+    "'bool'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.WoWKeys.__init__",
+   "firstlineno": 439,
+   "argcount": 2,
+   "varnames": [
+    "self",
+    "dry_run"
+   ],
+   "names": [
+    "dry_run",
+    "sent"
+   ],
+   "consts": [
+    "None"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.WoWKeys._resolve_hwnd",
+   "firstlineno": 443,
+   "argcount": 0,
+   "varnames": [
+    "win32gui"
+   ],
+   "names": [
+    "win32gui",
+    "FindWindow"
+   ],
+   "consts": [
+    "0",
+    "None",
+    "'waApplication Window'",
+    "'GxWindowClass'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.WoWKeys.__annotate__",
+   "firstlineno": 449,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'return'",
+    "'bool'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.WoWKeys._post",
+   "firstlineno": 449,
+   "argcount": 4,
+   "varnames": [
+    "self",
+    "msg",
+    "wparam",
+    "lparam",
+    "hwnd"
+   ],
+   "names": [
+    "_resolve_hwnd",
+    "bool",
+    "_user32",
+    "PostMessageW"
+   ],
+   "consts": [
+    "False"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.WoWKeys.__annotate__",
+   "firstlineno": 455,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'vk'",
+    "'int'",
+    "'up'",
+    "'bool'",
+    "'return'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.WoWKeys._scan_lparam",
+   "firstlineno": 455,
+   "argcount": 3,
+   "varnames": [
+    "self",
+    "vk",
+    "up",
+    "scan",
+    "lp"
+   ],
+   "names": [
+    "_user32",
+    "MapVirtualKeyW"
+   ],
+   "consts": [
+    "0",
+    "3221225472"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.WoWKeys.__annotate__",
+   "firstlineno": 462,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'key'",
+    "'str'",
+    "'return'",
+    "'bool'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.WoWKeys.send_key_name",
+   "firstlineno": 462,
+   "argcount": 2,
+   "varnames": [
+    "self",
+    "key",
+    "vk",
+    "ok"
+   ],
+   "names": [
+    "dry_run",
+    "sent",
+    "append",
+    "_resolve_hwnd",
+    "VK",
+    "get",
+    "upper",
+    "ValueError",
+    "_post",
+    "WM_KEYDOWN",
+    "_scan_lparam",
+    "WM_KEYUP",
+    "WM_CHAR",
+    "_OEM_VK_TO_CHAR"
+   ],
+   "consts": [
+    "True",
+    "False",
+    "'Unknown key: '"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.WoWKeys.__annotate__",
+   "firstlineno": 479,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'text'",
+    "'str'",
+    "'return'",
+    "'bool'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.WoWKeys.send_command",
+   "firstlineno": 479,
+   "argcount": 2,
+   "varnames": [
+    "self",
+    "text",
+    "ch"
+   ],
+   "names": [
+    "dry_run",
+    "sent",
+    "append",
+    "_resolve_hwnd",
+    "_post",
+    "WM_KEYDOWN",
+    "_scan_lparam",
+    "WM_KEYUP",
+    "time",
+    "sleep",
+    "WM_CHAR",
+    "ord"
+   ],
+   "consts": [
+    "'聊天命令：回车开框 → WM_CHAR 逐字符（含中文）→ 回车执行。\\n\\n这是本客户端唯一验证可用的施法/命令通道（动作条键位 PostMessage 无效）。\\ntext 不带前导斜杠，本方法自动补。\\n'",
+    "'cmd:'",
+    "True",
+    "False",
+    "0.12",
+    "'/'",
+    "0.02"
+   ],
+   "docstring": "聊天命令：回车开框 → WM_CHAR 逐字符（含中文）→ 回车执行。\n\n这是本客户端唯一验证可用的施法/命令通道（动作条键位 PostMessage 无效）。\ntext 不带前导斜杠，本方法自动补。\n"
+  },
+  {
+   "qualname": "<module>.WoWKeys.__annotate__",
+   "firstlineno": 501,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'key'",
+    "'str'",
+    "'return'",
+    "'bool'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.WoWKeys.hold_key",
+   "firstlineno": 501,
+   "argcount": 2,
+   "varnames": [
+    "self",
+    "key",
+    "vk"
+   ],
+   "names": [
+    "dry_run",
+    "sent",
+    "append",
+    "VK",
+    "get",
+    "upper",
+    "_post",
+    "WM_KEYDOWN",
+    "_scan_lparam"
+   ],
+   "consts": [
+    "'按下不放（走位用）。配对 release_key，绝不长按不松。'",
+    "'down:'",
+    "True",
+    "False"
+   ],
+   "docstring": "按下不放（走位用）。配对 release_key，绝不长按不松。"
+  },
+  {
+   "qualname": "<module>.WoWKeys.__annotate__",
+   "firstlineno": 511,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'key'",
+    "'str'",
+    "'return'",
+    "'bool'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.WoWKeys.release_key",
+   "firstlineno": 511,
+   "argcount": 2,
+   "varnames": [
+    "self",
+    "key",
+    "vk"
+   ],
+   "names": [
+    "dry_run",
+    "sent",
+    "append",
+    "VK",
+    "get",
+    "upper",
+    "_post",
+    "WM_KEYUP",
+    "_scan_lparam"
+   ],
+   "consts": [
+    "'up:'",
+    "True",
+    "False"
+   ],
+   "docstring": "up:"
+  },
+  {
+   "qualname": "<module>.<lambda>",
+   "firstlineno": 552,
+   "argcount": 1,
+   "varnames": [
+    "v"
+   ],
+   "names": [
+    "get"
+   ],
+   "consts": [
+    "'buffmiss'",
+    "(1, 3)"
+   ],
+   "docstring": "buffmiss"
+  },
+  {
+   "qualname": "<module>.<lambda>",
+   "firstlineno": 553,
+   "argcount": 1,
+   "varnames": [
+    "v"
+   ],
+   "names": [
+    "get"
+   ],
+   "consts": [
+    "'buffmiss'",
+    "(2, 3)"
+   ],
+   "docstring": "buffmiss"
+  },
+  {
+   "qualname": "<module>.<lambda>",
+   "firstlineno": 557,
+   "argcount": 1,
+   "varnames": [
+    "v"
+   ],
+   "names": [
+    "get",
+    "_OK",
+    "isinstance",
+    "int",
+    "float"
+   ],
+   "consts": [
+    "'buffmiss'",
+    "None",
+    "'pwfdur'",
+    "True"
+   ],
+   "docstring": "buffmiss"
+  },
+  {
+   "qualname": "<module>.<lambda>",
+   "firstlineno": 561,
+   "argcount": 1,
+   "varnames": [
+    "v"
+   ],
+   "names": [
+    "get",
+    "_OK",
+    "isinstance",
+    "int",
+    "float"
+   ],
+   "consts": [
+    "'buffmiss'",
+    "None",
+    "'ifdur'",
+    "True"
+   ],
+   "docstring": "buffmiss"
+  },
+  {
+   "qualname": "<module>.<lambda>",
+   "firstlineno": 569,
+   "argcount": 1,
+   "varnames": [
+    "v"
+   ],
+   "names": [
+    "get",
+    "isinstance",
+    "int"
+   ],
+   "consts": [
+    "'combat'",
+    "True",
+    "'hp'",
+    "None",
+    "'hpmax'",
+    "'buffmiss'",
+    "'ws'",
+    "False"
+   ],
+   "docstring": "combat"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 587,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'rule'",
+    "'str'",
+    "'return'",
+    "'float'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._backoff",
+   "firstlineno": 587,
+   "argcount": 1,
+   "varnames": [
+    "rule"
+   ],
+   "names": [
+    "BACKOFF_STEPS",
+    "min",
+    "_FAILS",
+    "get",
+    "len"
+   ],
+   "consts": [
+    "'该规则当前的额外退避秒数。'"
+   ],
+   "docstring": "该规则当前的额外退避秒数。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 592,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'rule'",
+    "'str'",
+    "'ok'",
+    "'bool'",
+    "'return'",
+    "'None'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._note_result",
+   "firstlineno": 592,
+   "argcount": 2,
+   "varnames": [
+    "rule",
+    "ok"
+   ],
+   "names": [
+    "_FAILS",
+    "pop",
+    "get"
+   ],
+   "consts": [
+    "'记录一次施法验证结果：成功清零，失败累加。'",
+    "None"
+   ],
+   "docstring": "记录一次施法验证结果：成功清零，失败累加。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 600,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'name'",
+    "'str'",
+    "'now'",
+    "'float | None'",
+    "'return'",
+    "'bool'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._soon_ok",
+   "firstlineno": 600,
+   "argcount": 3,
+   "varnames": [
+    "name",
+    "cur",
+    "now",
+    "st",
+    "base",
+    "bv",
+    "bt",
+    "rate_ok",
+    "elapsed",
+    "dropped",
+    "pv",
+    "held"
+   ],
+   "names": [
+    "isinstance",
+    "int",
+    "float",
+    "_DUR_BASE",
+    "pop",
+    "_PEND",
+    "time",
+    "monotonic",
+    "_ARMED",
+    "setdefault",
+    "get",
+    "max",
+    "MAX_DECAY_RATE",
+    "DUR_TOL",
+    "abs",
+    "CONFIRM_N",
+    "CONFIRM_SEC",
+    "ARM_DROP"
+   ],
+   "consts": [
+    "'本帧是否允许 soon 层发键。每帧每格只调一次（有内部状态）。\\n\\n速率门只拦**单帧**异常：一旦当前值与基准严重不符，先把当前值挂起\\n（_PEND），等后续帧确认。连续 CONFIRM_N 帧都报同一个值 → 认账、重设基准。\\n没有这个自愈，\"基准被锁在旧大值 → 每帧都像暴跌 → 永远拒绝\" 会死锁\\n（2026-11-11 01:58 实证：ifdur 一路掉到 8 却一次没补）。\\n'",
+    "None",
+    "False",
+    "'drop'",
+    "0.0",
+    "'shot'",
+    "True"
+   ],
+   "docstring": "本帧是否允许 soon 层发键。每帧每格只调一次（有内部状态）。\n\n速率门只拦**单帧**异常：一旦当前值与基准严重不符，先把当前值挂起\n（_PEND），等后续帧确认。连续 CONFIRM_N 帧都报同一个值 → 认账、重设基准。\n没有这个自愈，\"基准被锁在旧大值 → 每帧都像暴跌 → 永远拒绝\" 会死锁\n（2026-11-11 01:58 实证：ifdur 一路掉到 8 却一次没补）。\n"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 668,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'name'",
+    "'str'",
+    "'return'",
+    "'None'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._soon_shot",
+   "firstlineno": 668,
+   "argcount": 1,
+   "varnames": [
+    "name"
+   ],
+   "names": [
+    "_ARMED",
+    "setdefault"
+   ],
+   "consts": [
+    "'soon 层已发键 → 记录本轮已射，必须观测到值变大才恢复额度。'",
+    "True",
+    "'drop'",
+    "0.0",
+    "'shot'",
+    "False",
+    "None"
+   ],
+   "docstring": "soon 层已发键 → 记录本轮已射，必须观测到值变大才恢复额度。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 745,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'idx'",
+    "'int'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._norm_skill",
+   "firstlineno": 745,
+   "argcount": 2,
+   "varnames": [
+    "raw",
+    "idx",
+    "key",
+    "name",
+    "rng",
+    "num",
+    "raw_when",
+    "when",
+    "k",
+    "v",
+    "sk"
+   ],
+   "names": [
+    "isinstance",
+    "dict",
+    "get",
+    "str",
+    "strip",
+    "SKILL_RANGES",
+    "int",
+    "bool",
+    "max"
+   ],
+   "consts": [
+    "'单条技能规范化：字段类型全兜，缺 key 的技能直接丢弃（返回 None）。'",
+    "None",
+    "'key'",
+    "''",
+    "'name'",
+    "'skill'",
+    "'range'",
+    "'any'",
+    "0.0",
+    "<code:num>",
+    "'when'",
+    "'mb_ready'",
+    "'prio'",
+    "'cost'",
+    "'cd'",
+    "'filler'",
+    "False",
+    "(0.0,)",
+    "('dot_absent', 'dot_present', 'dot_cooling')"
+   ],
+   "docstring": "单条技能规范化：字段类型全兜，缺 key 的技能直接丢弃（返回 None）。"
+  },
+  {
+   "qualname": "<module>._norm_skill.num",
+   "firstlineno": 759,
+   "argcount": 2,
+   "varnames": [
+    "v",
+    "dflt"
+   ],
+   "names": [
+    "float",
+    "TypeError",
+    "ValueError"
+   ],
+   "consts": [
+    "None"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 788,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'path'",
+    "'str | None'",
+    "'return'",
+    "'dict'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.load_profile",
+   "firstlineno": 788,
+   "argcount": 1,
+   "varnames": [
+    "path",
+    "sk",
+    "prof",
+    "fh",
+    "user",
+    "bind",
+    "k",
+    "v",
+    "mv",
+    "raw_skills",
+    "c",
+    "cleaned"
+   ],
+   "names": [
+    "dict",
+    "DEFAULT_PROFILE",
+    "open",
+    "json",
+    "load",
+    "Exception",
+    "isinstance",
+    "get",
+    "items",
+    "str",
+    "strip",
+    "int",
+    "float",
+    "list",
+    "enumerate",
+    "sort"
+   ],
+   "consts": [
+    "'读攻击配置；文件不存在/损坏/字段类型错 → 逐项回落默认。\\n\\n任何输入都必须产出一张**可用**技能表：攻击层是常驻闭环，\\n配置炸掉就等于停摆，所以这里对每个字段单独校验而不是整体 try。\\n'",
+    "'bind'",
+    "'move_ms'",
+    "'skills'",
+    "'utf-8'",
+    "('encoding',)",
+    "None",
+    "5000",
+    "<code:<genexpr>>",
+    "<code:<lambda>>",
+    "('key',)"
+   ],
+   "docstring": "读攻击配置；文件不存在/损坏/字段类型错 → 逐项回落默认。\n\n任何输入都必须产出一张**可用**技能表：攻击层是常驻闭环，\n配置炸掉就等于停摆，所以这里对每个字段单独校验而不是整体 try。\n"
+  },
+  {
+   "qualname": "<module>.load_profile.<genexpr>",
+   "firstlineno": 814,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "i",
+    "r"
+   ],
+   "names": [
+    "_norm_skill"
+   ],
+   "consts": [
+    "None"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.load_profile.<lambda>",
+   "firstlineno": 818,
+   "argcount": 1,
+   "varnames": [
+    "d"
+   ],
+   "names": [
+    "get"
+   ],
+   "consts": [
+    "'prio'"
+   ],
+   "docstring": "prio"
+  },
+  {
+   "qualname": "<module>.AttackBrain",
+   "firstlineno": 822,
+   "argcount": 0,
+   "varnames": [],
+   "names": [
+    "__name__",
+    "__module__",
+    "__qualname__",
+    "__firstlineno__",
+    "__doc__",
+    "__init__",
+    "_delta",
+    "_dot_bit_of",
+    "tick",
+    "_pick",
+    "note_pressed",
+    "_probe",
+    "__static_attributes__"
+   ],
+   "consts": [
+    "'AttackBrain'",
+    "822",
+    "'目标选择 + 技能优先级。纯逻辑，无 I/O。\\n\\n对外只有一个入口：tick(values, now) -> list[action]。\\naction 形态：\\n  {\"type\": \"press\", \"key\": \"2\", \"why\": \"primary\"}\\n  {\"type\": \"down\",  \"key\": \"W\", \"why\": \"approach\", \"hold_ms\": 400}\\n  {\"type\": \"release\", \"key\": \"W\"}\\n'",
+    "None",
+    "<code:__annotate__>",
+    "<code:__init__>",
+    "<code:__annotate__>",
+    "<code:_delta>",
+    "<code:__annotate__>",
+    "<code:_dot_bit_of>",
+    "<code:__annotate__>",
+    "<code:tick>",
+    "<code:__annotate__>",
+    "<code:_pick>",
+    "<code:__annotate__>",
+    "<code:note_pressed>",
+    "<code:__annotate__>",
+    "<code:_probe>",
+    "('_cdr', '_last_picked', 'auto_attack_t', 'auto_for', 'base', 'bind', 'cdm_absent', 'cdm_ok', 'dmg_seen', 'dot_bits', 'dot_fail_seq', 'dot_until', 'engaged_since', 'gcd_until', 'hold', 'last_fail_seq', 'last_skill_t', 'last_target', 'mask_ok', 'mb_until', 'move_ms', 'next_move_t', 'next_target_t', 'probe_t', 'prof', 'rotate', 'screen_read', 'skill_t', 'skills', 'stall_until', 'stats')",
+    "(None, 0.0, True)"
+   ],
+   "docstring": "AttackBrain"
+  },
+  {
+   "qualname": "<module>.AttackBrain.__annotate__",
+   "firstlineno": 832,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'profile'",
+    "'dict | None'",
+    "'now'",
+    "'float'",
+    "'screen_read'",
+    "'bool'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.AttackBrain.__init__",
+   "firstlineno": 832,
+   "argcount": 4,
+   "varnames": [
+    "self",
+    "profile",
+    "now",
+    "screen_read"
+   ],
+   "names": [
+    "load_profile",
+    "prof",
+    "bind",
+    "skills",
+    "get",
+    "MOVE_MS",
+    "move_ms",
+    "base",
+    "last_target",
+    "next_target_t",
+    "last_skill_t",
+    "skill_t",
+    "probe_t",
+    "auto_attack_t",
+    "auto_for",
+    "_last_picked",
+    "last_fail_seq",
+    "stall_until",
+    "engaged_since",
+    "rotate",
+    "hold",
+    "stats",
+    "dot_bits",
+    "dot_until",
+    "dot_fail_seq",
+    "mb_until",
+    "gcd_until",
+    "dmg_seen",
+    "screen_read",
+    "_cdr",
+    "cdm_ok",
+    "cdm_absent",
+    "next_move_t",
+    "mask_ok"
+   ],
+   "consts": [
+    "'bind'",
+    "'skills'",
+    "'move_ms'",
+    "'failseq'",
+    "None",
+    "'dmgseq'",
+    "'killseq'",
+    "'tgtseq'",
+    "0.0",
+    "'press'",
+    "'tab'",
+    "'approach'",
+    "'fail'",
+    "'stall'",
+    "'kill'",
+    "False",
+    "-1e+18"
+   ],
+   "docstring": "bind"
+  },
+  {
+   "qualname": "<module>.AttackBrain.__annotate__",
+   "firstlineno": 886,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'name'",
+    "'str'",
+    "'return'",
+    "'int'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.AttackBrain._delta",
+   "firstlineno": 886,
+   "argcount": 3,
+   "varnames": [
+    "self",
+    "name",
+    "cur",
+    "prev"
+   ],
+   "names": [
+    "isinstance",
+    "int",
+    "float",
+    "base",
+    "get"
+   ],
+   "consts": [
+    "0"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.AttackBrain.__annotate__",
+   "firstlineno": 896,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'name'",
+    "'str'",
+    "'return'",
+    "'int'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.AttackBrain._dot_bit_of",
+   "firstlineno": 896,
+   "argcount": 2,
+   "varnames": [
+    "self",
+    "name"
+   ],
+   "names": [
+    "DOT_SWP",
+    "DOT_DP",
+    "DOT_VE"
+   ],
+   "consts": [
+    "'技能名 → DoT 位（与 profile 里的 bit 常量一致）。'",
+    "'痛'",
+    "'噬灵瘟疫'",
+    "'吸血鬼拥抱'"
+   ],
+   "docstring": "技能名 → DoT 位（与 profile 里的 bit 常量一致）。"
+  },
+  {
+   "qualname": "<module>.AttackBrain.__annotate__",
+   "firstlineno": 907,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'vals'",
+    "'dict | None'",
+    "'now'",
+    "'float'",
+    "'return'",
+    "'list[dict]'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.AttackBrain.tick",
+   "firstlineno": 907,
+   "argcount": 3,
+   "varnames": [
+    "self",
+    "vals",
+    "now",
+    "acts",
+    "k",
+    "at",
+    "d_fail",
+    "d_dmg",
+    "d_kill",
+    "d_tgt",
+    "bname",
+    "fsnap",
+    "bit",
+    "rep",
+    "engaged",
+    "fc",
+    "need_tab",
+    "hold",
+    "sig",
+    "gcd",
+    "sk"
+   ],
+   "names": [
+    "list",
+    "hold",
+    "items",
+    "append",
+    "_delta",
+    "get",
+    "stats",
+    "last_target",
+    "engaged_since",
+    "rotate",
+    "dot_bits",
+    "dot_until",
+    "clear",
+    "pop",
+    "_dot_bit_of",
+    "dot_fail_seq",
+    "setdefault",
+    "isinstance",
+    "int",
+    "dmg_seen",
+    "STALL_S",
+    "stall_until",
+    "last_fail_seq",
+    "bind",
+    "move_ms",
+    "max",
+    "next_target_t",
+    "TARGET_RETRY_S",
+    "skill_t",
+    "next_move_t",
+    "auto_for",
+    "auto_attack_t",
+    "float",
+    "gcd_until",
+    "last_skill_t",
+    "SKILL_MIN_GAP",
+    "_pick",
+    "str",
+    "note_pressed",
+    "GCD"
+   ],
+   "consts": [
+    "'type'",
+    "'release'",
+    "'key'",
+    "'why'",
+    "'hold_done'",
+    "'failseq'",
+    "'dmgseq'",
+    "'killseq'",
+    "'tgtseq'",
+    "'kill'",
+    "None",
+    "'tgthp'",
+    "'dot_fail'",
+    "'tgtdot'",
+    "'tgtexist'",
+    "True",
+    "'tgtdead'",
+    "2.0",
+    "'stall'",
+    "'note'",
+    "'stall_rotate#'",
+    "'failcode'",
+    "'fail'",
+    "'forward'",
+    "'down'",
+    "'out_of_range'",
+    "'hold_ms'",
+    "1000.0",
+    "'approach'",
+    "3.0",
+    "'press'",
+    "'target'",
+    "'invalid_target'",
+    "'tab'",
+    "'facing'",
+    "0.2",
+    "'_global'",
+    "'tgthostile'",
+    "False",
+    "'need_target'",
+    "'rngspell'",
+    "'rngmelee'",
+    "0.35",
+    "'auto_attack'",
+    "'gcdleft'",
+    "'name'"
+   ],
+   "docstring": "type"
+  },
+  {
+   "qualname": "<module>.AttackBrain.__annotate__",
+   "firstlineno": 1075,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'vals'",
+    "'dict'",
+    "'now'",
+    "'float'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.AttackBrain._pick",
+   "firstlineno": 1075,
+   "argcount": 3,
+   "varnames": [
+    "self",
+    "vals",
+    "now",
+    "_CDR",
+    "ic",
+    "m",
+    "_nm",
+    "_v",
+    "dot",
+    "mbcd",
+    "pwr",
+    "dotcd",
+    "mask",
+    "bname",
+    "bit",
+    "rep",
+    "cooling",
+    "by_bit",
+    "sk",
+    "name",
+    "when",
+    "cd",
+    "cost",
+    "rng",
+    "ok",
+    "bits",
+    "b",
+    "ssk"
+   ],
+   "names": [
+    "screen_read",
+    "RuntimeError",
+    "_cdm_reader",
+    "DotReader",
+    "_cdr",
+    "get",
+    "thresh",
+    "read",
+    "items",
+    "cdm_absent",
+    "cdm_ok",
+    "Exception",
+    "isinstance",
+    "int",
+    "dot_bits",
+    "DOT_DP",
+    "DOT_DUR_30",
+    "dot_until",
+    "DOT_VE",
+    "mask_ok",
+    "list",
+    "pop",
+    "_dot_bit_of",
+    "mb_until",
+    "max",
+    "DOT_SWP",
+    "skills",
+    "str",
+    "float",
+    "skill_t",
+    "MANA_HEADROOM",
+    "_probe",
+    "bool",
+    "next",
+    "_last_picked"
+   ],
+   "consts": [
+    "'严格按 profile 数组顺序（已按 prio 降序）评估，首条满足就发。\\n\\n用户 2026-11-11 给出的关键事实，直接决定了判据：\\n  暗言术：痛  → **无冷却**\\n  噬灵瘟疫    → 30 秒冷却\\n  吸血鬼拥抱  → 30 秒冷却\\n而这两个 DoT 的持续时间也是 30 秒 → **CD 与持续时间等长**。\\n所以对被封了光环 API 的客户端来说，这两个 DoT 的在位状态\\n可以完全等价地用 CD 状态代替：\\n  isActive=true  → 正在冷却 → DoT 还在（30 秒）\\n  isActive=false → CD 好了 → DoT 到期了，该补\\n痛没有 CD，用本地计时周期补（每次按下记 18 秒）。\\n\\nprofile 的 when 条件表：\\n  dot_absent  N : 目标缺这几个 DoT（插件可读时以 TGTDOT 为准，\\n                  否则用 isActive 反推）\\n  dot_present N : 目标已有这几个 DoT\\n  mb_ready  T/F : 震爆可打 / 还在转 CD\\n'",
+    "'screen read disabled'",
+    "('DotReader',)",
+    "None",
+    "('frames',)",
+    "'tgtexist'",
+    "True",
+    "('target_exists',)",
+    "'absent'",
+    "'bit'",
+    "False",
+    "'tgtdot'",
+    "'mbcd'",
+    "'pwr'",
+    "'dotcd'",
+    "'skillmask'",
+    "'噬灵瘟疫'",
+    "'吸血鬼拥抱'",
+    "0.999",
+    "<code:cooling>",
+    "'痛'",
+    "'name'",
+    "'key'",
+    "'when'",
+    "'cd'",
+    "0.0",
+    "'cost'",
+    "'range'",
+    "'any'",
+    "'melee'",
+    "'rngmelee'",
+    "'spell'",
+    "'rngspell'",
+    "'dot_absent'",
+    "'dot_present'",
+    "'mb_ready'",
+    "'dot_cooling'",
+    "<code:<genexpr>>",
+    "-1e+18"
+   ],
+   "docstring": "严格按 profile 数组顺序（已按 prio 降序）评估，首条满足就发。\n\n用户 2026-11-11 给出的关键事实，直接决定了判据：\n  暗言术：痛  → **无冷却**\n  噬灵瘟疫    → 30 秒冷却\n  吸血鬼拥抱  → 30 秒冷却\n而这两个 DoT 的持续时间也是 30 秒 → **CD 与持续时间等长**。\n所以对被封了光环 API 的客户端来说，这两个 DoT 的在位状态\n可以完全等价地用 CD 状态代替：\n  isActive=true  → 正在冷却 → DoT 还在（30 秒）\n  isActive=false → CD 好了 → DoT 到期了，该补\n痛没有 CD，用本地计时周期补（每次按下记 18 秒）。\n\nprofile 的 when 条件表：\n  dot_absent  N : 目标缺这几个 DoT（插件可读时以 TGTDOT 为准，\n                  否则用 isActive 反推）\n  dot_present N : 目标已有这几个 DoT\n  mb_ready  T/F : 震爆可打 / 还在转 CD\n"
+  },
+  {
+   "qualname": "<module>.AttackBrain._pick.cooling",
+   "firstlineno": 1196,
+   "argcount": 1,
+   "varnames": [
+    "sk",
+    "name",
+    "cd"
+   ],
+   "names": [
+    "get",
+    "str",
+    "float",
+    "SKILL_MIN_GAP",
+    "skill_t"
+   ],
+   "consts": [
+    "'name'",
+    "'key'",
+    "'cd'",
+    "0.0",
+    "-1e+18"
+   ],
+   "docstring": "name"
+  },
+  {
+   "qualname": "<module>.AttackBrain._pick.<genexpr>",
+   "firstlineno": 1252,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "s"
+   ],
+   "names": [
+    "get"
+   ],
+   "consts": [
+    "'name'",
+    "''",
+    "None"
+   ],
+   "docstring": "name"
+  },
+  {
+   "qualname": "<module>.AttackBrain.__annotate__",
+   "firstlineno": 1267,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'sk'",
+    "'dict'",
+    "'now'",
+    "'float'",
+    "'return'",
+    "'None'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.AttackBrain.note_pressed",
+   "firstlineno": 1267,
+   "argcount": 3,
+   "varnames": [
+    "self",
+    "sk",
+    "now",
+    "name",
+    "bit",
+    "default_dur"
+   ],
+   "names": [
+    "get",
+    "str",
+    "_dot_bit_of",
+    "MB_CD",
+    "mb_until",
+    "dot_bits",
+    "DOT_DUR_SWP",
+    "DOT_DUR_30",
+    "float",
+    "dot_until",
+    "base",
+    "dot_fail_seq"
+   ],
+   "consts": [
+    "'按下技能后更新本地 DoT 状态（由 tick 的调用方在真正发键后回调）。\\n\\nDoT 类技能：置位 + 按持续时间登记到期时刻（用 profile 的 `dot_dur`，\\n缺省 18 秒，取三系 DoT 的保守值）。同时记下当前 failseq，\\n下一次 tick 若看到 failseq 增长就把这一位置回滚。\\n'",
+    "'name'",
+    "'key'",
+    "'心灵震爆'",
+    "None",
+    "'痛'",
+    "'dot_dur'",
+    "'failseq'"
+   ],
+   "docstring": "按下技能后更新本地 DoT 状态（由 tick 的调用方在真正发键后回调）。\n\nDoT 类技能：置位 + 按持续时间登记到期时刻（用 profile 的 `dot_dur`，\n缺省 18 秒，取三系 DoT 的保守值）。同时记下当前 failseq，\n下一次 tick 若看到 failseq 增长就把这一位置回滚。\n"
+  },
+  {
+   "qualname": "<module>.AttackBrain.__annotate__",
+   "firstlineno": 1287,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'name'",
+    "'str'",
+    "'vals'",
+    "'dict'",
+    "'now'",
+    "'float'",
+    "'return'",
+    "'bool'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.AttackBrain._probe",
+   "firstlineno": 1287,
+   "argcount": 4,
+   "varnames": [
+    "self",
+    "name",
+    "vals",
+    "now",
+    "unknown"
+   ],
+   "names": [
+    "get",
+    "probe_t",
+    "PROBE_TTL"
+   ],
+   "consts": [
+    "'距离未知时允许低频盲试一次，让 FAILCODE 报真相。'",
+    "'rngmelee'",
+    "None",
+    "'rngspell'",
+    "True",
+    "False",
+    "-1e+18"
+   ],
+   "docstring": "距离未知时允许低频盲试一次，让 FAILCODE 报真相。"
+  },
+  {
+   "qualname": "<module>.safe_print",
+   "firstlineno": 1297,
+   "argcount": 0,
+   "varnames": [
+    "args",
+    "kwargs"
+   ],
+   "names": [
+    "print",
+    "Exception"
+   ],
+   "consts": [
+    "'stdout 管道断裂（宿主重启）绝不杀循环。'",
+    "None"
+   ],
+   "docstring": "stdout 管道断裂（宿主重启）绝不杀循环。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 1305,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'dry'",
+    "'bool'",
+    "'interval'",
+    "'float'",
+    "'frames'",
+    "'int | None'",
+    "'log'",
+    "'str | None'",
+    "'sim'",
+    "'truth_override'",
+    "'dict | None'",
+    "'quiet'",
+    "'attack'",
+    "'profile'",
+    "'return'",
+    "'list[str]'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.run_loop",
+   "firstlineno": 1305,
+   "argcount": 9,
+   "varnames": [
+    "dry",
+    "interval",
+    "frames",
+    "log",
+    "sim",
+    "truth_override",
+    "quiet",
+    "attack",
+    "profile",
+    "simu",
+    "brain",
+    "last",
+    "peace",
+    "last_combat_t",
+    "pending",
+    "fails",
+    "casting_since",
+    "fh",
+    "lp",
+    "cutoff",
+    "kept",
+    "rf",
+    "line",
+    "wf",
+    "all_fired",
+    "n",
+    "ov",
+    "img",
+    "_",
+    "vals",
+    "note",
+    "e",
+    "now",
+    "fired",
+    "k",
+    "combat",
+    "bm_now",
+    "drinking",
+    "bm",
+    "cast_events",
+    "pk",
+    "pv",
+    "cl",
+    "user_casting",
+    "dead",
+    "name",
+    "cond",
+    "key",
+    "cd",
+    "hit",
+    "ok",
+    "act",
+    "t",
+    "_os"
+   ],
+   "names": [
+    "WoWKeys",
+    "AttackBrain",
+    "_ARMED",
+    "clear",
+    "_DUR_BASE",
+    "_PEND",
+    "_OK",
+    "_PREV",
+    "_FAILS",
+    "Path",
+    "exists",
+    "stat",
+    "st_size",
+    "time",
+    "open",
+    "json",
+    "loads",
+    "get",
+    "append",
+    "Exception",
+    "writelines",
+    "safe_print",
+    "range",
+    "callable",
+    "synth_image",
+    "decode_screen",
+    "grab",
+    "type",
+    "__name__",
+    "sleep",
+    "_soon_ok",
+    "isinstance",
+    "int",
+    "list",
+    "PENDING_VERIFY_DELAY",
+    "_note_result",
+    "round",
+    "_backoff",
+    "float",
+    "startswith",
+    "RULES",
+    "TypeError",
+    "BUFF_RULES",
+    "send_key_name",
+    "_soon_shot",
+    "extend",
+    "tick",
+    "hold_key",
+    "release_key",
+    "print",
+    "strftime",
+    "join",
+    "tell",
+    "close",
+    "os",
+    "replace",
+    "str",
+    "write",
+    "dumps",
+    "bool",
+    "flush"
+   ],
+   "consts": [
+    "'主循环：截屏 → 解码 → 规则 → 发键。\\n\\nsim=True 走合成图（自检用，绝不碰真实屏幕）；\\nsim=False 才调 grab() 截真实屏幕。\\n两者必须用独立开关：早前用 (truth_override is not None) 兼作判据，\\n导致自检里 run(None)（意为\"合成图、无覆盖\"）误走真机截屏。\\n'",
+    "('dry_run',)",
+    "False",
+    "('screen_read',)",
+    "None",
+    "86400",
+    "'utf-8'",
+    "'replace'",
+    "('encoding', 'errors')",
+    "'t'",
+    "'w'",
+    "('encoding',)",
+    "'a'",
+    "'[*] PixelBridge 启动 dry='",
+    "' frames='",
+    "''",
+    "' log='",
+    "'[WARN] frame '",
+    "' error: '",
+    "': '",
+    "True",
+    "('flush',)",
+    "'pwfdur'",
+    "'ifdur'",
+    "'combat'",
+    "'buffmiss'",
+    "'bit'",
+    "'[KEEPER] '",
+    "'rule'",
+    "' cast OK'",
+    "'ok'",
+    "'fails'",
+    "'delay_s'",
+    "' cast FAILED x'",
+    "' (buffmiss='",
+    "') 退避 '",
+    "'.0f'",
+    "'s'",
+    "'casting'",
+    "'castleft'",
+    "3.0",
+    "'hp'",
+    "'CAL'",
+    "'pwf_soon'",
+    "'innerfire_soon'",
+    "5.0",
+    "'pwf'",
+    "'->'",
+    "' ok='",
+    "'type'",
+    "'note'",
+    "'attack:'",
+    "'why'",
+    "'press'",
+    "'key'",
+    "'down'",
+    "' hold '",
+    "'release'",
+    "'attack:release '",
+    "'%H:%M:%S'",
+    "' '",
+    "'| '",
+    "', '",
+    "20000000",
+    "'.1'",
+    "'values'",
+    "'fired'",
+    "'peace'",
+    "'user_casting'",
+    "'soon_quiet'",
+    "'cast'",
+    "('ensure_ascii',)",
+    "'\\n'",
+    "-1e+18",
+    "4611686018427387904",
+    "('pwfdur', 'ifdur')",
+    "('pwf_soon', 'innerfire_soon')"
+   ],
+   "docstring": "主循环：截屏 → 解码 → 规则 → 发键。\n\nsim=True 走合成图（自检用，绝不碰真实屏幕）；\nsim=False 才调 grab() 截真实屏幕。\n两者必须用独立开关：早前用 (truth_override is not None) 兼作判据，\n导致自检里 run(None)（意为\"合成图、无覆盖\"）误走真机截屏。\n"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 1536,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'px'",
+    "'int'",
+    "'return'",
+    "'ImageFont.FreeTypeFont'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._load_font",
+   "firstlineno": 1536,
+   "argcount": 1,
+   "varnames": [
+    "px",
+    "p"
+   ],
+   "names": [
+    "ImageFont",
+    "truetype",
+    "OSError",
+    "load_default"
+   ],
+   "consts": [
+    "'C:\\\\Windows\\\\Fonts\\\\arial.ttf'",
+    "('size',)",
+    "('C:\\\\Windows\\\\Fonts\\\\arial.ttf', 'C:\\\\Windows\\\\Fonts\\\\framd.ttf')"
+   ],
+   "docstring": "C:\\Windows\\Fonts\\arial.ttf"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 1546,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'truth_override'",
+    "'dict | None'",
+    "'return'",
+    "'tuple[np.ndarray, dict]'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.synth_image",
+   "firstlineno": 1546,
+   "argcount": 1,
+   "varnames": [
+    "truth_override",
+    "CW",
+    "CH",
+    "GAP",
+    "COLS",
+    "ROWSN",
+    "W",
+    "H",
+    "img",
+    "d",
+    "font_v",
+    "font_c",
+    "truth",
+    "texts",
+    "k",
+    "v",
+    "key",
+    "i",
+    "name",
+    "bg",
+    "row",
+    "col",
+    "x0",
+    "y0",
+    "f",
+    "t",
+    "bb",
+    "cx",
+    "cy"
+   ],
+   "names": [
+    "len",
+    "CELLS",
+    "Image",
+    "new",
+    "ImageDraw",
+    "Draw",
+    "_load_font",
+    "update",
+    "items",
+    "upper",
+    "isinstance",
+    "bool",
+    "str",
+    "enumerate",
+    "divmod",
+    "rectangle",
+    "textbbox",
+    "text",
+    "np",
+    "asarray"
+   ],
+   "consts": [
+    "'按插件布局画合成图（任意一致字体即可验证管线）。'",
+    "'RGB'",
+    "'hp'",
+    "287",
+    "'hpmax'",
+    "327",
+    "'combat'",
+    "False",
+    "'casting'",
+    "'castleft'",
+    "'buffmiss'",
+    "'ws'",
+    "'pwfdur'",
+    "'ifdur'",
+    "'tgtexist'",
+    "'skillmask'",
+    "'tgtdot'",
+    "'tgthpmax'",
+    "'tgtdead'",
+    "'tgthostile'",
+    "'rngmelee'",
+    "'rngspell'",
+    "'dotcd'",
+    "'pwrmax'",
+    "'gcdleft'",
+    "'failcode'",
+    "'failseq'",
+    "'dmgseq'",
+    "'killseq'",
+    "'tgtseq'",
+    "'HP'",
+    "'287'",
+    "'HPMAX'",
+    "'327'",
+    "'COMBAT'",
+    "'0'",
+    "'CASTING'",
+    "'CASTLEFT'",
+    "'BUFFMISS'",
+    "'WS'",
+    "'PWFDUR'",
+    "'IFDUR'",
+    "'CAL'",
+    "'0123456789'",
+    "'TGTEXIST'",
+    "'SKILLMASK'",
+    "'TGTDOT'",
+    "'TGTHPMAX'",
+    "'TGTDEAD'",
+    "'TGTHOSTILE'",
+    "'RNGMELEE'",
+    "'RNGSPELL'",
+    "'DOTCD'",
+    "'PWRMAX'",
+    "'GCDLEFT'",
+    "'FAILCODE'",
+    "'FAILSEQ'",
+    "'DMGSEQ'",
+    "'KILLSEQ'",
+    "'TGTSEQ'",
+    "'1'",
+    "('fill',)",
+    "('font',)",
+    "('font', 'fill')",
+    "'cal_n'",
+    "(128, 44, 8, 5)",
+    "(10, 10, 10)",
+    "(0, 0)",
+    "(255, 255, 255)"
+   ],
+   "docstring": "按插件布局画合成图（任意一致字体即可验证管线）。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 1594,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'return'",
+    "'int'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.cmd_test",
+   "firstlineno": 1594,
+   "argcount": 0,
+   "varnames": [
+    "img",
+    "truth",
+    "vals",
+    "note",
+    "k",
+    "w",
+    "bad",
+    "n"
+   ],
+   "names": [
+    "synth_image",
+    "decode_screen",
+    "print",
+    "items",
+    "get",
+    "join",
+    "len"
+   ],
+   "consts": [
+    "'合成图解码自检（不碰游戏）。'",
+    "'[FAIL] 校准条未解出（note='",
+    "'）'",
+    "'cal_n'",
+    "': want='",
+    "' got='",
+    "'[FAIL] 解码不一致: '",
+    "'; '",
+    "'[PASS] '",
+    "'/'",
+    "' 格全部解码正确: '"
+   ],
+   "docstring": "合成图解码自检（不碰游戏）。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 1611,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'return'",
+    "'int'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.selftest",
+   "firstlineno": 1611,
+   "argcount": 0,
+   "varnames": [
+    "simu",
+    "run",
+    "dec",
+    "ov",
+    "f",
+    "bm",
+    "scale",
+    "need_w",
+    "need_h",
+    "img_full",
+    "_",
+    "v_full",
+    "_n",
+    "cropped",
+    "v_c",
+    "note_c",
+    "first_key",
+    "b",
+    "a1",
+    "a2",
+    "a3",
+    "x",
+    "acts",
+    "_b",
+    "prof",
+    "sk",
+    "skills",
+    "a",
+    "t",
+    "k9",
+    "got",
+    "k1",
+    "k2",
+    "k3",
+    "seq0",
+    "i",
+    "mb_hits",
+    "gaps",
+    "n",
+    "tempfile",
+    "td",
+    "cases",
+    "fn",
+    "body",
+    "fp",
+    "p2",
+    "fired",
+    "iv",
+    "ok",
+    "healed",
+    "n0"
+   ],
+   "names": [
+    "WoWKeys",
+    "any",
+    "sum",
+    "ANCHOR_DX",
+    "CELL_W",
+    "CELL_GAP",
+    "ANCHOR_DY",
+    "ROWS",
+    "CELL_H",
+    "ANCHOR_W",
+    "ANCHOR_H",
+    "synth_image",
+    "decode_screen",
+    "get",
+    "int",
+    "shape",
+    "_FAILS",
+    "clear",
+    "_backoff",
+    "_note_result",
+    "range",
+    "AttackBrain",
+    "tick",
+    "dict",
+    "all",
+    "load_profile",
+    "hold",
+    "stall_until",
+    "startswith",
+    "dmg_seen",
+    "stats",
+    "DOT_SWP",
+    "DOT_DP",
+    "DOT_VE",
+    "skill_t",
+    "append",
+    "dot_bits",
+    "len",
+    "zip",
+    "DOT_DUR_DEFAULT",
+    "tempfile",
+    "TemporaryDirectory",
+    "items",
+    "Path",
+    "write_text",
+    "str",
+    "isinstance",
+    "list",
+    "_ARMED",
+    "_DUR_BASE",
+    "_PEND",
+    "enumerate",
+    "_soon_ok",
+    "float",
+    "_soon_shot",
+    "sent",
+    "send_key_name",
+    "print"
+   ],
+   "consts": [
+    "'规则门控矩阵全验证：正向命中、负向零触发、野值拦截。'",
+    "True",
+    "('dry_run',)",
+    "<code:run>",
+    "<code:dec>",
+    "<code:<genexpr>>",
+    "'buffmiss'",
+    "False",
+    "'缺韧未触发'",
+    "<code:<genexpr>>",
+    "'缺火未触发'",
+    "<code:<genexpr>>",
+    "'都缺未触发'",
+    "'门控状态却触发: ov='",
+    "' fired='",
+    "None",
+    "'bm=0 仍在无脑补'",
+    "<code:<lambda>>",
+    "<code:<genexpr>>",
+    "'韧递减未补: '",
+    "<code:<lambda>>",
+    "<code:<genexpr>>",
+    "'火递减未补: '",
+    "<code:<lambda>>",
+    "<code:<genexpr>>",
+    "'启动即 <60s 却没补: '",
+    "'pwfdur'",
+    "600",
+    "'ifdur'",
+    "'剩余充足仍触发'",
+    "'骑乘中提前补触发'",
+    "'骑乘中火提前补触发'",
+    "'combat'",
+    "'ws'",
+    "'hp'",
+    "'hpmax'",
+    "327",
+    "<code:<genexpr>>",
+    "'盾未触发: '",
+    "<code:<genexpr>>",
+    "'满血仍按盾'",
+    "<code:<genexpr>>",
+    "'虚弱灵魂在位仍按盾'",
+    "<code:<genexpr>>",
+    "'脱战仍按盾'",
+    "<code:<genexpr>>",
+    "'bm='",
+    "' 仍按盾: '",
+    "<code:<lambda>>",
+    "<code:<genexpr>>",
+    "'脱战后 soon 仍触发: '",
+    "<code:<lambda>>",
+    "<code:<genexpr>>",
+    "'恒定伪值连发: '",
+    "<code:<lambda>>",
+    "<code:<genexpr>>",
+    "'抖动伪值连发: '",
+    "<code:<lambda>>",
+    "<code:<genexpr>>",
+    "'单帧暴跌仍触发: '",
+    "1.0",
+    "2.0",
+    "'ANCHOR 不足以覆盖 scale='",
+    "': 需 '",
+    "'.0f'",
+    "'x'",
+    "', 实际 '",
+    "2169",
+    "'完整图解码失败: '",
+    "slice(None, None, None)",
+    "0.72",
+    "'截断后 IFDUR 仍解出假值 '",
+    "'（note='",
+    "'）'",
+    "'pwf'",
+    "0.0",
+    "'初始不应有退避'",
+    "3.0",
+    "'1 次失败应退避 3s，实际 '",
+    "6.0",
+    "'2 次失败应退避 6s，实际 '",
+    "60.0",
+    "'应封顶 60s，实际 '",
+    "'成功后必须清零退避'",
+    "'tgtexist'",
+    "'tgtdead'",
+    "'tgthostile'",
+    "'rngmelee'",
+    "'rngspell'",
+    "'pwr'",
+    "500",
+    "'pwrmax'",
+    "'gcdleft'",
+    "'failcode'",
+    "'failseq'",
+    "'dmgseq'",
+    "'killseq'",
+    "'tgtseq'",
+    "800",
+    "'casting'",
+    "'castleft'",
+    "'skillmask'",
+    "'tgtdot'",
+    "'tgthpmax'",
+    "'mbcd'",
+    "<code:atk>",
+    "<code:first_key>",
+    "('screen_read',)",
+    "('tgtexist',)",
+    "0.5",
+    "1.6",
+    "'why'",
+    "'need_target'",
+    "'无目标未 TAB: '",
+    "'TAB 未限速: '",
+    "'限速后未恢复: '",
+    "('tgtdead',)",
+    "'目标已死未换目标'",
+    "('tgthostile',)",
+    "'不可攻击目标未换目标'",
+    "<code:<genexpr>>",
+    "'GCD 中仍发技能: '",
+    "'skills'",
+    "'cost'",
+    "5.0",
+    "'type'",
+    "'press'",
+    "'auto_attack'",
+    "'法力不足仍发技能: '",
+    "'name'",
+    "'m'",
+    "'key'",
+    "'2'",
+    "'prio'",
+    "'range'",
+    "'melee'",
+    "'cd'",
+    "'超距仍打近战: '",
+    "('failseq', 'failcode')",
+    "<code:<genexpr>>",
+    "'FAILCODE=1 未前进: '",
+    "'按住前进但没有登记释放，会卡住一直走'",
+    "<code:<genexpr>>",
+    "'FAILCODE=3 未换目标: '",
+    "'FAILCODE=2 未触发法力停手'",
+    "('failseq', 'dmgseq', 'killseq', 'tgtseq')",
+    "''",
+    "'stall'",
+    "'计数器重置误判 stall: '",
+    "('killseq',)",
+    "('killseq', 'tgtexist')",
+    "<code:<genexpr>>",
+    "'击杀后未重选: '",
+    "('dmgseq',)",
+    "'伤害计数未标记为可用'",
+    "'计数器可用时零伤害未判 stall'",
+    "4.0",
+    "'伤害计数根本不可用却判了 stall '",
+    "' 次'",
+    "'5'",
+    "'缺痛时应按 5'",
+    "'6'",
+    "'有痛缺瘟疫时应按 6'",
+    "'7'",
+    "'有痛有瘟疫缺拥抱时应按 7'",
+    "'8'",
+    "'三 DoT 齐、震爆可用时应按 8'",
+    "'9'",
+    "'三 DoT 齐且震爆在 CD 时应按 9，实际 '",
+    "'噬灵瘟疫'",
+    "'吸血鬼拥抱'",
+    "('tgtdot', 'mbcd')",
+    "'瘟疫/拥抱都在 CD 时应按 9，实际 '",
+    "'震爆可用时 8 应优先于 9'",
+    "'震爆 CD 中仍按 8'",
+    "('tgtdot',)",
+    "'本地推定首拍应按 5，实际 '",
+    "'按下 5 后应轮到 6，实际 '",
+    "'（本地 DoT 推定失效）'",
+    "'按下 6 后应轮到 7，实际 '",
+    "slice(None, 3, None)",
+    "'插件报 0 时本地推定被抹掉，序列='",
+    "'插件报了真实 DoT 位却没采信'",
+    "'心灵震爆'",
+    "'震爆冷却未生效，46s 内按了 '",
+    "slice(1, None, None)",
+    "<code:<genexpr>>",
+    "'震爆间隔不足 8s: '",
+    "'按下后未置位'",
+    "('tgtdot', 'tgtseq')",
+    "'换目标未清 DoT 位'",
+    "<code:<genexpr>>",
+    "'自动攻击被重复点 '",
+    "' 次（T 是开关，点了会关）'",
+    "'missing.json'",
+    "'bad.json'",
+    "'{not json'",
+    "'wrong.json'",
+    "'{\"skills\": \"oops\", \"bind\": 3}'",
+    "'partial.json'",
+    "'{\"skills\": [{\"key\": \"9\", \"prio\": 50}]}'",
+    "'utf-8'",
+    "('encoding',)",
+    "' 未回落可用技能表: '",
+    "'基准正常时 600→40 递减却一次没放行'",
+    "'首次放行应在 59，实际 '",
+    "1000.0",
+    "'基准过期后未能自愈（这就是 01:58 漏补的 bug）'",
+    "20.0",
+    "'单帧暴跌未被拦住'",
+    "580",
+    "21.0",
+    "0.015",
+    "411",
+    "'单帧误识 48 被放行'",
+    "'持续 3 秒的值仍未认账（自愈失效，会重演 01:58 死锁）'",
+    "'.'",
+    "'发键记录失败'",
+    "'[PASS] 自检全通过：缺补命中 / 骑乘喝水零触发 / 剩余<60s 必补 / 野值零连发 / 基准自愈 / 截屏区覆盖 / 裁切不产假值 /\\n       攻击层：TAB 限速 / GCD 门 / 法力门 / 距离门 / 失败自适应 / 计数器重置免疫 / 击杀重选 / stall 轮换 / 技能队列不退化'",
+    "(8,)",
+    "(4, 8, 12)",
+    "(1.0, 1.25, 1.5, 1.75, 2.0)",
+    "(None,)",
+    "(0.0,)",
+    "(3.0, 5.0, 7.0, 10.0)",
+    "(0.0, 2.0, 4.0, 6.0, 9.0, 12.0)",
+    "('auto_attack', 'need_target')",
+    "('5', '6', '7')",
+    "(0.0, 1.0, 2.0, 3.0)",
+    "-1",
+    "(1182.0, 0.0)",
+    "335"
+   ],
+   "docstring": "规则门控矩阵全验证：正向命中、负向零触发、野值拦截。"
+  },
+  {
+   "qualname": "<module>.selftest.run",
+   "firstlineno": 1615,
+   "argcount": 2,
+   "varnames": [
+    "ov",
+    "frames"
+   ],
+   "names": [
+    "run_loop"
+   ],
+   "consts": [
+    "True",
+    "0.01",
+    "('dry', 'interval', 'frames', 'sim', 'truth_override', 'quiet')"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.selftest.dec",
+   "firstlineno": 1619,
+   "argcount": 2,
+   "varnames": [
+    "fn",
+    "frames"
+   ],
+   "names": [
+    "run_loop"
+   ],
+   "consts": [
+    "True",
+    "0.01",
+    "('dry', 'interval', 'frames', 'sim', 'truth_override', 'quiet')"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1624,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'->.'",
+    "None"
+   ],
+   "docstring": "->."
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1625,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'->/'",
+    "None"
+   ],
+   "docstring": "->/"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1626,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'->.'",
+    "None"
+   ],
+   "docstring": "->."
+  },
+  {
+   "qualname": "<module>.selftest.<lambda>",
+   "firstlineno": 1635,
+   "argcount": 1,
+   "varnames": [
+    "n"
+   ],
+   "names": [
+    "max"
+   ],
+   "consts": [
+    "'buffmiss'",
+    "'pwfdur'",
+    "300"
+   ],
+   "docstring": "buffmiss"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1636,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'pwf_soon'",
+    "'->.'",
+    "None"
+   ],
+   "docstring": "pwf_soon"
+  },
+  {
+   "qualname": "<module>.selftest.<lambda>",
+   "firstlineno": 1637,
+   "argcount": 1,
+   "varnames": [
+    "n"
+   ],
+   "names": [
+    "max"
+   ],
+   "consts": [
+    "'buffmiss'",
+    "'ifdur'",
+    "300"
+   ],
+   "docstring": "buffmiss"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1638,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'innerfire_soon'",
+    "'->/'",
+    "None"
+   ],
+   "docstring": "innerfire_soon"
+  },
+  {
+   "qualname": "<module>.selftest.<lambda>",
+   "firstlineno": 1640,
+   "argcount": 1,
+   "varnames": [
+    "n"
+   ],
+   "names": [
+    "max"
+   ],
+   "consts": [
+    "'buffmiss'",
+    "'ifdur'"
+   ],
+   "docstring": "buffmiss"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1641,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'innerfire_soon'",
+    "None"
+   ],
+   "docstring": "innerfire_soon"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1650,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'->7'",
+    "None"
+   ],
+   "docstring": "->7"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1651,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'->7'",
+    "None"
+   ],
+   "docstring": "->7"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1654,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'->7'",
+    "None"
+   ],
+   "docstring": "->7"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1657,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'->7'",
+    "None"
+   ],
+   "docstring": "->7"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1662,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'->7'",
+    "None"
+   ],
+   "docstring": "->7"
+  },
+  {
+   "qualname": "<module>.selftest.<lambda>",
+   "firstlineno": 1665,
+   "argcount": 1,
+   "varnames": [
+    "n"
+   ],
+   "names": [],
+   "consts": [
+    "4",
+    "'combat'",
+    "True",
+    "'pwfdur'",
+    "False"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1667,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'soon'",
+    "None"
+   ],
+   "docstring": "soon"
+  },
+  {
+   "qualname": "<module>.selftest.<lambda>",
+   "firstlineno": 1670,
+   "argcount": 1,
+   "varnames": [
+    "n"
+   ],
+   "names": [],
+   "consts": [
+    "'buffmiss'",
+    "'ifdur'",
+    "284"
+   ],
+   "docstring": "buffmiss"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1671,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'soon'",
+    "None"
+   ],
+   "docstring": "soon"
+  },
+  {
+   "qualname": "<module>.selftest.<lambda>",
+   "firstlineno": 1672,
+   "argcount": 1,
+   "varnames": [
+    "n"
+   ],
+   "names": [],
+   "consts": [
+    "'buffmiss'",
+    "'ifdur'"
+   ],
+   "docstring": "buffmiss"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1673,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'soon'",
+    "None"
+   ],
+   "docstring": "soon"
+  },
+  {
+   "qualname": "<module>.selftest.<lambda>",
+   "firstlineno": 1674,
+   "argcount": 1,
+   "varnames": [
+    "n"
+   ],
+   "names": [],
+   "consts": [
+    "'buffmiss'",
+    "'ifdur'",
+    "581",
+    "600"
+   ],
+   "docstring": "buffmiss"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1676,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'soon'",
+    "None"
+   ],
+   "docstring": "soon"
+  },
+  {
+   "qualname": "<module>.selftest.atk",
+   "firstlineno": 1722,
+   "argcount": 3,
+   "varnames": [
+    "vals",
+    "t",
+    "brain",
+    "b"
+   ],
+   "names": [
+    "AttackBrain",
+    "tick",
+    "dict"
+   ],
+   "consts": [
+    "False",
+    "('screen_read',)"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.selftest.first_key",
+   "firstlineno": 1726,
+   "argcount": 2,
+   "varnames": [
+    "vals",
+    "t",
+    "acts",
+    "_",
+    "a"
+   ],
+   "names": [],
+   "consts": [
+    "'本拍会按哪个键（只看技能键，过滤 TAB/自动攻击）。'",
+    "'type'",
+    "'press'",
+    "'why'",
+    "'key'",
+    "None",
+    "('auto_attack', 'need_target', 'invalid_target')"
+   ],
+   "docstring": "本拍会按哪个键（只看技能键，过滤 TAB/自动攻击）。"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1753,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'type'",
+    "'press'",
+    "'why'",
+    "'auto_attack'",
+    "None"
+   ],
+   "docstring": "type"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1775,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'type'",
+    "'down'",
+    "'why'",
+    "'out_of_range'",
+    "None"
+   ],
+   "docstring": "type"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1781,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'why'",
+    "'invalid_target'",
+    "None"
+   ],
+   "docstring": "why"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1798,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'why'",
+    "'need_target'",
+    "None"
+   ],
+   "docstring": "why"
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1896,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "g"
+   ],
+   "names": [
+    "MB_CD"
+   ],
+   "consts": [
+    "0.1",
+    "None"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.selftest.<genexpr>",
+   "firstlineno": 1914,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [],
+   "consts": [
+    "'why'",
+    "'auto_attack'",
+    "None"
+   ],
+   "docstring": "why"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 2008,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'paths'",
+    "'list[str]'",
+    "'return'",
+    "'list[dict]'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._load_rows",
+   "firstlineno": 2008,
+   "argcount": 1,
+   "varnames": [
+    "paths",
+    "rows",
+    "p",
+    "fp",
+    "f",
+    "line",
+    "r"
+   ],
+   "names": [
+    "Path",
+    "exists",
+    "print",
+    "open",
+    "strip",
+    "json",
+    "loads",
+    "Exception",
+    "isinstance",
+    "get",
+    "int",
+    "float",
+    "append",
+    "sort"
+   ],
+   "consts": [
+    "'  跳过（不存在）: '",
+    "'utf-8'",
+    "'replace'",
+    "('encoding', 'errors')",
+    "'t'",
+    "None",
+    "<code:<lambda>>",
+    "('key',)"
+   ],
+   "docstring": "  跳过（不存在）: "
+  },
+  {
+   "qualname": "<module>._load_rows.<lambda>",
+   "firstlineno": 2026,
+   "argcount": 1,
+   "varnames": [
+    "r"
+   ],
+   "names": [],
+   "consts": [
+    "'t'"
+   ],
+   "docstring": "t"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 2030,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'rows'",
+    "'list[dict]'",
+    "'return'",
+    "'list[tuple]'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._simulate",
+   "firstlineno": 2030,
+   "argcount": 2,
+   "varnames": [
+    "rows",
+    "transform",
+    "fired",
+    "last",
+    "n",
+    "r",
+    "vals",
+    "k",
+    "name",
+    "cond",
+    "key",
+    "_cd",
+    "hit"
+   ],
+   "names": [
+    "_ARMED",
+    "clear",
+    "_DUR_BASE",
+    "_PEND",
+    "enumerate",
+    "dict",
+    "get",
+    "_OK",
+    "_soon_ok",
+    "float",
+    "RULES",
+    "endswith",
+    "TypeError",
+    "append",
+    "_soon_shot"
+   ],
+   "consts": [
+    "'按 RULES 的 soon 规则重算发键序列（含双门控状态机）。\\n\\n时钟用**真实时间戳**（rows 里每帧的 t）：自愈的 CONFIRM_SEC 是物理时间，\\n用帧序号当合成时钟会让 1.5 秒退化成 1.5 帧，误识值连中 3 帧就被\"确认\"。\\n'",
+    "'values'",
+    "'pwfdur'",
+    "'ifdur'",
+    "'t'",
+    "'_soon'",
+    "False",
+    "'pwf_soon'",
+    "('pwfdur', 'ifdur')",
+    "-1000000000"
+   ],
+   "docstring": "按 RULES 的 soon 规则重算发键序列（含双门控状态机）。\n\n时钟用**真实时间戳**（rows 里每帧的 t）：自愈的 CONFIRM_SEC 是物理时间，\n用帧序号当合成时钟会让 1.5 秒退化成 1.5 帧，误识值连中 3 帧就被\"确认\"。\n"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 2062,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'paths'",
+    "'list[str]'",
+    "'return'",
+    "'int'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.cmd_replay",
+   "firstlineno": 2062,
+   "argcount": 1,
+   "varnames": [
+    "paths",
+    "ok_all",
+    "rows",
+    "fired",
+    "t",
+    "name",
+    "iv",
+    "pv",
+    "label",
+    "fn",
+    "n_if",
+    "good",
+    "base",
+    "seq",
+    "n",
+    "fake",
+    "n_soon",
+    "cases",
+    "s",
+    "want"
+   ],
+   "names": [
+    "_load_rows",
+    "print",
+    "join",
+    "_simulate",
+    "len",
+    "time",
+    "strftime",
+    "localtime",
+    "sum",
+    "list",
+    "range",
+    "enumerate",
+    "max",
+    "_replay_attack"
+   ],
+   "consts": [
+    "True",
+    "'1) 原样回放 '",
+    "' '",
+    "'  frames='",
+    "'  soon 发键='",
+    "slice(None, 8, None)",
+    "'      '",
+    "'%m-%d %H:%M:%S'",
+    "'  '",
+    "' ifdur='",
+    "' pwfdur='",
+    "'      ... 共 '",
+    "' 次'",
+    "'  注意：历史数据里的发键若均属真实 <60s 递减，属正常；恒为 0 说明门控偏严，需核对。'",
+    "'  无数据'",
+    "'2) 反事实：残片伪值（恒定 / 抖动）'",
+    "'恒定 1'",
+    "<code:<lambda>>",
+    "'抖动 1/11'",
+    "<code:<lambda>>",
+    "<code:<genexpr>>",
+    "'<10'",
+    "' innerfire_soon = '",
+    "' 次  '",
+    "'OK'",
+    "'**FAIL**'",
+    "False",
+    "'3) 正向：真实递减 → 补满 → 再递减（每周期恰好一次）'",
+    "1790000000.0",
+    "600",
+    "'t'",
+    "'values'",
+    "'hp'",
+    "743",
+    "'hpmax'",
+    "'combat'",
+    "'casting'",
+    "None",
+    "'castleft'",
+    "'buffmiss'",
+    "'ws'",
+    "'pwfdur'",
+    "3000",
+    "'ifdur'",
+    "'  两个周期（'",
+    "' 帧）-> '",
+    "' 次（应 = 2）'",
+    "'4) 用户要求：剩余 <1 分钟无条件补'",
+    "'启动即 55s 递减'",
+    "'启动即 30s 递减'",
+    "'满值 600 递减到 40'",
+    "'恒定 30（无递减证据）'",
+    "'恒定 1（残片伪值）'",
+    "'单帧暴跌 581→1→581'",
+    "<code:<genexpr>>",
+    "'<22'",
+    "' -> '",
+    "' 次（'",
+    "'应≥1'",
+    "'应=0'",
+    "'）  '",
+    "'5) 攻击层场景回放（在历史帧上叠加战斗量）'",
+    "'[PASS] 回放全通过'",
+    "'[FAIL] 见上方分项'",
+    "'=========================================================================='",
+    "-5",
+    "(600, 599, 598, 581, 1, 581, 580, 579)"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.cmd_replay.<lambda>",
+   "firstlineno": 2088,
+   "argcount": 2,
+   "varnames": [
+    "v",
+    "n"
+   ],
+   "names": [
+    "dict"
+   ],
+   "consts": [
+    "1",
+    "('ifdur', 'buffmiss')"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.cmd_replay.<lambda>",
+   "firstlineno": 2089,
+   "argcount": 2,
+   "varnames": [
+    "v",
+    "n"
+   ],
+   "names": [
+    "dict"
+   ],
+   "consts": [
+    "2",
+    "('ifdur', 'buffmiss')"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.cmd_replay.<genexpr>",
+   "firstlineno": 2092,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "_t",
+    "nm",
+    "_i",
+    "_p"
+   ],
+   "names": [],
+   "consts": [
+    "'innerfire_soon'",
+    "None"
+   ],
+   "docstring": "innerfire_soon"
+  },
+  {
+   "qualname": "<module>.cmd_replay.<genexpr>",
+   "firstlineno": 2134,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "_t",
+    "nm",
+    "_i",
+    "_p"
+   ],
+   "names": [],
+   "consts": [
+    "'innerfire_soon'",
+    "None"
+   ],
+   "docstring": "innerfire_soon"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 2155,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'rows'",
+    "'list[dict]'",
+    "'return'",
+    "'bool'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack",
+   "firstlineno": 2155,
+   "argcount": 1,
+   "varnames": [
+    "rows",
+    "seq",
+    "sk"
+   ],
+   "names": [
+    "len",
+    "load_profile"
+   ],
+   "consts": [
+    "'用历史帧的打底数据 + 合成战斗量，验证攻击层行为。\\n\\n为什么在历史帧上做：真实帧带着真实的 HP/MP/buff 抖动与偶发解码野值，\\n比纯合成序列更能暴露门控漏洞。\\n\\n时间轴：历史帧不按墙钟（1:1 采样会变成每秒 1 拍，把 1.5s GCD 撑爆），\\n统一用 0.25s/帧的合成时钟 —— 更接近真机 4 拍/秒。\\n'",
+    "True",
+    "slice(None, 400, None)",
+    "'t'",
+    "0.0",
+    "'values'",
+    "0.25",
+    "<code:seq>",
+    "'tgtexist'",
+    "'tgtdead'",
+    "False",
+    "'tgthostile'",
+    "'rngmelee'",
+    "'rngspell'",
+    "'pwr'",
+    "500",
+    "'pwrmax'",
+    "'gcdleft'",
+    "'failcode'",
+    "'failseq'",
+    "'dmgseq'",
+    "'killseq'",
+    "'tgtseq'",
+    "'skillmask'",
+    "'tgtdot'",
+    "'tgthpmax'",
+    "'mbcd'",
+    "'常态战斗'",
+    "<code:<lambda>>",
+    "<code:<lambda>>",
+    "'开自动攻击+起手 5'",
+    "'DoT 补齐链'",
+    "<code:<lambda>>",
+    "<code:<lambda>>",
+    "'5→6→7 三条都会发'",
+    "'无目标'",
+    "<code:<lambda>>",
+    "<code:<lambda>>",
+    "'只按 TAB，1.5s 限速'",
+    "'目标已死'",
+    "<code:<lambda>>",
+    "<code:<lambda>>",
+    "'只换目标，限速'",
+    "'GCD 永远未结束'",
+    "<code:<lambda>>",
+    "<code:<lambda>>",
+    "'零技能键'",
+    "'DoT 不可读→本地推定'",
+    "<code:<lambda>>",
+    "<code:<lambda>>",
+    "'5→6→7 依次补齐'",
+    "'skills'",
+    "'cost'",
+    "'全程法力不足'",
+    "<code:<lambda>>",
+    "<code:<lambda>>",
+    "'耗蓝技能全拦'",
+    "('profile',)",
+    "'法力充足'",
+    "<code:<lambda>>",
+    "<code:<lambda>>",
+    "'同表放行'",
+    "'超距(法术)'",
+    "<code:<lambda>>",
+    "<code:<lambda>>",
+    "'DoT 全不发'",
+    "'持续超距失败'",
+    "<code:<lambda>>",
+    "<code:<lambda>>",
+    "'有前进动作'",
+    "'技能冷却失败粘滞'",
+    "<code:<lambda>>",
+    "<code:<lambda>>",
+    "'不崩'",
+    "(None,)"
+   ],
+   "docstring": "用历史帧的打底数据 + 合成战斗量，验证攻击层行为。\n\n为什么在历史帧上做：真实帧带着真实的 HP/MP/buff 抖动与偶发解码野值，\n比纯合成序列更能暴露门控漏洞。\n\n时间轴：历史帧不按墙钟（1:1 采样会变成每秒 1 拍，把 1.5s GCD 撑爆），\n统一用 0.25s/帧的合成时钟 —— 更接近真机 4 拍/秒。\n"
+  },
+  {
+   "qualname": "<module>._replay_attack.seq",
+   "firstlineno": 2169,
+   "argcount": 4,
+   "varnames": [
+    "label",
+    "mutate",
+    "want",
+    "profile",
+    "b",
+    "got",
+    "i",
+    "r",
+    "v",
+    "act",
+    "pred",
+    "desc",
+    "good"
+   ],
+   "names": [
+    "AttackBrain",
+    "enumerate",
+    "dict",
+    "get",
+    "update",
+    "tick",
+    "append",
+    "print",
+    "len"
+   ],
+   "consts": [
+    "False",
+    "('screen_read',)",
+    "'values'",
+    "'type'",
+    "'press'",
+    "'why'",
+    "'  '",
+    "'<28'",
+    "' -> '",
+    "'>4'",
+    "' 键  '",
+    "'OK'",
+    "'**FAIL**'",
+    "'（'",
+    "'）'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2194,
+   "argcount": 2,
+   "varnames": [
+    "i",
+    "_n"
+   ],
+   "names": [
+    "dict"
+   ],
+   "consts": [
+    "('dmgseq',)"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2195,
+   "argcount": 1,
+   "varnames": [
+    "g"
+   ],
+   "names": [
+    "set"
+   ],
+   "consts": [
+    "'auto_attack'",
+    "'痛'"
+   ],
+   "docstring": "auto_attack"
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2200,
+   "argcount": 2,
+   "varnames": [
+    "i",
+    "_n"
+   ],
+   "names": [
+    "dict",
+    "DOT_SWP",
+    "DOT_DP",
+    "DOT_VE",
+    "min"
+   ],
+   "consts": [
+    "0",
+    "('tgtdot',)"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2203,
+   "argcount": 1,
+   "varnames": [
+    "g"
+   ],
+   "names": [
+    "set"
+   ],
+   "consts": [
+    "'痛'",
+    "frozenset({'吸血鬼拥抱', '痛', '噬灵瘟疫'})"
+   ],
+   "docstring": "痛"
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2207,
+   "argcount": 2,
+   "varnames": [
+    "i",
+    "_n"
+   ],
+   "names": [
+    "dict"
+   ],
+   "consts": [
+    "False",
+    "('tgtexist',)"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2208,
+   "argcount": 1,
+   "varnames": [
+    "g"
+   ],
+   "names": [
+    "set",
+    "len"
+   ],
+   "consts": [
+    "'need_target'"
+   ],
+   "docstring": "need_target"
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2211,
+   "argcount": 2,
+   "varnames": [
+    "i",
+    "_n"
+   ],
+   "names": [
+    "dict"
+   ],
+   "consts": [
+    "True",
+    "('tgtdead',)"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2212,
+   "argcount": 1,
+   "varnames": [
+    "g"
+   ],
+   "names": [
+    "set",
+    "len"
+   ],
+   "consts": [
+    "'need_target'"
+   ],
+   "docstring": "need_target"
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2215,
+   "argcount": 2,
+   "varnames": [
+    "i",
+    "_n"
+   ],
+   "names": [
+    "dict"
+   ],
+   "consts": [
+    "2",
+    "('gcdleft',)"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2216,
+   "argcount": 1,
+   "varnames": [
+    "g"
+   ],
+   "names": [
+    "set"
+   ],
+   "consts": [
+    "'auto_attack'",
+    "'need_target'"
+   ],
+   "docstring": "auto_attack"
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2221,
+   "argcount": 2,
+   "varnames": [
+    "i",
+    "_n"
+   ],
+   "names": [
+    "dict"
+   ],
+   "consts": [
+    "None",
+    "('tgtdot',)"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2222,
+   "argcount": 1,
+   "varnames": [
+    "g"
+   ],
+   "names": [
+    "set"
+   ],
+   "consts": [
+    "'痛'",
+    "frozenset({'吸血鬼拥抱', '痛', '噬灵瘟疫'})"
+   ],
+   "docstring": "痛"
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2229,
+   "argcount": 2,
+   "varnames": [
+    "i",
+    "_n"
+   ],
+   "names": [
+    "dict"
+   ],
+   "consts": [
+    "50",
+    "('pwr',)"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2230,
+   "argcount": 1,
+   "varnames": [
+    "g",
+    "sk"
+   ],
+   "names": [
+    "set"
+   ],
+   "consts": [
+    "'skills'",
+    "'name'"
+   ],
+   "docstring": "skills"
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2233,
+   "argcount": 2,
+   "varnames": [
+    "i",
+    "_n"
+   ],
+   "names": [
+    "dict"
+   ],
+   "consts": [
+    "5000",
+    "('pwr',)"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2234,
+   "argcount": 1,
+   "varnames": [
+    "g",
+    "sk"
+   ],
+   "names": [
+    "bool",
+    "set"
+   ],
+   "consts": [
+    "'skills'",
+    "'name'"
+   ],
+   "docstring": "skills"
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2238,
+   "argcount": 2,
+   "varnames": [
+    "i",
+    "_n"
+   ],
+   "names": [
+    "dict"
+   ],
+   "consts": [
+    "False",
+    "('rngspell',)"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2239,
+   "argcount": 1,
+   "varnames": [
+    "g"
+   ],
+   "names": [
+    "set"
+   ],
+   "consts": [
+    "'痛'",
+    "frozenset({'吸血鬼拥抱', '痛', '噬灵瘟疫'})"
+   ],
+   "docstring": "痛"
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2242,
+   "argcount": 2,
+   "varnames": [
+    "i",
+    "_n"
+   ],
+   "names": [
+    "dict"
+   ],
+   "consts": [
+    "1",
+    "('failseq', 'failcode')"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2244,
+   "argcount": 1,
+   "varnames": [
+    "g"
+   ],
+   "names": [
+    "len"
+   ],
+   "consts": [
+    "0"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2246,
+   "argcount": 2,
+   "varnames": [
+    "i",
+    "_n"
+   ],
+   "names": [
+    "dict"
+   ],
+   "consts": [
+    "5",
+    "('failcode',)"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._replay_attack.<lambda>",
+   "firstlineno": 2247,
+   "argcount": 1,
+   "varnames": [
+    "g"
+   ],
+   "names": [],
+   "consts": [
+    "True"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 2261,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'src'",
+    "'str'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>._parse_lua_cells",
+   "firstlineno": 2261,
+   "argcount": 1,
+   "varnames": [
+    "src",
+    "out",
+    "m"
+   ],
+   "names": [
+    "re",
+    "finditer",
+    "append",
+    "group",
+    "int"
+   ],
+   "consts": [
+    "'从 Lua 源码抽 { id = \"X\", bg = {r,g,b} } 序列（保持文件内顺序）。'",
+    "'\\\\{\\\\s*id\\\\s*=\\\\s*\"([A-Z_]+)\"\\\\s*,\\\\s*bg\\\\s*=\\\\s*\\\\{\\\\s*(\\\\d+)\\\\s*,\\\\s*(\\\\d+)\\\\s*,\\\\s*(\\\\d+)\\\\s*\\\\}'"
+   ],
+   "docstring": "从 Lua 源码抽 { id = \"X\", bg = {r,g,b} } 序列（保持文件内顺序）。"
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 2272,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'lua_path'",
+    "'str | None'",
+    "'return'",
+    "'int'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.cmd_contract",
+   "firstlineno": 2272,
+   "argcount": 1,
+   "varnames": [
+    "lua_path",
+    "path",
+    "src",
+    "e",
+    "lua",
+    "bad",
+    "i",
+    "lid",
+    "lbg",
+    "pid",
+    "pbg",
+    "m",
+    "geo",
+    "lua_bool_expected",
+    "need_w",
+    "need_h",
+    "b"
+   ],
+   "names": [
+    "LUA_PATH_DEFAULT",
+    "Path",
+    "read_text",
+    "OSError",
+    "print",
+    "_parse_lua_cells",
+    "len",
+    "CELLS",
+    "append",
+    "enumerate",
+    "zip",
+    "tuple",
+    "re",
+    "search",
+    "groups",
+    "CELL_W",
+    "CELL_H",
+    "CELL_GAP",
+    "int",
+    "group",
+    "set",
+    "BOOL_CELLS",
+    "sorted",
+    "ANCHOR_DX",
+    "ANCHOR_DY",
+    "ROWS",
+    "ANCHOR_W",
+    "ANCHOR_H",
+    "range"
+   ],
+   "consts": [
+    "'Lua 插件格位表 ↔ Python 常量逐项比对。任何不一致 → 非零退出。'",
+    "'utf-8'",
+    "'replace'",
+    "('encoding', 'errors')",
+    "'[FAIL] 读不到 Lua: '",
+    "None",
+    "'格数不一致：Lua '",
+    "' vs Python '",
+    "('start',)",
+    "'第 '",
+    "' 格 id 不一致：Lua='",
+    "' Py='",
+    "' 背景色不一致：Lua='",
+    "'local CW, CH, GAP = (\\\\d+), (\\\\d+), (\\\\d+)'",
+    "'Lua 缺 CW/CH/GAP 定义'",
+    "<code:<genexpr>>",
+    "'格子几何不一致：Lua='",
+    "'local ROWS = (\\\\d+)'",
+    "'Lua ROWS='",
+    "' 装不下 '",
+    "' 格'",
+    "'BOOL_CELLS 与契约不符：'",
+    "2.0",
+    "'截屏区不足：需 '",
+    "'.0f'",
+    "'x'",
+    "'，实 '",
+    "'FAILCODE 取值域不完整'",
+    "'[FAIL] 契约不一致：'",
+    "'   -'",
+    "'[PASS] 契约一致：'",
+    "' 格 · 几何 '",
+    "'/'",
+    "' · ROWS='",
+    "' · 截屏区 '",
+    "frozenset({'TGTHOSTILE', 'CASTING', 'RNGMELEE', 'WS', 'RNGSPELL', 'TGTEXIST', 'COMBAT', 'TGTDEAD'})",
+    "frozenset({0, 1, 2, 3, 4, 5, 6, 7, 8, 9})"
+   ],
+   "docstring": "Lua 插件格位表 ↔ Python 常量逐项比对。任何不一致 → 非零退出。"
+  },
+  {
+   "qualname": "<module>.cmd_contract.<genexpr>",
+   "firstlineno": 2297,
+   "argcount": 1,
+   "varnames": [
+    ".0",
+    "x"
+   ],
+   "names": [
+    "int"
+   ],
+   "consts": [
+    "None"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.__annotate__",
+   "firstlineno": 2332,
+   "argcount": 1,
+   "varnames": [
+    "format"
+   ],
+   "names": [],
+   "consts": [
+    "2",
+    "'return'",
+    "'None'"
+   ],
+   "docstring": null
+  },
+  {
+   "qualname": "<module>.main",
+   "firstlineno": 2332,
+   "argcount": 0,
+   "varnames": [
+    "ap",
+    "sub",
+    "p_replay",
+    "p_con",
+    "p_run",
+    "a",
+    "vals",
+    "note"
+   ],
+   "names": [
+    "argparse",
+    "ArgumentParser",
+    "add_subparsers",
+    "add_parser",
+    "add_argument",
+    "str",
+    "float",
+    "int",
+    "parse_args",
+    "hasattr",
+    "sys",
+    "stdout",
+    "reconfigure",
+    "cmd",
+    "exit",
+    "cmd_test",
+    "selftest",
+    "cmd_replay",
+    "logs",
+    "cmd_contract",
+    "getattr",
+    "decode_screen",
+    "grab",
+    "print",
+    "json",
+    "dumps",
+    "time",
+    "run_loop",
+    "dry",
+    "interval",
+    "frames",
+    "log",
+    "quiet",
+    "load_profile"
+   ],
+   "consts": [
+    "'PixelBridge — 截屏解码 → 规则 → 后台发键（单文件）'",
+    "('description',)",
+    "'cmd'",
+    "True",
+    "('dest', 'required')",
+    "'test'",
+    "'合成图解码自检（无需游戏）'",
+    "('help',)",
+    "'selftest'",
+    "'规则门控矩阵全验证'",
+    "'replay'",
+    "'历史 JSONL 回放验证'",
+    "'logs'",
+    "'+'",
+    "('nargs',)",
+    "'once'",
+    "'截屏解码一次并打印 JSON'",
+    "'contract'",
+    "'Lua ↔ Python 格位契约比对'",
+    "'--lua'",
+    "None",
+    "('type', 'default')",
+    "'run'",
+    "'主循环'",
+    "'--dry'",
+    "'store_true'",
+    "'解码但不发键'",
+    "('action', 'help')",
+    "'--interval'",
+    "0.0",
+    "'--frames'",
+    "'跑 N 拍后退出'",
+    "('type', 'default', 'help')",
+    "'--log'",
+    "'JSONL 取证日志'",
+    "'--quiet'",
+    "'不打印 stdout'",
+    "'--attack'",
+    "'启用攻击层（目标选择/技能优先级/失败自适应）'",
+    "'--profile'",
+    "'attack_profile.json 路径'",
+    "'reconfigure'",
+    "'utf-8'",
+    "'replace'",
+    "('encoding', 'errors')",
+    "'lua'",
+    "'ts'",
+    "'values'",
+    "'note'",
+    "False",
+    "('ensure_ascii',)",
+    "'attack'",
+    "'profile'",
+    "('quiet', 'attack', 'profile')"
+   ],
+   "docstring": "PixelBridge — 截屏解码 → 规则 → 后台发键（单文件）"
+  }
+ ]
+}
