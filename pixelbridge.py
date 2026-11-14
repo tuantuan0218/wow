@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import random
 import ctypes
 import json
 import re
@@ -20,12 +21,13 @@ import sys
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).parent
 
-# ---- 屏幕色块协议（v2 攻击层 26 格，与 CONTRACT.md §2 对齐）----
+# ---- 屏幕色块协议（v2 攻击层 27 格，与 CONTRACT.md §2 对齐）----
 CELLS = [
     ("CAL", (255, 0, 255)),        # 品红校准锚，文本 "0123456789"
     ("HP", (200, 30, 30)),
@@ -53,9 +55,11 @@ CELLS = [
     ("DMGSEQ", (80, 80, 220)),
     ("KILLSEQ", (220, 220, 80)),
     ("TGTSEQ", (220, 80, 220)),
+    ("TGTHP", (160, 40, 220)),
+    ("PBRTGTPAIN", (40, 160, 220)),  # PBRotate v7 原生容器痛旗标（Musca 配方）
 ]
 BOOL_CELLS = {"COMBAT", "CASTING", "WS", "TGTEXIST", "TGTDEAD",
-              "TGTHOSTILE", "RNGMELEE", "RNGSPELL"}
+              "TGTHOSTILE", "RNGMELEE", "RNGSPELL", "PBRTGTPAIN"}
 BG_TOL = 12          # 背景色容差
 MIN_CELL_PX = 300    # 色块最少命中像素
 GLYPH = (24, 32)     # 字形模板归一化尺寸 (w, h)
@@ -65,8 +69,8 @@ CELL_W, CELL_H, CELL_GAP = 64, 22, 4
 SLOTS = {name: divmod(i, 5) for i, (name, _bg) in enumerate(CELLS) if i > 0}
 
 ANCHOR_DX, ANCHOR_DY = 24, 24    # 校准锚 → 数据区偏移
-ANCHOR_W, ANCHOR_H = 760, 336    # 截屏区尺寸（[RECON] 26 格 6 行，原快照 120 不够）
-ROWS = 6                         # [RECON] ceil(26/5)=6
+ANCHOR_W, ANCHOR_H = 760, 336    # 截屏区尺寸（[RECON] 27 格 6 行，原快照 120 不够）
+ROWS = 6                         # [RECON] ceil(27/5)=6
 
 
 def find_cell(img: np.ndarray, bg: tuple[int, int, int],
@@ -235,6 +239,8 @@ def _decode_crop(crop: np.ndarray, templates, is_bool: bool = False):
         return None
     heights = [b.shape[0] for _, _, b in glyphs]
     ref = max(heights)
+    if ref < crop.shape[0] * 0.25:
+        return None  # 整格字形过矮（如 "--" 横杠、噪点）→ 不可读，别硬凑数字
     digits = []
     for (gx0, gx1, b), h in zip(glyphs, heights):
         if h < ref * 0.35 and (gx1 - gx0) > ref * 0.3:
@@ -511,21 +517,34 @@ _ARMED: dict = {}
 _OK: dict = {}
 
 RULES = [
-    ('pwf', lambda v: v.get('buffmiss') in (1, 3), '.', 3.0),
-    ('innerfire', lambda v: v.get('buffmiss') in (2, 3), '/', 3.0),
+    # 位码判缺：bit16（缺神圣之灵）加入后，in (1,3) 会漏掉 17/19 等组合，改按位判；
+    # 2026-11-14 三次定案：骑乘门解除（韧/火/灵施放不下马）——只保留喝水门
+    # not (bm & 8)；骑乘时照样脱战补 buff（"不掉坐骑"仅指不按会下马的键）。
+    # 2026-11-14 二次定案：恢复补心灵之火——/pbauto 原生自动施法在本服无效
+    # （探针 588="-|-"，GetSpellAutoCast 返回非布尔），Python 侧负责补挂。
+    # 2026-11-15 用户二次定案：恢复补 buff（"不补 buff"当天撤销）。
+    ('pwf', lambda v: isinstance(v.get('buffmiss'), int)
+        and not (v['buffmiss'] & 8)
+        and (v['buffmiss'] & 1), '.', 3.0),
+    ('ds', lambda v: isinstance(v.get('buffmiss'), int)
+        and not (v['buffmiss'] & 8)
+        and (v['buffmiss'] & 16), ',', 3.0),
+    ('innerfire', lambda v: isinstance(v.get('buffmiss'), int)
+        and not (v['buffmiss'] & 8)
+        and (v['buffmiss'] & 2), '/', 3.0),
     ('pwf_soon', lambda v:
         v.get('buffmiss') is not None
         and _OK.get('pwfdur') is True
         and isinstance(v.get('pwfdur'), (int, float))
         and 0 < v['pwfdur'] < 60
-        and not (isinstance(v.get('buffmiss'), int) and v['buffmiss'] & 12),
+        and not (isinstance(v.get('buffmiss'), int) and v['buffmiss'] & 8),
      '.', 3.0),
     ('innerfire_soon', lambda v:
         v.get('buffmiss') is not None
         and _OK.get('ifdur') is True
         and isinstance(v.get('ifdur'), (int, float))
         and 0 < v['ifdur'] < 60
-        and not (isinstance(v.get('buffmiss'), int) and v['buffmiss'] & 12),
+        and not (isinstance(v.get('buffmiss'), int) and v['buffmiss'] & 8),
      '/', 3.0),
     ('shield', lambda v:
         v.get('combat') is True
@@ -537,7 +556,11 @@ RULES = [
      '7', 30.0),
 ]
 
-BUFF_RULES = frozenset({'innerfire_soon', 'innerfire', 'pwf', 'pwf_soon'})
+BUFF_RULES = frozenset({'pwf', 'pwf_soon', 'innerfire', 'innerfire_soon',
+                        'ds'})
+# buffmiss 位码 → 规则名（pending 回执验证用；run_loop/auto 共用）
+BUFF_BIT = {'pwf': 1, 'pwf_soon': 1, 'innerfire': 2, 'innerfire_soon': 2,
+            'ds': 16}
 PENDING_VERIFY_DELAY = 2.5
 
 BACKOFF_STEPS = (0.0, 3.0, 6.0, 12.0, 24.0, 60.0)
@@ -656,6 +679,145 @@ DEFAULT_PROFILE = {
     ],
 }
 SKILL_RANGES = ('melee', 'spell', 'any')
+
+# ---- 半自动 hint 模式（2026-11-12）----
+# PBRotate 决策经 PixelBridge SKILLMASK 格上屏（Lua 端 PB_SKILL_MAP）：
+# 1=暗言术：痛  2=噬灵瘟疫  3=吸血鬼拥抱  4=心灵震爆  0=待机。
+# 本表只做 序号→静态宏键 的提示映射，不按键。
+HINT_KEYS = {
+    1: ('5', '暗言术：痛'),
+    2: ('6', '噬灵瘟疫'),
+    3: ('7', '吸血鬼拥抱'),
+    4: ('8', '心灵震爆'),
+}
+
+# ── 暗言术：灭（键 9，2026-11-13 用户需求：敌人血量低于斩杀线才放）──────
+# Forever 新技能，r1 32 级学（293-311 伤），r4 56 级（444-472 伤），
+# 放空（目标没被灭死）吃 30% 最大生命反噬。
+# 2026-11-14 用户定案：无脑灭——斩杀线就是 20%×tgthpmax，不再与 280
+# （必杀上限）取交集；20% 以下偶尔放空可接受。
+# 判定走 TGTHP 明文格（机密值 SetText 透传，PixelBridge v1 实证通道）——
+# 插件读不到目标血量（机密值），这是 combat 决策首次离开 PBRotate。
+SWD_KILL_PCT = 0.20     # 用户定案：20% 血以下无脑放灭（2026-11-14，
+                        # 原 min(20%, 280) 的 280 必杀上限已删）
+SWD_CD = 10.0           # 灭冷却（秒，用户 2026-11-14 实测定案）：
+                        # 发出后 CD 转好前不发 9；同目标 CD 好了可再补
+SWD_CONFIRM_FRAMES = 2   # 连续 2 帧低于阈值才按（防单帧冻结/瞬变误读）
+
+# ── 痛图标像素判定（2026-11-13：同名怪名字键失效 → 读屏真值）──────────
+# 战斗中光环 API 全被 Secret Values 加密（痛全 rank 保密级=2，Forever 官方
+# WeakAuras 移植亦止步于此），唯一加密不了的是客户端渲染出来的像素——
+# 目标框 debuff 区的痛图标。首次按 5 �后自动差分标定（无需人工配合），
+# 之后每帧模板匹配，用像素真值重映射 skillmask：
+#   像素=在位 → 插件的补痛(1)改打心爆(4)；像素=缺 → 待机/心爆(0/4)补痛(1)
+PAIN_TPL_FILE = Path(__file__).with_name('pain_template.npz')
+PAIN_MATCH_TH = 0.72       # TM_CCOEFF_NORMED 阈值：高=宁可误判缺（多重按一次5）
+# 痛在位窗口（Python 侧，2026-11-15 实证后新增）：
+# /pbrf 现场证据「施放 4 成功 0」——战斗中 UNIT_SPELLCAST_SUCCEEDED 的
+# spellID 是机密值，pcall(spellID == id) 必抛 → 插件侧 painT 永远起不来，
+# decide() 每拍都返回痛 → 0.35s 一发无脑按 5（实测 14s 按了 40 次）。
+# 真值三通道全灭（容器 IsShown 抛错 poll:false/string、像素模板未标定、
+# 光环整体加密=true）。唯一可靠的“我按过 5”来源就是发键方自己 → 在
+# 这一层记窗口；换目标（tgtseq 变）作废。与 Lua PAIN_WINDOW 对齐。
+PAIN_WIN_PY = 16.0
+# v8 痛像素旗标（2026-11-15）：PBRotate initializeFrame 回调里建子帧
+# （父=痛按钮，Musca 配方），显隐由安全渲染路径跟随按钮；锚在解码网格
+# 第 29 槽位（row5 col3 空槽），画纯青色块 (0,230,230)。
+# 网格 28 色里最近的是 BUFFMISS (0,160,160)，逐通道差 70 > BG_TOL=12，
+# find_cell 不会撞色。青块出现 = 痛在位，消失 = 缺/被驱散。
+PAIN_PROBE_BG = (0, 230, 230)
+
+
+def pain_probe_present(img_bgr: np.ndarray):
+    """v8 像素旗标：解码区找青探针块。True/False，异常 None。
+
+    入参必须是 BGR（grab_full 同款 cv2 惯例）；PAIN_PROBE_BG 按 RGB 定义，
+    在此翻转。探针块在解码网格内（青色调），无需限定 region。
+    """
+    try:
+        return find_cell(img_bgr, PAIN_PROBE_BG[::-1]) is not None
+    except Exception:
+        return None
+
+
+def grab_full():
+    """整屏抓图（BGR，cv2 用）。抓 WoW 窗口区域（找不到窗口退主显示器）。
+
+    2026-11-15 修复：原来抓 monitors[1]（副屏 1280x1024），而 WoW 在
+    主屏（monitors[2]）——痛图标差分标定从没成过功就是这个原因。
+    """
+    import mss
+    with mss.mss() as s:
+        rect = wow_window_rect()
+        if rect:
+            x0, y0, x1, y1 = rect
+            mon = {'left': x0, 'top': y0,
+                   'width': x1 - x0, 'height': y1 - y0}
+        else:
+            mon = s.monitors[1]
+        shot = s.grab(mon)
+        return cv2.cvtColor(
+            np.array(Image.frombytes('RGB', shot.size, shot.rgb)),
+            cv2.COLOR_RGB2BGR)
+
+
+def _purple_mask_bgr(img):
+    b = img[:, :, 0].astype(np.int16)
+    g = img[:, :, 1].astype(np.int16)
+    r = img[:, :, 2].astype(np.int16)
+    return (b > 100) & (b > r + 20) & (r > g + 20) & (g < 120)
+
+
+def calibrate_pain_icon(pre, post):
+    """施法前后差分 → 新出现的紫色方块 = 痛图标。
+
+    返回 (模板图, 搜索区(x0,y0,x1,y1)) 或 None（没找到合格图块）。
+    """
+    if pre is None or post is None or pre.shape != post.shape:
+        return None
+    diff = np.abs(post.astype(np.int16) - pre.astype(np.int16)).sum(axis=2)
+    pm = _purple_mask_bgr(post) & (diff > 90)
+    if pm.sum() < 60:
+        return None
+    ys, xs = np.where(pm)
+    y0, y1 = int(ys.min()), int(ys.max())
+    x0, x1 = int(xs.min()), int(xs.max())
+    h, w = y1 - y0 + 1, x1 - x0 + 1
+    # 图标必须是 12~80px 的近方形（目标框 debuff 图标）
+    if w < 12 or h < 12 or w > 80 or h > 80 or abs(w - h) > max(w, h) // 2:
+        return None
+    tpl = post[y0:y1 + 1, x0:x1 + 1].copy()
+    # 搜索区：图标左右各放宽 2 倍宽（debuff 增减时图标位置会平移）
+    rx0 = max(0, x0 - w * 2)
+    ry0 = max(0, y0 - 12)
+    rx1 = min(post.shape[1], x1 + 1 + w * 2)
+    ry1 = min(post.shape[0], y1 + 1 + 12)
+    return tpl, (rx0, ry0, rx1, ry1)
+
+
+def load_pain_tpl():
+    try:
+        d = np.load(PAIN_TPL_FILE)
+        return {'tpl': d['tpl'], 'region': tuple(int(v) for v in d['region'])}
+    except Exception:
+        return None
+
+
+def save_pain_tpl(tpl, region):
+    try:
+        np.savez(PAIN_TPL_FILE, tpl=tpl, region=np.array(region))
+        return True
+    except Exception:
+        return False
+
+
+def pain_pixel_present(tpl, region, img):
+    x0, y0, x1, y1 = region
+    crop = img[y0:y1, x0:x1]
+    if (crop.shape[0] < tpl.shape[0] or crop.shape[1] < tpl.shape[1]):
+        return False
+    res = cv2.matchTemplate(crop, tpl, cv2.TM_CCOEFF_NORMED)
+    return float(res.max()) >= PAIN_MATCH_TH
 
 
 def _norm_skill(raw, idx: int = 0):
@@ -1102,6 +1264,409 @@ class AttackBrain:
         return False
 
 
+def run_hint(interval=0.2, frames=None):
+    """半自动提示循环（2026-11-12）：PBRotate 决策(SkillMask) → 终端提示按键。
+
+    只读屏幕、只打印，不发键、不注入 —— 插件沙箱完全合规。
+    门控沿用 PBRotate 侧判定（脱战/无目标/目标死时 skillmask=0），
+    终端只在状态变化时打印一行。
+    """
+    last_state = None
+    n = 0
+    while frames is None or n < frames:
+        n += 1
+        try:
+            vals, note = decode_screen(grab())
+        except Exception as e:
+            vals, note = None, f'grab-error:{e}'
+        if not vals or note == 'CAL_MISSING':
+            state = '… 校准锚丢失（确认插件已加载、屏幕无遮挡）'
+        elif vals.get('combat') is not True:
+            state = '脱战（进战斗打怪才会提示按键）'
+        elif vals.get('tgtexist') is not True:
+            state = '>>> 按 TAB 选目标 <<<'
+        elif vals.get('tgtdead') is True:
+            state = '>>> 当前目标已死，按 TAB 换下一个 <<<'
+        else:
+            sm = vals.get('skillmask')
+            if sm in HINT_KEYS:
+                key, name = HINT_KEYS[sm]
+                state = f'>>> 按 {key}   {name} <<<'
+            elif sm == 0:
+                state = '待机（GCD 中 / DoT 全在位）'
+            else:
+                state = f'决策未渲染 (skillmask={sm!r})'
+        if state != last_state:
+            stamp = time.strftime('%H:%M:%S')
+            safe_print(f'[{stamp}] {state}', flush=True)
+            last_state = state
+        time.sleep(interval)
+    return None
+
+# ---- 全自动发键模式（2026-11-13）----
+# 决策仍来自 PBRotate（SKILLMASK：1=痛 2=瘟疫 3=拥抱 4=心爆 0=待机），
+# Python 只补最后一环：把决策变成 keybd_event 硬件按键。
+# 通道选型：WoWKeys(PostMessage) 对本 DX 游戏实测无效（send_cmd/hist 实证），
+# press_macro.py 的 keybd_event 系统输入队列可行 —— 复用其 tap/窗口检测。
+# 按键策略：决策变化立即按（施法回执会推进决策）；决策不变时每
+# RETRY_GAP 秒重按一次（覆盖施法失败/回执丢失）。目标选择仍归人（TAB）。
+# 2026-11-13 用户定案：GCD 完全不看（施法容限会排队），点击间隔 <0.5s 且
+# 带随机抖动——每次重按间隔在 retry_gap×0.7 ~ retry_gap×1.15 之间随机。
+AUTO_RETRY_GAP = 0.35
+
+
+def auto_buff_st():
+    """auto 模式脱战补 buff 的跨帧状态（run_auto 持有，每帧传给 tick）。"""
+    return {'peace': 0, 'last_combat_t': -1e18, 'last': {},
+            'pending': {}, 'casting_since': None, 'gcd_until': 0.0}
+
+
+def auto_buff_tick(vals, note, now, st, can_press=True):
+    """auto 模式脱战补 buff：每帧调用一次，纯决策不发键。
+
+    复用旧 run brain 的 RULES / _backoff(BACKOFF_STEPS) /
+    PENDING_VERIFY_DELAY 位码回执验证与全部门控（喝水/读条/倒地/
+    peace<2 / 刚脱战 soon 静默；骑乘门 2026-11-14 已解除，韧/火/灵不下马）。
+    战斗中 BUFFMISS 恒 None → 规则不命中，
+    即战斗中不补 buff（Secret 遮罩，读不出就是补不了）。
+    返回 (key, rule, events)：key=本帧应按的键（None=不按）。
+    """
+    events = []
+    bm = vals.get('buffmiss') if vals else None
+
+    # 施法回执验证：延时后位码仍在 = 失败 → 退避（事故三的根治，同 run_loop）
+    for pk in list(st['pending']):
+        pv = st['pending'][pk]
+        if now - pv['t'] < PENDING_VERIFY_DELAY or bm is None:
+            continue
+        if (bm & pv['bit']) == 0:
+            _note_result(pv['rule'], True)
+            events.append(f"[KEEPER] {pv['rule']} cast OK "
+                          f"(buffmiss={bm})")
+        else:
+            _note_result(pv['rule'], False)
+            events.append(f"[KEEPER] {pv['rule']} cast FAILED "
+                          f"(buffmiss={bm}) "
+                          f"backoff {_backoff(pv['rule']):.0f}s")
+        del st['pending'][pk]
+
+    combat = vals.get('combat') if vals else None
+    if vals is not None:
+        st['peace'] = 0 if combat is not False else st['peace'] + 1
+    if combat is True:
+        st['last_combat_t'] = now
+    drinking = isinstance(bm, int) and (bm & 8) != 0
+
+    # 用户读条检测：读条中按键会被吃掉（README 门控；CASTLEFT=0 卡死 3s 放行）
+    if vals and vals.get('casting') is True:
+        cl = vals.get('castleft')
+        if isinstance(cl, (int, float)) and cl > 0:
+            st['casting_since'] = None
+            user_casting = True
+        else:
+            if st['casting_since'] is None:
+                st['casting_since'] = now
+            user_casting = (now - st['casting_since']) < 3.0
+    else:
+        st['casting_since'] = None
+        user_casting = False
+    dead = (vals.get('hp') is not None and vals['hp'] <= 1) if vals else False
+
+    _OK.clear()
+    if vals:
+        for k in ('pwfdur', 'ifdur'):
+            _OK[k] = _soon_ok(k, vals.get(k))
+
+    if (not can_press or not vals or note.startswith('CAL')
+            or combat is True or st['peace'] < 2
+            or drinking or user_casting or dead):
+        return None, None, events
+
+    for name, cond, key, cd in RULES:
+        if name not in BUFF_RULES:
+            continue
+        try:
+            hit = cond(vals)
+        except TypeError:
+            hit = False
+        if not hit:
+            continue
+        if now - st['last'].get(key, 0) < cd + _backoff(name):
+            continue
+        if now < st.get('gcd_until', 0.0):
+            # 上一发 buff 还在 GCD 里：连按会被吃掉（04:28 实锤：灵后 0.2s
+            # 按火被吃 → 回验失败 → 退避 → 用户看到"补了但有延迟"）
+            return None, None, events
+        if name in ('pwf_soon', 'innerfire_soon') \
+                and now - st['last_combat_t'] < 5.0:
+            continue
+        if name == 'pwf_soon':
+            _soon_shot('pwfdur')
+        elif name == 'innerfire_soon':
+            _soon_shot('ifdur')
+        st['last'][key] = now
+        st['gcd_until'] = now + 1.6
+        st['pending'][key] = {'rule': name, 't': now, 'bit': BUFF_BIT[name]}
+        return key, name, events
+    return None, None, events
+
+
+def run_auto(interval=0.2, frames=None, dry=False,
+             retry_gap=AUTO_RETRY_GAP):
+    """全自动循环：SKILLMASK 决策 → keybd_event 发键。决策=PBRotate。
+
+    脱战时另有一层 buff 维护（auto_buff_tick）：BUFFMISS 位码缺什么补
+    什么（韧 .、火 /、神圣之灵 ，），失败退避；战斗中不补。
+    """
+    import press_macro as pm
+    hwnd = pm.find_wow()
+    if not hwnd:
+        safe_print('[FAIL] 找不到游戏窗口')
+        return
+    safe_print(f'[*] 全自动：决策=SKILLMASK 发键=keybd_event dry={dry} '
+               f'重按间隔={retry_gap}s', flush=True)
+    if not dry:
+        # 结构性修焦点陷阱：终端启动后焦点在终端，keybd_event 只进前台窗口。
+        # 启动即把游戏调到前台（press_macro.main 同款实证代码），发键不哑火。
+        pm.focus(hwnd)
+        safe_print('[*] 游戏已置前台。3 秒后开始发键（聊天输入框请先关掉；'
+                   'End=紧急停止）', flush=True)
+        time.sleep(3.0)
+    last_sig = None
+    last_key, last_press_t = None, 0.0
+    next_gap = retry_gap
+    n_press = 0
+    nofocus_n = 0
+    n = 0
+    user32 = ctypes.windll.user32
+    VK_END = 0x23
+    buff_st = auto_buff_st()
+    swd = {'ks': None, 'ts': None, 'streak': 0, 'armed': True,
+           't': -1e18}
+    pix = {'tpl': load_pain_tpl(), 'pre': None, 'cal_t': 0.0, 'err': 0}
+    pain = {'until': 0.0, 'ts': None, 'dp': 0.0, 've': 0.0}
+    #           痛 v5'：按过 5 后的在位窗口截止 + 瘟疫/拥抱 CD 记忆（Python 侧）
+    _ARMED.clear()
+    _DUR_BASE.clear()
+    _PEND.clear()
+    _OK.clear()
+    _PREV.clear()
+    _FAILS.clear()
+    while frames is None or n < frames:
+        n += 1
+        # 紧急停止：End 键（全屏游戏里 Ctrl+C 够不着，轮询 GetAsyncKeyState）
+        if user32.GetAsyncKeyState(VK_END) & 0x8000:
+            safe_print('[*] 检测到 End 键，紧急停止', flush=True)
+        # 痛图标自动标定：按过 5 且满 1.5s → 前后差分找新图标
+        if not dry and pix['cal_t'] > 0 and time.time() - pix['cal_t'] >= 1.5:
+            pre, pix['pre'] = pix['pre'], None
+            pix['cal_t'] = 0.0
+            got = None
+            try:
+                got = calibrate_pain_icon(pre, grab_full())
+            except Exception:
+                got = None
+            if got is not None:
+                save_pain_tpl(*got)
+                pix['tpl'] = {'tpl': got[0], 'region': got[1]}
+                safe_print('[*] 痛图标模板已标定（像素判定激活）', flush=True)
+        try:
+            vals, note = decode_screen(grab())
+        except Exception as e:
+            vals, note = None, f'grab-error:{e}'
+        fg_ok = dry or pm.foreground_is_wow(hwnd)
+        bkey, brule, bev = auto_buff_tick(vals, note, time.time(),
+                                          buff_st, can_press=fg_ok)
+        for ev in bev:
+            safe_print(f"[{time.strftime('%H:%M:%S')}] {ev}", flush=True)
+        if not vals or note == 'CAL_MISSING':
+            state, sig = '… 校准锚丢失（确认插件已加载、屏幕无遮挡）', 'CAL'
+        elif bkey is not None:
+            if not dry:
+                pm.tap(VK[bkey])   # 本模块 VK 含 OEM 字符（'.'=190 '/'=191）
+            n_press += 1
+            state = f'→ 已按 {bkey}（补 {brule}）'
+            sig = f'buff:{brule}:{bkey}'
+        elif vals.get('combat') is not True:
+            if fg_ok:
+                state, sig = '脱战（待机中）', 'peace'
+            else:
+                state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
+                sig = 'nofocus'
+        elif vals.get('tgtexist') is not True:
+            state, sig = '无目标（按 TAB 选怪）', 'notgt'
+        elif vals.get('tgtdead') is True:
+            state, sig = '目标已死（按 TAB 换下一个）', 'dead'
+        else:
+            sm = vals.get('skillmask')
+            # 斩杀灭（键 9）：TGTHP 明文格（见 SWD_KILL_PCT 注释）：
+            # 斩杀线 = 20%×tgthpmax（2026-11-14 无脑灭，280 必杀上限已删）；
+            # 玩家半血以上、连续 2 帧低于阈值；发出即记 CD（SWD_CD=10s），
+            # CD 转好同目标可再补，换目标（killseq/tgtseq）立即重装填但仍受
+            # CD 门——放空吃 30% 反噬。
+            hp, hpmax = vals.get('tgthp'), vals.get('tgthpmax')
+            ks, ts = vals.get('killseq'), vals.get('tgtseq')
+            if ks != swd['ks'] or ts != swd['ts']:
+                swd.update(ks=ks, ts=ts, streak=0, armed=True)
+            kill_line = (SWD_KILL_PCT * hpmax
+                         if isinstance(hpmax, int) and hpmax > 0 else None)
+            if not swd['armed'] and time.time() - swd['t'] >= SWD_CD:
+                swd['armed'] = True   # CD 转好，同目标允许再补一发
+            if (swd['armed'] and time.time() - swd['t'] >= SWD_CD
+                    and vals.get('casting') is not True
+                    and kill_line is not None and isinstance(hp, int)
+                    and 0 < hp < kill_line
+                    and isinstance(vals.get('hp'), int)
+                    and isinstance(vals.get('hpmax'), int)
+                    and vals['hp'] > 0.5 * vals['hpmax']):
+                swd['streak'] += 1
+            else:
+                swd['streak'] = 0
+            # 轮换让路（2026-11-14 用户定案：灭优先级太低）：目标在斩杀线内
+            # 且灭就绪时，心爆停按——否则轮换占住 GCD，9 被吃掉后 armed=False
+            # 同一目标 10s 内不再补，表现就是"灭优先级低"。
+            swd_hot = (swd['armed'] and time.time() - swd['t'] >= SWD_CD
+                       and vals.get('casting') is not True
+                       and kill_line is not None and isinstance(hp, int)
+                       and 0 < hp < kill_line)
+            # 实战诊断（2026-11-14：灭一仗不发 → 每隔 3s 打一行门控真值，
+            # 定位是 hp/hpmax 解码非整数、斩杀线 None 还是 streak 永远归零）
+            _nowd = time.time()
+            _dbg = (hp, hpmax, kill_line, swd['streak'], swd['armed'],
+                    vals.get('casting'),
+                    (round(vals['hp'] / vals['hpmax'], 2)
+                     if isinstance(vals.get('hp'), int)
+                     and isinstance(vals.get('hpmax'), int) and vals['hpmax']
+                     else None),
+                    ks, ts)
+            if _dbg != swd.get('dbg') and _nowd - swd.get('dbg_t', 0) >= 3:
+                swd['dbg'], swd['dbg_t'] = _dbg, _nowd
+                safe_print(f'[*] SWD诊断 tgthp={hp} tgthpmax={hpmax} '
+                           f'斩杀线={kill_line} streak={swd["streak"]} '
+                           f'armed={swd["armed"]} casting={vals.get("casting")} '
+                           f'我方血比={_dbg[6]} ks={ks} ts={ts}', flush=True)
+            swd_fired = False
+            if swd['streak'] >= SWD_CONFIRM_FRAMES:
+                if not dry and not pm.foreground_is_wow(hwnd):
+                    nofocus_n += 1
+                    state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
+                    sig = 'nofocus' if nofocus_n % 15 else f'nofocus:{nofocus_n}'
+                else:
+                    if not dry:
+                        pm.tap(VK['9'])
+                    n_press += 1
+                    swd['streak'] = 0
+                    swd['armed'] = False
+                    swd['t'] = time.time()
+                    swd_fired = True
+                    state = f'→ 已按 9   暗言术：灭（斩杀 tgthp={hp}）'
+                    sig = f'swd:{hp}:{n_press}'
+            # ── 痛真值 v8：像素旗标（青探针块）优先 → v7 旗标格 → v6 模板 ──
+            # v8：PBRotate 子帧青块（见 PAIN_PROBE_BG），父=痛按钮，显隐
+            # 自动跟随，无任何 Lua 读限制。优先于一切（旗标格已被
+            # forbidden object 封死，恒 nil）。
+            _v8 = pain_probe_present(grab_full())
+            cpain = vals.get('pbrtgtpain')
+            if _v8 is not None:
+                cpain = _v8
+            if cpain in (True, False) and sm in (0, 1, 4):
+                if cpain and sm == 1:
+                    sm = 4
+                elif not cpain and sm in (0, 4):
+                    sm = 1
+            elif pix['tpl'] is not None and not dry and sm in (0, 1, 4):
+                # 痛图标像素判定：读目标框真实渲染的 debuff 图标（同名怪
+                # 无法用名字区分，见 PAIN_MATCH_TH 上方注释）。真值重映射：
+                # 在位→补痛改打心爆；缺→待机/心爆改补痛。异常 10 次弃用。
+                try:
+                    _pp = pain_pixel_present(pix['tpl']['tpl'],
+                                             pix['tpl']['region'],
+                                             grab_full())
+                    if _pp and sm == 1:
+                        sm = 4
+                    elif not _pp and sm in (0, 4):
+                        sm = 1
+                except Exception:
+                    pix['err'] += 1
+                    if pix['err'] >= 10:
+                        pix['tpl'] = None
+                        safe_print('[*] 痛像素判定连续失败，退回插件决策',
+                                   flush=True)
+            if swd_fired:
+                pass   # 灭已按：本帧不再让 skillmask 分支覆盖 state（否则日志
+                       # 恒显示“灭让路”，看不出 9 到底发没发）
+            elif sm in HINT_KEYS and not swd_hot:
+                key, name = HINT_KEYS[sm]
+                now = time.time()
+                # 痛 v5'：真值通道全灭时，用"自己按过 5"当在位证据（见
+                # PAIN_WIN_PY 注释）。插件卡死在补痛时，Python 接管完整轮转：
+                # 窗口内依次补 6（瘟疫 24s CD）→ 7（拥抱 30s CD）→ 8（心爆）。
+                ts_now = vals.get('tgtseq')
+                if ts_now != pain['ts']:
+                    pain['ts'], pain['until'] = ts_now, 0.0
+                    pain['dp'], pain['ve'] = 0.0, 0.0
+                elif (key == '5' and now < pain['until']):
+                    if now >= pain['dp']:
+                        key, name = HINT_KEYS[2]      # 6 噬灵瘟疫
+                    elif now >= pain['ve']:
+                        key, name = HINT_KEYS[3]      # 7 吸血鬼拥抱
+                    else:
+                        key, name = HINT_KEYS[4]      # 8 心灵震爆
+                due = (key != last_key) or (now - last_press_t >= next_gap)
+                if due and not dry and not pm.foreground_is_wow(hwnd):
+                    nofocus_n += 1
+                    state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
+                    sig = 'nofocus' if nofocus_n % 15 else f'nofocus:{nofocus_n}'
+                elif due:
+                    if (key == '5' and not dry
+                            and pix['tpl'] is None
+                            and pix['cal_t'] == 0.0):
+                        # 标定：按 5 前抓一帧，1.5s 后与施法后差分
+                        try:
+                            pix['pre'] = grab_full()
+                            pix['cal_t'] = -1.0
+                        except Exception:
+                            pass
+                    if pix['cal_t'] == -1.0:
+                        pix['cal_t'] = time.time()   # 施法已发，1.5s 后差分
+                    if not dry:
+                        pm.tap(pm.VK[key])
+                    if key == '5':
+                        pain['until'] = now + PAIN_WIN_PY   # 记在位窗口
+                    elif key == '6':
+                        pain['dp'] = now + 24.0            # 瘟疫 CD（Python 侧记忆）
+                    elif key == '7':
+                        pain['ve'] = now + 30.0            # 拥抱 CD（Python 侧记忆）
+                    last_key, last_press_t, n_press = key, now, n_press + 1
+                    if key == '8':
+                        next_gap = 1.5   # 心爆无真 CD（cd=0 恒 ready）：
+                                         # 按 GCD 1.5s 节流，别每帧狂按
+                    else:
+                        next_gap = random.uniform(retry_gap * 0.7,
+                                                  retry_gap * 1.15)
+                    state = f'→ 已按 {key}   {name}'
+                    sig = f'press:{key}:{n_press}'
+                else:
+                    state = f'{key} {name} 已发，等施法回执…'
+                    sig = f'hold:{key}'
+            elif swd_hot and sm in HINT_KEYS:
+                state = (f'灭让路：目标 {hp} < 斩杀线 {kill_line:.0f}，'
+                         '心爆暂停，GCD 留给灭')
+                sig = f'swdyield:{hp}'
+            elif sm == 0:
+                state, sig = '待机（DoT 全在位 / 心爆冷却）', 'idle'
+            else:
+                state = f'决策未渲染 (skillmask={sm!r})'
+                sig = f'bad:{sm!r}'
+        if sig != last_sig:
+            stamp = time.strftime('%H:%M:%S')
+            safe_print(f'[{stamp}] {state}', flush=True)
+            last_sig = sig
+        time.sleep(interval)
+    safe_print(f'[*] 结束：共发键 {n_press} 次', flush=True)
+    return n_press
+
+
 def safe_print(*args, **kwargs):
     try:
         print(*args, **kwargs)
@@ -1250,8 +1815,7 @@ def run_loop(dry, interval, frames=None, log=None, sim=False,
                         _soon_shot('ifdur')
                     if name in BUFF_RULES:
                         pending[key] = {'rule': name, 't': now,
-                                        'bit': 1 if name.startswith('pwf')
-                                        else 2}
+                                        'bit': BUFF_BIT[name]}
                     fired.append(f'{name}->{key} ok={ok}')
                     all_fired.extend(fired)
                     break
@@ -1327,7 +1891,7 @@ def _load_font(px: int):
 
 
 def synth_image(truth_override: dict | None = None):
-    """合成 v2 协议测试图：26 格、5 列、2x 放大。返回 (ndarray, truth)。"""
+    """合成 v2 协议测试图：28 格、5 列、2x 放大。返回 (ndarray, truth)。"""
     CW, CH, GAP, COLS = 128, 44, 8, 5
     ROWSN = -(-len(CELLS) // COLS)
     H, W = ROWSN * (CH + GAP) + GAP, COLS * (CW + GAP) + GAP
@@ -1342,7 +1906,8 @@ def synth_image(truth_override: dict | None = None):
              'tgthpmax': 0, 'tgtdead': False, 'tgthostile': False,
              'rngmelee': False, 'rngspell': False,
              'dotcd': 0, 'pwrmax': 0, 'gcdleft': 0, 'failcode': 0,
-             'failseq': 0, 'dmgseq': 0, 'killseq': 0, 'tgtseq': 0}
+             'failseq': 0, 'dmgseq': 0, 'killseq': 0, 'tgtseq': 0,
+             'tgthp': 0, 'pbrtgtpain': False}
     texts = {'HP': '287', 'HPMAX': '327', 'COMBAT': '0',
              'CASTING': '0', 'CASTLEFT': '0', 'BUFFMISS': '0',
              'WS': '0', 'PWFDUR': '0', 'IFDUR': '0',
@@ -1352,7 +1917,8 @@ def synth_image(truth_override: dict | None = None):
              'RNGMELEE': '0', 'RNGSPELL': '0', 'DOTCD': '0',
              'PWRMAX': '0', 'GCDLEFT': '0',
              'FAILCODE': '0', 'FAILSEQ': '0', 'DMGSEQ': '0',
-             'KILLSEQ': '0', 'TGTSEQ': '0'}
+             'KILLSEQ': '0', 'TGTSEQ': '0', 'TGTHP': '0',
+             'PBRTGTPAIN': '0'}
     if truth_override:
         truth.update(truth_override)
         for k, v in truth_override.items():
@@ -1379,7 +1945,7 @@ def synth_image(truth_override: dict | None = None):
 
 
 def cmd_test() -> int:
-    """合成图自检：解码 25 数据格并与 truth 对账。"""
+    """合成图自检：解码 26 数据格并与 truth 对账。"""
     img, truth = synth_image()
     vals, note = decode_screen(img)
     if vals is None:
@@ -1415,6 +1981,12 @@ def selftest() -> int:
     assert any('->/' in x for x in run({'buffmiss': 2})), 'missing IF not triggered'
     assert any('->.' in x for x in run({'buffmiss': 3})), 'both missing not triggered'
 
+    # -- missing DS (bit16) must trigger; bit combinations too --
+    assert any('->,' in x for x in run({'buffmiss': 16})), 'missing DS not triggered'
+    assert any('->.' in x for x in run({'buffmiss': 17})), 'PW:F missing in bm=17 not triggered'
+    assert any('->,' in x for x in run({'buffmiss': 17})), 'DS missing in bm=17 not triggered'
+    assert any('->/' in x for x in run({'buffmiss': 18})), 'IF missing in bm=18 not triggered'
+
     # -- rider/drinking (bit3) completely zero-triggered --
     for ov in ({'buffmiss': 4}, {'buffmiss': 8}, {'buffmiss': 12}):
         f = run(ov)
@@ -1432,8 +2004,27 @@ def selftest() -> int:
     assert any('innerfire_soon' in x for x in f), f'starting <60s but not replenished: {f}'
     assert run({'pwfdur': 600, 'ifdur': 600}) == [], 'triggered with ample remaining'
 
-    assert run({'pwfdur': 30, 'buffmiss': 4}) == [], 'riding early replenish triggered'
-    assert run({'ifdur': 30, 'buffmiss': 6}) == [], 'riding early IF replenish triggered'
+    # 2026-11-14 三次定案：骑乘门解除——骑乘时照样缺补/提前补
+    assert any('->.' in x for x in run({'buffmiss': 5})), \
+        'riding missing PW:F should fire now (骑乘门已解除)'
+    f = dec(lambda n: {'buffmiss': 4, 'pwfdur': max(30, 55 - n)}, 60)
+    assert any('pwf_soon' in x and '->.' in x for x in f), \
+        'riding early replenish should fire now (骑乘门已解除)'
+    assert any('->/' in x for x in run({'ifdur': 30, 'buffmiss': 6})), \
+        'riding IF replenish should fire now (骑乘门已解除)'
+
+    # -- soon out-of-combat zero-trigger / wild-value zero-burst --
+    f = dec(lambda n: {'combat': True, 'pwfdur': 30} if n < 4
+            else {'combat': False, 'pwfdur': 30}, 8)
+    assert not any('soon' in x for x in f), f'soon still triggered after leaving combat: {f}'
+    f = dec(lambda n: {'buffmiss': 0, 'ifdur': 284 if n < 4 else 1}, 40)
+    assert sum(1 for x in f if 'soon' in x) <= 1, f'constant pseudo-value burst: {f}'
+    f = dec(lambda n: {'buffmiss': 0, 'ifdur': 1 if n % 2 else 11}, 40)
+    assert sum(1 for x in f if 'soon' in x) <= 1, f'jitter pseudo-value burst: {f}'
+    f = dec(lambda n: {'buffmiss': 0, 'ifdur': 581 if n == 5 else 600 - n}, 12)
+    assert not any('soon' in x for x in f), f'single-frame crash still triggered: {f}'
+
+
 
     # -- shield: combat + missing HP + no WS + reading available --
     f = run({'combat': True, 'ws': False, 'hp': 100, 'hpmax': 327})
@@ -1451,16 +2042,6 @@ def selftest() -> int:
                  'buffmiss': bm})
         assert not any('->7' in x for x in f), f'bm={bm} still shielding: {f}'
 
-    # -- soon out-of-combat zero-trigger / wild-value zero-burst --
-    f = dec(lambda n: {'combat': True, 'pwfdur': 30} if n < 4
-            else {'combat': False, 'pwfdur': 30}, 8)
-    assert not any('soon' in x for x in f), f'soon still triggered after leaving combat: {f}'
-    f = dec(lambda n: {'buffmiss': 0, 'ifdur': 284 if n < 4 else 1}, 40)
-    assert sum(1 for x in f if 'soon' in x) <= 1, f'constant pseudo-value burst: {f}'
-    f = dec(lambda n: {'buffmiss': 0, 'ifdur': 1 if n % 2 else 11}, 40)
-    assert sum(1 for x in f if 'soon' in x) <= 1, f'jitter pseudo-value burst: {f}'
-    f = dec(lambda n: {'buffmiss': 0, 'ifdur': 581 if n == 5 else 600 - n}, 12)
-    assert not any('soon' in x for x in f), f'single-frame crash still triggered: {f}'
 
     # -- screenshot area coverage (1.0 ~ 2.0 scaling) --
     for scale in (1.0, 1.25, 1.5, 1.75, 2.0):
@@ -1494,6 +2075,52 @@ def selftest() -> int:
     _note_result('pwf', True)
     assert _backoff('pwf') == 0.0, 'backoff must be cleared after success'
     _FAILS.clear()
+
+    # -- auto 模式脱战补 buff（auto_buff_tick：RULES/退避/回执验证复用）--
+    def _bv(**kw):
+        v = {'combat': False, 'casting': False, 'castleft': 0,
+             'hp': 100, 'buffmiss': 0, 'pwfdur': 600, 'ifdur': 600}
+        v.update(kw)
+        return v
+
+    def _abt(seq, can_press=True):
+        st = auto_buff_st()
+        out = []
+        t = 1000.0
+        for ov in seq:
+            t += 1.0
+            k, r, ev = auto_buff_tick(dict(ov), '', t, st,
+                                      can_press=can_press)
+            out.append((k, r, ev))
+        return out
+
+    f = _abt([_bv(buffmiss=16)] * 2)
+    assert [x[0] for x in f] == [None, ','], f'ds not pressed at peace: {f}'
+    f = _abt([_bv(combat=True, buffmiss=16)] * 4)
+    assert all(x[0] is None for x in f), f'combat must not press buff: {f}'
+    f = _abt([_bv(buffmiss=20)] * 4)   # 16+4 骑乘（2026-11-14 骑乘门解除，照样补灵）
+    assert [x[0] for x in f] == [None, ',', None, None], \
+        f'riding must still replenish DS: {f}'
+    f = _abt([_bv(buffmiss=24)] * 4)   # 16+8 喝水
+    assert all(x[0] is None for x in f), f'drinking must not press buff: {f}'
+    f = _abt([_bv(casting=True, castleft=2, buffmiss=16)] * 4)
+    assert all(x[0] is None for x in f), f'casting must not press buff: {f}'
+    f = _abt([_bv(buffmiss=16)] * 4, can_press=False)
+    assert all(x[0] is None for x in f), f'nofocus must not press buff: {f}'
+
+    # 补上生效：press → 位码清零 → OK 回执 → 无重按
+    f = _abt([_bv(buffmiss=16)] * 4 + [_bv(buffmiss=0)] * 4)
+    assert [x[0] for x in f].count(',') == 1, f'ds pressed more than once: {f}'
+    assert any('cast OK' in e for x in f for e in x[2]), f'no OK receipt: {f}'
+
+    # 补了没生效：FAIL 回执 + BACKOFF_STEPS 退避生效（0.35s 帧距下只许 2 次）
+    f = _abt([_bv(buffmiss=16)] * 12)
+    keys = [x[0] for x in f]
+    events = [e for x in f for e in x[2]]
+    assert keys.count(',') == 2, f'backoff not honoured: {keys}'
+    assert sum('FAILED' in e for e in events) == 2, f'no FAIL receipts: {events}'
+    _FAILS.clear()
+
 
     # -- attack layer --
     AK = {'tgtexist': True, 'tgtdead': False, 'tgthostile': True,
@@ -1774,7 +2401,7 @@ def selftest() -> int:
     assert simu.send_key_name('.') is True, 'key sending record failed'
     assert len(simu.sent) == n0 + 1
 
-    print('[PASS] 自检全通过：缺补命中 / 骑乘喝水零触发 / 剩余<60s 必补 / 野值零连发 / 基准自愈 / 截屏区覆盖 / 裁切不产假值 /'
+    print('[PASS] 自检全通过：缺补命中 / 喝水零触发·骑乘照补 / 剩余<60s 必补 / 野值零连发 / 基准自愈 / 截屏区覆盖 / 裁切不产假值 /'
           + chr(10) + '       攻击层：TAB 限速 / GCD 门 / 法力门 / 距离门 / 失败自适应 / 计数器重置免疫 / 击杀重选 /'
           + ' stall 轮换 / 技能队列不退化')
     return 0
@@ -1853,52 +2480,57 @@ def cmd_replay(paths: list) -> int:
                   + f'  {name} ifdur={iv} pwfdur={pv}')
         if len(fired) > 8:
             print(f'      ... {len(fired)} total')
-        if fired:
-            print('  Note: if key-presses in historical data all correspond to real <60s decays, that is normal;'
-                  ' constant 0 means gating is too strict, needs checking.')
+        print('  Note: if key-presses in historical data all correspond to real <60s decays, that is normal;'
+              ' constant 0 means gating is too strict, needs checking.')
     else:
         print('  no data')
         return 1
 
+
     print()
     print('=' * 74)
-    print('2) Counterfactual: fragment pseudo-values (constant / jitter)')
+    print('2) Counterfactual: fragment pseudo-values (constant / jitter) — pwf_soon')
     print('=' * 74)
+    # 2026-11-14 定案：不补心灵之火后，反碎片门（常值/野值不补）由幸存的
+    # pwf_soon 继续受测，场景整体换到 pwfdur，期望值不变（恒 0）。
     for label, fn in (('constant 1',
-                       lambda v, n: dict(v, ifdur=1, buffmiss=0)),
+                       lambda v, n: dict(v, pwfdur=1, buffmiss=0)),
                       ('jitter 1/11',
-                       lambda v, n: dict(v, ifdur=(1 if n % 2 else 11),
+                       lambda v, n: dict(v, pwfdur=(1 if n % 2 else 11),
                                          buffmiss=0))):
         fired = _simulate(rows, fn)
-        n_if = sum(1 for _t, nm, _i, _p in fired
-                   if nm == 'innerfire_soon')
+        n_if = sum(1 for _t, nm, _i, _p in fired if nm == 'pwf_soon')
         good = n_if == 0
-        print(f'  {label:<10} innerfire_soon = {n_if} times  '
+        print(f'  {label:<10} pwf_soon recasts = {n_if}  '
               f'{"OK" if good else "**FAIL**"}')
         if not good:
             ok_all = False
+
 
     print()
     print('=' * 74)
     print('3) Forward: real decay -> replenish -> decay again (exactly once per cycle)')
     print('=' * 74)
+    # 2026-11-14 定案：不补心灵之火后，本回归由 pwf_soon 承接：
+    # pwfdur 两轮真实衰减 → 各补一次 = 2；ifdur 恒 3000 不应触发任何补。
     base = 1790000000.0
     seq = ([600] * 2 + list(range(600, 40, -5))
            + [600] * 3 + list(range(600, 40, -5)))
     fake = [{'t': base + n,
              'values': {'hp': 743, 'hpmax': 743, 'combat': False,
                         'casting': None, 'castleft': 0, 'buffmiss': 0,
-                        'ws': False, 'pwfdur': 3000, 'ifdur': iv}}
+                        'ws': False, 'pwfdur': iv, 'ifdur': 3000}}
             for n, iv in enumerate(seq)]
     fired = _simulate(fake)
-    n_soon = len(fired)
-    print(f'  two cycles ({len(seq)} frames) -> {n_soon} times (should = 2)')
+    n_soon = sum(1 for _t, nm, _i, _p in fired if nm == 'pwf_soon')
+    print(f'  two cycles ({len(seq)} frames) -> {n_soon} recasts (should = 2)')
     if n_soon != 2:
         ok_all = False
 
+
     print()
     print('=' * 74)
-    print('4) User request: unconditionally replenish when remaining < 1 minute')
+    print('4) User request: unconditionally replenish when remaining < 1 minute (pwf_soon)')
     print('=' * 74)
     cases = [
         ('starting at 55s decay', [55 - n for n in range(40)], 1),
@@ -1913,12 +2545,11 @@ def cmd_replay(paths: list) -> int:
         fake = [{'t': base + n,
                  'values': {'hp': 743, 'hpmax': 743, 'combat': False,
                             'casting': None, 'castleft': 0,
-                            'buffmiss': 0, 'ws': False, 'pwfdur': 3000,
-                            'ifdur': max(0, iv)}}
+                            'buffmiss': 0, 'ws': False, 'pwfdur': max(0, iv),
+                            'ifdur': 3000}}
                 for n, iv in enumerate(s)]
         fired = _simulate(fake)
-        n_if = sum(1 for _t, nm, _i, _p in fired
-                   if nm == 'innerfire_soon')
+        n_if = sum(1 for _t, nm, _i, _p in fired if nm == 'pwf_soon')
         good = n_if >= 1 if want else n_if == 0
         print(f'  {label:<22} -> {n_if} times ({"should be >=1" if want else "should be =0"})  '
               f'{"OK" if good else "**FAIL**"}')
@@ -2036,8 +2667,8 @@ LUA_PATH_DEFAULT = (
 def _parse_lua_cells(src: str) -> list:
     out = []
     for m in re.finditer(
-            r'\{\s*id\s*=\s*"([A-Z_]+)"\s*,\s*bg\s*=\s*\{\s*(\d+)\s*,'
-            r'\s*(\d+)\s*,\s*(\d+)\s*\}', src):
+            r'\{[^{}]*?\bid\s*=\s*"([A-Z_]+)"[^{}]*?\bbg\s*=\s*'
+            r'\{\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\}[^{}]*?\}', src):
         out.append((m.group(1), int(m.group(2)),
                     int(m.group(3)), int(m.group(4))))
     return out
@@ -2057,7 +2688,7 @@ def cmd_contract(lua_path: str | None = None) -> int:
     if len(lua) != len(CELLS):
         bad.append(f'cell count mismatch: Lua {len(lua)} vs Python {len(CELLS)}')
     for i, ((lid, *lbg), (pid, pbg)) in enumerate(
-            zip(lua, CELLS, start=1)):
+            zip(lua, CELLS), start=1):
         if lid != pid:
             bad.append(f'cell {i} id mismatch: Lua={lid} Py={pid}')
         if tuple(lbg) != tuple(pbg):
@@ -2078,7 +2709,7 @@ def cmd_contract(lua_path: str | None = None) -> int:
 
     lua_bool_expected = frozenset({'TGTHOSTILE', 'CASTING', 'RNGMELEE',
                                    'WS', 'RNGSPELL', 'TGTEXIST',
-                                   'COMBAT', 'TGTDEAD'})
+                                   'COMBAT', 'TGTDEAD', 'PBRTGTPAIN'})
     if set(BOOL_CELLS) != lua_bool_expected:
         bad.append('BOOL_CELLS does not match contract: '
                    f'{sorted(set(BOOL_CELLS) ^ lua_bool_expected)}')
@@ -2125,6 +2756,21 @@ def main() -> None:
     p_run.add_argument('--frames', type=int, default=None, help='exit after N frames')
     p_run.add_argument('--log', type=str, default=None, help='JSONL forensic log')
     p_run.add_argument('--quiet', action='store_true', help='do not print to stdout')
+
+    p_hint = sub.add_parser('hint',
+                            help='半自动：解码 PBRotate 决策，终端提示该按哪个键（只读屏幕，不发键）')
+    p_hint.add_argument('--interval', type=float, default=0.2)
+    p_hint.add_argument('--frames', type=int, default=None,
+                        help='exit after N frames')
+    p_auto = sub.add_parser('auto',
+                            help='全自动：SKILLMASK 决策 → keybd_event 发键（目标选择仍手动 TAB）')
+    p_auto.add_argument('--interval', type=float, default=0.2)
+    p_auto.add_argument('--frames', type=int, default=None,
+                        help='exit after N frames')
+    p_auto.add_argument('--dry', action='store_true',
+                        help='只打印不发键')
+    p_auto.add_argument('--retry-gap', type=float, default=0.35,
+                        help='决策不变时的重按间隔秒')
     p_run.add_argument('--attack', action='store_true',
                        help='enable attack layer (target selection / skill priority / failure adaptation)')
     p_run.add_argument('--profile', type=str, default=None,
@@ -2147,6 +2793,18 @@ def main() -> None:
         print(json.dumps({'ts': time.time(), 'values': vals,
                           'note': note}, ensure_ascii=False))
         sys.exit(0 if vals else 1)
+    if a.cmd == 'hint':
+        run_hint(interval=a.interval, frames=a.frames)
+        sys.exit(0)
+    if a.cmd == 'auto':
+        import press_macro as pm
+        while pm.find_wow() is None:
+            print('[*] 未检测到游戏窗口，10s 后重试（开着本服务等上线即可）',
+                  flush=True)
+            time.sleep(10)
+        run_auto(interval=a.interval, frames=a.frames, dry=a.dry,
+                 retry_gap=a.retry_gap)
+        sys.exit(0)
     run_loop(a.dry, a.interval, a.frames, a.log,
              quiet=a.quiet,
              attack=getattr(a, 'attack', False),

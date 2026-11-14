@@ -7,7 +7,7 @@
 --   本插件只做 SetText 透传，零机密值运算。
 
 local CW, CH, GAP = 64, 22, 4
-local ROWS = 1      -- v2 攻击层：2 → 5 行（25 格），前 10 格冻结不变
+local ROWS = 6      -- v2 攻击层契约（CONTRACT.md §1）：27 格 → 6 行
 local COLS = 5
 
 -- 调试：每个 key 只打一次错误到聊天框（外部 OCR 定位根因用）
@@ -117,6 +117,34 @@ local function has_pf()
       if not ok or data == nil then break end
       local okN, nm = pcall(function() return data.name end)
       if okN and (nm == "真言术：韧" or nm == "真言术:韧") then return true end
+    end
+  end
+  return false
+end
+
+-- 神圣之灵全阶 ID（WoW Forever 游戏文件实证：r1=14752 r2=14818 r3=14819
+-- r4=27841；2026-11-13 bindonforever.com）。本服高阶可能再出自定义 ID
+-- （IF/PF 前科），故与 IF/PF 同款按名兜底：任一阶 ID 命中 或 光环名命中。
+local DS_IDS = { 14752, 14818, 14819, 27841 }
+local function has_ds()
+  if type(C_UnitAuras) ~= "table"
+      or type(C_UnitAuras.GetPlayerAuraBySpellID) ~= "function" then
+    return nil
+  end
+  for _, sid in ipairs(DS_IDS) do
+    local ok, a = pcall(C_UnitAuras.GetPlayerAuraBySpellID, sid)
+    if ok and a ~= nil then return true end
+  end
+  -- 按名兜底（阶数/改版 ID 未收录时）：非机密态可直读名字
+  if type(C_UnitAuras.GetAuraDataByIndex) == "function" then
+    for i = 1, 40 do
+      local ok, data = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+      if not ok or data == nil then break end
+      local okN, nm = pcall(function() return data.name end)
+      -- 精神祷言（Prayer of Spirit）：同属性互斥团buff，在位也该算"不缺"，
+      -- 否则 bit16 常亮 → 键 0 反复重按进 60s 退避死循环
+      if okN and (nm == "神圣之灵" or nm == "精神祷言"
+                  or nm == "Prayer of Spirit") then return true end
     end
   end
   return false
@@ -443,14 +471,28 @@ local PB_DOT_SLOTS = {
   { key = "吸血鬼拥抱", ids = { 15286, 15290 } },
 }
 
+-- AuraSlot 方案的容器与按钮（懒创建）——必须在 pb_slotsInit 之前声明
+local pb_slotContainer = nil
+local pb_slotFrames = nil
+
 pb_slotsInit = function()
+  PB_SLOTS_STEP = 'enter(' .. tostring(pb_slotContainer) .. ')'
   if pb_slotContainer ~= nil then return pb_slotContainer end
   -- 必须用**匿名**创建（第二个参数 nil）。
   -- 带名字时 CreateFrame("AuraContainer", "某名字", ...) 静默返回 nil ——
   -- 这就是 TGTDOT=21 的根因。探针当初用 nil 才成功（2026-11-11 实证）。
   local ok, cont = pcall(CreateFrame, "AuraContainer", nil,
                          UIParent, "CustomAuraContainerTemplate")
-  if not ok or cont == nil then return nil end
+  -- 2026-11-12 实测：本服代理对象 `cont == nil` 会误判真（slotsDbg=
+  -- true|table|table 却走了 return nil）。判空一律改 pcall(type)。
+  local okT, tv = pcall(type, cont)
+  PB_SLOTS_DBG = tostring(ok) .. '|' .. tostring(cont)
+                  .. '|' .. tostring(tv)
+  if not ok or not okT or tv ~= 'table' then
+    PB_SLOTS_STEP = 'badcreate:' .. tostring(ok) .. '/' .. tostring(tv)
+    return nil
+  end
+  PB_SLOTS_STEP = 'created'
   pcall(function()
     cont:SetSize(1, 1)
     cont:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -200, -200)  -- 屏幕外
@@ -458,7 +500,9 @@ pb_slotsInit = function()
     cont:SetUnit("target")
   end)
   pb_slotContainer = cont
+  PB_SLOTS_STEP = 'assigned'
   pb_slotFrames = pb_slotFrames or {}
+  local nOK = 0
   for i, grp in ipairs(PB_DOT_SLOTS) do
     local okS, frame = pcall(cont.AddAuraSlot, cont, "dot" .. i,
                              "HARMFUL|PLAYER", {
@@ -472,21 +516,31 @@ pb_slotsInit = function()
         pcall(function() button:SetIcon(t) end)
       end,
     })
-    if okS then pb_slotFrames[grp.key] = frame end
+    if okS then
+      pb_slotFrames[grp.key] = frame
+      nOK = nOK + 1
+    end
     -- 精确指定只匹配这几个法术
     pcall(function()
       cont:SetAuraSlotCandidateFilters("dot" .. i,
         { includeSpellIDs = grp.ids })
     end)
   end
+  PB_SLOTS_STEP = 'done:' .. nOK
   return cont
+end
+
+-- 判空安全版：本服代理对象 == nil / ~= nil 不可信（2026-11-12 实测）
+local function pb_is_obj(x)
+  local okT, tv = pcall(type, x)
+  return okT and tv == 'table' or tv == 'frame'
 end
 
 -- 读某个 DoT 的 slot 是否显示（= 目标身上有）
 local function pb_dot_slot_shown(key)
-  if pb_slotContainer == nil then return nil end
+  if not pb_is_obj(pb_slotContainer) then return nil end
   local fr = (pb_slotFrames or {})[key]
-  if fr == nil then return nil end
+  if not pb_is_obj(fr) then return nil end
   local ok, shown = pcall(function() return fr:IsShown() end)
   if not ok then return nil end
   local okT, tv = pcall(type, shown)
@@ -496,7 +550,7 @@ end
 
 -- 拖码：bit0=痛 bit1=瘟疫 bit2=拥抱，1=在位
 local function pb_dot_mask_from_slots()
-  if pb_slotContainer == nil then return "--" end
+  if not pb_is_obj(pb_slotContainer) then return "--" end
   local bits, known = 0, 0
   local order = { { "痛", 1 }, { "噬灵瘟疫", 2 }, { "吸血鬼拥抱", 4 } }
   for _, row in ipairs(order) do
@@ -1178,22 +1232,243 @@ local function pb_enum()
   }
 end
 
--- AuraSlot 方案的容器与按钮（懒创建）
-local pb_slotContainer = nil
-local pb_slotFrames = nil
+-- AuraSlot 方案的容器与按钮：声明在 pb_slotsInit 之前（2026-11-12 修复：
+-- 原先 1182 行的 local 声明遮蔽了 446 行初始化函数写的全局同名变量，
+-- 导致 done:3 却「帧 = nil」、诊断 hasContainer 恒 false 的名字分裂）
+
+-- ═══ 数值格直读（2026-11-12 半自动接线）═══════════════════════════════
+-- 血量：与 pb_power 同款透传策略 —— UnitHealth 本服可能返回机密数值，
+-- 机密时 pcall(SetText) 自己兜，这里绝不 tonumber/运算。
+local function pb_health(unit)
+  local ok, v = pcall(UnitHealth, unit)
+  if not ok then return "--" end
+  local okT, t = pcall(type, v)
+  if not okT then return v end
+  if t == "nil" then return "--" end
+  if t == "number" then return v end
+  return "--"
+end
+
+local function pb_health_max(unit)
+  local ok, v = pcall(UnitHealthMax, unit)
+  if not ok then return "--" end
+  local okT, t = pcall(type, v)
+  if not okT then return v end
+  if t == "nil" then return "--" end
+  if t == "number" then return v end
+  return "--"
+end
+
+-- 施法剩余秒数：UnitCastingInfo = name, text, texture, startTime(ms), endTime(ms)
+-- 全部运算在 pcall 内 —— 撞上机密值就整体回落 "--"。
+local function pb_castleft()
+  local ok, out = pcall(function()
+    if type(_G.UnitCastingInfo) ~= "function" then return "--" end
+    local name, _, _, st, et = _G.UnitCastingInfo("player")
+    if name == nil then return "0" end
+    if type(st) ~= "number" or type(et) ~= "number" then return "--" end
+    local left = math.ceil((et - GetTime() * 1000) / 1000)
+    if left < 0 then left = 0 end
+    if left > 99 then left = 99 end
+    return tostring(left)
+  end)
+  return ok and out or "--"
+end
+
+-- GCD 剩余秒数：61304 是 GCD 法术。C_Spell.GetSpellCooldown 五字段明文
+-- （行为矩阵实证），startTime/duration 为 ms；撞机密回落 "--"。
+local function pb_gcdleft()
+  local ok, out = pcall(function()
+    local info
+    if type(C_Spell) == "table"
+        and type(C_Spell.GetSpellCooldown) == "function" then
+      info = C_Spell.GetSpellCooldown(61304)
+    end
+    if type(info) ~= "table" then return "--" end
+    local st, du = info.startTime, info.duration
+    if type(st) ~= "number" or type(du) ~= "number" then return "--" end
+    if du <= 0 then return "0" end
+    local left = math.ceil((st + du - GetTime() * 1000) / 1000)
+    if left < 0 then left = 0 end
+    if left > 99 then left = 99 end
+    return tostring(left)
+  end)
+  return ok and out or "--"
+end
+
+-- ═══ PBRotate 决策通道（v12 半自动核心）═══════════════════════════════
+-- PBRotate 每 0.25s 导出 _G.PBRNextSpellID（脱战/无目标/目标死 = 0；
+-- GCD 期间保持上一次决策，≤1.4s 时滞）。这里映射成技能序号画上屏：
+--   1=暗言术：痛  2=噬灵瘟疫  3=吸血鬼拥抱  4=心灵震爆  0=待机
+-- Python 端 hint 模式读 SKILLMASK → 提示对应静态宏键（5/6/7/8）。
+-- 注意：run --attack 旧 brain 把 skillmask 位2/4 当"瘟疫/拥抱在位"消费，
+-- 接全自动前 Python 端需同步换成本序号语义。
+local PB_SKILL_MAP = {
+  [589] = 1, [594] = 1, [970] = 1, [992] = 1,
+  [2944] = 2, [19276] = 2, [19277] = 2,
+  [15286] = 3, [15290] = 3,
+  [8092] = 4, [8102] = 4, [8103] = 4,
+}
+local function pb_skill_index()
+  local ok, out = pcall(function()
+    local sid = _G.PBRNextSpellID
+    if sid == nil then return "--" end
+    local n = tonumber(sid)
+    if n == nil then return "--" end
+    local idx = PB_SKILL_MAP[n]
+    if idx then return tostring(idx) end
+    if n == 0 then return "0" end
+    return "--"
+  end)
+  return ok and out or "--"
+end
+
+-- 施法距离：C_Spell.IsSpellInRange 返回 boolean；老 API 返回 0/1/nil。
+-- 拿暗言术：痛(589) 当距离探针 —— 能放痛就等于在施法距离内。
+local function pb_rngspell()
+  local ok, out = pcall(function()
+    local v
+    if type(C_Spell) == "table"
+        and type(C_Spell.IsSpellInRange) == "function" then
+      v = C_Spell.IsSpellInRange(589, "target")
+    elseif type(_G.IsSpellInRange) == "function" then
+      v = _G.IsSpellInRange(589, "target")
+    end
+    if v == nil then return "--" end
+    if v == true then return "1" end
+    if v == false then return "0" end
+    if v == 1 then return "1" end
+    if v == 0 then return "0" end
+    return "--"
+  end)
+  return ok and out or "--"
+end
+-- BUFFMISS 位编码（Python 端语义对齐）：1=缺韧 2=缺火 4=骑乘 8=喝水
+-- 16=缺神圣之灵（2026-11-13 扩位）。
+-- 机密态下 GetPlayerAuraBySpellID 恒 nil 会误报缺失 → 整体报 "--"（同 v1 判据）。
+local function pb_buffmiss()
+  local ok, out = pcall(function()
+    if type(C_Secrets) == "table"
+        and type(C_Secrets.ShouldAurasBeSecret) == "function" then
+      local okS, secret = pcall(C_Secrets.ShouldAurasBeSecret)
+      if okS and secret then return "--" end
+    end
+    local pf = has_pf()
+    if pf == nil then return "--" end
+    local ifp = has_inner_fire()
+    if ifp == nil then return "--" end
+    local ds = has_ds()
+    if ds == nil then return "--" end
+    local v = 0
+    if not pf then v = v + 1 end
+    if not ifp then v = v + 2 end
+    if not ds then v = v + 16 end
+    if type(IsMounted) == "function" then
+      local okM, m = pcall(IsMounted)
+      if okM and m then v = v + 4 end
+    end
+    local okD, drink = pcall(C_UnitAuras.GetPlayerAuraBySpellID, 430)
+    if okD and drink ~= nil then v = v + 8 end
+    return tostring(v)
+  end)
+  return ok and out or "--"
+end
+
+-- 虚弱灵魂：CLEU 事件维护（6788 明文），初值 9 = 未知 → "--"
+local function pb_ws()
+  if P.wsst == 1 then return "1" end
+  if P.wsst == 0 then return "0" end
+  return "--"
+end
+
+-- v2 攻击层计数格：全部是插件自维护的普通整数，零机密运算。
+-- FAILCODE 3 秒无新失败自动回落 0（pb_fail_current 内置）。
+local function pb_seq(v)
+  return tostring(v or 0)
+end
+
+-- aura_left_sec 的名字兜底表提为局部变量：
+-- CELLS 的 fn 里不能写嵌套 {}（contract 解析正则跨不了嵌套大括号）。
+local PB_PF_NAMES = { "真言术：韧", "真言术:韧" }
+local PB_IF_NAMES = { "心灵之火" }
 
 local CELLS = {
-  -- 只保留 2 格：CAL 用于 Python 定位网格，COMBAT 输出战斗状态。
-  -- 2026-11-11 精简：DoT 状态改从冷却管理器图标读取（纯白像素计数），
-  -- 所以这里不再需要 HP/距离/计数器等格。
-  { id = "CAL",    bg = {255,  0,255}, cal = true },
-  { id = "COMBAT", bg = { 25,  25,  25},
+  -- v2 攻击层契约（CONTRACT.md §2）：slot = 契约格号，未实现的格不画。
+  { slot = 1,  id = "CAL",       bg = {255,  0,255}, cal = true },
+  { slot = 2,  id = "HP",        bg = {200,  30,  30},
+    fn = function() return pb_health("player") end },
+  { slot = 3,  id = "HPMAX",     bg = { 30, 200,  30},
+    fn = function() return pb_health_max("player") end },
+  { slot = 4,  id = "COMBAT",    bg = { 25,  25,  25},
     fn = function()
       local ok, v = pcall(function()
         if UnitAffectingCombat("player") then return "1" end
         return "0"
       end)
       return ok and v or "--"
+    end },
+  { slot = 5,  id = "CASTING",   bg = { 90,   0,  90},
+    fn = function() return pb_bool(function()
+      return _G.UnitCastingInfo("player") ~= nil end) end },
+  { slot = 6,  id = "CASTLEFT",  bg = {120,  20,  60},
+    fn = function() return pb_castleft() end },
+  { slot = 7,  id = "BUFFMISS",  bg = {  0, 160, 160},
+    fn = function() return pb_buffmiss() end },
+  { slot = 8,  id = "WS",        bg = {200, 120,   0},
+    fn = function() return pb_ws() end },
+  { slot = 9,  id = "PWFDUR",    bg = {180,  90,   0},
+    fn = function() return aura_left_sec(PF_IDS, PB_PF_NAMES) end },
+  { slot = 10, id = "IFDUR",     bg = { 90, 180,   0},
+    fn = function() return aura_left_sec(INNER_FIRE_IDS, PB_IF_NAMES) end },
+  { slot = 11, id = "TGTEXIST",  bg = { 60, 190,  60},
+    fn = function() return pb_bool(function()
+      return UnitExists("target") end) end },
+  { slot = 12, id = "SKILLMASK", bg = { 40, 120, 200},
+    fn = function() return pb_skill_index() end },
+  { slot = 13, id = "TGTDOT",    bg = {190,  60,  60},
+    fn = function() return pb_dot_mask_from_slots() end },
+  { slot = 14, id = "TGTHPMAX",  bg = { 60,  60, 190},
+    fn = function() return pb_health_max("target") end },
+  { slot = 15, id = "TGTDEAD",   bg = { 40,  40,  80},
+    fn = function() return pb_bool(function()
+      return UnitIsDead("target") end) end },
+  { slot = 16, id = "TGTHOSTILE",bg = {190, 120,  60},
+    fn = function() return pb_bool(function()
+      return UnitCanAttack("player", "target") end) end },
+  { slot = 17, id = "RNGMELEE",  bg = { 90,  90,  90} },  -- 无近战探针技能，全自动阶段再定
+  { slot = 18, id = "RNGSPELL",  bg = {120,  60, 120},
+    fn = function() return pb_rngspell() end },
+  { slot = 19, id = "DOTCD",     bg = {120, 200,  40},
+    fn = function() return pb_dot_cd_min() end },
+  { slot = 20, id = "PWRMAX",    bg = { 40, 200, 120},
+    fn = function() return pb_power_max("player") end },
+  { slot = 21, id = "GCDLEFT",   bg = {200, 200,  40},
+    fn = function() return pb_gcdleft() end },
+  { slot = 22, id = "FAILCODE",  bg = {220,  80,  80},
+    fn = function() return tostring(pb_fail_current()) end },
+  { slot = 23, id = "FAILSEQ",   bg = { 80, 220,  80},
+    fn = function() return pb_seq(P.failSeq) end },
+  { slot = 24, id = "DMGSEQ",    bg = { 80,  80, 220},
+    fn = function() return pb_seq(P.dmgSeq) end },
+  { slot = 25, id = "KILLSEQ",   bg = {220, 220,  80},
+    fn = function() return pb_seq(P.killSeq) end },
+  { slot = 26, id = "TGTSEQ",    bg = {220,  80, 220},
+    fn = function() return pb_seq(P.tgtSeq) end },
+  -- TGTHP：目标当前血量，机密值 SetText 原样透传（v1 合法通道，pb_health
+  -- 同款零运算）；Python 侧斩杀灭（键 9）的判定数据源，插件不做决策。
+  { slot = 27, id = "TGTHP",     bg = {160,  40, 220},
+    fn = function() return pb_health("target") end },
+  -- PBRTGTPAIN：PBRotate v7 原生容器痛旗标（_G.PBRPainSeen）。
+  -- true=目标身上有痛 false=没有（含被驱散） nil=未知（容器不可用，"--"）。
+  -- 零机密运算：旗标由插件轮询原生按钮 IsShown 得出（普通布尔）。
+  -- 瘟疫/拥抱不进容器（用户定案：有 CD 兜着）。
+  { slot = 28, id = "PBRTGTPAIN", bg = { 40, 160, 220},
+    fn = function()
+      local ok, v = pcall(function() return _G.PBRPainSeen end)
+      if not ok then return "--" end
+      local okT, tv = pcall(type, v)
+      if not okT or tv ~= "boolean" then return "--" end
+      return v and "1" or "0"
     end },
 }
 
@@ -1205,8 +1480,9 @@ host:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -16)
 host:SetSize(COLS * (CW + GAP) + GAP, ROWS * (CH + GAP) + GAP)
 
 for i, c in ipairs(CELLS) do
-  local row = math.floor((i - 1) / COLS)
-  local col = (i - 1) % COLS
+  local slot = c.slot or i
+  local row = math.floor((slot - 1) / COLS)
+  local col = (slot - 1) % COLS
   local f = CreateFrame("Frame", "PixelBridgeCell_" .. c.id, host)
   f:SetPoint("TOPLEFT", host, "TOPLEFT",
              GAP + col * (CW + GAP), -(GAP + row * (CH + GAP)))
@@ -1233,6 +1509,8 @@ end
 -- 主循环：0.2s 一拍，全部 SetText 透传 + pcall 保护
 -- ── 自动保持 buff（全插件内闭环，零聊天命令，Python 只读屏幕）──────────
 local KEEP = {
+  -- 2026-11-14 二次定案：恢复补心灵之火——/pbauto 原生自动施法在本服无效
+  -- （探针 588="-|-"），插件内闭环继续负责 IF 的脱战补挂。
   spells = { { sid = 1244, label = "PF" }, { sid = 588, label = "IF" } },
   slots = {}, lastTry = {}, lastSecret = 0,
   acc = 0, note = "init",
@@ -1279,11 +1557,8 @@ keep_tick = function(tick)
       or type(C_SpellBook.CastSpellBookItem) ~= "function" then
     return
   end
-  -- 骑乘中：不施法（用户指令：不掉坐骑）
-  if type(IsMounted) == "function" then
-    local okM, m = pcall(IsMounted)
-    if okM and m then return end
-  end
+  -- 骑乘中照样补（2026-11-14 用户定案：脱战不补火/韧是事故）——
+  -- 韧/火/灵施放不下马；旧"骑乘不施法"门已删，"不掉坐骑"仅指不按会下马的键。
   -- 喝水中（Drink 430）：不施法（不打断喝水引导）
   -- 喝水只查 buff（2026-11-09 用户定案），蓝条上涨推断已删：
   -- 自然回蓝逐帧上涨会把缺失 buff 永久挡住不补（Python 端 01:44 实锤同理）。
@@ -1360,6 +1635,12 @@ f:SetScript("OnEvent", function(_, ev, ...)
       end
     elseif ev == "PLAYER_LOGIN" then
       host:Show()  -- 防止任何 Hide 状态残留
+      local okI, rI = pcall(pb_slotsInit)
+      print("|cff00ff00[PixelBridge v2]|r AuraSlot 容器 = "
+            .. tostring(rI) .. " / 帧 = " .. tostring(pb_slotFrames)
+            .. " / 步 = " .. tostring(PB_SLOTS_STEP)
+            .. " / ok = " .. tostring(okI))
+      -- 2026-11-12：登录干净态建容器（战斗/污染态建出来的是毒化代理，== nil 误判真）
       pcall(pb_enum)
       print("|cff00ff00[PixelBridge v2]|r 已加载：" .. (#CELLS - 1)
             .. " 格锚点 @ 屏幕左上角。")
@@ -1941,8 +2222,8 @@ pb_slot_diag = function()
     local ok, sv = pcall(function() return tostring(v) end)
     out[k] = ok and sv or 'SECRET'
   end
-  S('hasContainer', pb_slotContainer ~= nil)
-  S('hasFrames', pb_slotFrames ~= nil)
+  S('hasContainer', pb_is_obj(pb_slotContainer))
+  S('hasFrames', pb_is_obj(pb_slotFrames))
   if pb_slotFrames then
     local n = 0
     local names = {}
@@ -1968,7 +2249,17 @@ pb_slot_diag = function()
     local okE, es = pcall(function() return tostring(errI) end)
     S('initErr', okE and (es:match('^[^\n]*') or es) or '?')
   end
-  S('afterInitContainer', pb_slotContainer ~= nil)
+  -- 2026-11-12 探针：三种 CreateFrame 姿势，定位静默 nil
+  local function cf(...)
+    local okC, r = pcall(CreateFrame, ...)
+    if not okC then return 'throw' end
+    return r == nil and 'nil' or ('ok:' .. tostring(r:GetObjectType()))
+  end
+  S('cf_anon_tpl', cf('AuraContainer', nil, UIParent, 'CustomAuraContainerTemplate'))
+  S('cf_anon_notpl', cf('AuraContainer', nil, UIParent))
+  S('cf_bare', cf('AuraContainer'))
+  S('slotsDbg', PB_SLOTS_DBG)
+  S('afterInitContainer', pb_is_obj(pb_slotContainer))
   if pb_slotFrames then
     local n2 = 0
     for _ in pairs(pb_slotFrames) do n2 = n2 + 1 end

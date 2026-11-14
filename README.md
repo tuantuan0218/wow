@@ -20,7 +20,8 @@ python pixelbridge.py selftest            # 规则门控矩阵全验证
 python pixelbridge.py replay LOG...       # 历史 JSONL 回放验证
 python pixelbridge.py once                # 截屏解码一次，打印 JSON
 python pixelbridge.py run [--dry] [--quiet] [--log pb_log.jsonl] [--interval S] [--frames N]
-```
+python pixelbridge.py auto [--interval S] [--retry-gap S] [--frames N]
+                                          # 全自动：PBRotate 决策 → 发键（End=紧急停止）
 
 常驻运行：
 
@@ -34,13 +35,16 @@ I:\Python314\python.exe -X utf8 -u pixelbridge.py run --quiet --log pb_log.jsonl
 |---|---|---|---|
 | `pwf` | `buffmiss & 1`（缺韧） | `.` | 3s |
 | `innerfire` | `buffmiss & 2`（缺火） | `/` | 3s |
+| `ds` | `buffmiss & 16`（缺神圣之灵）| `,` | 3s |
 | `pwf_soon` | 韧剩余 `0<dur<60` | `.` | 3s |
 | `innerfire_soon` | 火剩余 `0<dur<60` | `/` | 3s |
 | `shield` | 战斗中 + 掉血 + 无虚弱灵魂 | `7` | 30s |
 
+
 统一门控（`RULES` 之外）：
 
-- `buffmiss & 4` 骑乘、`& 8` 喝水 → 全部规则跳过（客户端会拒收）
+- `buffmiss & 8` 喝水 → 全部规则跳过（客户端会拒收）。~~`& 4` 骑乘~~
+  骑乘门 2026-11-14 解除（韧/火/灵施放不下马，用户定案：脱战骑乘也要补）
 - 刚脱战 `peace < 2` → buff 类规则跳过（会被吃掉）
 - 刚见过战斗 5s 内 → `*_soon` 跳过
 - 用户读条中（`CASTLEFT > 0`）→ 跳过；`CASTLEFT = 0` 卡死超 3s 放行
@@ -68,6 +72,9 @@ I:\Python314\python.exe -X utf8 -u pixelbridge.py run --quiet --log pb_log.jsonl
 
 **修复**：`ANCHOR_W/H` → `760×200`（覆盖 scale 1.0–2.0）；格子越出截屏区
 直接判 `None`，不走残片兜底。
+
+（2026-11-14 注：骑乘拒收的历史背景即本事故；后续实测韧/火/灵施放并不
+下马，骑乘门已解除——统一门控只挡喝水，骑乘时照补。）
 
 ### 事故二：单帧字形误识（11-11 00:02:55）
 
@@ -126,6 +133,134 @@ CONFIRM_SEC = 1.5        # 秒：且必须持续这么久才认账（防 67fps �
 
 `_OK` 只回答「这个数字可不可信」，规则层再叠加 `0 < 值 < 60` 才真发键。
 
+
+## 全自动打怪循环（`auto`，2026-11-13）
+
+架构：PBRotate（游戏内，决策）→ `_G.PBRNextSpellID` → PixelBridge 渲染
+SKILLMASK 序号（1=痛 2=瘟疫 3=拥抱 4=心爆 0=待机）→ 截屏解码 → `auto`
+子命令 `keybd_event` 发键（静态宏键 5/6/7/8）。只读屏+模拟按键，零注入。
+
+决策规则（用户定案）：
+
+| 技能 | 判据 |
+|---|---|
+| 痛（按5） | 三层：① **插件原生容器真值（v7，首选）**——暴雪 `AuraContainer`
+  （Musca Auras 同款配方）绑 "target"，痛 12 阶 spellID 白名单，光环在位
+  = 按钮出现（普通布尔，零机密运算），旗标经 `PBRTGTPAIN`（28 格）上屏，
+  Python 重映射 SKILLMASK；② 像素模板（v6，容器失效时兜底）；③ 插件
+  16s 回执窗口（v5，最后兜底）。容器绑真实光环实例不认名字 → 同名怪
+  各自精确判定 |
+| 瘟疫（按6） | 回执自记 CD 24s（有 CD 兜着，不做驱散检测——用户 2026-11-13 定案） |
+| 拥抱（按7） | 回执自记 CD 30s（同上，不做驱散检测） |
+| 心爆（按8） | 本服无真 CD → 恒 ready，DoT 期间填充 |
+| **灭（按9）** | **Python 侧规则**（决策首次离开 PBRotate）：TGTHP 格
+  （27 格，机密值 SetText 透传实证通道）。斩杀线 = `20%×tgthpmax`
+  （2026-11-14 用户定案「无脑灭」，原 `min(20%, SWD_KILL_HP=280)`
+  必杀上限已删——20% 以下偶尔放空可接受）。灭有 CD（SWD_CD=10s）：
+  发出后 CD 转好前不发 9，同目标 CD 好了可再补；换目标
+  （killseq/tgtseq 变化）立即重装填但仍受 CD 门。保险：玩家半血以上、
+  连续 2 帧确认 |
+| GCD | **完全不参与决策**——施法容限会排队，提前按的键服务器自己消化 |
+
+发键节奏：决策变化立即按；同决策重按 `retry_gap×0.7~1.15` 随机
+（默认 0.35s → 0.25-0.40s，全部 <0.5s）。安全：启动自动置前 +
+3s 缓冲、前台非游戏暂停、**End 键紧急停止**。
+
+### 痛的原生容器真值判定（v7，2026-11-13，首选）
+
+挖透 Musca Auras（Forever 官方 WeakAuras 移植，GPL-2.0）源码后定案：
+战斗中光环虽被 Secret Values 冻结，但**暴雪原生 AuraContainer 不受限**
+——它和暴雪目标框同源，是"安全的显示代码"，Musca 的战斗中目标 debuff
+HUD 全靠它。PBRotate v10.4 内置最小实现（PBRotate.lua painContInit）——驱散 = 光环被移除 = 按钮隐藏 = 旗标变缺 → 下一拍补痛（痛无 CD，这是驱散唯一真正咬人的 DoT；瘟疫/拥抱有 CD 兜着不做）：
+
+```lua
+cont = CreateFrame("AuraContainer", nil, UIParent,
+  "CustomAuraContainerTemplate, DisableUntrustedLayoutScriptsTemplate")
+cont:AddAuraSlot("PAIN", "HARMFUL", {
+  candidateFilters = { includeSpellIDs = { [589]=true, ... } },  -- 痛12阶
+  initializeFrame = function(button) painBtn = button end,
+})
+cont:SetAuraSlotFilterString / SetAuraSlotCandidateFilters
+cont:SetAuraSlotSortMethod("PAIN", AuraContainerSortMethod.Default, ...)
+cont:SetAuraSlotEnabled("PAIN", true)
+cont:SetUnit("target"); cont:UpdateAllAuras()   -- 换目标重评
+```
+
+每 0.25s 轮询 `painBtn:IsShown()`（普通布尔）→ `_G.PBRPainSeen` →
+PixelBridge 第 28 格 `PBRTGTPAIN` → Python 重映射。v2.5 同路失败的根因
+（Musca 源码对照实证）：容器 SetAlpha(0)+屏幕外、缺 SetAuraSlotEnabled、
+缺 UpdateAllAuras、includeSpellIDs 传数组非集合。容器不可用自动退回
+v6 像素 → v5 回执窗口。
+
+### 痛的像素真值判定（v6，已降级为 v7 兜底）
+
+**v7 容器旗标可用（PBRTGTPAIN 格可读出 1/0）时本节机制不参与，仅兜底。**
+
+背景：战斗中光环 API 全被 Secret Values 加密（痛全 rank 保密级=2），
+名字/GUID 也机密 → 同名怪无法区分，按目标记忆失效。（更正：此前写
+"Musca 亦止步冻结值挂锁"是错的——Musca 恰恰靠原生 AuraContainer 在
+战斗中精确显示光环，v7 就是移植它的配方。）当时唯一加密不了的是客户端
+渲染出来的像素：**目标框 debuff 区的痛图标**。目标框显示的就是"当前
+目标"，身份问题（同名/组队/切回）自动消解。
+
+实现（pixelbridge.py，全自动零人工）：
+
+- **自标定**：首次按 5 前抓整帧，施法 1.5s 后再抓，差分找新出现的
+  12~80px 紫色近方图块 = 痛图标 → 存 `pain_template.npz`（含搜索区，
+  图标位置左右各放宽 2 倍宽防 debuff 增减平移）
+- **运行**：每帧 `cv2.matchTemplate`（TM_CCOEFF_NORMED，阈值
+  `PAIN_MATCH_TH=0.72`）在搜索区匹配 → 重映射 skillmask：
+  像素在位 & sm=1 → sm=4（打心爆）；像素缺 & sm∈{0,4} → sm=1（补痛）
+- **兜底链**：无模板/连续 10 次异常 → 自动退回插件 16s 窗口决策
+
+
+脱战 buff 维护（2026-11-13 加入 `auto_buff_tick`，复用 `run --attack` 旧
+RULES / BACKOFF_STEPS）：脱战且 `BUFFMISS` 位码报缺 → 按对应键（韧 `.` /
+火 `/` / 神圣之灵 `，`，位 16；2026-11-13 用户定案键位：灵=，韧=。火=/）
+→ 2.5s 后回验位码，没清零按 BACKOFF_STEPS
+退避，成功清零。喝水/读条/倒地/刚脱战照旧门控；**骑乘门 2026-11-14 解除**
+（韧/火/灵施放不下马，脱战骑乘照补）；**战斗中不补**
+（BUFFMISS 战斗中恒 `--`，读不出就是补不了）。DS 全阶 ID = 14752/14818/
+14819/27841（WoW Forever 游戏文件）+ 光环名「神圣之灵」兜底。
+（2026-11-15 曾定案"不补 buff"，同日用户撤销，恢复补 buff。）
+
+
+## 2026-11-13 轮事故与经验（全自动决策链）
+
+### 事故五：GetSpellCooldown 调不出可用 CD（三连败）
+
+本服 `C_Spell.GetSpellCooldown` 五字段明文是**脱战**实证的；战斗中 GCD 期间
+`duration` 就是 GCD 长度，且部分字段撞机密值。GCD 容差阈值 2000ms → 3000ms
+→ 5000ms 三连改三连败：节奏仍卡 2-3s。**教训：这台服上 CD 判定禁止碰
+GetSpellCooldown。** CD 全部改回执自记（`sp.cdUntil`，命中确认才启动），
+提前按键交给施法容限，零成本。
+
+### 事故六：UNIT_SPELLCAST_SUCCEEDED 在 miss 时也发
+
+痛被 miss/抵抗，"成功"回执照发 → 18s 计时照常启动 → 目标裸奔 18s 不补。
+**修复：双通道**——计时主通道用 SUCCEEDED（实证能跑），CLEU
+`SPELL_MISSED`/`SPELL_ABSORBED` 到达时清零重补；CLEU 在这服若哑火，
+自动退化为旧行为，不会更差。
+
+### 事故七：CLEU sourceGUID 是机密值，比较即抛
+
+`srcGUID == UnitGUID("player")` 一比较就抛 → 整个 CLEU 回执链报废
+（命中确认永远不落地，"痛上了还按5"）。**实证可走的过滤：
+`destGUID == UnitGUID("target")`**（PixelBridge TGTDOT 状态机同款），
+pcall 包住。CLEU 解包注意 pcall 首位吃掉 ok：spellId 是 CLEU 第 12 参
+→ pcall 返回第 13 位。
+
+### 事故八：技能 ID 表只收低阶 → 反复挂痛
+
+回执匹配硬编码 `{589,594,970,992}`（痛 1-4 阶），用户用高阶痛
+（10953-10957）→ 回执对不上号 → 计时器永不启动 → 每 0.3s 重判缺痛。
+**教训：所有技能 ID 表收全阶**（痛 12 个、瘟疫/拥抱/心爆同理）。
+
+### 运维陷阱：reload 时机
+
+流水线里 `校准锚丢失` 一行 = /reload 时刻。用户**打完仗才 reload** 时，
+那场战斗跑的还是旧代码——判"新代码没生效"前先对时间线，别急着改阈值。
+
 ## 验证
 
 ```
@@ -167,9 +302,9 @@ BACKOFF_STEPS = (0, 3, 6, 12, 24, 60)
 PENDING_VERIFY_DELAY = 2.5        # 施法后多久验证
 ```
 
-键位（2026-11-10 改）：韧 `=` `.`、火 `=` `/`、盾 `=` `7`。
-键位表在 `VK` 与 `_OEM_VK_TO_CHAR`，OEM 键必须换算成真实字符
-（`0xBE` 直投会变成 `¾`，游戏收不到 `.`）。
+键位（2026-11-13 定案）：灵 `，`、韧 `.`、火 `/`、盾 `7`、灭 `9`。
+auto 发键走 keybd_event 真实 VK+扫描码，OEM 键（`.` `/` `,`）直投即可；
+`_OEM_VK_TO_CHAR` 换 WM_CHAR 只服务于旧 WoWKeys(PostMessage) 通道。
 
 ## 已知限制
 

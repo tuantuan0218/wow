@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: PBRotate
-## Notes: v10.1 — Ask 模式 + NewTicker + 官方辅助战斗驱动
+## Notes: v10.4 — 决策导出 + 单键分发 + 痛容器真值（/pbrpain 摸底）
 ## Author: local
-## Version: 10.1
-## SavedVariables: PBFinalDB PBFinalDB2
+## Version: 10.4
+## SavedVariables: PBRotateDB PBFinalDB2
 PBRotate.lua
