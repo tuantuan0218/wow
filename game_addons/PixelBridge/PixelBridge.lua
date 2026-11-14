@@ -1394,12 +1394,13 @@ local PB_IF_NAMES = { "心灵之火" }
 
 local CELLS = {
   -- v2 攻击层契约（CONTRACT.md §2）：slot = 契约格号，未实现的格不画。
-  { slot = 1,  id = "CAL",       bg = {255,  0,255}, cal = true },
-  { slot = 2,  id = "HP",        bg = {200,  30,  30},
+  -- label = 中文备注（画在格子正上方，只给人看）
+  { slot = 1,  id = "CAL",       label = "校准", bg = {255,  0,255}, cal = true },
+  { slot = 2,  id = "HP",        label = "我的血", bg = {200,  30,  30},
     fn = function() return pb_health("player") end },
-  { slot = 3,  id = "HPMAX",     bg = { 30, 200,  30},
+  { slot = 3,  id = "HPMAX",     label = "血上限", bg = { 30, 200,  30},
     fn = function() return pb_health_max("player") end },
-  { slot = 4,  id = "COMBAT",    bg = { 25,  25,  25},
+  { slot = 4,  id = "COMBAT",    label = "战斗中", bg = { 25,  25,  25},
     fn = function()
       local ok, v = pcall(function()
         if UnitAffectingCombat("player") then return "1" end
@@ -1407,62 +1408,62 @@ local CELLS = {
       end)
       return ok and v or "--"
     end },
-  { slot = 5,  id = "CASTING",   bg = { 90,   0,  90},
+  { slot = 5,  id = "CASTING",   label = "施法中", bg = { 90,   0,  90},
     fn = function() return pb_bool(function()
       return _G.UnitCastingInfo("player") ~= nil end) end },
-  { slot = 6,  id = "CASTLEFT",  bg = {120,  20,  60},
+  { slot = 6,  id = "CASTLEFT",  label = "施法剩", bg = {120,  20,  60},
     fn = function() return pb_castleft() end },
-  { slot = 7,  id = "BUFFMISS",  bg = {  0, 160, 160},
+  { slot = 7,  id = "BUFFMISS",  label = "缺buff", bg = {  0, 160, 160},
     fn = function() return pb_buffmiss() end },
-  { slot = 8,  id = "WS",        bg = {200, 120,   0},
+  { slot = 8,  id = "WS",        label = "武器附魔", bg = {200, 120,   0},
     fn = function() return pb_ws() end },
-  { slot = 9,  id = "PWFDUR",    bg = {180,  90,   0},
+  { slot = 9,  id = "PWFDUR",    label = "韧剩余", bg = {180,  90,   0},
     fn = function() return aura_left_sec(PF_IDS, PB_PF_NAMES) end },
-  { slot = 10, id = "IFDUR",     bg = { 90, 180,   0},
+  { slot = 10, id = "IFDUR",     label = "火剩余", bg = { 90, 180,   0},
     fn = function() return aura_left_sec(INNER_FIRE_IDS, PB_IF_NAMES) end },
-  { slot = 11, id = "TGTEXIST",  bg = { 60, 190,  60},
+  { slot = 11, id = "TGTEXIST",  label = "有目标", bg = { 60, 190,  60},
     fn = function() return pb_bool(function()
       return UnitExists("target") end) end },
-  { slot = 12, id = "SKILLMASK", bg = { 40, 120, 200},
+  { slot = 12, id = "SKILLMASK", label = "决策", bg = { 40, 120, 200},
     fn = function() return pb_skill_index() end },
-  { slot = 13, id = "TGTDOT",    bg = {190,  60,  60},
+  { slot = 13, id = "TGTDOT",    label = "目标dot", bg = {190,  60,  60},
     fn = function() return pb_dot_mask_from_slots() end },
-  { slot = 14, id = "TGTHPMAX",  bg = { 60,  60, 190},
+  { slot = 14, id = "TGTHPMAX",  label = "敌血上限", bg = { 60,  60, 190},
     fn = function() return pb_health_max("target") end },
-  { slot = 15, id = "TGTDEAD",   bg = { 40,  40,  80},
+  { slot = 15, id = "TGTDEAD",   label = "敌死亡", bg = { 40,  40,  80},
     fn = function() return pb_bool(function()
       return UnitIsDead("target") end) end },
-  { slot = 16, id = "TGTHOSTILE",bg = {190, 120,  60},
+  { slot = 16, id = "TGTHOSTILE",label = "敌对", bg = {190, 120,  60},
     fn = function() return pb_bool(function()
       return UnitCanAttack("player", "target") end) end },
-  { slot = 17, id = "RNGMELEE",  bg = { 90,  90,  90} },  -- 无近战探针技能，全自动阶段再定
-  { slot = 18, id = "RNGSPELL",  bg = {120,  60, 120},
+  { slot = 17, id = "RNGMELEE",  label = "近战程", bg = { 90,  90,  90} },  -- 无近战探针技能，全自动阶段再定
+  { slot = 18, id = "RNGSPELL",  label = "法术程", bg = {120,  60, 120},
     fn = function() return pb_rngspell() end },
-  { slot = 19, id = "DOTCD",     bg = {120, 200,  40},
+  { slot = 19, id = "DOTCD",     label = "dot冷却", bg = {120, 200,  40},
     fn = function() return pb_dot_cd_min() end },
-  { slot = 20, id = "PWRMAX",    bg = { 40, 200, 120},
+  { slot = 20, id = "PWRMAX",    label = "蓝上限", bg = { 40, 200, 120},
     fn = function() return pb_power_max("player") end },
-  { slot = 21, id = "GCDLEFT",   bg = {200, 200,  40},
+  { slot = 21, id = "GCDLEFT",   label = "GCD剩", bg = {200, 200,  40},
     fn = function() return pb_gcdleft() end },
-  { slot = 22, id = "FAILCODE",  bg = {220,  80,  80},
+  { slot = 22, id = "FAILCODE",  label = "失败码", bg = {220,  80,  80},
     fn = function() return tostring(pb_fail_current()) end },
-  { slot = 23, id = "FAILSEQ",   bg = { 80, 220,  80},
+  { slot = 23, id = "FAILSEQ",   label = "失败数", bg = { 80, 220,  80},
     fn = function() return pb_seq(P.failSeq) end },
-  { slot = 24, id = "DMGSEQ",    bg = { 80,  80, 220},
+  { slot = 24, id = "DMGSEQ",    label = "伤害数", bg = { 80,  80, 220},
     fn = function() return pb_seq(P.dmgSeq) end },
-  { slot = 25, id = "KILLSEQ",   bg = {220, 220,  80},
+  { slot = 25, id = "KILLSEQ",   label = "击杀数", bg = {220, 220,  80},
     fn = function() return pb_seq(P.killSeq) end },
-  { slot = 26, id = "TGTSEQ",    bg = {220,  80, 220},
+  { slot = 26, id = "TGTSEQ",    label = "切目标数", bg = {220,  80, 220},
     fn = function() return pb_seq(P.tgtSeq) end },
   -- TGTHP：目标当前血量，机密值 SetText 原样透传（v1 合法通道，pb_health
   -- 同款零运算）；Python 侧斩杀灭（键 9）的判定数据源，插件不做决策。
-  { slot = 27, id = "TGTHP",     bg = {160,  40, 220},
+  { slot = 27, id = "TGTHP",     label = "敌当前血", bg = {160,  40, 220},
     fn = function() return pb_health("target") end },
   -- PBRTGTPAIN：PBRotate v7 原生容器痛旗标（_G.PBRPainSeen）。
   -- true=目标身上有痛 false=没有（含被驱散） nil=未知（容器不可用，"--"）。
   -- 零机密运算：旗标由插件轮询原生按钮 IsShown 得出（普通布尔）。
   -- 瘟疫/拥抱不进容器（用户定案：有 CD 兜着）。
-  { slot = 28, id = "PBRTGTPAIN", bg = { 40, 160, 220},
+  { slot = 28, id = "PBRTGTPAIN", label = "痛真值", bg = { 40, 160, 220},
     fn = function()
       local ok, v = pcall(function() return _G.PBRPainSeen end)
       if not ok then return "--" end
@@ -1478,6 +1479,37 @@ host:SetIgnoreParentScale(true)  -- 固定物理像素：1.0 缩放，解码端�
 host:ClearAllPoints()
 host:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -16)
 host:SetSize(COLS * (CW + GAP) + GAP, ROWS * (CH + GAP) + GAP)
+
+-- ── 中文标签字体解析（整插件只做一次）────────────────────────────────
+-- FRIZQT__ 没有中文字形，用它画标签只会得到方块（2026-11-15 用户实测）。
+-- 候选顺序与同客户端已跑通的 DungeonsForever/Core/Core.lua 一致：
+-- zhCN 先 ARHei，再 ARKai 系；全失效才退回 GameFontNormal / FRIZQT__。
+local LAB_FONT = (function()
+  local candidates = {}
+  if GetLocale() == "zhCN" then
+    candidates[#candidates + 1] = "ARHei.ttf"
+  end
+  for _, name in ipairs({ "ARKai_T.ttf", "ARHei.ttf", "ARKai_C.ttf" }) do
+    candidates[#candidates + 1] = name
+  end
+  local probe = UIParent:CreateFontString(nil, "BACKGROUND")
+  local picked
+  for _, name in ipairs(candidates) do
+    local path = ("Fonts\\%s"):format(name)
+    if pcall(probe.SetFont, probe, path, 10, "OUTLINE") and probe:GetFont() then
+      picked = path
+      break
+    end
+  end
+  if not picked then
+    local okG, path = pcall(function() return GameFontNormal:GetFont() end)
+    if okG and type(path) == "string" then picked = path end
+  end
+  probe:Hide()
+  if picked then return picked end
+  if type(STANDARD_TEXT_FONT) == "string" then return STANDARD_TEXT_FONT end
+  return "Fonts\\FRIZQT__.TTF"
+end)()
 
 for i, c in ipairs(CELLS) do
   local slot = c.slot or i
@@ -1495,6 +1527,14 @@ for i, c in ipairs(CELLS) do
 
   local fs = f:CreateFontString(nil, "OVERLAY")
   local sz = c.cal and 9 or 15  -- 回归已验证几何：64×22 格 + 值 15pt/校准 9pt
+  -- 用户可读标签：画在格子正上方（不进格子内部，不影响 Python 解码）
+  local lab = f:CreateFontString(nil, "OVERLAY")
+  -- 中文标签：用解析出的本地化中文字体（LAB_FONT），否则只会显示方块
+  lab:SetFont(LAB_FONT, 10, "OUTLINE")
+  lab:SetTextColor(1, 1, 0, 1)  -- 黄色：深色背景上最显眼
+  lab:SetJustifyH("CENTER")
+  lab:SetPoint("BOTTOM", f, "TOP", 0, -1)
+  lab:SetText(c.label or c.id)
   fs:SetFont("Fonts\\FRIZQT__.TTF", sz)  -- 无 OUTLINE：黑边会吃掉数字间隙，解码端靠白核
   fs:SetTextColor(1, 1, 1, 1)
   fs:SetJustifyH("CENTER")
@@ -1644,6 +1684,7 @@ f:SetScript("OnEvent", function(_, ev, ...)
       pcall(pb_enum)
       print("|cff00ff00[PixelBridge v2]|r 已加载：" .. (#CELLS - 1)
             .. " 格锚点 @ 屏幕左上角。")
+      print("|cff00ff00[PixelBridge v2]|r 标签字体 = " .. tostring(LAB_FONT))
     elseif ev == "COMBAT_LOG_EVENT_UNFILTERED" then
       pcall(pb_onCLU)
     elseif ev == "UNIT_AURA" then
