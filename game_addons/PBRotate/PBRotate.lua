@@ -424,19 +424,21 @@ end
 --     间隔足够）；≤2.0s 视为 GCD 尾巴，放行（服务器容限排队，零风险）。
 -- 任意阶可用即可放（rank 变体），全部读不到 = 未知 → 放行（保守不卡轮）。
 local function spellOnRealCd(ids)
+  -- v9.9d（2026-11-16 实战抓虫）：战斗中 GetSpellCooldown 返回的 table 里
+  -- startTime/duration 可能是机密值 —— 旧写法 tonumber(secret) 直接抛错，
+  -- decide() 整个中断 → PBRNextSpellID 卡死在旧值（8092）→ 永远打心爆、
+  -- DoT 永不决策。逐字段 pcall（PixelBridge pb_skill_cd_left 同款），
+  -- 机密字段按"读不到"处理，绝不抛。
   local now = GetTime()
-  local known = false
   for _, sid in ipairs(ids) do
-    local info = Ask(C_Spell.GetSpellCooldown, sid)
-    if type(info) == "table" then
-      local st = tonumber(info.startTime)
-      local du = tonumber(info.duration)
-      local act = info.isActive
-      local en = info.isEnabled
-      if st ~= nil and du ~= nil then
-        known = true
+    local ok, info = pcall(C_Spell.GetSpellCooldown, sid)
+    if ok and type(info) == "table" then
+      local okS, st = pcall(function() return tonumber(info.startTime) end)
+      local okD, du = pcall(function() return tonumber(info.duration) end)
+      local okA, act = pcall(function() return info.isActive == true end)
+      if okS and okD and okA and st ~= nil and du ~= nil then
         local left = 0
-        if act == true and du > 0 and st > 0 then
+        if act and du > 0 and st > 0 then
           left = st + du - now
           if left < 0 then left = 0 end
         end
@@ -517,14 +519,22 @@ local function tickFunc()
     stats.dead = stats.dead + 1
     lastDecision = "目标已死"
   else
-    local sp = decide(now)
-    _G.PBRNextSpellID = sp and sp.ids[1] or 0  -- 一键宏导出
-    if sp then
-      lastDecision = sp.label .. "→宏"
-      histN = histN + 1
-      hist[histN] = histN .. ":" .. sp.label .. ":决策:" .. now
+    -- v9.9d：decide 包 pcall。任何抛错 → 导出 0（不动作），绝不沿用
+    -- 上一拍的旧值 —— 卡死在 8092 就是这轮「无脑心爆」的机制。
+    local okD, sp = pcall(decide, now)
+    if okD then
+      _G.PBRNextSpellID = sp and sp.ids[1] or 0
+      if sp then
+        lastDecision = sp.label .. "→宏"
+        histN = histN + 1
+        hist[histN] = histN .. ":" .. sp.label .. ":决策:" .. now
+      else
+        lastDecision = "-"
+      end
     else
-      lastDecision = "-"
+      _G.PBRNextSpellID = 0
+      lastErr = "decide:" .. tostring(sp):sub(1, 60)
+      lastDecision = "E"
     end
   end
 
@@ -1107,6 +1117,6 @@ end
   -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
   -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
   -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
-  _G.PBRBuild = "v9.9c-mbcd"
+  _G.PBRBuild = "v9.9d-fix"
   _G.PBRLoadAt = GetTime()
   print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")
