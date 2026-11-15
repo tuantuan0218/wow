@@ -783,6 +783,7 @@ PAIN_MATCH_TH = 0.72       # TM_CCOEFF_NORMED 阈值：高=宁可误判缺（多
 # 光环整体加密=true）。唯一可靠的“我按过 5”来源就是发键方自己 → 在
 # 这一层记窗口；换目标（tgtseq 变）作废。与 Lua PAIN_WINDOW 对齐。
 PAIN_WIN_PY = 16.0
+MB_CD_PY = 8.0   # 心爆施法回执窗口（战斗中 GetSpellCooldown 机密，DoTimer 同款推算）
 # v8 青探针方案已于 2026-11-16 实测废弃并删除代码，证据：
 #   ① painProbe 是 forbidden object —— 插件调 GetWidth 直接抛
 #      "Attempt to access forbidden object from code tainted by an AddOn"
@@ -1552,7 +1553,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
     swd = {'ks': None, 'ts': None, 'streak': 0, 'armed': True,
            't': -1e18}
     pix = {'tpl': load_pain_tpl(), 'pre': None, 'cal_t': 0.0, 'err': 0}
-    pain = {'until': 0.0, 'ts': None, 'dp': 0.0, 've': 0.0}
+    pain = {'until': 0.0, 'ts': None, 'dp': 0.0, 've': 0.0, 'mb': 0.0}
     #           痛 v5'：按过 5 后的在位窗口截止 + 瘟疫/拥抱 CD 记忆（Python 侧）
     _ARMED.clear()
     _DUR_BASE.clear()
@@ -1722,7 +1723,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         key, name = HINT_KEYS[3]      # 7 吸血鬼拥抱
                     else:
                         key, name = HINT_KEYS[4]      # 8 心灵震爆
-                due = (key != last_key) or (now - last_press_t >= next_gap)
+                skip8 = key == '8' and now < pain.get('mb', 0.0)   # 心爆回执窗口内：不发键
+                due = (not skip8) and ((key != last_key) or (now - last_press_t >= next_gap))
                 if due and not dry and not pm.foreground_is_wow(hwnd):
                     nofocus_n += 1
                     state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
@@ -1747,6 +1749,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         pain['dp'] = now + 24.0            # 瘟疫 CD（Python 侧记忆）
                     elif key == '7':
                         pain['ve'] = now + 30.0            # 拥抱 CD（Python 侧记忆）
+                    elif key == '8':
+                        pain['mb'] = now + MB_CD_PY         # 心爆 CD（Python 侧记忆）
                     last_key, last_press_t, n_press = key, now, n_press + 1
                     if key == '8':
                         next_gap = 1.5   # 心爆无真 CD（cd=0 恒 ready）：
