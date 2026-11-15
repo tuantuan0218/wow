@@ -163,6 +163,11 @@ MB = { label = "心爆", name = "心灵震爆", ids = { 8092, 8102, 8103, 8104,
 --      SetAuraProcessingPolicy(None) + SetAuraSlotSortMethod。
 -- 瘟疫/拥抱不进容器（用户定案：都有 CD 兜着，驱散 gap 不值得扩；
 -- 痛无 CD 才是驱散真正咬人的地方，只有它需要真值旗标）。
+-- v9.3 Musca 颜色曲线阈值：剩余秒数低于此值 → 文字转黄（= 该续挂了）。
+-- 取 4s：痛持续 18s，Python 侧 16s 窗口提前续挂；4s 给引擎判定留足余量，
+-- 且曲线是 Step 型，只有跨越该点才变色，不受帧率抖动影响。
+local PAIN_EXPIRE_AT = 4.0
+
 local PAIN_IDSET = {}
 for _, v in ipairs(DOTS[1].ids) do PAIN_IDSET[v] = true end
 
@@ -182,8 +187,13 @@ end
 
 painContInit = function()
   if painCont then return true end
+  -- v8.7（官方源码 Gethe/wow-ui-source 实证）：
+  -- ① DisableUntrustedLayoutScriptsTemplate 会把容器自己的 OnUpdate 也禁掉
+  --   → MarkDirty 后 ProcessDirtyFlags 永不重跑 → 按钮显隐卡死。
+  --   BigWigs 用这套 API 时根本不加此模板 → 去掉。
+  -- ② SetAuraProcessingPolicy.None 也会阻断更新管线 → 用 Default。
   local okC, cont = pcall(CreateFrame, "AuraContainer", nil, UIParent,
-    "CustomAuraContainerTemplate, DisableUntrustedLayoutScriptsTemplate")
+    "CustomAuraContainerTemplate")
   local okT, tv = pcall(type, cont)
   if not okC or not okT or tv ~= "table" then
     painContErr = "create:" .. tostring(okC) .. "/" .. tostring(tv)
@@ -195,7 +205,6 @@ painContInit = function()
     cont:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -230)
     cont:SetFrameStrata("LOW")
     cont:SetClipsChildren(false)
-    cont:SetAuraProcessingPolicy(CustomAuraContainerAuraProcessingPolicy.None)
     cont:AddAuraSlot("PAIN", "HARMFUL", {
       candidateFilters = { includeSpellIDs = PAIN_IDSET },
       initializeFrame = function(button)
@@ -212,21 +221,80 @@ painContInit = function()
         -- 网格第 29 槽位（row5 col3 空槽），画纯青色块（0,230,230，网格 28 色
         -- 无此色、容差 12 撞不上）。Python find_cell 找青块 = 痛在位。
         local host = _G["PixelBridgeHost"]
+        -- v8.4 诊断：initializeFrame 被调即写时间戳（区分「回调从未跑」和「OnUpdate 不触发」）
+        _G.PBRInitFrameAt = GetTime()
+        -- v9.3（2026-11-16）：计数 + 时间序列。容器每次为某个光环分配新按钮
+        -- 都会调本回调 → 计数增长 = 容器确实在 populate；恒为 1 = 只在初始化
+        -- 时建过一次，即「容器认定目标身上没有痛」。这比猜按钮可见性可靠。
+        _G.PBRInitCount = (_G.PBRInitCount or 0) + 1
+        _G.PBRInitLog = _G.PBRInitLog or {}
+        if #_G.PBRInitLog < 20 then
+          _G.PBRInitLog[#_G.PBRInitLog + 1] =
+            string.format("%.1f", GetTime())
+        end
         if painProbe == nil then
           pcall(function()
             if host == nil then painProbeErr = "probe:nohost" return end
             local f = CreateFrame("Frame", nil, button)
+            -- v8.7：回到网格下方标准位（v8.6 屏幕中央仅诊断用）
             f:SetPoint("TOPLEFT", host, "TOPLEFT",
                        4 + 3 * (64 + 4), -(4 + 5 * (22 + 4)))
             f:SetSize(64, 22)
             local t = f:CreateTexture(nil, "OVERLAY")
             t:SetAllPoints(f)
             t:SetColorTexture(0, 230 / 255, 230 / 255, 1)
+            -- v8.5 渲染旗标：SetScript 被 DisableUntrustedLayoutScriptsTemplate
+            -- 禁掉（PBRInitFrameAt 有值但 OnUpdate 从未触发）→ 唯一剩下的
+            -- 通道是引擎渲染本身：痛按钮隐藏时引擎连子帧一起不画。
+            -- Python 端全屏找青块 = 痛在位。f:Show() 保留，脚本删除。
+            f:Show()
             painProbe = f
             painProbeErr = "-"
           end)
           if painProbe == nil and painProbeErr == "-" then
             painProbeErr = "probe:create"
+          end
+        end
+        -- ═ v9.3 Musca 配方：SetDurationText 颜色曲线（2026-11-16 新增）═
+        -- 来源 tmp_ref/SecretAuraSingleRemaining.lua:88-107（Musca GPL-2.0 实证
+        -- 在本服同类引擎可用）。原理：把「剩余时间」这个 secret 值交给引擎，
+        -- 由 C_CurveUtil 的 Step 曲线每帧求值 → 插件只看到**颜色**，零 secret
+        -- 运算。判据：剩余 < PAIN_EXPIRE_AT 秒时文字变黄，否则青色。
+        -- 只在第一次（probe 刚建好）绑定一次，重复绑定无意义也浪费。
+        if painProbe and not _G.PBRCurveBound then
+          local okC, errC = pcall(function()
+            local caption = painProbe.spinText
+            if caption == nil then
+              caption = painProbe:CreateFontString(nil, "OVERLAY")
+              caption:SetPoint("CENTER")
+              caption:SetFont("Fonts\\FRIZQT__.TTF", 14)
+              painProbe.spinText = caption
+            end
+            local curve = C_CurveUtil.CreateColorCurve()
+            curve:SetType(Enum.LuaCurveType.Step)
+            -- Musca RemainingColorCurve 语义：Step 曲线在 [point_i, point_i+1)
+            -- 区间取 point_i 的颜色。剩余 < 4s → 黄；>= 4s → 青。
+            curve:AddPoint(0, CreateColor(1, 0.85, 0, 1))
+            curve:AddPoint(PAIN_EXPIRE_AT, CreateColor(0, 0.9, 0.9, 1))
+            -- Musca:93 同款顺序：先 ClearDurationText 再 SetDurationText。
+            button:ClearDurationText()
+            local okS, errS = pcall(button.SetDurationText, button, caption, {
+              textColor = {
+                property = Enum.DurationTextBindingProperty.RemainingDuration,
+                curve = curve,
+              },
+            })
+            if not okS then
+              error("SetDurationText:" .. tostring(errS))
+            end
+          end)
+          -- 落盘诊断：成功记时刻，失败记原文。只记成功时刻会让「改了但没生效」
+          -- 变成无声失败（pcall 吞掉一切）。
+          if okC then
+            _G.PBRCurveBound = GetTime()
+            _G.PBRCurveErr = "-"
+          else
+            _G.PBRCurveErr = tostring(errC):sub(1, 200)
           end
         end
       end,
@@ -259,10 +327,8 @@ local function painContPoll()
   pcall(function()
     painCont:UpdateAllAuras()
   end)
-  -- v8：不读痛按钮（forbidden，读必抛）。读我们自己在安全上下文里
-  -- 建的子帧 painProbe——它是普通帧，IsVisible() 会沿祖先链（含痛按钮）
-  -- 做引擎级可见性合成：痛按钮隐藏（光环没/消失）→ 子帧不可见。
-  -- 这样痛真值就变成了普通布尔，零机密运算。
+  -- v8.3：探针 IsVisible 也 forbidden（实测），改读心跳时间戳。
+  -- OnUpdate 只在帧可见时被引擎回调 → 心跳新鲜=痛在位。
   if not painBtn then
     -- 尚无按钮：不能预设"缺"——若容器建出但从不 populate（v2.5 死因
     -- 假说），恒"缺"会让决策锁死按 5。报 nil 未知 → 退回 v5 回执窗口。
@@ -273,20 +339,21 @@ local function painContPoll()
     painSeen = nil
     return
   end
-  local ok, shown = pcall(painProbe.IsVisible, painProbe)
-  if ok then
-    local okT, tv = pcall(type, shown)
-    if okT and tv == "boolean" then
-      painSeen = shown
-      painContErr = "-"
-      return
-    end
+  local beat = _G.PBRPainBeat
+  local okT, tv = pcall(type, beat)
+  if not okT or tv ~= "number" then
     painSeen = nil
-    painContErr = "probe:type:" .. tostring(tv)
+    painContErr = "beat:none"
     return
   end
-  painSeen = nil
-  painContErr = "probe:" .. tostring(shown)
+  local nowT = GetTime()
+  if nowT - beat <= 0.5 then
+    painSeen = true
+    painContErr = "-"
+  else
+    painSeen = false
+    painContErr = "-"
+  end
 end
 
 -- 痛在位判定 v7：原生容器旗标优先，未知/不可用退回 v5 回执窗口
@@ -364,6 +431,16 @@ local function tickFunc()
 
   painContPoll()              -- v7：刷新原生容器痛旗标（painSeen）
   _G.PBRPainSeen = painSeen   -- 外显通道：PixelBridge 第 28 格读它
+  -- v8.2：有活目标但按钮未建（=痛没在目标身上）→ 未知按"缺"导出。
+  -- nil 保留给无目标/目标死（此时 28 格显示 -- 合理）。
+  if painSeen == nil then
+    -- 必须 Ask()：裸调 Unit* 会被拦（ForeverHub），pcall 也会拿到错误结果
+    local hasT = Ask(function() return UnitExists("target") end)
+    local isDead = Ask(function() return UnitIsDead("target") end)
+    if hasT == true and isDead == false then
+      _G.PBRPainSeen = false
+    end
+  end
 
   if now - lastBeat >= 4 then
     lastBeat = now
@@ -529,29 +606,31 @@ end
 local function diagnostics()
   local okD, _ = pcall(function()
   print("=== PBRotate v10.4 自诊断 ===")
+  -- 安全取值：pcall(func) 返回 (true, v) 或 (false, err)，只取 v
+  local function safeV(func, alt)
+    local ok, v = pcall(func)
+    return ok and tostring(v) or ("ERR:" .. tostring(v):sub(1, 30))
+  end
   print("  ENABLED = " .. tostring(ENABLED) .. "  tainted = " .. tostring(tainted))
   print("  宏体 = " .. MACRO_BODY)
-  print("  痛在位(窗口) = " .. tostring(pcall(function() return GetTime() < painT end))
-        .. "  探针帧 = " .. tostring(pcall(function() return painProbe ~= nil end))
+  print("  痛在位(窗口) = " .. safeV(function() return GetTime() < painT end))
+  print("  探针帧 = " .. tostring(painProbe ~= nil)
         .. "  探针错误 = " .. tostring(painProbeErr)
-        .. "  容器 = " .. tostring(pcall(function() return painCont ~= nil end))
-        .. "  按钮 = " .. tostring(pcall(function() return painBtn ~= nil end))
-        .. "  旗标 = " .. tostring(pcall(function() return tostring(painSeen) end))
-        .. "  错误 = " .. tostring(pcall(function() return tostring(painContErr) end)))
+        .. "  容器 = " .. tostring(painCont ~= nil)
+        .. "  按钮 = " .. tostring(painBtn ~= nil)
+        .. "  旗标 = " .. tostring(painSeen)
+        .. "  错误 = " .. tostring(painContErr))
   end)
   if not okD then print("  [diagnostics 抛错]") end
   -- v8.2：按钮显隐直接看探针帧（普通帧，可读），不碰 forbidden 按钮
-  if pcall(function() return painProbe ~= nil end) then
-    local okV, vis = pcall(function() return painProbe:IsVisible() end)
-    local okS, shw = pcall(function() return painProbe:IsShown() end)
-    local okA, alp = pcall(function() return painProbe:GetAlpha() end)
-    local okL, lv = pcall(function() return painProbe:GetLeft() end)
-    local okT, tp = pcall(function() return painProbe:GetTop() end)
-    if okV then print("  探针 IsVisible = " .. tostring(vis)) end
-    if okS then print("  探针 IsShown = " .. tostring(shw)) end
-    if okA then print("  探针 Alpha = " .. tostring(alp)) end
-    if okL and okT then print("  探针 left/top = " .. tostring(lv) .. "/" .. tostring(tp)) end
-  end
+  -- v8.3：探针帧读写都 forbidden → 改看心跳时间戳
+  local beat = _G.PBRPainBeat
+  local initAt = _G.PBRInitFrameAt
+  print("  心跳 PBRPainBeat = " .. tostring(beat)
+        .. "  (现在 " .. tostring(GetTime()) .. ")")
+  print("  PBRInitFrameAt = " .. tostring(initAt)
+        .. "  探针帧=" .. tostring(painProbe ~= nil)
+        .. "  探针错误=" .. tostring(painProbeErr))
   for _, sp in ipairs(DOTS) do
     print("  " .. sp.label .. " CD剩 = " .. cdLeftTxt(sp))
   end
@@ -658,12 +737,16 @@ end)
 local sv = CreateFrame("Frame")
 sv:RegisterEvent("PLAYER_LOGOUT")
 sv:SetScript("OnEvent", function()
+  -- 2026-11-16：painProbe 由 /pbrpain 即时写入，必须跨这次整表覆盖保留，
+  -- 否则 /pbrpain 之后任何一次 /reload 都会把它冲掉（实测复现）。
+  local keepProbe = PBRotateDB and PBRotateDB.painProbe
   PBRotateDB = {
     _t = time(),
     stats = stats, hist = hist, hist_total = histN,
     last_decision = lastDecision, last_err = lastErr,
     enabled = ENABLED, macro_mode = MACRO_MODE,
     started = started, tainted = tainted, last_direct = lastDirect,
+    painProbe = keepProbe,
   }
 end)
 
@@ -674,9 +757,26 @@ end)
 SLASH_PBRPAIN1 = "/pbrpain"
 SlashCmdList["PBRPAIN"] = function()
   print("=== painBtn 通道摸底 ===")
+  -- 2026-11-16：结论同时落盘 PBRotateDB.painProbe —— 聊天框可能被隐藏/
+  -- 被任务面板占满，截图转写已多次失败；SavedVariables 是纯文本可 grep。
+  -- /pbrpain 后 /reload（或退出）即可在 WTF 目录读到。
+  local out = { _t = time(), now = GetTime(), rows = {} }
+  local function rec(label, ok, v)
+    out.rows[#out.rows + 1] = {
+      k = label, ok = ok,
+      v = (function() local o, s = pcall(tostring, v)
+                     return o and s or "?" end)(),
+    }
+  end
   if not painBtn then
+    rec("painBtn", false, "nil")
+    rec("painCont", true, tostring(painCont))
+    rec("painContErr", true, tostring(painContErr))
+    PBRotateDB = PBRotateDB or {}
+    PBRotateDB.painProbe = out
     print("  按钮 = nil（容器=" .. tostring(painCont)
           .. " err=" .. tostring(painContErr) .. "）")
+    print("  已写入 PBRotateDB.painProbe（/reload 后落盘）")
     return
   end
   local probes = {
@@ -698,6 +798,7 @@ SlashCmdList["PBRPAIN"] = function()
   for _, p in ipairs(probes) do
     local label, fn = p[1], p[2]
     local ok, v = pcall(fn)
+    rec(label, ok, v)
     if ok then
       print("  " .. label .. " = " .. tostring(v))
     else
@@ -713,9 +814,43 @@ SlashCmdList["PBRPAIN"] = function()
   -- 容器自身可见性（按钮不可读时容器层也许可读）
   if painCont then
     local okC, cs = pcall(function() return painCont:IsShown() end)
+    rec("contIsShown", okC, cs)
     print("  容器 IsShown = " .. (okC and tostring(cs)
           or ("抛错: " .. tostring(cs))))
+    -- 2026-11-16：容器尺寸是青探针变 1x1 的头号嫌疑（按钮 GetWidth=1）。
+    -- initializeFrame 可能在容器 SetSize 生效前就跑，SetAllPoints 锁死 0x0。
+    local okW, cw = pcall(function() return painCont:GetWidth() end)
+    local okH, chh = pcall(function() return painCont:GetHeight() end)
+    rec("contWidth", okW, cw)
+    rec("contHeight", okH, chh)
+    print("  容器尺寸 = " .. tostring(okW and cw or "?")
+          .. " x " .. tostring(okH and chh or "?"))
   end
+  -- 青探针帧：存在性 + 实际尺寸 + 是否被父按钮压成 1x1
+  rec("painProbeExists", true, tostring(painProbe ~= nil))
+  rec("painProbeErr", true, tostring(painProbeErr))
+  if painProbe then
+    local okPW, pw = pcall(function() return painProbe:GetWidth() end)
+    local okPH, ph = pcall(function() return painProbe:GetHeight() end)
+    local okPR, pr = pcall(function() return painProbe:GetRect() end)
+    rec("probeWidth", okPW, pw)
+    rec("probeHeight", okPH, ph)
+    rec("probeRect", okPR, pr)
+    print("  探针帧尺寸 = " .. tostring(okPW and pw or "?")
+          .. " x " .. tostring(okPH and ph or "?")
+          .. "  rect = " .. tostring(okPR and pr or "?"))
+  end
+  rec("painSeen", true, tostring(painSeen))
+  rec("PBRPainBeat", true, tostring(_G.PBRPainBeat))
+  rec("PBRInitFrameAt", true, tostring(_G.PBRInitFrameAt))
+  rec("PBRInitCount", true, tostring(_G.PBRInitCount))
+  rec("PBRInitLog", true, table.concat(_G.PBRInitLog or {}, ","))
+  rec("PBRCurveBound", true, tostring(_G.PBRCurveBound))
+  rec("PBRCurveErr", true, tostring(_G.PBRCurveErr))
+  rec("PBRPainSeen", true, tostring(_G.PBRPainSeen))
+  PBRotateDB = PBRotateDB or {}
+  PBRotateDB.painProbe = out
+  print("  已写入 PBRotateDB.painProbe（/reload 后落盘，路径见 WTF/Account/*/SavedVariables/PBRotate.lua）")
 end
 
 SLASH_PBRFINAL1 = "/pbrf"
