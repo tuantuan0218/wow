@@ -7,11 +7,12 @@
 1. 本工具先确认 WoW 是前台窗口，不是就**什么都不发**、直接退出（exit 2）。
 2. 发 `/reload`，等 UI 重载。
 3. 用 `PrintWindow(PW_RENDERFULLCONTENT)` 抓被遮挡也有效的画面：
-   客户区偏移 = GetClientRect 原点 − GetWindowRect 原点（本机 7,30，每次现算）。
-4. 判据：
+   客户区偏移用 `ClientToScreen(hwnd,(0,0)) − GetWindowRect 原点`（本机 = 7,30；
+   不能用 GetClientRect 相减，其 left/top 恒为 0，会白丢 23px 标题栏）。
+4. 判据（当帧阈值判定，不做历史基线比对）：
    - 标签字形：黄色掩码字形 `inner_fill` ≥ 0.20（空心方块 ≈ 0.0-0.05）→ 真中文
    - 聊天行：`标签字体 = Fonts\\...`（PixelBridge 登录横幅打印）
-   - 解码：按客户区偏移取 760x336 喂 `decode_screen`，与 reload 前基线比对
+   - 解码：按客户区偏移取 760x336 喂 `decode_screen`，要求 ≥15 格可解
 
 用法：
     I:/Python314/python.exe -X utf8 tools/verify_labels.py            # 只抓帧判据，不按键
