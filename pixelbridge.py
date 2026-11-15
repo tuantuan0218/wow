@@ -823,8 +823,16 @@ def _purple_mask_bgr(img):
     return (b > 100) & (b > r + 20) & (r > g + 20) & (g < 120)
 
 
-def calibrate_pain_icon(pre, post):
+def calibrate_pain_icon(pre, post, grid_rect=None):
     """施法前后差分 → 新出现的紫色方块 = 痛图标。
+
+    grid_rect：PixelBridge 解码网格在 grab_full 帧里的 (x0,y0,x1,y1)。
+    v9.9f（2026-11-16 实战抓虫）：必须排除！网格第 5 行的 TGTHP/
+    PBRTGTPAIN 格子是紫底白字，血量数字每帧变化 → 差分命中 →
+    首次标定曾把网格血量格当成痛图标（模板 16 色、min=(160,40,220)
+    = TGTHP 背景色，实锤），匹配永远失败。
+    另加约束：痛图标在**目标框**（屏幕上中），不在屏幕边缘 —— 候选块
+    中心必须落在画面中部 20%~80% 带。
 
     返回 (模板图, 搜索区(x0,y0,x1,y1)) 或 None（没找到合格图块）。
     """
@@ -832,20 +840,47 @@ def calibrate_pain_icon(pre, post):
         return None
     diff = np.abs(post.astype(np.int16) - pre.astype(np.int16)).sum(axis=2)
     pm = _purple_mask_bgr(post) & (diff > 90)
+    if grid_rect is not None:
+        gx0, gy0, gx1, gy1 = grid_rect
+        pm[max(0, gy0):gy1, max(0, gx0):gx1] = False
     if pm.sum() < 60:
         return None
     ys, xs = np.where(pm)
-    y0, y1 = int(ys.min()), int(ys.max())
-    x0, x1 = int(xs.min()), int(xs.max())
-    h, w = y1 - y0 + 1, x1 - x0 + 1
-    # 图标必须是 12~80px 的近方形（目标框 debuff 图标）
-    if w < 12 or h < 12 or w > 80 or h > 80 or abs(w - h) > max(w, h) // 2:
+    # 逐连通块判定（简单按行带聚类），选第一个尺寸合格的块
+    order = np.argsort(ys)
+    ys, xs = ys[order], xs[order]
+    H, W = post.shape[:2]
+    cand = None
+    used = np.zeros(len(ys), dtype=bool)
+    for i in range(len(ys)):
+        if used[i]:
+            continue
+        cy, cx = ys[i], xs[i]
+        sel = (np.abs(ys - cy) <= 40) & (np.abs(xs - cx) <= 40) & ~used
+        if not sel.any():
+            used[i] = True
+            continue
+        by, bx = ys[sel], xs[sel]
+        used |= sel
+        y0, y1 = int(by.min()), int(by.max())
+        x0, x1 = int(bx.min()), int(bx.max())
+        h, w = y1 - y0 + 1, x1 - x0 + 1
+        # 图标必须是 12~80px 的近方形（目标框 debuff 图标）
+        if w < 12 or h < 12 or w > 80 or h > 80 or abs(w - h) > max(w, h) // 2:
+            continue
+        ccx, ccy = (x0 + x1) / 2, (y0 + y1) / 2
+        if not (W * 0.2 < ccx < W * 0.8 and H * 0.2 < ccy < H * 0.8):
+            continue   # 屏幕边缘的紫色多为 UI，不是目标框图标
+        cand = (y0, y1, x0, x1)
+        break
+    if cand is None:
         return None
+    y0, y1, x0, x1 = cand
     tpl = post[y0:y1 + 1, x0:x1 + 1].copy()
     # 搜索区：图标左右各放宽 2 倍宽（debuff 增减时图标位置会平移）
-    rx0 = max(0, x0 - w * 2)
+    rx0 = max(0, x0 - (x1 - x0 + 1) * 2)
     ry0 = max(0, y0 - 12)
-    rx1 = min(post.shape[1], x1 + 1 + w * 2)
+    rx1 = min(post.shape[1], x1 + 1 + (x1 - x0 + 1) * 2)
     ry1 = min(post.shape[0], y1 + 1 + 12)
     return tpl, (rx0, ry0, rx1, ry1)
 
@@ -1535,7 +1570,10 @@ def run_auto(interval=0.2, frames=None, dry=False,
             pix['cal_t'] = 0.0
             got = None
             try:
-                got = calibrate_pain_icon(pre, grab_full())
+                got = calibrate_pain_icon(pre, grab_full(),
+                                          grid_rect=(ANCHOR_DX, ANCHOR_DY,
+                                                     ANCHOR_DX + ANCHOR_W,
+                                                     ANCHOR_DY + ANCHOR_H))
             except Exception:
                 got = None
             if got is not None:
