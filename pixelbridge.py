@@ -609,7 +609,10 @@ RULES = [
         and v.get('hpmax') is not None
         and v['hp'] < v['hpmax']
         and not (isinstance(v.get('buffmiss'), int) and v['buffmiss'] & 12)
-        and v.get('ws') is False,
+        # v9.2（2026-11-16）：ws 现在可能是 DASH('-')（插件渲染 "--" = 不可读）。
+        # 原写 `is False` 时 '-' is False 恒为 False → 盾永不补且静默。
+        # 改为 `is not True`：只有确认「有盾」才跳过，不可读按"没盾"保守补。
+        and v.get('ws') is not True,
      '7', 30.0),
 ]
 
