@@ -609,6 +609,107 @@ cleuEvents:SetScript("OnEvent", function()
   end
 end)
 
+-- ═ v9.9g 脱战 DoT 校正（DoTimer Forever 同款移植）══════════════════════
+-- 来源：tmp_ref/dtsrc/DoTimerForever/DoTimerForever.lua:1174-1219
+--   （AURA_FILTER="HARMFUL|PLAYER"，逐槽 GetAuraDataByIndex，读不到一律保守）。
+-- 事实基础（双实测）：战斗中 C_UnitAuras 全被 Secret Values 封锁
+-- （"Auras cannot be accessed when secret while tainted"）；**脱战后**敌方
+-- debuff 明文可读（aurasBeSecret=false，本服 harmCount 探针证实）。
+-- → 脱战拿真值校正回执状态机：缺的 DoT 清掉计时，读到的一律不动。
+-- 沙箱纪律：本服裸调 C_UnitAuras 可能被拦 → **全部调用包 pcall**（Ask 同款）。
+local OOC_AURA_FILTER = "HARMFUL|PLAYER"
+local OOC_RECENT_CAST = 2.0  -- 同 DoTimer RECENT_CAST：脱战瞬间最后一发可能
+                             -- 还在飞行中未落地，2s 内不判缺失（防误清）
+
+-- rank id → base id（589/2944/15286）。ResolveBaseID 的本服简化版：
+-- DOTS 已含三族全部 rank id，命中即归族；不命中的光环与本插件无关（不记）。
+local DOT_ID_TO_BASE = {}
+for _, sp in ipairs(DOTS) do
+  for _, id in ipairs(sp.ids) do DOT_ID_TO_BASE[id] = sp.ids[1] end
+end
+
+-- 目标身上属于三族的 DoT base 集合 {baseID=true}；任何异常返回 nil（放弃）
+local function ReadPlayerDebuffs(unit)
+  if type(C_UnitAuras) ~= "table"
+      or type(C_UnitAuras.GetAuraDataByIndex) ~= "function" then
+    return nil
+  end
+  local present = {}
+  for i = 1, 40 do
+    local okA, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, OOC_AURA_FILTER)
+    if not okA then return nil end        -- API 抛错（taint/机密）→ 整体放弃
+    if aura == nil then break end         -- 槽位耗尽
+    local okS, sec = pcall(isSecret, aura.spellId)
+    if not okS or sec then return nil end -- 机密 id → 放弃（不猜）
+    local base = DOT_ID_TO_BASE[aura.spellId]
+    if base then present[base] = true end
+  end
+  return present
+end
+
+-- 最近一次校正结果（/pbrpain 落盘展示）
+local oocState = { runs = 0, n = 0, pain = "?", plague = "?", embrace = "?",
+                   cleared = "-", err = "-" }
+
+local function VerifyDotsOutOfCombat()
+  -- 双闸：仅真脱战执行（战斗锁定 + 玩家战斗旗标）
+  local okL, lock = pcall(InCombatLockdown)
+  if not okL or lock then return end
+  local okC, aff = pcall(UnitAffectingCombat, "player")
+  if not okC or aff then return end
+  local okT, has = pcall(UnitExists, "target")
+  if not okT or not has then return end
+  local okD, dead = pcall(UnitIsDead, "target")
+  if okD and dead then return end   -- 尸体必掉 debuff，不据此清（同 DoTimer IsDeadUnit）
+
+  local present = ReadPlayerDebuffs("target")
+  if type(present) ~= "table" then
+    oocState.err = "read-fail"      -- 读失败：什么都不改（绝不误清）
+    return
+  end
+  oocState.err = "-"
+  oocState.runs = oocState.runs + 1
+  local n = 0
+  for _ in pairs(present) do n = n + 1 end
+  oocState.n = n
+  oocState.pain = present[589] and "在" or "缺"
+  oocState.plague = present[2944] and "在" or "缺"
+  oocState.embrace = present[15286] and "在" or "缺"
+
+  local now = GetTime()
+  local cleared = {}
+  -- 痛：589 系不在 → 清 16s 窗口 + 当前目标名的记忆项（2s 守卫见上）
+  if not present[589] and painT > 0
+      and now - (painT - PAIN_WINDOW) >= OOC_RECENT_CAST then
+    painT = 0
+    cleared[#cleared + 1] = "痛"
+    pcall(function()
+      local nm = UnitName("target")
+      if nm ~= nil then painMem[nm] = nil end
+    end)
+  end
+  -- 瘟疫/拥抱：base 不在 → 清回执自记 CD（cdUntil - cd = 回执时刻，同守卫）
+  for i = 2, 3 do
+    local sp = DOTS[i]
+    local setAt = (sp.cdUntil or 0) - (sp.cd or 0)
+    if not present[sp.ids[1]] and (sp.cdUntil or 0) > 0
+        and now - setAt >= OOC_RECENT_CAST then
+      sp.cdUntil = 0
+      cleared[#cleared + 1] = sp.label
+    end
+  end
+  oocState.cleared = #cleared > 0 and table.concat(cleared, "+") or "无"
+end
+
+local function oocVerifyWrapped()
+  local ok, err = pcall(VerifyDotsOutOfCombat)
+  if not ok then
+    lastErr = "ooc:" .. tostring(err):sub(1, 50)
+    stats.err = stats.err + 1
+  end
+end
+
+
 -- 换目标 → 恢复该目标的痛窗口（v5.1 按目标记忆）：
 --   记忆命中且未掉档 → 不重补；新目标/窗口已过 → 0（下一拍立即补）。
 -- 键 = UnitName（GUID 实测战斗中机密）。名字也机密（读/比较/索引抛错）
@@ -642,6 +743,7 @@ local regenEvents = CreateFrame("Frame")
 pcall(function() regenEvents:RegisterEvent("PLAYER_REGEN_ENABLED") end)
 regenEvents:SetScript("OnEvent", function()
   pcall(function() painMem = {} end)   -- 脱战清记忆，防膨胀
+  oocVerifyWrapped()   -- v9.9g：脱战瞬间光环转明文 → 立即校正一次
   if ensureEventRegs then ensureEventRegs() end
   painContInit()   -- 脱战后补建容器（若此前创建失败）
 end)
@@ -779,12 +881,15 @@ boot:SetScript("OnEvent", function()
 
   if C_Timer.NewTicker then
     C_Timer.NewTicker(TICK, tickWrapped)
+    C_Timer.NewTicker(5, oocVerifyWrapped)   -- v9.9g：5s 低频双保险
   else
     local uf = CreateFrame("Frame")
-    local acc = 0
+    local acc, accV = 0, 0
     uf:SetScript("OnUpdate", function(_, dt)
       acc = acc + dt
       if acc >= TICK then acc = 0 tickWrapped() end
+      accV = accV + dt
+      if accV >= 5 then accV = 0 oocVerifyWrapped() end   -- v9.9g 兜底
     end)
   end
   started = true
@@ -1106,6 +1211,14 @@ SlashCmdList["PBRPAIN"] = function()
       end
     end
   end
+  -- v9.9g：脱战 DoT 校正状态落盘（触发次数 / 读到 base 数 / 三 DoT 在缺 / 清了啥）
+  rec("oocVerify", true, "runs=" .. oocState.runs
+        .. " nbase=" .. oocState.n
+        .. " 痛=" .. oocState.pain
+        .. " 瘟疫=" .. oocState.plague
+        .. " 拥抱=" .. oocState.embrace
+        .. " 清=" .. oocState.cleared
+        .. " err=" .. oocState.err)
   PBRotateDB = PBRotateDB or {}
   PBRotateDB.painProbe = out
   print("  已写入 PBRotateDB.painProbe（/reload 后落盘，路径见 WTF/Account/*/SavedVariables/PBRotate.lua）")
@@ -1139,6 +1252,6 @@ end
   -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
   -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
   -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
-  _G.PBRBuild = "v9.9e"
+  _G.PBRBuild = "v9.9g-ooc"
   _G.PBRLoadAt = GetTime()
   print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")
