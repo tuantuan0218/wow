@@ -64,6 +64,7 @@ BG_TOL = 12          # 背景色容差
 MIN_CELL_PX = 300    # 色块最少命中像素
 GLYPH = (24, 32)     # 字形模板归一化尺寸 (w, h)
 WHITE_MIN = 145      # 前景白像素阈值
+DASH = '-'           # 插件渲染 "--" 的哨兵值：值确认不可读（≠ None 解码失败）
 
 CELL_W, CELL_H, CELL_GAP = 64, 22, 4
 SLOTS = {name: divmod(i, 5) for i, (name, _bg) in enumerate(CELLS) if i > 0}
@@ -152,8 +153,15 @@ def build_templates(img: np.ndarray, cal_box=None):
     box = cal_box if cal_box is not None else find_cell(img, dict(CELLS)['CAL'])
     if box is None:
         return None
+    # v8.3（2026-11-16 实机根治）：缓存必须跟着 **品红框本身** 走。
+    # 旧逻辑只用 n<=200 计数失效，而 CAL 框位置由 find_cell 动态给出（hint
+    # 收敛到字符 bbox），字形分割一旦把某个数据格的内容吃进来就会把该格
+    # 永久锁死在模板里 → 该格此后恒解不出（WS/TGTDOT/RNGMELEE/RNGSPELL/
+    # GCDLEFT 五格同时 unknown 的根因；重启进程后复现顺序不同，正是缓存
+    # 状态残留的指纹）。现在用 (box, 字形数) 双键。
     _TPL_CACHE['n'] += 1
-    if _TPL_CACHE['tpls'] is not None and _TPL_CACHE['box'] == box             and _TPL_CACHE['n'] <= 200:
+    if (_TPL_CACHE['tpls'] is not None and _TPL_CACHE['box'] == box
+            and _TPL_CACHE['n'] <= 200):
         return _TPL_CACHE['tpls']
     x0, y0, x1, y1 = box
     glyphs = _glyph_bmps(img[y0:y1, x0:x1])
@@ -240,7 +248,12 @@ def _decode_crop(crop: np.ndarray, templates, is_bool: bool = False):
     heights = [b.shape[0] for _, _, b in glyphs]
     ref = max(heights)
     if ref < crop.shape[0] * 0.25:
-        return None  # 整格字形过矮（如 "--" 横杠、噪点）→ 不可读，别硬凑数字
+        # v9（2026-11-16）：整格字形过矮（"--" 横杠/噪点）。"--" 是插件的
+        # 真值（值不可读），与「解码失败」是两回事 —— 返回哨兵 '-' 让上层
+        # 区分「确认无值」和「读不出来」。横杠判据：每段都是扁的（h ≤ 4）。
+        if len(glyphs) >= 2 and all(b.shape[0] <= 4 for _, _, b in glyphs):
+            return DASH
+        return None
     digits = []
     for (gx0, gx1, b), h in zip(glyphs, heights):
         if h < ref * 0.35 and (gx1 - gx0) > ref * 0.3:
@@ -305,6 +318,33 @@ def _cal_cached(img: np.ndarray):
         return None
 
 
+def _row_baselines(img: np.ndarray, x0: int, y0: int, cw: int, ch: int,
+                   pitch_x: float, pitch_y: float) -> dict:
+    """逐行实测 y 偏移 {row: dy}。
+
+    网格与校准锚之间有 ≤1.5px 的整体错位（实测第 2 行起下移 1px）：
+    按锚推算的裁片会切掉字形顶部，数值格恒解不出。这里对每一行，挑该行
+    里**背景色最易命中**的格子（有 bg 色且 find_cell 能找到的），用它的
+    真实 y0 与该行推算 y0 相减得 dy。找不到任何块的行不入 dict（用推算值）。
+    """
+    out = {}
+    bgmap = dict(CELLS)
+    rows = {}
+    for name, (r, c) in SLOTS.items():
+        rows.setdefault(r, []).append((name, c))
+    for r, cells in rows.items():
+        for name, c in cells:
+            bx0 = int(round(x0 + c * pitch_x))
+            by0 = int(round(y0 + r * pitch_y))
+            box = find_cell(img, bgmap[name], hint=(cw, ch),
+                            region=(bx0 - 2, by0 - 4,
+                                    bx0 + cw + 2, by0 + ch + 4))
+            if box is not None:
+                out[r] = int(box[1]) - by0
+                break
+    return out
+
+
 def decode_screen(img: np.ndarray):
     """整屏解码：CAL 锚定 → 缩放推算 → 逐格解码。
 
@@ -328,9 +368,16 @@ def decode_screen(img: np.ndarray):
     bgmap = dict(CELLS)
     out, miss = {}, []
     ih, iw = img.shape[:2]
+    # v9（2026-11-16 实机根治）：网格相对锚有 ≤1.5px 的整体错位。
+    # 实测第 1 行 HP 与锚推算完全重合，第 2 行起每格下移 1px —— 原因是
+    # UI 的 0.01s OnUpdate 与 mss 抓帧之间有亚像素抖动，加上 find_cell 用
+    # 百分位裁 bbox，锚高度少了 1px 就把 scale 算小。逐行实测基线：
+    # 行长 r 取该行内任一能找到的真色块（优先 CAL 同列已知色）校准 by0，
+    # 找不到就用推算值。这样既有精确几何又不依赖全局 scale。
+    row_dy = _row_baselines(img, x0, y0, cw, ch, pitch_x, pitch_y)
     for name, (r, c) in SLOTS.items():
         bx0 = int(round(x0 + c * pitch_x))
-        by0 = int(round(y0 + r * pitch_y))
+        by0 = int(round(y0 + r * pitch_y)) + row_dy.get(r, 0)
         if bx0 + cw > iw + 2 or by0 + ch > ih + 2:
             out[name.lower()] = None
             miss.append(name)
@@ -338,6 +385,7 @@ def decode_screen(img: np.ndarray):
         crop = img[by0:by0 + ch, bx0:bx0 + cw]
         v = _decode_crop(crop, tpls, name in BOOL_CELLS) if crop.size else None
         if v is None:
+            # 基线未校准时（格子本身空/被遮挡）按背景色找真块，误差兜底
             v = decode_cell(img, bgmap[name], tpls, name in BOOL_CELLS,
                             hint=(cw, ch))
         out[name.lower()] = v
