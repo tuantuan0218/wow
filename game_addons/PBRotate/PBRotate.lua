@@ -45,6 +45,8 @@ local tgtSeq = 0        -- PLAYER_TARGET_CHANGED 计数（名字机密时的兜�
 local ResolveDotDuration -- 前向声明：onSpellcastSucceeded 先引用，DOTS 表后定义
 local lastDirect = "-"
 local DOTS, MB      -- 前向声明：onSpellcastSucceeded 先引用后定义
+local onSpellcastSucceeded  -- 前向声明：onCastEvent(:96) 先引用，定义在 :104。2026-11-16 实战：缺此声明 → 全局 nil，每个 SUCCEEDED 抛 "attempt to call a nil value"（err=333），回执全灭、决策恒卡痛
+local isSecret  -- 前向声明：onCastEvent(:85 SENT 分支) 先引用，定义在 :166。2026-11-16 补扫同病灶：缺声明 → 全局 nil，每个 SENT 抛 "attempt to call a nil value"
 local painT = 0         -- 前向声明：痛在位窗口截止（v5），注释见 decide 上方
 local PAIN_WINDOW = 16.0 -- 同上
 local painMem = {}      -- 痛窗口按目标记忆：名字 → painT（v5.1，切回不重补；
@@ -101,7 +103,7 @@ local function onCastEvent(event, unit, a, b, c)
   end
 end
 
-local function onSpellcastSucceeded(unit, castGUID, spellID)
+function onSpellcastSucceeded(unit, castGUID, spellID)
   if unit ~= "player" then return end
   stats.castAll = (stats.castAll or 0) + 1
   if not spellID then return end
@@ -161,7 +163,7 @@ local function ensureMacro()
 end
 
 -- ═ Ask 模式（ForeverHub 官方封装）════════════════════════════════════
-local function isSecret(value)
+function isSecret(value)
   if _G.issecretvalue then
     local ok, r = pcall(_G.issecretvalue, value)
     if ok then return r == true end
