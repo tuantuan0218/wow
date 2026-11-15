@@ -987,7 +987,7 @@ SlashCmdList["PBRPAIN"] = function()
               local ok3, info = pcall(C_CooldownViewer.GetCooldownViewerCooldownInfo, cdID)
               if ok3 and type(info) == "table" and info.spellID then
                 -- 记录痛/瘟疫/拥抱的条目（589 系 / 2944 系 / 15286 系）
-                for _, key in ipairs({ {589, "swp"}, {2944, "dp"}, {15286, "ve"} }) do
+                for _, key in ipairs({ {589, "swp"}, {2944, "dp"}, {15286, "ve"}, {8092, "mb"} }) do
                   if info.spellID == key[1] or (info.linkedSpellIDs and type(info.linkedSpellIDs) == "table") then
                     local hit = info.spellID == key[1]
                     if not hit and info.linkedSpellIDs then
@@ -1107,6 +1107,6 @@ end
   -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
   -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
   -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
-  _G.PBRBuild = \"v9.9c-mbcd\"
+  _G.PBRBuild = "v9.9c-mbcd"
   _G.PBRLoadAt = GetTime()
   print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")
