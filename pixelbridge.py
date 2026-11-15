@@ -231,12 +231,22 @@ def _split_wide(bmp: np.ndarray, depth: int = 0) -> list:
     return parts if len(parts) > 1 else [bmp]
 
 
+def _is_dash(glyphs: list) -> bool:
+    """字形段是否构成插件渲染的 "--"：≥2 段、每段都是扁的（高 ≤ 4px）。"""
+    return len(glyphs) >= 2 and all(b.shape[0] <= 4 for _, _, b in glyphs)
+
+
 def _decode_crop(crop: np.ndarray, templates, is_bool: bool = False):
     """单格裁片解码：布尔格比对 0/1 模板，数值格逐字形匹配拼 int；失败 None。"""
     glyphs = _glyph_bmps(crop)
     if not glyphs:
         return None
     if is_bool:
+        # v9.1（2026-11-16）：布尔格同样会渲染 "--"（WS/RNGMELEE/RNGSPELL/
+        # PBRTGTPAIN 实测都是两段扁横杠）。原逻辑要求恰好 1 段字形，直接
+        # None → 上层当「解码失败」，与数值格语义不一致。先判横杠再比 0/1。
+        if _is_dash(glyphs):
+            return DASH
         if len(glyphs) != 1:
             return None
         n = _norm(glyphs[0][2])
@@ -248,10 +258,9 @@ def _decode_crop(crop: np.ndarray, templates, is_bool: bool = False):
     heights = [b.shape[0] for _, _, b in glyphs]
     ref = max(heights)
     if ref < crop.shape[0] * 0.25:
-        # v9（2026-11-16）：整格字形过矮（"--" 横杠/噪点）。"--" 是插件的
-        # 真值（值不可读），与「解码失败」是两回事 —— 返回哨兵 '-' 让上层
-        # 区分「确认无值」和「读不出来」。横杠判据：每段都是扁的（h ≤ 4）。
-        if len(glyphs) >= 2 and all(b.shape[0] <= 4 for _, _, b in glyphs):
+        # v9："--" 是插件的真值（值不可读），与「解码失败」是两回事 ——
+        # 返回哨兵 DASH 让上层区分「确认无值」和「读不出来」。
+        if _is_dash(glyphs):
             return DASH
         return None
     digits = []
