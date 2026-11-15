@@ -17,3 +17,6 @@ casc_extract/
 # 系统垃圾
 Thumbs.db
 desktop.ini
+
+# 验证工具的抓帧输出（一次性）
+_verify_*.png
