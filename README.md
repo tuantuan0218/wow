@@ -320,6 +320,13 @@ auto 发键走 keybd_event 真实 VK+扫描码，OEM 键（`.` `/` `,`）直投�
   3. `painBtn:IsShown/GetWidth/GetRect` —— 全返回 `nil --[[ secret value ]]`
   4. `painBtn:GetAlpha()` —— 明文但**恒为 1**（引擎靠 `SetShown` 控制显隐、
      从不改 alpha），无判别力
+  5. **`C_UnitAuras` 全系 API 官方文档层面封死**（apibase/UnitAuraDocumentation.lua）：
+     `GetAuraSlots` / `GetAuraDataByAuraInstanceID` / `GetAuraDataByIndex` /
+     `GetAuraDataBySlot` 全部带 `RequiresUnitAuraAccess` 前置条件
+     （`FailureMode = "Error"`，无权限直接抛错）+ `SecretWhenUnitAuraRestricted`
+     （受限时返回机密值）。战斗中插件没有 unit aura data 权限 → 调用必抛。
+     这是 API 设计层面的封死，任何插件都一样，与 Musca 官方口径
+     "an addon can display them, but it can't read them to make a decision" 吻合
 
   因此 `PBRTGTPAIN`（28 格）恒为 `--`，痛判定只能用 **16s 施法回执窗口**
   （`PAIN_WIN_PY`）：按下 5 后 16s 内视为在位。代价：痛被驱散/抵抗时最多
