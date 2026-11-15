@@ -1,4 +1,4 @@
--- PBRotate v10.4 — 决策导出 + 单键分发（禁战斗宏编辑）
+-- PBRotate v10-dsm — 决策导出 + 单键分发（禁战斗宏编辑）
 --
 -- 用户规格（2026-11-12）：
 --   缺痛   → 暗言术：痛
@@ -6,9 +6,10 @@
 --   缺拥抱 → 吸血鬼拥抱
 --   都在   → 心灵震爆
 --
--- 架构：插件读 API（施法回执状态机：痛 16s 窗口 + CD 自记）→ 决策 →
---       单键分发：PBRNEXT 静态宏固定为 /run CastSpellByID(PBRNextSpellID)。
---       插件只导出下一个 spellID，不直施；战斗中绝不 EditMacro。
+-- 架构：插件读 API（DoTimer 式确定性状态机：施法成功 → exp=GetTime()+duration，
+--       每帧剩余=纯减法零 API）→ 决策 → 单键分发：PBRNEXT 静态宏固定为
+--       /run CastSpellByID(PBRNextSpellID)。插件只导出下一个 spellID，不直施；
+--       战斗中绝不 EditMacro。
 --
 -- 为什么不要外部通道（2026-11-12 实测）：
 --   · C_Log.LogMessage 存在但不落盘（Logs/*.log 全查无输出）
@@ -31,12 +32,17 @@ local MACRO_BODY = "/run CastSpellByID(PBRNextSpellID)"
 local MACRO_MODE = false     -- 兼容旧开关；v10.3 实际只走单键分发
 local macroSlot = nil
 local lastDecision, lastErr = "-", ""
+local lastHistLabel = "-"  -- v10：决策变化检测（decide 恒返回，防 hist 每拍刷）
 local hist, histN = {}, 0
 local stats = { cast = 0, dot = 0, mb = 0, ok = 0, blocked = 0, castAll = 0,
                 err = 0, nocom = 0, notgt = 0, dead = 0 }
 local lastBeat = 0
 local tainted = false
 local started = false
+local dotState          -- v10 DoT 确定性状态机（DoTimer Forever 同款）：{ key, dots }
+local dotStateBy = {}   -- 按目标记忆的 dotState（key → state，脱战清空防膨胀）
+local tgtSeq = 0        -- PLAYER_TARGET_CHANGED 计数（名字机密时的兜底 key）
+local ResolveDotDuration -- 前向声明：onSpellcastSucceeded 先引用，DOTS 表后定义
 local lastDirect = "-"
 local DOTS, MB      -- 前向声明：onSpellcastSucceeded 先引用后定义
 local painT = 0         -- 前向声明：痛在位窗口截止（v5），注释见 decide 上方
@@ -54,36 +60,71 @@ local painContErr = "-" -- 最近一次容器初始化/读取错误（诊断用�
 local painProbe = nil   -- v8 像素旗标帧（父=痛按钮，显隐跟随，见 painContInit）
 local painProbeErr = "-" -- 探针帧建没建出来（诊断用）
 
--- ═ 宏施法回执（计时主通道）════════════════════════════════════════════
--- UNIT_SPELLCAST_SUCCEEDED 实证能跑（早期日志 5→6→7→8 推进就靠它），
--- 但它在 miss 时也照发 → 计时可能早启动。纠错交给 CLEU：
--- SPELL_MISSED/ABSORBED 时清零（CLEU 在这服上若不可用则退化为旧行为）。
-local function onSpellcastSucceeded(unit, _, spellID)
+-- ═ 施法归因（DoTimer Forever 同款移植，2026-11-16 定案）══════════════════
+-- DoTimer 源码 tmp_ref/dtsrc/DoTimerForever/DoTimerForever.lua 归因路径：
+--   SENT(:1602-1607)：参数 unit,目标名,castGUID,spellID；目标名非机密
+--     非空字符串才记 sentTargets[castGUID]=destName（IsSecret 防撞）
+--   START(:1609-1618)：pendingCasts[castGUID]=目标身份；
+--     STOP/FAILED/INTERRUPTED(:1620-1624) 清两表
+--   SUCCEEDED(:1626-1707)：参数 unit,castGUID,spellID（经典 3 参）；
+--     GetSpellInfo(spellID).name → rank 表归 baseID(:1632-1633)；
+--     目标 = pendingCasts → sentTargets → "target" 三级兜底(:1639-1652)；
+--     命中 DoT → dots[base] = { expiration=GetTime()+duration }(:1694-1703)
+-- 本服定案：SUCCEEDED 的 spellID 战斗中明文（stats.cast=45 实证）。
+-- 比较不裸比：先 pcall 包住 ==（撞机密值会抛 → 静默跳过不中断），
+-- rank id 表归族即 DoTimer ResolveBaseID 的本服简化版。
+-- 沙箱纪律差异：DoTimer 在无沙箱服裸调 GetSpellInfo，本服全调用包 pcall，
+-- 语义不变（读不到就不记账）。
+local sentTargets, pendingCasts = {}, {}   -- DoTimer :1606/:1612 同款归因旁证账
+local function onCastEvent(event, unit, a, b, c)
+  if unit ~= "player" then return end
+  if event == "UNIT_SPELLCAST_SENT" then
+    local destName, castGUID = a, b
+    if not isSecret(destName) and type(destName) == "string"
+        and destName ~= "" then
+      sentTargets[castGUID] = destName
+    end
+  elseif event == "UNIT_SPELLCAST_START" then
+    if a then pendingCasts[a] = sentTargets[a] end
+  elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_FAILED"
+      or event == "UNIT_SPELLCAST_INTERRUPTED" then
+    if a then
+      pendingCasts[a] = nil
+      sentTargets[a] = nil
+    end
+  elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+    onSpellcastSucceeded(unit, a, b)   -- 参数位：castGUID, spellID
+    if a then                          -- DoTimer :1639-1640：消费完即清
+      pendingCasts[a] = nil
+      sentTargets[a] = nil
+    end
+  end
+end
+
+local function onSpellcastSucceeded(unit, castGUID, spellID)
   if unit ~= "player" then return end
   stats.castAll = (stats.castAll or 0) + 1
   if not spellID then return end
   for _, sp in ipairs(DOTS) do
     for _, knownID in ipairs(sp.ids) do
-      -- spellID 撞机密值时 == 会抛错 → pcall 包住
+      -- spellID 撞机密值时 == 会抛错 → pcall 包住（DoTimer 比较语义同款）
       local ok, same = pcall(function() return spellID == knownID end)
       if ok and same then
         stats.cast = stats.cast + 1
         stats.dot = stats.dot + 1
-        if sp.cd and sp.cd > 0 then sp.cdUntil = GetTime() + sp.cd end
-        if sp == DOTS[1] then
-          painT = GetTime() + PAIN_WINDOW
-          -- 记到当前目标名下（切回时恢复）；名字机密则 pcall 失败跳过
-          pcall(function()
-            local n = UnitName("target")
-            if n ~= nil then painMem[n] = painT end
-          end)
+        -- v10 状态机：施法成功即记账（DoTimer :1694-1703 同款）。
+        -- 时长 = 硬编码基值 + GetSpellDescription 天赋覆盖（解析失败用基值）。
+        if ResolveDotDuration then
+          local dur = ResolveDotDuration(spellID, sp)
+          dotState.dots[sp.ids[1]] = { exp = GetTime() + dur, duration = dur }
         end
         return
       end
     end
   end
   for _, knownID in ipairs(MB.ids) do
-    if spellID == knownID then
+    local ok, same = pcall(function() return spellID == knownID end)
+    if ok and same then
       stats.cast = stats.cast + 1
       stats.mb = stats.mb + 1
       return
@@ -141,17 +182,63 @@ end
 DOTS = {
   { label = "痛",       name = "暗言术：痛", ids = { 589, 594, 970, 992,
       10953, 10954, 10955, 10956, 10957, 48125, 48126, 48127 },
-    cd = 0, cdUntil = 0 },
+    dur = 18.0, cd = 0, cdUntil = 0 },
   { label = "噬灵瘟疫", name = "噬灵瘟疫",   ids = { 2944, 19276, 19277,
       19278, 19279, 19280 },
-    cd = 24.0, cdUntil = 0 },
+    dur = 24.0, cd = 24.0, cdUntil = 0 },
   { label = "吸血鬼拥抱", name = "吸血鬼拥抱", ids = { 15286, 15290,
       15291, 15292 },
-    cd = 30.0, cdUntil = 0 },
+    dur = 30.0, cd = 30.0, cdUntil = 0 },
 }
 -- 心爆：本服无真 CD（实测回执间隔仅 GCD），cd=0 = 恒 ready
 MB = { label = "心爆", name = "心灵震爆", ids = { 8092, 8102, 8103, 8104,
   8105, 8106, 10945, 10946, 10947, 10948 }, cd = 0, cdUntil = 0 }
+
+-- ═ v10 DoT 确定性状态机（DoTimer Forever 同款，单目标先行）══════════════
+-- 架构（DoTimerForever.lua :1663-1703）：施法成功 → dots[baseID] =
+-- { exp = GetTime()+duration, duration = duration }；每帧剩余 = exp - GetTime()
+-- 纯减法零 API。战斗中 aura 读取全机密 → 不读目标，只记自己的账。
+-- duration：硬编码基值（dur 字段）+ C_Spell.GetSpellDescription 天赋加成
+-- 覆盖（DoTimer :219-258 思路：描述文本不加密；0.5~2.5 倍合理性闸门防解析
+-- 翻车；pcall 包裹，解析失败回退基值）。
+-- 多目标扩展位：dotStateBy[目标key] 按目标换入换出（PLAYER_TARGET_CHANGED），
+-- 决策层只看 dotState，扩多目标只加扫描不改本层。
+dotState = { key = nil, dots = {} }   -- dots[baseID] = { exp, duration }
+local DOT_DUR_DESC_PATTERNS = {
+  "在%s*(%d+)%s*秒内",           -- zhCN：…在 18 秒内造成…伤害
+  "Lasts%s+(%d+)%s*sec",         -- enUS
+  "for%s+(%d+)%s*sec",           -- enUS 变体
+}
+local descDurCache = {}   -- rankID → 解析后的时长（每 rank 只解析一次）
+ResolveDotDuration = function(spellID, base)
+  local baseDur = (base and base.dur) or 18.0
+  local hit = descDurCache[spellID]
+  if hit ~= nil then return hit end
+  local dur = baseDur
+  local ok, desc = pcall(function()
+    if C_Spell and C_Spell.GetSpellDescription then
+      return C_Spell.GetSpellDescription(spellID)
+    elseif GetSpellDescription then
+      return GetSpellDescription(spellID)
+    end
+    return nil
+  end)
+  if ok and type(desc) == "string" and desc ~= "" then
+    -- DoTimer :228 同款：归一化不换行空格 + 折叠空白
+    desc = desc:gsub("\194\160", " "):gsub("\226\128\175", " ")
+               :gsub("%s+", " ")
+    for _, pat in ipairs(DOT_DUR_DESC_PATTERNS) do
+      -- 合理性闸门（DoTimer :247 同款：0.5~2.5 倍基值才采信）
+      local n = tonumber(desc:match(pat))
+      if n and n >= baseDur * 0.5 and n <= baseDur * 2.5 then
+        dur = n
+        break
+      end
+    end
+  end
+  descDurCache[spellID] = dur
+  return dur
+end
 
 
 -- ═ v7 痛原生容器（Musca Auras 配方，2026-11-13 挖源定案）═══════════════
@@ -412,18 +499,34 @@ end
 -- v2"切目标不补痛"（残留误判）与 v5"切回重补"（浪费一发）同时根治。
 -- 代价（明确列出）：痛被驱散/抵抗时窗口虚挂最长 16s（回执不知道 miss）。
 
--- ═ 决策：缺什么补什么，都补了打心爆 ═══════════════════════════════════
---   痛   → 施法回执 16s 在位窗口（GetTime() < painT）
---   瘟疫/拥抱 → 回执自记 CD（cdUntil，UNIT_SPELLCAST_SUCCEEDED 启动）
---   心爆 → v9.9c（2026-11-16 用户实测「心爆 CD 一直不判定」）：
---     回执通道在战斗中失效（spellID 机密 → cdUntil 永不推进 → 每 GCD
---     空按 8，一半被服务器拒）。改用 C_Spell.GetSpellCooldown 明文判据
---     （PixelBridge pb_skill_usable 同款，战斗/脱战都可读）。
---     陷阱：GetSpellCooldown 的 duration 会叠加 GCD（旧代码"还在判 GCD"
---     的根源）——用阈值区分：剩余 > 2.0s 才算真 CD（心爆 8s / GCD 1.5s，
---     间隔足够）；≤2.0s 视为 GCD 尾巴，放行（服务器容限排队，零风险）。
--- 任意阶可用即可放（rank 变体），全部读不到 = 未知 → 放行（保守不卡轮）。
-local function spellOnRealCd(ids)
+-- ═ 决策 v10：纯状态机（DoTimer 式，2026-11-16 重构定案）═════════════════
+-- 剩余 = exp - now，纯减法零 API；<=0 或无记录 = 缺。
+-- 顺序：痛缺 → 补痛；瘟疫缺 → 补；拥抱缺 → 补；全在 → 心爆。
+-- 旧机制全部退役（painActive/painT/painMem/spellOnRealCd/cdUntil 变量保留
+-- 定义防 N 处引用断裂，决策不再读它们）：
+--   痛 16s 回执窗口（painActive/painT）→ dotState.dots[589].exp（18s+天赋）
+--   CD 自记 cdUntil + spellOnRealCd（GetSpellCooldown）→ 顺序天然覆盖：
+--   缺了就补、补了才轮到心爆；心爆无真 CD 判定需求（本服实测仅 GCD）。
+local function decide(now)
+  local dots = dotState.dots or {}
+  for _, sp in ipairs(DOTS) do
+    local rec = dots[sp.ids[1]]
+    if not rec or (rec.exp or 0) <= now then
+      return sp
+    end
+  end
+  return MB
+end
+
+-- v10：HUD 从 dotState 读 DoT 剩余（旧 painT 通道退役，不再写 → 恒显示缺）
+local function dotLeftTxt(base)
+  local r = dotState.dots and dotState.dots[base]
+  if not r then return "缺" end
+  local left = (r.exp or 0) - GetTime()
+  if left <= 0 then return "缺" end
+  return string.format("%.0fs", left)
+end
+local function spellOnRealCd(ids)   -- v10 退役：保留定义（诊断/回滚用），决策不再调
   -- v9.9d（2026-11-16 实战抓虫）：战斗中 GetSpellCooldown 返回的 table 里
   -- startTime/duration 可能是机密值 —— 旧写法 tonumber(secret) 直接抛错，
   -- decide() 整个中断 → PBRNextSpellID 卡死在旧值（8092）→ 永远打心爆、
@@ -449,28 +552,16 @@ local function spellOnRealCd(ids)
   return false   -- 未知或只剩 GCD → 视为可放
 end
 
-local function decide(now)
-  if not painActive(now) then
-    return DOTS[1]
-  end
-  for _, sp in ipairs({ DOTS[2], DOTS[3], MB }) do
-    if now >= sp.cdUntil and not spellOnRealCd(sp.ids) then
-      return sp
-    end
-  end
-  return nil
-end
 
 -- ═ HUD（人看）════════════════════════════════════════════════════════
 local hudFS = nil
 local function updateHUD(inCombat)
   if not hudFS then return end
   hudFS:SetText(string.format(
-    "PBR v12 %s|%s|痛=%s 瘟CD=%s 抱CD=%s 爆CD=%s|直=%s|施=%d/%d hist=%d",
+    "PBR v10 %s|%s|痛=%s 瘟=%s 抱=%s|直=%s|施=%d/%d hist=%d",
     inCombat and "战斗" or "脱战", lastDecision,
-    (GetTime() < painT) and "在" or "缺",
-    cdLeftTxt(DOTS[2]), cdLeftTxt(DOTS[3]),
-    cdLeftTxt(MB), lastDirect,
+    dotLeftTxt(589), dotLeftTxt(2944), dotLeftTxt(15286),
+    lastDirect,
     stats.ok, stats.cast, histN))
   if lastErr ~= "" then
     hudFS:SetText(hudFS:GetText() .. " |cffff0000E:" .. lastErr .. "|r")
@@ -526,8 +617,12 @@ local function tickFunc()
       _G.PBRNextSpellID = sp and sp.ids[1] or 0
       if sp then
         lastDecision = sp.label .. "→宏"
-        histN = histN + 1
-        hist[histN] = histN .. ":" .. sp.label .. ":决策:" .. now
+        -- v10：decide 恒返回（全在→心爆），只在决策变化时记 hist，防每拍刷
+        if sp.label ~= lastHistLabel then
+          histN = histN + 1
+          hist[histN] = histN .. ":" .. sp.label .. ":决策:" .. now
+          lastHistLabel = sp.label
+        end
       else
         lastDecision = "-"
       end
@@ -551,10 +646,17 @@ local function tickWrapped()
 end
 
 local castEvents = CreateFrame("Frame")
-castEvents:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
-castEvents:SetScript("OnEvent", function(_, event, unit, _, spellID)
-  if event ~= "UNIT_SPELLCAST_SUCCEEDED" then return end
-  local ok, err = pcall(onSpellcastSucceeded, unit, _, spellID)
+pcall(function()
+  castEvents:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+  -- v10：DoTimer 归因旁证链（SENT/START/STOP/FAILED/INTERRUPTED，见上）
+  castEvents:RegisterEvent("UNIT_SPELLCAST_SENT")
+  castEvents:RegisterEvent("UNIT_SPELLCAST_START")
+  castEvents:RegisterEvent("UNIT_SPELLCAST_STOP")
+  castEvents:RegisterEvent("UNIT_SPELLCAST_FAILED")
+  castEvents:RegisterEvent("UNIT_SPELLCAST_INTERRUPTED")
+end)
+castEvents:SetScript("OnEvent", function(_, event, unit, a, b, c)
+  local ok, err = pcall(onCastEvent, event, unit, a, b, c)
   if not ok then
     lastErr = tostring(err):sub(1, 70)
     stats.err = stats.err + 1
@@ -698,6 +800,19 @@ local function VerifyDotsOutOfCombat()
       cleared[#cleared + 1] = sp.label
     end
   end
+  -- v10：脱战对账同步到 dotState —— 缺的 base 从状态机删掉（下一拍决策即补）。
+  -- 回执时刻 = exp - duration，同 OOC_RECENT_CAST 守卫（最后一发在飞行中不误清）。
+  local dotCleared = 0
+  for base, rec in pairs(dotState.dots) do
+    if not present[base] then
+      local setAt = (rec.exp or 0) - (rec.duration or 0)
+      if now - setAt >= OOC_RECENT_CAST then
+        dotState.dots[base] = nil
+        dotCleared = dotCleared + 1
+      end
+    end
+  end
+  oocState.dotCleared = dotCleared
   oocState.cleared = #cleared > 0 and table.concat(cleared, "+") or "无"
 end
 
@@ -718,6 +833,20 @@ end
 local tgtEvents = CreateFrame("Frame")
 tgtEvents:RegisterEvent("PLAYER_TARGET_CHANGED")
 tgtEvents:SetScript("OnEvent", function()
+  tgtSeq = tgtSeq + 1
+  -- v10：换目标 → dotState 换入换出（DoTimer activeTargets 按目标记忆同款）。
+  -- 键 = 目标名（战斗中可读实证，v5.1 同款）→ 名字机密退化为 tgtSeq 序号。
+  local okK, nk = pcall(function()
+    if dotState.key ~= nil then dotStateBy[dotState.key] = dotState end
+    local n = UnitName("target")
+    if type(n) == "string" and n ~= "" then return "n:" .. n end
+    return nil
+  end)
+  local newKey = (okK and type(nk) == "string") and nk or ("s:" .. tgtSeq)
+  local saved = dotStateBy[newKey]
+  dotState = saved or { key = newKey, dots = {} }
+  dotState.key = newKey
+  -- v5.1 痛窗口记忆（旧机制，保留兼容）
   local ok, err = pcall(function()
     local n = UnitName("target")
     if n ~= nil then
@@ -742,7 +871,8 @@ local ensureEventRegs  -- 前向声明（regenEvents 的 OnEvent 要先引用）
 local regenEvents = CreateFrame("Frame")
 pcall(function() regenEvents:RegisterEvent("PLAYER_REGEN_ENABLED") end)
 regenEvents:SetScript("OnEvent", function()
-  pcall(function() painMem = {} end)   -- 脱战清记忆，防膨胀
+  pcall(function() painMem = {} end)     -- 脱战清记忆，防膨胀
+  pcall(function() dotStateBy = {} end)  -- v10：脱战清目标态记忆（当前目标交 oocVerify 对账）
   oocVerifyWrapped()   -- v9.9g：脱战瞬间光环转明文 → 立即校正一次
   if ensureEventRegs then ensureEventRegs() end
   painContInit()   -- 脱战后补建容器（若此前创建失败）
@@ -750,6 +880,12 @@ end)
 function ensureEventRegs()
   pcall(function()
     for _, fe in ipairs({
+      { castEvents,  "UNIT_SPELLCAST_SUCCEEDED" },
+      { castEvents,  "UNIT_SPELLCAST_SENT" },
+      { castEvents,  "UNIT_SPELLCAST_START" },
+      { castEvents,  "UNIT_SPELLCAST_STOP" },
+      { castEvents,  "UNIT_SPELLCAST_FAILED" },
+      { castEvents,  "UNIT_SPELLCAST_INTERRUPTED" },
       { tgtEvents,   "PLAYER_TARGET_CHANGED" },
       { cleuEvents,  "COMBAT_LOG_EVENT_UNFILTERED" },
       { regenEvents, "PLAYER_REGEN_ENABLED" },
@@ -764,7 +900,7 @@ end
 -- ═ 自诊断 ═════════════════════════════════════════════════════════════
 local function diagnostics()
   local okD, _ = pcall(function()
-  print("=== PBRotate v10.4 自诊断 ===")
+  print("=== PBRotate v10-dsm 自诊断 ===")
   -- 安全取值：pcall(func) 返回 (true, v) 或 (false, err)，只取 v
   local function safeV(func, alt)
     local ok, v = pcall(func)
@@ -862,8 +998,8 @@ boot:SetScript("OnEvent", function()
   if type(PBRotateDB) == "table" and PBRotateDB.macro_mode ~= nil then
     MACRO_MODE = PBRotateDB.macro_mode and true or false
   end
-  print("|cff00ff00[PBRotate v10.4]|r 已加载（缺什么补什么：痛→瘟疫→拥抱→心爆，"
-        .. "单键分发；痛真值=原生AuraContainer v7）")
+  print("|cff00ff00[PBRotate v10-dsm]|r 已加载（缺什么补什么：痛→瘟疫→拥抱→心爆，"
+        .. "单键分发；DoT 真值=DoTimer 式确定性状态机 v10）")
   local okM, why = ensureMacro()
   print("[PBRotate] PBRNEXT 宏 = " .. tostring(okM) .. ":" .. tostring(why))
   local hu = CreateFrame("Frame", "PBRotateHUDF", UIParent)
@@ -873,7 +1009,7 @@ boot:SetScript("OnEvent", function()
   hudFS = hu:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   hudFS:SetPoint("TOP", hu, "TOP", 0, 0)
   hudFS:SetTextColor(0, 1, 0.4, 1)
-  hudFS:SetText("PBR v10.4 ...")
+  hudFS:SetText("PBR v10-dsm ...")
   hu:Show()
 
   ensureEventRegs()   -- 战斗中 reload 被拦的监听在此补挂
@@ -1218,7 +1354,19 @@ SlashCmdList["PBRPAIN"] = function()
         .. " 瘟疫=" .. oocState.plague
         .. " 拥抱=" .. oocState.embrace
         .. " 清=" .. oocState.cleared
+        .. " dot清=" .. tostring(oocState.dotCleared or 0)
         .. " err=" .. oocState.err)
+  -- v10：dotState 状态落盘（三 DoT 各自 exp-now 剩余 + 当前目标 key）
+  local nowDs = GetTime()
+  local function dsLeft(base)
+    local r = dotState.dots and dotState.dots[base]
+    if not r then return "无" end
+    local left = (r.exp or 0) - nowDs
+    return string.format("%.1fs", left > 0 and left or 0)
+  end
+  rec("dotState", true, "key=" .. tostring(dotState.key)
+        .. " 痛=" .. dsLeft(589) .. " 瘟疫=" .. dsLeft(2944)
+        .. " 拥抱=" .. dsLeft(15286))
   PBRotateDB = PBRotateDB or {}
   PBRotateDB.painProbe = out
   print("  已写入 PBRotateDB.painProbe（/reload 后落盘，路径见 WTF/Account/*/SavedVariables/PBRotate.lua）")
@@ -1252,6 +1400,6 @@ end
   -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
   -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
   -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
-  _G.PBRBuild = "v9.9g-ooc"
+  _G.PBRBuild = "v10-dsm"
   _G.PBRLoadAt = GetTime()
   print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")
