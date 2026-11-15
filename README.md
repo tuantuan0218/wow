@@ -314,6 +314,14 @@ auto 发键走 keybd_event 真实 VK+扫描码，OEM 键（`.` `/` `,`）直投�
 
 ## 已知限制
 
+- **auto 只在游戏窗口处于前台时才发键**（最重要，最容易误解）。
+  `run_auto` 每帧判 `fg_ok = pm.foreground_is_wow(hwnd)`，它只是
+  `GetForegroundWindow() == hwnd`；`fg_ok` 又直接传给 `auto_buff_tick` 的
+  `can_press`。所以**切出游戏（哪怕只是看终端/浏览器）就立刻停补**，
+  日志写「前台不是游戏窗口，暂停发键」。切回游戏自动恢复，无需重启服务。
+  根因：发键走 `keybd_event`（全局硬件输入），游戏不在前台时按键会打进
+  别的窗口 —— 停发是保护，不是故障。要真正无人值守需改 `PostMessage`
+  直投指定 hwnd（旧 `WoWKeys` 通道，本服未验证），目前未做。
 - `pb_log.jsonl` 20MB 覆盖式轮转，只留一份历史
 - **游戏窗口不能被其它窗口遮挡**：`mss` 抓的是屏幕像素，被遮挡时 `CAL` 全丢
   → 全帧 `CAL_MISSING`。实测被炉石传说盖住左上角时完全解不出，
