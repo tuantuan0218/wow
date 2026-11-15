@@ -16,6 +16,7 @@ import argparse
 import random
 import ctypes
 import json
+import os
 import re
 import sys
 import time
@@ -775,11 +776,15 @@ SWD_CONFIRM_FRAMES = 2   # 连续 2 帧低于阈值才按（防单帧冻结/瞬�
 #   像素=在位 → 插件的补痛(1)改打心爆(4)；像素=缺 → 待机/心爆(0/4)补痛(1)
 PAIN_TPL_FILE = Path(__file__).with_name('pain_template.npz')
 PAIN_MATCH_TH = 0.72       # TM_CCOEFF_NORMED 阈值：高=宁可误判缺（多重按一次5）
-# v10（2026-11-16）：Python 回执窗口退役 —— 决策单一真源 = Lua dotState 状态机
-# （DoTimer 式确定性记账：施法成功 → exp=GetTime()+duration，天赋时长修正 +
-# 脱战光环对账）。旧 PAIN_WIN_PY=16.0 / MB_CD_PY=8.0 及 pain['until']/dp/ve/mb
-# 窗口、skip8、5→6/7 轮转重映射已删：skillmask 是唯一决策信号，发键不再被
-# Python 窗口二次改写（Lua 18s 天赋时长比 Python 16s 窗口准，且有对账）。
+# ── Python 回执窗口（2026-11-16 部分回退 7ea2a8d，战斗主判据）──────────
+# 2026-11-16 实测：战斗中 Lua SUCCEEDED 回执 0 到账（242 按痛 0 回执，
+# auto_keeper.log），Lua dotState 记账脱战才对得上账。7ea2a8d 退役的
+# Python 回执窗口恢复为战斗主判据：按过键 + 窗口未过期 = 在位证据，
+# 窗口活着的 DoT 缺口按轮转序转补下一个；Lua dotState 保留（脱战对账真源）。
+PAIN_WIN_PY = 16.0   # 痛在位窗口（fe6d813 同值）
+DP_WIN_PY = 24.0     # 噬灵瘟疫 CD（Python 侧记忆，fe6d813 内联 24.0）
+VE_WIN_PY = 30.0     # 吸血鬼拥抱 CD（Python 侧记忆，fe6d813 内联 30.0）
+MB_WIN_PY = MB_CD_PY = 8.0   # 心爆施法窗口（旧名 MB_CD_PY，skip8 用）
 # v8 青探针方案已于 2026-11-16 实测废弃并删除代码，证据：
 #   ① painProbe 是 forbidden object —— 插件调 GetWidth 直接抛
 #      "Attempt to access forbidden object from code tainted by an AddOn"
@@ -1528,6 +1533,64 @@ def run_auto(interval=0.2, frames=None, dry=False,
     if not hwnd:
         emit('[FAIL] 找不到游戏窗口')
         return
+    # 单实例锁（2026-11-16 夜战：01:06 旧进程没退，04:05 新进程又起，
+    # 双进程分摊 SWD 状态、双倍发键）。O_CREAT|O_EXCL 独占创建；锁已
+    # 在则读 pid 探活（STILL_ACTIVE），活的拒启，死进程残留锁清掉继续。
+    # pythonw 无控制台，失败一律走 emit() 落 --log。
+    lock_path = HERE / 'auto.lock'
+    lock_fd = None
+
+    def _rm_lock():
+        nonlocal lock_fd
+        if lock_fd is None:
+            return
+        try:
+            os.close(lock_fd)
+        except Exception:
+            pass
+        try:
+            os.remove(str(lock_path))
+        except Exception:
+            pass
+        lock_fd = None
+
+    for _try in (0, 1):
+        try:
+            lock_fd = os.open(str(lock_path),
+                              os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(lock_fd, str(os.getpid()).encode())
+            break
+        except FileExistsError:
+            pid = -1
+            try:
+                pid = int(lock_path.read_text().strip() or -1)
+            except Exception:
+                pass
+            alive = False
+            if pid > 0:
+                try:
+                    _h = ctypes.windll.kernel32.OpenProcess(
+                        0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+                    if _h:
+                        _ec = ctypes.c_ulong()
+                        ctypes.windll.kernel32.GetExitCodeProcess(
+                            _h, ctypes.byref(_ec))
+                        ctypes.windll.kernel32.CloseHandle(_h)
+                        alive = _ec.value == 259   # STILL_ACTIVE
+                except Exception:
+                    alive = True   # 探不动宁可拒启，别双开
+            if alive:
+                emit(f'[FAIL] 已有 auto 实例在跑 (pid {pid})，退出')
+                if logf:
+                    logf.close()
+                return None
+            try:
+                os.remove(str(lock_path))   # 死进程残留锁，清掉重开
+            except Exception:
+                if logf:
+                    logf.close()
+                emit(f'[FAIL] auto.lock 残留且删不掉 (pid {pid})，手动删后重试')
+                return None
     emit(f'[*] 全自动：决策=SKILLMASK 发键=keybd_event dry={dry} '
          f'重按间隔={retry_gap}s')
     if not dry:
@@ -1549,7 +1612,10 @@ def run_auto(interval=0.2, frames=None, dry=False,
     swd = {'ks': None, 'ts': None, 'streak': 0, 'armed': True,
            't': -1e18}
     pix = {'tpl': load_pain_tpl(), 'pre': None, 'cal_t': 0.0, 'err': 0}
-    # v10：Python 回执窗口退役（见 PAIN_MATCH_TH 上方注释），键直接来自 skillmask
+    # Python 回执窗口（部分回退 7ea2a8d，见 PAIN_WIN_PY 上方注释）：
+    # DoT 缺口位 → 按键后记的过期时刻；_SM2WIN 供轮转重映射查表。
+    win = {'pain': 0.0, 'dp': 0.0, 've': 0.0, 'mb': 0.0}
+    _SM2WIN = {1: 'pain', 2: 'dp', 3: 've'}
     _ARMED.clear()
     _DUR_BASE.clear()
     _PEND.clear()
@@ -1561,6 +1627,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
         # 紧急停止：End 键（全屏游戏里 Ctrl+C 够不着，轮询 GetAsyncKeyState）
         if user32.GetAsyncKeyState(VK_END) & 0x8000:
             emit('[*] 检测到 End 键，紧急停止')
+            _rm_lock()
+            break
         # 痛图标自动标定：按过 5 且满 1.5s → 前后差分找新图标
         if not dry and pix['cal_t'] > 0 and time.time() - pix['cal_t'] >= 1.5:
             pre, pix['pre'] = pix['pre'], None
@@ -1613,29 +1681,45 @@ def run_auto(interval=0.2, frames=None, dry=False,
             # CD 门——放空吃 30% 反噬。
             hp, hpmax = vals.get('tgthp'), vals.get('tgthpmax')
             ks, ts = vals.get('killseq'), vals.get('tgtseq')
-            if ks != swd['ks'] or ts != swd['ts']:
-                swd.update(ks=ks, ts=ts, streak=0, armed=True)
+            # ks/ts 单调门（2026-11-16 夜战：ts 解码抖动 711→112→1111→93
+            # →99→101，旧逻辑见变就清 streak，战斗中途被垃圾帧归零）：
+            # 只有 int 且严格大于存量才算换目标（重置 streak、重装填、
+            # 清回执窗口）；None 与抖动一律忽略，沿用旧值。
+            _ksup = isinstance(ks, int) and (swd['ks'] is None
+                                             or ks > swd['ks'])
+            _tsup = isinstance(ts, int) and (swd['ts'] is None
+                                             or ts > swd['ts'])
+            if _ksup or _tsup:
+                swd.update(ks=ks if _ksup else swd['ks'],
+                           ts=ts if _tsup else swd['ts'],
+                           streak=0, armed=True)
+                win.update(pain=0.0, dp=0.0, ve=0.0, mb=0.0)  # 换目标作废
             kill_line = (SWD_KILL_PCT * hpmax
                          if isinstance(hpmax, int) and hpmax > 0 else None)
             if not swd['armed'] and time.time() - swd['t'] >= SWD_CD:
                 swd['armed'] = True   # CD 转好，同目标允许再补一发
-            if (swd['armed'] and time.time() - swd['t'] >= SWD_CD
-                    and vals.get('casting') is not True
-                    and kill_line is not None and isinstance(hp, int)
-                    and 0 < hp < kill_line
-                    and isinstance(vals.get('hp'), int)
-                    and isinstance(vals.get('hpmax'), int)
-                    and vals['hp'] > 0.5 * vals['hpmax']):
+            # 灭可发判定只算一次（streak 门与让路门共用，防再漂移）。
+            # 2026-11-16 修对称：旧 swd_hot 漏血比 → 我方残血时灭发不出
+            # 却全键让路 → P6 连 20s 零按键，玩家 39%→6% 差点灭队。
+            # 血比留 1 HP 容差：整数格解码血比恰 0.50 时旧 > 判死
+            # （今晚 P6 首行诊断实锤），灭全程哑火。
+            swd_can_fire = (
+                swd['armed'] and time.time() - swd['t'] >= SWD_CD
+                and vals.get('casting') is not True
+                and kill_line is not None and isinstance(hp, int)
+                and 0 < hp < kill_line
+                and isinstance(vals.get('hp'), int)
+                and isinstance(vals.get('hpmax'), int)
+                and vals['hp'] > 0.5 * vals['hpmax'] - 1.0)
+            if swd_can_fire:
                 swd['streak'] += 1
             else:
                 swd['streak'] = 0
-            # 轮换让路（2026-11-14 用户定案：灭优先级太低）：目标在斩杀线内
-            # 且灭就绪时，心爆停按——否则轮换占住 GCD，9 被吃掉后 armed=False
-            # 同一目标 10s 内不再补，表现就是"灭优先级低"。
-            swd_hot = (swd['armed'] and time.time() - swd['t'] >= SWD_CD
-                       and vals.get('casting') is not True
-                       and kill_line is not None and isinstance(hp, int)
-                       and 0 < hp < kill_line)
+            # 轮换让路（2026-11-14 用户定案：灭优先级太低）：灭真能发时
+            # 心爆停按让 GCD；2026-11-16 起只让心爆——痛/瘟疫/拥抱的
+            # 补缺维持照发（让路不再吞 DoT upkeep），且血比门失败时灭
+            # 根本发不出，让路整个解除。
+            swd_hot = swd_can_fire
             # 实战诊断（2026-11-14：灭一仗不发 → 每隔 3s 打一行门控真值，
             # 定位是 hp/hpmax 解码非整数、斩杀线 None 还是 streak 永远归零）
             _nowd = time.time()
@@ -1698,15 +1782,38 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         pix['tpl'] = None
                         emit('[*] 痛像素判定连续失败，退回插件决策',
                                    flush=True)
+            # ── Python 回执窗口重映射（部分回退 7ea2a8d）────────────────
+            # 2026-11-16 实测：战斗中 Lua SUCCEEDED 回执 0 到账（242 按
+            # 痛 0 回执），7ea2a8d 退役的回执窗口恢复为战斗主判据；Lua
+            # dotState 保留（脱战对账真源）。部分回退 7ea2a8d。
+            # 放在 cpain/像素重映射之后：痛的真值通道优先于窗口推算。
+            # sm 指的 DoT 窗口还活着（回执死 → Lua 恒卡同一缺口）→ 按
+            # 轮转序（1→2→3→1）补下一个窗口死着的 DoT；全活着 → 心爆
+            # （mb 窗口内 skip8 → 待机）。sm=4 且 mb 活 → 待机。sm=0 不动。
+            _now = time.time()
+            if sm in (1, 2, 3) and _now < win[_SM2WIN[sm]]:
+                for _c in (sm % 3 + 1, (sm + 1) % 3 + 1):
+                    if _now >= win[_SM2WIN[_c]]:
+                        sm = _c
+                        break
+                else:
+                    sm = 4 if _now >= win['mb'] else 0
+            elif sm == 4 and _now < win['mb']:
+                sm = 0   # skip8：心爆施法窗口内不发键
             if swd_fired:
                 pass   # 灭已按：本帧不再让 skillmask 分支覆盖 state（否则日志
                        # 恒显示“灭让路”，看不出 9 到底发没发）
-            elif sm in HINT_KEYS and not swd_hot:
+            elif swd_hot and sm == 4:
+                # 让路只拦心爆（2026-11-16）：痛/瘟疫/拥抱 upkeep 照发，
+                # 血比门失败时整个让路解除（见 swd_can_fire 注释）。
+                state = (f'灭让路：目标 {hp} < 斩杀线 {kill_line:.0f}，'
+                         '心爆暂停，GCD 留给灭')
+                sig = f'swdyield:{hp}'
+            elif sm in HINT_KEYS:
                 key, name = HINT_KEYS[sm]
                 now = time.time()
-                # v10：键直接来自 skillmask（Lua dotState 状态机唯一真源），
-                # Python 回执窗口不再二次改写（旧 5→6/7 轮转重映射与
-                # skip8 已退役；Lua 18s 天赋时长 + 脱战对账接管）。
+                # 键来自 skillmask（Lua）+ 上方回执窗口重映射（战斗回执
+                # 死时的轮转接管，见 PAIN_WIN_PY 上方注释与重映射块）。
                 due = (key != last_key) or (now - last_press_t >= next_gap)
                 if due and not dry and not pm.foreground_is_wow(hwnd):
                     nofocus_n += 1
@@ -1726,6 +1833,14 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         pix['cal_t'] = time.time()   # 施法已发，1.5s 后差分
                     if not dry:
                         pm.tap(pm.VK[key])
+                    if key == '5':
+                        win['pain'] = now + PAIN_WIN_PY   # 记在位窗口
+                    elif key == '6':
+                        win['dp'] = now + DP_WIN_PY   # 瘟疫 CD（Python 侧记忆）
+                    elif key == '7':
+                        win['ve'] = now + VE_WIN_PY   # 拥抱 CD（Python 侧记忆）
+                    elif key == '8':
+                        win['mb'] = now + MB_WIN_PY   # 心爆施法窗口（skip8）
                     last_key, last_press_t, n_press = key, now, n_press + 1
                     if key == '8':
                         next_gap = 1.5   # 心爆无真 CD（cd=0 恒 ready）：
@@ -1736,12 +1851,10 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     state = f'→ 已按 {key}   {name}'
                     sig = f'press:{key}:{n_press}'
                 else:
-                    state = f'{key} {name} 已发，等施法回执…'
+                    # 重按间隔内：不是"等回执"（回执走上面的窗口），实话实说
+                    state = (f'{key} {name} 重按冷却 '
+                             f'{now - last_press_t:.2f}/{next_gap:.2f}s')
                     sig = f'hold:{key}'
-            elif swd_hot and sm in HINT_KEYS:
-                state = (f'灭让路：目标 {hp} < 斩杀线 {kill_line:.0f}，'
-                         '心爆暂停，GCD 留给灭')
-                sig = f'swdyield:{hp}'
             elif sm == 0:
                 state, sig = '待机（DoT 全在位 / 心爆冷却）', 'idle'
             else:
@@ -1752,6 +1865,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
             emit(f'[{stamp}] {state}')
             last_sig = sig
         time.sleep(interval)
+    _rm_lock()   # 正常退出（含 End 紧停 break）：摘锁，别给下个实例留残骸
     emit(f'[*] 结束：共发键 {n_press} 次')
     return n_press
 
