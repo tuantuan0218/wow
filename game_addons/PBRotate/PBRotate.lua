@@ -173,6 +173,15 @@ for _, v in ipairs(DOTS[1].ids) do PAIN_IDSET[v] = true end
 
 local painContInit  -- 前向声明（tgtEvents/regenEvents/boot 都要引用）
 
+-- ═ v9.3 Musca 配方：SetDurationText 颜色曲线 ═══════════════════════════
+-- 来源 tmp_ref/SecretAuraSingleRemaining.lua:88-107（Musca GPL-2.0，同类引擎
+-- 实证可用）。原理：把「剩余时间」这个 secret 值交给引擎，由 C_CurveUtil 的
+-- Step 曲线逐帧求值 → 插件只看到**颜色**，零 secret 运算。
+-- 判据：剩余 < PAIN_EXPIRE_AT 秒 → 文字黄；否则青。
+-- 幂等 + 可重试：initializeFrame 与 painContPoll 都会调，成功一次后不再动作。
+-- 只在 initializeFrame 里绑的话，一次失败就永久失败（之后回调不再跑）。
+local tryBindCurve
+
 local function painContRebind()
   if not painCont then return end
   painSeen = nil   -- 换目标后旧旗标作废，等下一拍轮询刷新
@@ -183,6 +192,51 @@ local function painContRebind()
     painCont:UpdateAllAuras()
   end)
   if not okU then painContErr = "rebind" end
+end
+
+tryBindCurve = function()
+  if _G.PBRCurveBound then return end        -- 已成功绑定，不再重试
+  if not painBtn or not painProbe then return end   -- 还没就绪
+  if not (C_CurveUtil and C_CurveUtil.CreateColorCurve
+          and Enum and Enum.LuaCurveType
+          and Enum.DurationTextBindingProperty) then
+    _G.PBRCurveErr = "api:missing"
+    return
+  end
+  local okC, errC = pcall(function()
+    local caption = painProbe.spinText
+    if caption == nil then
+      caption = painProbe:CreateFontString(nil, "OVERLAY")
+      caption:SetPoint("CENTER")
+      caption:SetFont("Fonts\\FRIZQT__.TTF", 14)
+      painProbe.spinText = caption
+    end
+    local curve = C_CurveUtil.CreateColorCurve()
+    curve:SetType(Enum.LuaCurveType.Step)
+    -- Musca RemainingColorCurve 语义：Step 曲线在 [point_i, point_i+1)
+    -- 区间取 point_i 的颜色。剩余 < 4s → 黄；>= 4s → 青。
+    curve:AddPoint(0, CreateColor(1, 0.85, 0, 1))
+    curve:AddPoint(PAIN_EXPIRE_AT, CreateColor(0, 0.9, 0.9, 1))
+    -- Musca:93 同款顺序：先 ClearDurationText 再 SetDurationText。
+    painBtn:ClearDurationText()
+    local okS, errS = pcall(painBtn.SetDurationText, painBtn, caption, {
+      textColor = {
+        property = Enum.DurationTextBindingProperty.RemainingDuration,
+        curve = curve,
+      },
+    })
+    if not okS then
+      error("SetDurationText:" .. tostring(errS))
+    end
+  end)
+  -- 落盘诊断：成功记时刻，失败记原文。只记成功时刻会让「改了但没生效」
+  -- 变成无声失败（pcall 吞掉一切）。
+  if okC then
+    _G.PBRCurveBound = GetTime()
+    _G.PBRCurveErr = "-"
+  else
+    _G.PBRCurveErr = tostring(errC):sub(1, 200)
+  end
 end
 
 painContInit = function()
@@ -255,48 +309,10 @@ painContInit = function()
             painProbeErr = "probe:create"
           end
         end
-        -- ═ v9.3 Musca 配方：SetDurationText 颜色曲线（2026-11-16 新增）═
-        -- 来源 tmp_ref/SecretAuraSingleRemaining.lua:88-107（Musca GPL-2.0 实证
-        -- 在本服同类引擎可用）。原理：把「剩余时间」这个 secret 值交给引擎，
-        -- 由 C_CurveUtil 的 Step 曲线每帧求值 → 插件只看到**颜色**，零 secret
-        -- 运算。判据：剩余 < PAIN_EXPIRE_AT 秒时文字变黄，否则青色。
-        -- 只在第一次（probe 刚建好）绑定一次，重复绑定无意义也浪费。
-        if painProbe and not _G.PBRCurveBound then
-          local okC, errC = pcall(function()
-            local caption = painProbe.spinText
-            if caption == nil then
-              caption = painProbe:CreateFontString(nil, "OVERLAY")
-              caption:SetPoint("CENTER")
-              caption:SetFont("Fonts\\FRIZQT__.TTF", 14)
-              painProbe.spinText = caption
-            end
-            local curve = C_CurveUtil.CreateColorCurve()
-            curve:SetType(Enum.LuaCurveType.Step)
-            -- Musca RemainingColorCurve 语义：Step 曲线在 [point_i, point_i+1)
-            -- 区间取 point_i 的颜色。剩余 < 4s → 黄；>= 4s → 青。
-            curve:AddPoint(0, CreateColor(1, 0.85, 0, 1))
-            curve:AddPoint(PAIN_EXPIRE_AT, CreateColor(0, 0.9, 0.9, 1))
-            -- Musca:93 同款顺序：先 ClearDurationText 再 SetDurationText。
-            button:ClearDurationText()
-            local okS, errS = pcall(button.SetDurationText, button, caption, {
-              textColor = {
-                property = Enum.DurationTextBindingProperty.RemainingDuration,
-                curve = curve,
-              },
-            })
-            if not okS then
-              error("SetDurationText:" .. tostring(errS))
-            end
-          end)
-          -- 落盘诊断：成功记时刻，失败记原文。只记成功时刻会让「改了但没生效」
-          -- 变成无声失败（pcall 吞掉一切）。
-          if okC then
-            _G.PBRCurveBound = GetTime()
-            _G.PBRCurveErr = "-"
-          else
-            _G.PBRCurveErr = tostring(errC):sub(1, 200)
-          end
-        end
+        -- ═ v9.3 Musca 配方：SetDurationText 颜色曲线 ═══════════════════
+        -- 绑定逻辑抽成 tryBindCurve()，initializeFrame 与 painContPoll 都调：
+        -- 只在 initializeFrame 里绑的话，一次失败就永久失败（之后回调不再跑）。
+        tryBindCurve()
       end,
     })
     cont:SetAuraSlotFilterString("PAIN", "HARMFUL")
@@ -327,6 +343,10 @@ local function painContPoll()
   pcall(function()
     painCont:UpdateAllAuras()
   end)
+  -- v9.3：曲线绑定重试。initializeFrame 里那次失败的话（例如 API 尚未就绪、
+  -- 或当时按钮还没 populate），之后回调不再跑 → 必须靠这里兜底重试。
+  -- tryBindCurve 内部幂等：已成功立即 return，故每拍调用零成本。
+  pcall(tryBindCurve)
   -- v8.3：探针 IsVisible 也 forbidden（实测），改读心跳时间戳。
   -- OnUpdate 只在帧可见时被引擎回调 → 心跳新鲜=痛在位。
   if not painBtn then
@@ -843,6 +863,8 @@ SlashCmdList["PBRPAIN"] = function()
   rec("painSeen", true, tostring(painSeen))
   rec("PBRPainBeat", true, tostring(_G.PBRPainBeat))
   rec("PBRInitFrameAt", true, tostring(_G.PBRInitFrameAt))
+  rec("PBRBuild", true, tostring(_G.PBRBuild))
+  rec("PBRLoadAt", true, tostring(_G.PBRLoadAt))
   rec("PBRInitCount", true, tostring(_G.PBRInitCount))
   rec("PBRInitLog", true, table.concat(_G.PBRInitLog or {}, ","))
   rec("PBRCurveBound", true, tostring(_G.PBRCurveBound))
@@ -878,4 +900,9 @@ SlashCmdList["PBRFINAL"] = function(msg)
   end
 end
 
-  print("|cff00ff00[PBRotate v10.4]|r 脚本已载入，等 PLAYER_LOGIN。")
+  -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
+  -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
+  -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
+  _G.PBRBuild = "v9.4-curve"
+  _G.PBRLoadAt = GetTime()
+  print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")
