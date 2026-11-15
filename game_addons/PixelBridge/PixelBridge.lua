@@ -2887,7 +2887,7 @@ local dbgBg = dbgFrame:CreateTexture(nil, "BACKGROUND")
 dbgBg:SetAllPoints()
 dbgBg:SetColorTexture(1, 0.39, 0, 1)  -- 不透明橙 (255,100,0)：唯一色，外部精确定位
 local dbgText = dbgFrame:CreateFontString(nil, "OVERLAY")
-dbgText:SetFont("Fonts\\FRIZQT__.TTF", 14)
+dbgText:SetFont(LAB_FONT, 14)  -- buff 名是中文：FRIZQT__ 无中文字形 → 方块
 dbgText:SetTextColor(1, 1, 1)
 dbgText:SetJustifyH("LEFT")
 dbgText:SetJustifyV("TOP")
