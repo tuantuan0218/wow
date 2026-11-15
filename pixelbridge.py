@@ -832,7 +832,8 @@ def calibrate_pain_icon(pre, post, grid_rect=None):
     首次标定曾把网格血量格当成痛图标（模板 16 色、min=(160,40,220)
     = TGTHP 背景色，实锤），匹配永远失败。
     另加约束：痛图标在**目标框**（屏幕上中），不在屏幕边缘 —— 候选块
-    中心必须落在画面中部 20%~80% 带。
+    中心必须落在 x 带 20%~80%、y 带 8%~80%（目标框在屏幕顶部，y 下限
+    放低到 8% 才能纳入）。
 
     返回 (模板图, 搜索区(x0,y0,x1,y1)) 或 None（没找到合格图块）。
     """
@@ -869,7 +870,7 @@ def calibrate_pain_icon(pre, post, grid_rect=None):
         if w < 12 or h < 12 or w > 80 or h > 80 or abs(w - h) > max(w, h) // 2:
             continue
         ccx, ccy = (x0 + x1) / 2, (y0 + y1) / 2
-        if not (W * 0.2 < ccx < W * 0.8 and H * 0.2 < ccy < H * 0.8):
+        if not (W * 0.2 < ccx < W * 0.8 and H * 0.08 < ccy < H * 0.8):
             continue   # 屏幕边缘的紫色多为 UI，不是目标框图标
         cand = (y0, y1, x0, x1)
         break
