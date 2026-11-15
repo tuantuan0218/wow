@@ -415,14 +415,44 @@ end
 -- ═ 决策：缺什么补什么，都补了打心爆 ═══════════════════════════════════
 --   痛   → 施法回执 16s 在位窗口（GetTime() < painT）
 --   瘟疫/拥抱 → 回执自记 CD（cdUntil，UNIT_SPELLCAST_SUCCEEDED 启动）
---   心爆 → 本服无真 CD（cd=0）= 恒 ready，DoT 期间 filler
---   GCD  → 物理上不进决策：提前按键由服务器施法容限排队
+--   心爆 → v9.9c（2026-11-16 用户实测「心爆 CD 一直不判定」）：
+--     回执通道在战斗中失效（spellID 机密 → cdUntil 永不推进 → 每 GCD
+--     空按 8，一半被服务器拒）。改用 C_Spell.GetSpellCooldown 明文判据
+--     （PixelBridge pb_skill_usable 同款，战斗/脱战都可读）。
+--     陷阱：GetSpellCooldown 的 duration 会叠加 GCD（旧代码"还在判 GCD"
+--     的根源）——用阈值区分：剩余 > 2.0s 才算真 CD（心爆 8s / GCD 1.5s，
+--     间隔足够）；≤2.0s 视为 GCD 尾巴，放行（服务器容限排队，零风险）。
+-- 任意阶可用即可放（rank 变体），全部读不到 = 未知 → 放行（保守不卡轮）。
+local function spellOnRealCd(ids)
+  local now = GetTime()
+  local known = false
+  for _, sid in ipairs(ids) do
+    local info = Ask(C_Spell.GetSpellCooldown, sid)
+    if type(info) == "table" then
+      local st = tonumber(info.startTime)
+      local du = tonumber(info.duration)
+      local act = info.isActive
+      local en = info.isEnabled
+      if st ~= nil and du ~= nil then
+        known = true
+        local left = 0
+        if act == true and du > 0 and st > 0 then
+          left = st + du - now
+          if left < 0 then left = 0 end
+        end
+        if left > 2.0 then return true end   -- 真 CD：明确不可放
+      end
+    end
+  end
+  return false   -- 未知或只剩 GCD → 视为可放
+end
+
 local function decide(now)
   if not painActive(now) then
     return DOTS[1]
   end
   for _, sp in ipairs({ DOTS[2], DOTS[3], MB }) do
-    if now >= sp.cdUntil then
+    if now >= sp.cdUntil and not spellOnRealCd(sp.ids) then
       return sp
     end
   end
@@ -900,6 +930,101 @@ SlashCmdList["PBRPAIN"] = function()
   end)
   rec("aurasBeSecret", isOk, isS)
   rec("PBRHarmCount", true, tostring(_G.PBRHarmCount))
+  -- ═ v9.9b：C_AssistedCombat 探针 ══════════════════════════════════════
+  -- 暴雪 12.x 内置「辅助循环」：引擎在可信侧读真实目标状态（含 DoT 在位）
+  -- 算下一步建议，返回明文 spellID。暗牧缺痛时建议应含 589。
+  -- 若可用 → 决策层多一个引擎代判的参考源，痛判定有引擎背书。
+  local acOk, ac = pcall(function()
+    local r = {}
+    if not (C_AssistedCombat and C_AssistedCombat.IsAvailable) then
+      r.avail = "noapi"
+      return r
+    end
+    local a, reason = C_AssistedCombat.IsAvailable()
+    r.avail = tostring(a) .. "/" .. tostring(reason)
+    if a then
+      local ok2, nxt = pcall(C_AssistedCombat.GetNextCastSpell, false)
+      r.next = ok2 and tostring(nxt) or ("err:" .. tostring(nxt))
+      local ok3, rot = pcall(C_AssistedCombat.GetRotationSpells)
+      if ok3 and type(rot) == "table" then
+        local parts = {}
+        for _, sid in ipairs(rot) do parts[#parts + 1] = tostring(sid) end
+        r.rotation = table.concat(parts, ",")
+      end
+    end
+    return r
+  end)
+  if acOk and type(ac) == "table" then
+    rec("acAvail", true, ac.avail or "?")
+    rec("acNext", true, ac.next or "-")
+    rec("acRotation", true, ac.rotation or "-")
+  else
+    rec("acAvail", acOk, ac)
+  end
+  -- ═ v9.9（2026-11-16）：暴雪内置 Cooldown Manager 探针 ════════════════
+  -- forever 分支 toc 明确 AllowLoadGameType: standard, camelot —— 本服加载。
+  -- CDM 的 TrackedBuff/TrackedBar 用可信代码跟踪目标 debuff（含 DoT 剩余
+  -- 时间与 pandemic 窗口，见 13_Cooldown_Viewer_Guide §Aura Tracking），
+  -- 且子帧非 forbidden（集成模式整章示例均直接读写 child.Icon/child.Bar）。
+  -- 若 SW:P(589) 在类别集里，就找到了引擎代评的真值条目。
+  local cvOk, cv = pcall(function()
+    local r = {}
+    local avail, reason
+    if C_CooldownViewer and C_CooldownViewer.IsCooldownViewerAvailable then
+      avail, reason = C_CooldownViewer.IsCooldownViewerAvailable()
+    end
+    r.avail = tostring(avail) .. "/" .. tostring(reason)
+    r.found = {}
+    if avail and C_CooldownViewer.GetCooldownViewerCategorySet then
+      local cats = { "TrackedBuff", "TrackedBar", "Essential", "Utility" }
+      local EnumCat = Enum and Enum.CooldownViewerCategory
+      for _, cname in ipairs(cats) do
+        local cat = EnumCat and EnumCat[cname]
+        if cat then
+          local ok2, ids = pcall(C_CooldownViewer.GetCooldownViewerCategorySet, cat, true)
+          if ok2 and type(ids) == "table" then
+            for _, cdID in ipairs(ids) do
+              local ok3, info = pcall(C_CooldownViewer.GetCooldownViewerCooldownInfo, cdID)
+              if ok3 and type(info) == "table" and info.spellID then
+                -- 记录痛/瘟疫/拥抱的条目（589 系 / 2944 系 / 15286 系）
+                for _, key in ipairs({ {589, "swp"}, {2944, "dp"}, {15286, "ve"} }) do
+                  if info.spellID == key[1] or (info.linkedSpellIDs and type(info.linkedSpellIDs) == "table") then
+                    local hit = info.spellID == key[1]
+                    if not hit and info.linkedSpellIDs then
+                      for _, lsid in ipairs(info.linkedSpellIDs) do
+                        if lsid == key[1] then hit = true break end
+                      end
+                    end
+                    if hit then
+                      r.found[#r.found + 1] = key[2] .. "=" .. tostring(cdID)
+                        .. "/cat=" .. cname
+                        .. "/hasAura=" .. tostring(info.hasAura)
+                        .. "/selfAura=" .. tostring(info.selfAura)
+                      break
+                    end
+                  end
+                end
+              end
+            end
+          else
+            r["err_" .. cname] = tostring(ok2) .. ":" .. tostring(ids)
+          end
+        else
+          r["err_enum"] = "no enum"
+        end
+      end
+    end
+    return r
+  end)
+  if cvOk and type(cv) == "table" then
+    rec("cdvAvail", true, cv.avail)
+    rec("cdvFound", true, #cv.found > 0 and table.concat(cv.found, ";") or "none")
+    for k, v in pairs(cv) do
+      if k:sub(1, 4) == "err_" then rec(k, true, tostring(v)) end
+    end
+  else
+    rec("cdvAvail", cvOk, cv)
+  end
   -- v9.7（2026-11-16）：暴雪自己的目标框 debuff 按钮 —— 生态里 Musca/
   -- DandersFrames 能工作的共同前提是「观察暴雪帧」，这是最后一条没实测
   -- 的判据。若 shown/tex 是明文且随挂痛变化，痛判定换判据就有活路；
@@ -982,6 +1107,6 @@ end
   -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
   -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
   -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
-  _G.PBRBuild = "v9.8-count"
+  _G.PBRBuild = \"v9.9c-mbcd\"
   _G.PBRLoadAt = GetTime()
   print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")
