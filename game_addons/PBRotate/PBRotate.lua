@@ -971,6 +971,28 @@ SlashCmdList["PBRPAIN"] = function()
   else
     rec("acAvail", acOk, ac)
   end
+  -- v9.9e：心爆 CD 字段明文/机密一锤定音。四字段各自 pcall + tostring，
+  -- 机密值会被 SavedVariables 序列化成 "nil --[[ secret value ]]" ——
+  -- 一份 dump 直接定死，不再从按键行为反推。
+  local mcOk, mc = pcall(function()
+    local info = C_Spell.GetSpellCooldown(8092)
+    if type(info) ~= "table" then return "notable" end
+    local f = {}
+    for _, k in ipairs({ "startTime", "duration", "modRate" }) do
+      local okF, v = pcall(function() return tostring(info[k]) end)
+      f[#f + 1] = k .. "=" .. (okF and v or "ERR")
+    end
+    local okA, a = pcall(function() return tostring(info.isActive) end)
+    local okE, e = pcall(function() return tostring(info.isEnabled) end)
+    f[#f + 1] = "isActive=" .. (okA and a or "ERR")
+    f[#f + 1] = "isEnabled=" .. (okE and e or "ERR")
+    local okSV, sv = pcall(function()
+      return issecretvalue and issecretvalue(info.duration)
+    end)
+    f[#f + 1] = "durIsSecret=" .. (okSV and tostring(sv) or "ERR")
+    return table.concat(f, " ")
+  end)
+  rec("mbCdRaw", mcOk, mc)
   -- ═ v9.9（2026-11-16）：暴雪内置 Cooldown Manager 探针 ════════════════
   -- forever 分支 toc 明确 AllowLoadGameType: standard, camelot —— 本服加载。
   -- CDM 的 TrackedBuff/TrackedBar 用可信代码跟踪目标 debuff（含 DoT 剩余
@@ -1117,6 +1139,6 @@ end
   -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
   -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
   -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
-  _G.PBRBuild = "v9.9d-fix"
+  _G.PBRBuild = "v9.9e"
   _G.PBRLoadAt = GetTime()
   print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")
