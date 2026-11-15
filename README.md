@@ -327,6 +327,19 @@ auto 发键走 keybd_event 真实 VK+扫描码，OEM 键（`.` `/` `,`）直投�
      （受限时返回机密值）。战斗中插件没有 unit aura data 权限 → 调用必抛。
      这是 API 设计层面的封死，任何插件都一样，与 Musca 官方口径
      "an addon can display them, but it can't read them to make a decision" 吻合
+  6. 暴雪目标框 aura 容器
+     （`TargetFrame.TargetFrameContent.TargetFrameContentContextual.Auras`）——
+     可达、非 forbidden，但 `GetNumChildren()=0`：按钮池只在引擎评估出
+     光环时惰性填充，插件侧永远看不到
+  7. **`C_UnitAuras.GetUnitAuras("target","HARMFUL|PLAYER")` 计数法**
+     （网上插件生态实证的最后一条 secret-safe 通道）—— 脱战可读
+     （`aurasBeSecret=false` 时返回真实条数），**战斗中直接抛错**：
+     `Auras cannot be accessed when secret while tainted by 'PBRotate'`
+     （2026-11-16 02:25 实机战斗中实测）。与 ForeverPlusPlus 文档记录的
+     实机行为一致（2026-10-14，149 次/会话）
+  8. `nil→false` 强转（v9.8 已删）：旧 tickFunc 把 painSeen==nil 伪装成
+     「确认无痛」，让 Python 端 v6 像素分支永不可达 —— 这是**我们的 bug**
+     不是引擎限制，已修复（未知就导 "--"）
 
   因此 `PBRTGTPAIN`（28 格）恒为 `--`，痛判定只能用 **16s 施法回执窗口**
   （`PAIN_WIN_PY`）：按下 5 后 16s 内视为在位。代价：痛被驱散/抵抗时最多

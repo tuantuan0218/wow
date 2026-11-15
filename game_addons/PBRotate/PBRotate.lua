@@ -343,6 +343,22 @@ local function painContPoll()
   pcall(function()
     painCont:UpdateAllAuras()
   end)
+  -- ═ v9.8 计数法（2026-11-16 网上插件生态实证的 secret-safe 通道）══════
+  -- C_UnitAuras.GetUnitAuras(unit, "HARMFUL|PLAYER")：过滤在 C++ 层完成，
+  -- 返回条数**非机密**（Amadeus 12a 指南 §GetUnitAuras：identifier 字段
+  -- secret，但列表本身可迭代）。我们是暗牧，自己上的 HARMFUL 只有
+  -- 痛/瘟疫/拥抱三个 DoT → 条数即三 DoT 的在位 bitmask 的弱判据：
+  --   0 = 全缺（必补痛）；3 = 全在（打心爆）；1~2 = 部分（需区分哪个缺）
+  -- 条数与 PAIN_COUNT_BIT 合用：配合每个 aura 的 auraInstanceID（明文）
+  -- 可进一步用 GetAuraDuration 画条。这里先只落盘计数。
+  local okC, cnt = pcall(function()
+    local auras = C_UnitAuras.GetUnitAuras("target", "HARMFUL|PLAYER")
+    if type(auras) ~= "table" then return -1 end
+    local n = 0
+    for _, _ in ipairs(auras) do n = n + 1 end
+    return n
+  end)
+  _G.PBRHarmCount = (okC and type(cnt) == "number") and cnt or nil
   -- v9.3：曲线绑定重试。initializeFrame 里那次失败的话（例如 API 尚未就绪、
   -- 或当时按钮还没 populate），之后回调不再跑 → 必须靠这里兜底重试。
   -- tryBindCurve 内部幂等：已成功立即 return，故每拍调用零成本。
@@ -439,16 +455,9 @@ local function tickFunc()
 
   painContPoll()              -- v7：刷新原生容器痛旗标（painSeen）
   _G.PBRPainSeen = painSeen   -- 外显通道：PixelBridge 第 28 格读它
-  -- v8.2：有活目标但按钮未建（=痛没在目标身上）→ 未知按"缺"导出。
-  -- nil 保留给无目标/目标死（此时 28 格显示 -- 合理）。
-  if painSeen == nil then
-    -- 必须 Ask()：裸调 Unit* 会被拦（ForeverHub），pcall 也会拿到错误结果
-    local hasT = Ask(function() return UnitExists("target") end)
-    local isDead = Ask(function() return UnitIsDead("target") end)
-    if hasT == true and isDead == false then
-      _G.PBRPainSeen = false
-    end
-  end
+  -- v9.8（2026-11-16）：删除 nil→false 强转。原逻辑把「未知」伪装成「确认
+  -- 无痛」→ Python 端 cpain 恒为 bool，v6 像素模板分支永远不可达。未知就
+  -- 导 nil（28 格 "--"），Python 端自行兜底（回执窗口/像素模板/计数法）。
 
   if now - lastBeat >= 4 then
     lastBeat = now
@@ -877,6 +886,69 @@ SlashCmdList["PBRPAIN"] = function()
   rec("PBRCurveBound", true, tostring(_G.PBRCurveBound))
   rec("PBRCurveErr", true, tostring(_G.PBRCurveErr))
   rec("PBRPainSeen", true, tostring(_G.PBRPainSeen))
+  -- v9.8：计数法即时采样（不等 tick，直接 here 读一次）+ 落盘
+  local hcOk, hc = pcall(function()
+    local auras = C_UnitAuras.GetUnitAuras("target", "HARMFUL|PLAYER")
+    if type(auras) ~= "table" then return "notable" end
+    local n = 0
+    for _, _ in ipairs(auras) do n = n + 1 end
+    return n
+  end)
+  rec("harmCount", hcOk, hc)
+  local isOk, isS = pcall(function()
+    return C_Secrets and C_Secrets.ShouldAurasBeSecret()
+  end)
+  rec("aurasBeSecret", isOk, isS)
+  rec("PBRHarmCount", true, tostring(_G.PBRHarmCount))
+  -- v9.7（2026-11-16）：暴雪自己的目标框 debuff 按钮 —— 生态里 Musca/
+  -- DandersFrames 能工作的共同前提是「观察暴雪帧」，这是最后一条没实测
+  -- 的判据。若 shown/tex 是明文且随挂痛变化，痛判定换判据就有活路；
+  -- 若也是 secret/forbidden，目标 aura 封死就此钉死。
+  -- v9.7（2026-11-16）：暴雪自己的目标框 aura 容器。两个层次：
+  -- ① 旧全局名 TargetFrameDebuff1..8 在 12.x 已不存在（按钮池在容器内，
+  --    无全局名）——探到 nil 不等于"暴雪帧不可读"，只是名字没了。
+  -- ② 真正的容器：TargetFrame.TargetFrameContent.TargetFrameContentContextual
+  --    .Auras。枚举其 children 逐个探测。生态里 Musca/DandersFrames 能工作
+  --    的共同前提是「观察暴雪帧」——若这些子按钮 IsShown/GetTexture 是明文
+  --    且随挂痛变化，痛判定换判据就有活路；若 forbidden/secret 则钉死。
+  local legacy = 0
+  for i = 1, 8 do
+    if _G["TargetFrameDebuff" .. i] then legacy = legacy + 1 end
+  end
+  rec("tfdLegacyGlobals", true, tostring(legacy))
+  local tf = _G.TargetFrame
+  local cont = nil
+  if tf and tf.TargetFrameContent then
+    local ctx = tf.TargetFrameContent.TargetFrameContentContextual
+    if ctx then cont = ctx.Auras end
+  end
+  rec("tfcExists", true, tostring(cont ~= nil))
+  if cont then
+    local okN, nKids = pcall(function() return cont:GetNumChildren() end)
+    rec("tfcNumChildren", okN, nKids)
+    if okN and type(nKids) == "number" then
+      local kids = {}
+      pcall(function()
+        for _, c in ipairs({ cont:GetChildren() }) do kids[#kids + 1] = c end
+      end)
+      rec("tfcEnumerated", true, tostring(#kids))
+      -- 只探前 8 个，避免落盘过大
+      for i, c in ipairs(kids) do
+        if i > 8 then break end
+        local okS, sh = pcall(function() return c:IsShown() end)
+        local okT, tx = pcall(function()
+          local icon = c.icon or c.Icon or c.Texture
+          return icon and icon:GetTexture() or c:GetTexture()
+        end)
+        local okF, fo = pcall(function()
+          return c.IsForbidden and c:IsForbidden()
+        end)
+        rec("tfc" .. i .. "shown", okS, sh)
+        rec("tfc" .. i .. "tex", okT, tx)
+        rec("tfc" .. i .. "forbidden", okF, fo)
+      end
+    end
+  end
   PBRotateDB = PBRotateDB or {}
   PBRotateDB.painProbe = out
   print("  已写入 PBRotateDB.painProbe（/reload 后落盘，路径见 WTF/Account/*/SavedVariables/PBRotate.lua）")
@@ -910,6 +982,6 @@ end
   -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
   -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
   -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
-  _G.PBRBuild = "v9.4-curve"
+  _G.PBRBuild = "v9.8-count"
   _G.PBRLoadAt = GetTime()
   print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")
