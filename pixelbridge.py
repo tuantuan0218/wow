@@ -1469,24 +1469,41 @@ def auto_buff_tick(vals, note, now, st, can_press=True):
 
 
 def run_auto(interval=0.2, frames=None, dry=False,
-             retry_gap=AUTO_RETRY_GAP):
+             retry_gap=AUTO_RETRY_GAP, log=None):
     """全自动循环：SKILLMASK 决策 → keybd_event 发键。决策=PBRotate。
 
     脱战时另有一层 buff 维护（auto_buff_tick）：BUFFMISS 位码缺什么补
     什么（韧 .、火 /、神圣之灵 ，），失败退避；战斗中不补。
+
+    log：日志文件路径。pythonw.exe 无控制台时 stdout 是 NUL，所有
+    safe_print 都会丢 —— 用 --log 把每行同时追加写文件（含
+    [KEEPER] ... cast OK 这类验收断言）。
     """
+    logf = None
+    if log:
+        logf = open(log, 'a', encoding='utf-8', errors='replace')
+
+    def emit(msg, end='\n', **kw):
+        safe_print(msg, end=end, flush=True)
+        if logf:
+            try:
+                logf.write(msg.rstrip('\n') + '\n')
+                logf.flush()
+            except Exception:
+                pass
+
     import press_macro as pm
     hwnd = pm.find_wow()
     if not hwnd:
-        safe_print('[FAIL] 找不到游戏窗口')
+        emit('[FAIL] 找不到游戏窗口')
         return
-    safe_print(f'[*] 全自动：决策=SKILLMASK 发键=keybd_event dry={dry} '
-               f'重按间隔={retry_gap}s', flush=True)
+    emit(f'[*] 全自动：决策=SKILLMASK 发键=keybd_event dry={dry} '
+         f'重按间隔={retry_gap}s')
     if not dry:
         # 结构性修焦点陷阱：终端启动后焦点在终端，keybd_event 只进前台窗口。
         # 启动即把游戏调到前台（press_macro.main 同款实证代码），发键不哑火。
         pm.focus(hwnd)
-        safe_print('[*] 游戏已置前台。3 秒后开始发键（聊天输入框请先关掉；'
+        emit('[*] 游戏已置前台。3 秒后开始发键（聊天输入框请先关掉；'
                    'End=紧急停止）', flush=True)
         time.sleep(3.0)
     last_sig = None
@@ -1513,7 +1530,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
         n += 1
         # 紧急停止：End 键（全屏游戏里 Ctrl+C 够不着，轮询 GetAsyncKeyState）
         if user32.GetAsyncKeyState(VK_END) & 0x8000:
-            safe_print('[*] 检测到 End 键，紧急停止', flush=True)
+            emit('[*] 检测到 End 键，紧急停止')
         # 痛图标自动标定：按过 5 且满 1.5s → 前后差分找新图标
         if not dry and pix['cal_t'] > 0 and time.time() - pix['cal_t'] >= 1.5:
             pre, pix['pre'] = pix['pre'], None
@@ -1526,7 +1543,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
             if got is not None:
                 save_pain_tpl(*got)
                 pix['tpl'] = {'tpl': got[0], 'region': got[1]}
-                safe_print('[*] 痛图标模板已标定（像素判定激活）', flush=True)
+                emit('[*] 痛图标模板已标定（像素判定激活）')
         try:
             vals, note = decode_screen(grab())
         except Exception as e:
@@ -1535,7 +1552,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
         bkey, brule, bev = auto_buff_tick(vals, note, time.time(),
                                           buff_st, can_press=fg_ok)
         for ev in bev:
-            safe_print(f"[{time.strftime('%H:%M:%S')}] {ev}", flush=True)
+            emit(f"[{time.strftime('%H:%M:%S')}] {ev}")
         if not vals or note == 'CAL_MISSING':
             state, sig = '… 校准锚丢失（确认插件已加载、屏幕无遮挡）', 'CAL'
         elif bkey is not None:
@@ -1598,7 +1615,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     ks, ts)
             if _dbg != swd.get('dbg') and _nowd - swd.get('dbg_t', 0) >= 3:
                 swd['dbg'], swd['dbg_t'] = _dbg, _nowd
-                safe_print(f'[*] SWD诊断 tgthp={hp} tgthpmax={hpmax} '
+                emit(f'[*] SWD诊断 tgthp={hp} tgthpmax={hpmax} '
                            f'斩杀线={kill_line} streak={swd["streak"]} '
                            f'armed={swd["armed"]} casting={vals.get("casting")} '
                            f'我方血比={_dbg[6]} ks={ks} ts={ts}', flush=True)
@@ -1647,7 +1664,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     pix['err'] += 1
                     if pix['err'] >= 10:
                         pix['tpl'] = None
-                        safe_print('[*] 痛像素判定连续失败，退回插件决策',
+                        emit('[*] 痛像素判定连续失败，退回插件决策',
                                    flush=True)
             if swd_fired:
                 pass   # 灭已按：本帧不再让 skillmask 分支覆盖 state（否则日志
@@ -1717,10 +1734,10 @@ def run_auto(interval=0.2, frames=None, dry=False,
                 sig = f'bad:{sm!r}'
         if sig != last_sig:
             stamp = time.strftime('%H:%M:%S')
-            safe_print(f'[{stamp}] {state}', flush=True)
+            emit(f'[{stamp}] {state}')
             last_sig = sig
         time.sleep(interval)
-    safe_print(f'[*] 结束：共发键 {n_press} 次', flush=True)
+    emit(f'[*] 结束：共发键 {n_press} 次')
     return n_press
 
 
@@ -2828,6 +2845,9 @@ def main() -> None:
                         help='只打印不发键')
     p_auto.add_argument('--retry-gap', type=float, default=0.35,
                         help='决策不变时的重按间隔秒')
+    p_auto.add_argument('--log', type=str, default=None,
+                        help='日志文件路径（pythonw 无控制台时 stdout 是 NUL，'
+                             '必须用此项才能留住 [KEEPER] 等验收输出）')
     p_run.add_argument('--attack', action='store_true',
                        help='enable attack layer (target selection / skill priority / failure adaptation)')
     p_run.add_argument('--profile', type=str, default=None,
@@ -2860,7 +2880,7 @@ def main() -> None:
                   flush=True)
             time.sleep(10)
         run_auto(interval=a.interval, frames=a.frames, dry=a.dry,
-                 retry_gap=a.retry_gap)
+                 retry_gap=a.retry_gap, log=a.log)
         sys.exit(0)
     run_loop(a.dry, a.interval, a.frames, a.log,
              quiet=a.quiet,
