@@ -347,32 +347,20 @@ local function painContPoll()
   -- 或当时按钮还没 populate），之后回调不再跑 → 必须靠这里兜底重试。
   -- tryBindCurve 内部幂等：已成功立即 return，故每拍调用零成本。
   pcall(tryBindCurve)
-  -- v8.3：探针 IsVisible 也 forbidden（实测），改读心跳时间戳。
-  -- OnUpdate 只在帧可见时被引擎回调 → 心跳新鲜=痛在位。
+  -- v9.6（2026-11-16 实测定案）：alpha 判据也废弃。
+  -- 实测：目标无痛（pbrtgtpain=False、skillmask=1 该补痛）时 GetAlpha 仍
+  -- 返回 1 → 引擎靠 SetShown 控制显隐、从不改 alpha，恒为 1 无判别力。
+  -- 至此插件侧所有读痛通道全部证伪：
+  --   ① PBRPainBeat 心跳 —— 全文件零赋值，从未存在
+  --   ② painProbe 青探针 —— forbidden object（GetWidth 直接抛错）+ 不绘制
+  --   ③ painBtn IsShown/GetWidth/GetRect —— nil --[[ secret value ]]
+  --   ④ painBtn GetAlpha —— 恒 1，无判别力
+  -- 故 painSeen 恒为 nil（未知），第 28 格显示 "--"，决策退回 Python 侧
+  -- 施法回执窗口（PAIN_WIN_PY=16s）。这不是待修 bug，是本客户端的能力边界。
+  painSeen = nil
+  painContErr = "nochannel"
   if not painBtn then
-    -- 尚无按钮：不能预设"缺"——若容器建出但从不 populate（v2.5 死因
-    -- 假说），恒"缺"会让决策锁死按 5。报 nil 未知 → 退回 v5 回执窗口。
-    painSeen = nil
-    return
-  end
-  if painProbe == nil then
-    painSeen = nil
-    return
-  end
-  local beat = _G.PBRPainBeat
-  local okT, tv = pcall(type, beat)
-  if not okT or tv ~= "number" then
-    painSeen = nil
-    painContErr = "beat:none"
-    return
-  end
-  local nowT = GetTime()
-  if nowT - beat <= 0.5 then
-    painSeen = true
-    painContErr = "-"
-  else
-    painSeen = false
-    painContErr = "-"
+    painContErr = "nobtn"
   end
 end
 
@@ -856,9 +844,28 @@ SlashCmdList["PBRPAIN"] = function()
     rec("probeWidth", okPW, pw)
     rec("probeHeight", okPH, ph)
     rec("probeRect", okPR, pr)
+    -- 2026-11-16：GetRect 只返回第一个值（left）。青块找不到时首先要排除
+    -- 「画到别处去了」——UI scale、PixelBridgeHost 是否可见都会改坐标。
+    local okL, pl = pcall(function() return painProbe:GetLeft() end)
+    local okT, pt = pcall(function() return painProbe:GetTop() end)
+    local okS, ss = pcall(function() return painProbe:GetEffectiveScale() end)
+    local okSh, sh = pcall(function() return painProbe:IsShown() end)
+    rec("probeLeft", okL, pl)
+    rec("probeTop", okT, pt)
+    rec("probeScale", okS, ss)
+    rec("probeIsShown", okSh, sh)
+    local okU, us = pcall(function() return UIParent:GetEffectiveScale() end)
+    rec("uiScale", okU, us)
+    local okH2, hvis = pcall(function()
+      local h = _G["PixelBridgeHost"]
+      return h and h:IsShown()
+    end)
+    rec("hostIsShown", okH2, hvis)
     print("  探针帧尺寸 = " .. tostring(okPW and pw or "?")
           .. " x " .. tostring(okPH and ph or "?")
-          .. "  rect = " .. tostring(okPR and pr or "?"))
+          .. "  left = " .. tostring(okL and pl or "?")
+          .. "  top = " .. tostring(okT and pt or "?")
+          .. "  scale = " .. tostring(okS and ss or "?"))
   end
   rec("painSeen", true, tostring(painSeen))
   rec("PBRPainBeat", true, tostring(_G.PBRPainBeat))

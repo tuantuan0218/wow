@@ -144,12 +144,9 @@ SKILLMASK 序号（1=痛 2=瘟疫 3=拥抱 4=心爆 0=待机）→ 截屏解码 
 
 | 技能 | 判据 |
 |---|---|
-| 痛（按5） | 三层：① **插件原生容器真值（v7，首选）**——暴雪 `AuraContainer`
-  （Musca Auras 同款配方）绑 "target"，痛 12 阶 spellID 白名单，光环在位
-  = 按钮出现（普通布尔，零机密运算），旗标经 `PBRTGTPAIN`（28 格）上屏，
-  Python 重映射 SKILLMASK；② 像素模板（v6，容器失效时兜底）；③ 插件
-  16s 回执窗口（v5，最后兜底）。容器绑真实光环实例不认名字 → 同名怪
-  各自精确判定 |
+| 痛（按5） | 三层：① ~~插件原生容器真值（v7）~~ **已证伪，见下**；
+  ② 像素模板（v6，未标定时不用）；③ **插件 16s 回执窗口（v5，实际在用）**
+  —— 按下 5 后 16s 内视为在位，超时补挂；换目标作废 |
 | 瘟疫（按6） | 回执自记 CD 24s（有 CD 兜着，不做驱散检测——用户 2026-11-13 定案） |
 | 拥抱（按7） | 回执自记 CD 30s（同上，不做驱散检测） |
 | 心爆（按8） | 本服无真 CD → 恒 ready，DoT 期间填充 |
@@ -314,6 +311,20 @@ auto 发键走 keybd_event 真实 VK+扫描码，OEM 键（`.` `/` `,`）直投�
 
 ## 已知限制
 
+- **痛（DoT）真值在本客户端不可读**（2026-11-16 四条独立实测证据）：
+  1. `PBRPainBeat` 心跳 —— 全文件**零赋值**，该通道从未存在
+  2. `painProbe` 青探针 —— 引擎判定为 **forbidden object**，
+     插件调 `GetWidth()` 直接抛 `Attempt to access forbidden object from
+     code tainted by an AddOn`；且它不被绘制到可观察位置
+     （全屏搜青色只在 (957,1064) 找到 97×95 的无关 UI 元素）
+  3. `painBtn:IsShown/GetWidth/GetRect` —— 全返回 `nil --[[ secret value ]]`
+  4. `painBtn:GetAlpha()` —— 明文但**恒为 1**（引擎靠 `SetShown` 控制显隐、
+     从不改 alpha），无判别力
+
+  因此 `PBRTGTPAIN`（28 格）恒为 `--`，痛判定只能用 **16s 施法回执窗口**
+  （`PAIN_WIN_PY`）：按下 5 后 16s 内视为在位。代价：痛被驱散/抵抗时最多
+  虚挂 16s。这不是待修 bug —— 与官方生态一致（Musca Auras / DandersFrames
+  等全部只负责画给人看，读值一律在暴雪可信代码里执行）。
 - **auto 只在游戏窗口处于前台时才发键**（最重要，最容易误解）。
   `run_auto` 每帧判 `fg_ok = pm.foreground_is_wow(hwnd)`，它只是
   `GetForegroundWindow() == hwnd`；`fg_ok` 又直接传给 `auto_buff_tick` 的

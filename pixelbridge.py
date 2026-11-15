@@ -783,24 +783,16 @@ PAIN_MATCH_TH = 0.72       # TM_CCOEFF_NORMED 阈值：高=宁可误判缺（多
 # 光环整体加密=true）。唯一可靠的“我按过 5”来源就是发键方自己 → 在
 # 这一层记窗口；换目标（tgtseq 变）作废。与 Lua PAIN_WINDOW 对齐。
 PAIN_WIN_PY = 16.0
-# v8 痛像素旗标（2026-11-15）：PBRotate initializeFrame 回调里建子帧
-# （父=痛按钮，Musca 配方），显隐由安全渲染路径跟随按钮；锚在解码网格
-# 第 29 槽位（row5 col3 空槽），画纯青色块 (0,230,230)。
-# 网格 28 色里最近的是 BUFFMISS (0,160,160)，逐通道差 70 > BG_TOL=12，
-# find_cell 不会撞色。青块出现 = 痛在位，消失 = 缺/被驱散。
-PAIN_PROBE_BG = (0, 230, 230)
-
-
-def pain_probe_present(img_bgr: np.ndarray):
-    """v8 像素旗标：解码区找青探针块。True/False，异常 None。
-
-    入参必须是 BGR（grab_full 同款 cv2 惯例）；PAIN_PROBE_BG 按 RGB 定义，
-    在此翻转。探针块在解码网格内（青色调），无需限定 region。
-    """
-    try:
-        return find_cell(img_bgr, PAIN_PROBE_BG[::-1]) is not None
-    except Exception:
-        return None
+# v8 青探针方案已于 2026-11-16 实测废弃并删除代码，证据：
+#   ① painProbe 是 forbidden object —— 插件调 GetWidth 直接抛
+#      "Attempt to access forbidden object from code tainted by an AddOn"
+#   ② painBtn 的 IsShown/GetWidth/GetRect 全返回 nil --[[ secret value ]]
+#      只有 GetAlpha 是明文，但引擎靠 SetShown 控制显隐、不改 alpha
+#   ③ PBRPainBeat 全文件零赋值 —— 心跳通道从未存在
+#   ④ 全屏搜青色 (0,230,230) 只找到 (957,1064) 处 97x95 的无关 UI 元素，
+#      与设计的 64x22 @ 左上角完全不符
+# 结论：本客户端插件无法读到 DoT 真值（与官方生态调研一致 —— Musca /
+# DandersFrames 等都只负责画给人看，读值一律在暴雪可信代码里）。
 
 
 def grab_full():
@@ -1641,14 +1633,13 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     swd_fired = True
                     state = f'→ 已按 9   暗言术：灭（斩杀 tgthp={hp}）'
                     sig = f'swd:{hp}:{n_press}'
-            # ── 痛真值 v8：像素旗标（青探针块）优先 → v7 旗标格 → v6 模板 ──
-            # v8：PBRotate 子帧青块（见 PAIN_PROBE_BG），父=痛按钮，显隐
-            # 自动跟随，无任何 Lua 读限制。优先于一切（旗标格已被
-            # forbidden object 封死，恒 nil）。
-            _v8 = pain_probe_present(grab_full())
+            # ── 痛真值 v8 已废弃（2026-11-16 实测）─────────────────────
+            # 青探针方案作废：painProbe 被引擎判定为 forbidden object，
+            # 插件连 GetWidth 都调不了（"Attempt to access forbidden object
+            # from code tainted by an AddOn"），它也不会被绘制到可观察位置。
+            # 全屏搜青色只找到 (957,1064) 处 97x95 的无关 UI 元素。
+            # 保留 v7 旗标格（PBRTGTPAIN）与 v6 像素模板两条老路。
             cpain = vals.get('pbrtgtpain')
-            if _v8 is not None:
-                cpain = _v8
             if cpain in (True, False) and sm in (0, 1, 4):
                 if cpain and sm == 1:
                     sm = 4
