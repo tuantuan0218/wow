@@ -1790,7 +1790,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
             # 让轮转继续；SUCCEEDED 明文匹配战斗中有效（stats.dot 88），
             # v10 正常时两源一致。部分回退 7ea2a8d。
             # 放在 cpain/像素重映射之后：痛的真值通道优先于窗口推算。
-            # sm 指的 DoT 窗口还活着（回执死 → Lua 恒卡同一缺口）→ 按
+            # sm 指的 DoT 窗口还活着（v9.9g 决策不消费回执 → Lua 恒卡同一缺口）→ 按
             # 轮转序（1→2→3→1）补下一个窗口死着的 DoT；全活着 → 心爆
             # （mb 窗口内 skip8 → 待机）。sm=4 且 mb 活 → 待机。sm=0 不动。
             _now = time.time()
