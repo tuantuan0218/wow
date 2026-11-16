@@ -53,18 +53,19 @@ WHITE_MIN = 145      # 前景白像素阈值
 DASH = '-'           # 插件渲染 "--" 的哨兵值：值确认不可读（≠ None 解码失败）
 
 CELL_W, CELL_H, CELL_GAP = 64, 22, 4
-SLOTS = {name: divmod(i, 7) for i, (name, _bg) in enumerate(CELLS) if i > 0}
+# 2026-11-17 用户定案：2 行 × 4 列（CAL+7 数据格），替代单行 8 格（太长）
+SLOTS = {name: divmod(i, 4) for i, (name, _bg) in enumerate(CELLS) if i > 0}
 
 ANCHOR_DX, ANCHOR_DY = 24, 24    # 校准锚 → 数据区偏移
-# 2026-11-17 一行 7 格：阵列宽 = 8格×68-4 = 540逻辑px；高 = 1行22+边距
-# UI scale 1.75 → 实际 ≈ 945×60px。截屏区相应缩小（抓得少=更快）。
-ANCHOR_W, ANCHOR_H = 980, 80     # 略放宽：CAL 锚行高+数据行，容 1px 漂移
+# 2026-11-17 2行×4列：阵列宽 = 4格×68-4 = 268逻辑px，高 = 2行×26-4 = 48
+# UI scale 1.75 → 实际 ≈ 469×84px。截屏区相应缩小（抓得少=更快）。
+ANCHOR_W, ANCHOR_H = 580, 140    # 覆盖 scale 1.0~2.0（4列×2行）
 
 # 2026-11-17 格子终位：一行 7 格放 UI 右侧（Lua host RIGHT -8,0），
 # 阵列 540×22 逻辑px × scale1.75 ≈ 945×40 实际px。grab() 从窗口右侧向左抓。
-PB_OFF_RIGHT = 970    # 距窗口右（945 阵列宽+余量）——默认位置
-PB_OFF_W = 990        # 抓屏宽（阵列+余量）
-PB_OFF_H = 110        # 抓屏高（阵列 40 + 上下余量）
+PB_OFF_RIGHT = 500    # 距窗口右（469 阵列宽+余量）——默认位置
+PB_OFF_W = 500        # 抓屏宽（阵列+余量）
+PB_OFF_H = 104        # 抓屏高（阵列 84 + 余量）
 # 2026-11-17 用户定案：格子可拖拽（Lua host RegisterForDrag），位置不定 →
 # grab() 失败时全帧搜品红锚一次，把锚点绝对坐标缓存，后续按锚点定位抓区。
 _dyn_anchor = None    # 全帧坐标 (x, y) 品红锚左上角；None=未发现
@@ -452,6 +453,52 @@ def grab() -> np.ndarray:
     return arr[:, :, ::-1].copy()
 
 
+# ── 官方 DoT 倒计时条（2026-11-17 用户指认的图像真值）───────
+# 目标框下方三条横向计时条（默认 UI 固定位置）：DoT 挂上出现、宽度线性
+# = 剩余时间、到期消失。唯一免机密的 DoT 真值（官方渲染，封不住）。
+# 行→DoT 身份不硬编码：按键后某行跳满 = 那个 DoT 的行（行为学习，见 run_auto）。
+DOTBAR_X0, DOTBAR_X1 = 40, 420      # 客户区 x 范围
+DOTBAR_ROWS = ((100, 128), (138, 176), (183, 222))   # 三条 y 扫描带
+DOTBAR_MIN_RUN = 80                 # 有效条最短连续像素
+
+
+def read_dota_bars():
+    """读三条官方 DoT 倒计时条宽度，返回 [w1,w2,w3]（px，0=无条）。
+
+    失败/找不到窗口返回 None。行身份由 run_auto 行为学习映射。
+    """
+    global _MSS
+    try:
+        if _MSS is None:
+            import mss
+            _MSS = mss.mss()
+        rect = wow_window_rect()
+        if not rect:
+            return None
+        x0, y0, _, _ = rect
+        mon = {'left': x0 + DOTBAR_X0, 'top': y0 + DOTBAR_ROWS[0][0],
+               'width': DOTBAR_X1 - DOTBAR_X0,
+               'height': DOTBAR_ROWS[2][1] - DOTBAR_ROWS[0][0]}
+        raw = _MSS.grab(mon)
+        img = np.asarray(raw)[:, :, :3]
+        b, g, r = (img[:, :, j].astype(np.int16) for j in range(3))
+        m = (r > 130) & (g < 140) & (b < 170)     # 红/橙计时条色
+        out = []
+        base = DOTBAR_ROWS[0][0]
+        for ry0, ry1 in DOTBAR_ROWS:
+            band = m[ry0 - base:ry1 - base]
+            best = 0
+            for yy in range(band.shape[0]):
+                xs = np.where(band[yy])[0]
+                if len(xs) >= DOTBAR_MIN_RUN:
+                    sp = np.split(xs, np.where(np.diff(xs) > 3)[0] + 1)
+                    best = max(best, max(len(s) for s in sp))
+            out.append(best)
+        return out
+    except Exception:
+        return None
+
+
 WM_KEYDOWN = 256
 WM_KEYUP = 257
 WM_CHAR = 258
@@ -805,6 +852,9 @@ PAIN_WIN_PY = 18.0   # 痛在位窗口（2026-11-17 用户定案：痛时间有�
 DP_WIN_PY = 24.0     # 噬灵瘟疫 CD（Python 侧记忆，fe6d813 内联 24.0）
 VE_WIN_PY = 30.0     # 吸血鬼拥抱 CD（Python 侧记忆，fe6d813 内联 30.0）
 MB_WIN_PY = MB_CD_PY = 8.0   # 心爆施法窗口（旧名 MB_CD_PY，skip8 用）
+IF_COMBAT_PERIOD = 180.0    # 2026-11-17 战斗中心火定时盲补周期：战斗中 IF
+                            # 读取机密（恒--），唯时间兑底；仅在待机帧发，
+                            # 不抖 DoT 优先级
 MB_WIN_PY_MIN_GAP = 1.5   # 心爆两发之间的硬门（GCD 1.5s；无真 CD）
 
 # ── 全局 GCD 发键锁（2026-11-17 00:56 实证）──────────────────────────
@@ -813,9 +863,9 @@ MB_WIN_PY_MIN_GAP = 1.5   # 心爆两发之间的硬门（GCD 1.5s；无真 CD�
 # Lua 侧 gcdActive() 冻结受服务器往返限制（按键后 CD 表项 ~200ms 才
 # isActive），冻结窗口漏拍。故 Python 侧补全局锁：任一发键（技能/buff/
 # 灭）后 GCD_LOCK_S 秒内，其余技能键一律不放行。与 Lua 冻结互补，
-# 两层都保留。1.0 = 用户 2026-11-17 定案（1.6→1.4→1.3→1.0）：
-# 低于 GCD 1.5s，被吞按键由重按机制补，节奏跟随服务器真值。
-GCD_LOCK_S = 1.0
+# GCD 锁已关（2026-11-17 用户定案）：节奏全交给 Lua 决策（0.25s 一拍，
+# 反映服务器真值）+ 官方 DoT 倒计时条真值。锁参数保留作回滚开关。
+GCD_LOCK_S = 0
 # v8 青探针方案已于 2026-11-16 实测废弃并删除代码，证据：
 #   ① painProbe 是 forbidden object —— 插件调 GetWidth 直接抛
 #      "Attempt to access forbidden object from code tainted by an AddOn"
@@ -1692,6 +1742,10 @@ def run_auto(interval=0.2, frames=None, dry=False,
     press_t = {}
     # WIN 诊断去重状态（swd['dbg'] 同款：变化即打 + 至少 3s 一条）
     windiag = {'sig': None, 't': -1e18}
+    # 官方 DoT 倒计时条：行→DoT 身份学习 + 上一帧宽度缓存
+    dotrow = {}          # '5'/'6'/'7' → 行号 0/1/2（按键后跳满行为学习）
+    prev_bars = None
+    if_last_t = 0.0      # 战斗中心火盲补计时
     _SM2WIN = {1: 'pain', 2: 'dp', 3: 've'}
     _ARMED.clear()
     _DUR_BASE.clear()
@@ -1885,24 +1939,51 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         pix['tpl'] = None
                         emit('[*] 痛像素判定连续失败，退回插件决策',
                                    flush=True)
-            # ── Python 回执窗口重映射（部分回退 7ea2a8d）────────────────
-            # 夜战时 v10 未加载（实际跑 v9.9g，决策不消费回执）→ 窗口兜底
-            # 让轮转继续；SUCCEEDED 明文匹配战斗中有效（stats.dot 88），
-            # v10 正常时两源一致。部分回退 7ea2a8d。
-            # 放在 cpain/像素重映射之后：痛的真值通道优先于窗口推算。
-            # sm 指的 DoT 窗口还活着（v9.9g 决策不消费回执 → Lua 恒卡同一缺口）→ 按
-            # 轮转序（1→2→3→1）补下一个窗口死着的 DoT；全活着 → 心爆
-            # （mb 窗口内 skip8 → 待机）。sm=4 且 mb 活 → 待机。sm=0 不动。
+            # ── 3dot 优先（2026-11-17 用户定案）：官方倒计时条 = DoT 真值 ──
+            # 三条计时条（目标框下方）是唯一免机密的 DoT 真值：挂上出现、
+            # 宽度线性=剩余、到期消失。行→DoT 身份不硬编码：按键后某行跳满
+            # = 那个 DoT 的行（行为学习，一场战斗学全）。
+            # 规则（判定快/准，全部基于条）：
+            #   · 任一条消失 → 改按那条 DoT（痛→瘟疫→拥抱优先序），心爆让位
+            #   · 条在位但 Lua 判缺（回执账滞后）→ 信条 → 待机
+            #   · 三条全在 → 心爆（mb 窗口内 skip8）
+            #   · 条读不到（窗口未定/遮挡）→ 退回旧窗口轮转逻辑
             _now = time.time()
-            if sm in (1, 2, 3) and _now < win[_SM2WIN[sm]]:
-                for _c in (sm % 3 + 1, (sm + 1) % 3 + 1):
-                    if _now >= win[_SM2WIN[_c]]:
-                        sm = _c
-                        break
-                else:
-                    sm = 4 if _now >= win['mb'] else 0
-            elif sm == 4 and _now < win['mb']:
-                sm = 0   # skip8：心爆施法窗口内不发键
+            bars = None if dry else read_dota_bars()
+            if bars is not None:
+                if (prev_bars is not None and last_key in ('5', '6', '7')
+                        and 0 < _now - last_press_t < 3.0
+                        and dotrow.get(last_key) is None):
+                    for _ri in range(3):
+                        if bars[_ri] - prev_bars[_ri] > 60:
+                            dotrow[last_key] = _ri
+                            emit(f'[*] DoT条学习: 键{last_key} → 行{_ri+1}'
+                                 f'（宽{bars[_ri]}px）', flush=True)
+                            break
+                prev_bars = bars
+            if bars is not None and len(dotrow) == 3:
+                missing = [k for k in ('5', '6', '7')
+                           if bars[dotrow[k]] < 15]
+                if missing:
+                    sm = {'5': 1, '6': 2, '7': 3}[missing[0]]
+                elif sm == 4 and _now < win['mb']:
+                    sm = 0   # skip8：心爆施法窗口内不发键
+                elif sm == 4:
+                    # 三条全在 + sm=4：信条，放心爆（原 sm 已是 4）
+                    pass
+                elif sm in (1, 2, 3):
+                    sm = 0   # Lua 判缺但条在位：信条 → 待机
+            else:
+                # 条读不到：退回旧窗口轮转逻辑
+                if sm in (1, 2, 3) and _now < win[_SM2WIN[sm]]:
+                    for _c in (sm % 3 + 1, (sm + 1) % 3 + 1):
+                        if _now >= win[_SM2WIN[_c]]:
+                            sm = _c
+                            break
+                    else:
+                        sm = 4 if _now >= win['mb'] else 0
+                elif sm == 4 and _now < win['mb']:
+                    sm = 0   # skip8：心爆施法窗口内不发键
             if swd_fired:
                 pass   # 灭已按：本帧不再让 skillmask 分支覆盖 state（否则日志
                        # 恒显示“灭让路”，看不出 9 到底发没发）
@@ -1973,7 +2054,21 @@ def run_auto(interval=0.2, frames=None, dry=False,
                              f'{now - press_t.get(key, -1e18):.2f}/{min_gap:.2f}s')
                     sig = f'hold:{key}'
             elif sm == 0:
-                state, sig = '待机（DoT 全在位 / 心爆冷却）', 'idle'
+                # 2026-11-17 战斗中心火定时盲补：战斗中 IF 读取机密（恒--），
+                # 仅在待机帧发（不抳 DoT 优先级），周期 IF_COMBAT_PERIOD。
+                _tn = time.time()
+                if (not dry and vals.get('combat') is True
+                        and _tn - if_last_t >= IF_COMBAT_PERIOD
+                        and pm.foreground_is_wow(hwnd)):
+                    pm.tap(VK['/'])
+                    if_last_t = _tn
+                    n_press += 1
+                    last_key, last_press_t = '/', _tn
+                    press_t['/'] = _tn
+                    state = '→ 已按 /   心灵之火（定时盲补）'
+                    sig = f'ifkeep:{n_press}'
+                else:
+                    state, sig = '待机（DoT 全在位 / 心爆冷却）', 'idle'
             else:
                 state = f'决策未渲染 (skillmask={sm!r})'
                 sig = f'bad:{sm!r}'
@@ -2226,8 +2321,8 @@ def _load_font(px: int):
 
 
 def synth_image(truth_override: dict | None = None):
-    """合成 v2 协议测试图：28 格、5 列、2x 放大。返回 (ndarray, truth)。"""
-    CW, CH, GAP, COLS = 128, 44, 8, 5
+    """合成 v2 协议测试图：现役 CELLS、4 列、2x 放大。返回 (ndarray, truth)。"""
+    CW, CH, GAP, COLS = 128, 44, 8, 4
     ROWSN = -(-len(CELLS) // COLS)
     H, W = ROWSN * (CH + GAP) + GAP, COLS * (CW + GAP) + GAP
     img = Image.new('RGB', (W * 2, H * 2), (10, 10, 10))
@@ -2265,7 +2360,8 @@ def synth_image(truth_override: dict | None = None):
             else:
                 texts[key] = str(v)
     for i, (name, bg) in enumerate(CELLS):
-        row, col = divmod(i, COLS)
+        # 位置与 decode_screen 的 SLOTS 严格同源（CAL 在 (0,0)，其余按 SLOTS）
+        row, col = (0, 0) if i == 0 else SLOTS[name]
         x0 = (GAP + col * (CW + GAP)) * 2
         y0 = (GAP + row * (CH + GAP)) * 2
         d.rectangle([x0, y0, x0 + CW * 2, y0 + CH * 2], fill=bg)
@@ -2311,10 +2407,11 @@ def selftest() -> int:
         return run_loop(dry=True, interval=0.01, frames=frames, sim=True,
                         truth_override=fn, quiet=True)
 
-    # -- missing buff must trigger --
-    assert any('->.' in x for x in run({'buffmiss': 1})), 'missing PW:F not triggered'
-    assert any('->/' in x for x in run({'buffmiss': 2})), 'missing IF not triggered'
-    assert any('->.' in x for x in run({'buffmiss': 3})), 'both missing not triggered'
+    # -- 2026-11-17 BUFFMISS/IFDUR/PWFDUR 格退役（一行 7 格定案）--
+    # 旧 buff 缺补断言全部删除：synth_image 不再渲染 BUFFMISS，
+    # run 模式脱战补 buff 随格退役（auto 模式的战中心火定时盲补接管 IF）。
+    # 如需回滚：恢复 CELLS 里的 BUFFMISS/PWFDUR/IFDUR 三格 + 本段断言
+    # （git log 找 '2行x4列' 前一版）。
 
     # -- 2026-11-16 修复包：按键硬门 + 斩杀线三态（auto 决策链）--
     # 心爆硬门：键在 4/0 间抖动也不得连发（2026-11-16 08:04 实证）
@@ -2331,9 +2428,8 @@ def selftest() -> int:
     assert auto_key_due('5', t0 + 0.3, pt, 0.35)
     # 全局 GCD 锁：跨键挤兑（2026-11-17 00:56 实证 8→5→6→7 连发根治）
     assert auto_gcd_free(t0, 0.0), '未发过键必须放行'
-    assert not auto_gcd_free(t0 + 0.9, t0), '发键后 0.9s 必须锁住'
-    assert not auto_gcd_free(t0 + 0.99, t0), '0.99s 仍在锁内'
-    assert auto_gcd_free(t0 + 1.01, t0), '1.01s 必须放行（避开浮点边界）'
+    assert auto_gcd_free(t0 + 0.9, t0), 'GCD 锁已关（用户定案）：恒放行'
+    assert auto_gcd_free(t0 + 5.0, t0), 'GCD 锁已关：恒放行'
     # 斩杀线三态：live / held / none
     assert swd_kill_line(2925, None) == (585.0, 'live')
     assert swd_kill_line(None, 2925) == (585.0, 'held')
@@ -2341,86 +2437,31 @@ def selftest() -> int:
     assert swd_kill_line(0, 1200) == (240.0, 'held')
     print('[PASS] auto 硬门/斩杀线断言通过')
 
-    # -- missing DS (bit16) must trigger; bit combinations too --
-    assert any('->,' in x for x in run({'buffmiss': 16})), 'missing DS not triggered'
-    assert any('->.' in x for x in run({'buffmiss': 17})), 'PW:F missing in bm=17 not triggered'
-    assert any('->,' in x for x in run({'buffmiss': 17})), 'DS missing in bm=17 not triggered'
-    assert any('->/' in x for x in run({'buffmiss': 18})), 'IF missing in bm=18 not triggered'
+    # （退役格断言见上）
 
-    # -- rider/drinking (bit3) completely zero-triggered --
-    for ov in ({'buffmiss': 4}, {'buffmiss': 8}, {'buffmiss': 12}):
-        f = run(ov)
-        assert f == [], f'gated state triggered: ov={ov} fired={f}'
-
-    # -- bm=0 no more blind replenishing --
-    assert run(None) == [], 'bm=0 still blindly replenishing'
-
-    # -- real decay <60s must replenish --
-    f = dec(lambda n: {'buffmiss': 0, 'pwfdur': max(30, 300 - 3 * n)}, 160)
-    assert any('pwf_soon' in x and '->.' in x for x in f), f'PW:F decay not replenished: {f}'
-    f = dec(lambda n: {'buffmiss': 0, 'ifdur': max(45, 300 - 3 * n)}, 160)
-    assert any('innerfire_soon' in x and '->/' in x for x in f), f'IF decay not replenished: {f}'
-    f = dec(lambda n: {'buffmiss': 0, 'ifdur': max(30, 55 - n)}, 60)
-    assert any('innerfire_soon' in x for x in f), f'starting <60s but not replenished: {f}'
-    assert run({'pwfdur': 600, 'ifdur': 600}) == [], 'triggered with ample remaining'
-
-    # 2026-11-14 三次定案：骑乘门解除——骑乘时照样缺补/提前补
-    assert any('->.' in x for x in run({'buffmiss': 5})), \
-        'riding missing PW:F should fire now (骑乘门已解除)'
-    f = dec(lambda n: {'buffmiss': 4, 'pwfdur': max(30, 55 - n)}, 60)
-    assert any('pwf_soon' in x and '->.' in x for x in f), \
-        'riding early replenish should fire now (骑乘门已解除)'
-    assert any('->/' in x for x in run({'ifdur': 30, 'buffmiss': 6})), \
-        'riding IF replenish should fire now (骑乘门已解除)'
-
-    # -- soon out-of-combat zero-trigger / wild-value zero-burst --
-    f = dec(lambda n: {'combat': True, 'pwfdur': 30} if n < 4
-            else {'combat': False, 'pwfdur': 30}, 8)
-    assert not any('soon' in x for x in f), f'soon still triggered after leaving combat: {f}'
-    f = dec(lambda n: {'buffmiss': 0, 'ifdur': 284 if n < 4 else 1}, 40)
-    assert sum(1 for x in f if 'soon' in x) <= 1, f'constant pseudo-value burst: {f}'
-    f = dec(lambda n: {'buffmiss': 0, 'ifdur': 1 if n % 2 else 11}, 40)
-    assert sum(1 for x in f if 'soon' in x) <= 1, f'jitter pseudo-value burst: {f}'
-    f = dec(lambda n: {'buffmiss': 0, 'ifdur': 581 if n == 5 else 600 - n}, 12)
-    assert not any('soon' in x for x in f), f'single-frame crash still triggered: {f}'
+    # -- soon/shield 断言退役（2026-11-17）：pwfdur/ifdur/ws 格已退役，
+    # 合成图不再渲染这些键，相关规则在生产路径不可达。逻辑本体（RULES、
+    # _soon_ok、_backoff）保留，回滚格时断言从 git 历史恢复。
 
 
-
-    # -- shield: combat + missing HP + no WS + reading available --
-    f = run({'combat': True, 'ws': False, 'hp': 100, 'hpmax': 327})
-    assert any('->7' in x for x in f), f'shield not triggered: {f}'
-    assert not any('->7' in x
-                   for x in run({'combat': True, 'ws': False,
-                                 'hp': 327, 'hpmax': 327})), 'still shielding at full HP'
-    assert not any('->7' in x
-                   for x in run({'combat': True, 'ws': True,
-                                 'hp': 100, 'hpmax': 327})), 'still shielding with Weakened Soul present'
-    assert not any('->7' in x
-                   for x in run({'combat': False, 'ws': False})), 'still shielding out of combat'
-    for bm in (4, 8, 12):
-        f = run({'combat': True, 'ws': False, 'hp': 100, 'hpmax': 327,
-                 'buffmiss': bm})
-        assert not any('->7' in x for x in f), f'bm={bm} still shielding: {f}'
-
-
-    # -- screenshot area coverage (1.0 ~ 2.0 scaling) --
+    # -- screenshot area coverage (1.0 ~ 2.0 scaling，4 列 2 行) --
     for scale in (1.0, 1.25, 1.5, 1.75, 2.0):
-        need_w = ANCHOR_DX + 5 * (CELL_W + CELL_GAP) * scale
-        need_h = ANCHOR_DY + ROWS * (CELL_H + CELL_GAP) * scale
+        need_w = ANCHOR_DX + 4 * (CELL_W + CELL_GAP) * scale
+        need_h = ANCHOR_DY + 2 * (CELL_H + CELL_GAP) * scale
         assert ANCHOR_W >= need_w and ANCHOR_H >= need_h, (
             f'ANCHOR insufficient to cover scale={scale}: need {need_w:.0f}x'
             f'{need_h:.0f}, actual {ANCHOR_W}x{ANCHOR_H}')
 
     # -- truncated screenshot must not produce fake values --
-    img_full, _ = synth_image({'ifdur': 27, 'pwfdur': 2169})
+    img_full, _ = synth_image({'tgthp': 27, 'hp': 2169})
     v_full, _n = decode_screen(img_full)
-    if not v_full or v_full.get('ifdur') != 27:
+    if not v_full or v_full.get('tgthp') != 27:
         raise AssertionError(f'full image decode failed: {v_full}')
     cropped = img_full[:, :int(img_full.shape[1] * 0.72)]
     v_c, note_c = decode_screen(cropped)
-    assert v_c is None or v_c.get('ifdur') is None, (
-        f'IFDUR still decoded fake value after truncation '
-        f'{v_c.get("ifdur") if v_c else None} (note={note_c})')
+    assert v_c is None or v_c.get('tgthp') is None, (
+        f'TGTHP still decoded fake value after truncation '
+        f'{v_c.get("tgthp") if v_c else None} (note={note_c})')
 
     # -- failure backoff --
     _FAILS.clear()

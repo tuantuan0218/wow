@@ -7,8 +7,8 @@
 --   本插件只做 SetText 透传，零机密值运算。
 
 local CW, CH, GAP = 64, 22, 4
-local ROWS = 1      -- 2026-11-17 用户定案：一行 7 格（CAL+7 数据格），放 UI 右侧
-local COLS = 8
+local ROWS = 2      -- 2026-11-17 用户定案：2行×4列（CAL+7 数据格），替代单行 8 格（太长）
+local COLS = 4
 
 -- 调试：每个 key 只打一次错误到聊天框（外部 OCR 定位根因用）
 local _seen = {}
