@@ -783,8 +783,11 @@ PAIN_MATCH_TH = 0.72       # TM_CCOEFF_NORMED 阈值：高=宁可误判缺（多
 # （git 99d890b 源码核对）：其 SUCCEEDED 对痛照写 painT(:74)、decide
 # 照消费(:453→painActive:386；painSeen 恒 nil:376)——「不消费回执」
 # 不成立，卡痛真因源码未定位（夜战存档已被后续 v10 会话覆盖）。
-# SUCCEEDED 明文匹配在战斗中有效：stats.dot 当晚 28→88（≈242 按中
-# GCD 落地的 ~60 发痛）、mb→64。窗口保留为兜底：Lua 正常时两源一致；
+# SUCCEEDED 匹配当晚 +60（dot 28→88）但发生时刻无法定位：若在战斗内到账，
+# v9.9g 的 painT(:74) 应推进决策而 hist 恒卡痛 ⇒ 判定这 60 发记在脱战时
+# 段；战斗中 spellID 是否明文，待 bf2ca42 修复版一场实测定案（判据：
+# castAll 涨而 dot 不涨=机密；dot 涨=明文）。窗口保留为兜底：Lua 正常时
+# 两源一致；
 # 已知代价——痛被 miss（无回执、Lua 判缺）时窗口仍按已按记账，
 # ≤16s 不重补。
 PAIN_WIN_PY = 16.0   # 痛在位窗口（fe6d813 同值）

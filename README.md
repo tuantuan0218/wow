@@ -228,8 +228,10 @@ RULES / BACKOFF_STEPS）：脱战且 `BUFFMISS` 位码报缺 → 按对应键（
   04:04 部署、05:56 才加载），决策恒卡痛（242 按痛、SKILLMASK 卡
   1=痛 90s）；「v9.9g 决策不消费回执」经 git 99d890b 源码核对不成立
   ——其 SUCCEEDED 照写 painT(:74)、decide 照消费(:453→painActive:386；
-  painSeen 恒 nil:376)，卡痛真因源码未定位；SUCCEEDED 匹配战斗中有效
-  （stats.dot 88）。fe6d813 式 Python 窗口（痛 16s / 瘟疫 24s /
+  painSeen 恒 nil:376)，卡痛真因源码未定位；SUCCEEDED 匹配当晚 dot 28→88
+  但发生时刻无法定位（战斗内到账会推进 v9.9g painT 而 hist 恒卡痛 ⇒
+  判为脱战所记）；战斗中是否明文待 bf2ca42 实测定案（castAll 涨 dot
+  不涨=机密）。fe6d813 式 Python 窗口（痛 16s / 瘟疫 24s /
   拥抱 30s / 心爆 8s，按 5/6/7/8 记账，换目标作废）保留为兜底，
   v10 正常时两源一致：Lua 指的 DoT 窗口还活着 → 按轮转序
   （1→2→3→1）补下一个；全活 → 心爆（8s 内 skip8）。Lua dotState
