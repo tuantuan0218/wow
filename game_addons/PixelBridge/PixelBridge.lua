@@ -1477,7 +1477,9 @@ local host = CreateFrame("Frame", "PixelBridgeHost", UIParent)
 host:SetFrameStrata("TOOLTIP")
 host:SetIgnoreParentScale(true)  -- 固定物理像素：1.0 缩放，解码端尺寸无关
 host:ClearAllPoints()
-host:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -16)
+host:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 4, 230)
+-- 2026-11-17 用户定案：格子移出视野（窗口底边下方 348px，屏幕上不可见）。
+-- Python 端抓屏已同步：grab() 改从窗口右下角向下偏移（PB_OFF_*）。改动必须成对。
 host:SetSize(COLS * (CW + GAP) + GAP, ROWS * (CH + GAP) + GAP)
 
 -- ── 中文标签字体解析（整插件只做一次）────────────────────────────────
@@ -2875,7 +2877,9 @@ SlashCmdList["PIXELBRIDGE"] = function(msg)
   else
     pcall(function()
       host:ClearAllPoints()
-      host:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -16)
+      host:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 4, 230)
+-- 2026-11-17 用户定案：格子移出视野（窗口底边下方 348px，屏幕上不可见）。
+-- Python 端抓屏已同步：grab() 改从窗口右下角向下偏移（PB_OFF_*）。改动必须成对。
       host:SetAlpha(1)
     end)
     host:Show()

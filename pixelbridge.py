@@ -72,6 +72,15 @@ SLOTS = {name: divmod(i, 5) for i, (name, _bg) in enumerate(CELLS) if i > 0}
 
 ANCHOR_DX, ANCHOR_DY = 24, 24    # 校准锚 → 数据区偏移
 ANCHOR_W, ANCHOR_H = 760, 336    # 截屏区尺寸（[RECON] 27 格 6 行，原快照 120 不够）
+
+# 2026-11-17 格子移位：Lua host 改 BOTTOMLEFT(4,230)（原 TOPLEFT(16,-16)
+# 挡住暴雪原生技能 UI，用户投诉）。grab() 改从窗口左下角向上抓。
+# 对齐关系（UI scale=1.75 实测）：阵列高 152逻辑px×1.75=266，底边距窗口底
+# 230×1.75=402 → 阵列顶 = clientBottom - 402 - 266 - 余量。
+PB_OFF_BOTTOM = 710   # 距窗口底（402+266+余量42）
+PB_OFF_LEFT = 4       # 距窗口左（Lua x=4）
+PB_OFF_W = 760        # 与 ANCHOR_W 同（兼容 ANCHOR_DX 逻辑）
+PB_OFF_H = 336
 ROWS = 6                         # [RECON] ceil(27/5)=6
 
 
@@ -433,9 +442,11 @@ def grab() -> np.ndarray:
         _MSS = mss.mss()
     rect = wow_window_rect()
     if rect:
-        x0, y0, _x1, _y1 = rect
-        mon = {'left': x0 + ANCHOR_DX, 'top': y0 + ANCHOR_DY,
-               'width': ANCHOR_W, 'height': ANCHOR_H}
+        x0, y0, _x1, y1 = rect
+        # 2026-11-17 格子移位：阵列在窗口左下（BOTTOMLEFT 4,230），从底向上抓
+        mon = {'left': x0 + PB_OFF_LEFT,
+               'top': y1 - PB_OFF_BOTTOM,
+               'width': PB_OFF_W, 'height': PB_OFF_H}
     else:
         mon = _MSS.monitors[1]
     raw = _MSS.grab(mon)
