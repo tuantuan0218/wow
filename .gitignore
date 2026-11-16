@@ -27,3 +27,11 @@ desktop.ini
 _verify_*.png
 
 pain_template.npz
+_check_*.py
+_find_*.py
+_fix_*.py
+_scan_*.py
+_validate_*.py
+_watch_*.py
+_hpbar_val.txt
+_bottom.png
