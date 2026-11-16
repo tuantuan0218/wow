@@ -499,6 +499,114 @@ def read_dota_bars():
         return None
 
 
+# ── 玩家 buff 图标真值（2026-11-17 用户定案：官方 UI 三 buff）────
+# 官方 buff 框（窗口左上，默认位置）：心灵之火(/) 真言术：韧(.) 神圣之灵(,)
+# 挂上=图标在，到期=图标消失。像素颜色签名判定，免机密、免窗口推算。
+# 实测坐标（客户端区，2026-11-17 06:44）：心火紫 x260-335 y46-92(201px)，
+# 韧金红 x328-388，神圣蓝 x18-82 y88-140。
+BUFF_ICON_ZONES = {
+    '/': (258, 42, 338, 94),    # 心灵之火（紫）
+    '.': (324, 42, 390, 94),    # 真言术：韧（金红）
+    ',': (14, 86, 84, 142),     # 神圣之灵（蓝）
+}
+BUFF_SIG = {
+    '/': lambda R, G, B: (R > 125) & (G < 140) & (B > 120),       # 紫
+    '.': lambda R, G, B: (R > 140) & (G < 150) & (B < 135),       # 金红
+    ',': lambda R, G, B: (B > 145) & (R < 125),                    # 蓝
+}
+BUFF_MIN_PX = 110
+BUFF_ORDER = ('/', ',', '.')   # 补挂优先序：心火 > 神圣 > 韧
+BUFF_NAME = {'/': '心灵之火', ',': '神圣之灵', '.': '真言术：韧'}
+
+
+def check_buff_icons():
+    """官方 buff 图标在位判定。返回缺失键列表（按补挂优先序）。
+
+    找不到窗口/异常返回 []（不误报）。
+    """
+    global _MSS
+    try:
+        if _MSS is None:
+            import mss
+            _MSS = mss.mss()
+        rect = wow_window_rect()
+        if not rect:
+            return []
+        x0, y0 = rect[0], rect[1]
+        mon = {'left': x0, 'top': y0 + 38,
+               'width': 660, 'height': 130}
+        raw = _MSS.grab(mon)
+        img = np.asarray(raw)[:, :, :3]
+        B, G, R = (img[:, :, j].astype(np.int16) for j in range(3))
+        missing = []
+        for key in BUFF_ORDER:
+            zx0, zy0, zx1, zy1 = BUFF_ICON_ZONES[key]
+            zr = R[zy0 - 38:zy1 - 38, zx0:zx1]
+            zg = G[zy0 - 38:zy1 - 38, zx0:zx1]
+            zb = B[zy0 - 38:zy1 - 38, zx0:zx1]
+            cnt = int(BUFF_SIG[key](zr, zg, zb).sum())
+            if cnt < BUFF_MIN_PX:
+                missing.append(key)
+        return missing
+    except Exception:
+        return []
+
+
+# ── 官方 DoT 倒计时条：动态扫描（粉紫 dotColor，位置随 buff 行数漂）──
+# 颜色 dotColor RGB(148,130,201)；出现在目标框下方 y150-380 区，最多三条，
+# 行身份由 run_auto 行为学习（按键后跳满的那条 = 那个 DoT）。
+DOTSCAN_X0, DOTSCAN_X1 = 40, 420
+DOTSCAN_Y0, DOTSCAN_Y1 = 145, 390
+DOTSCAN_MIN_RUN = 80
+
+
+def scan_dota_bars():
+    """动态扫描 DoT 倒计时条。返回 [(y中心, 宽度)] 按 y 排序；异常 None。"""
+    global _MSS
+    try:
+        if _MSS is None:
+            import mss
+            _MSS = mss.mss()
+        rect = wow_window_rect()
+        if not rect:
+            return None
+        x0, y0 = rect[0], rect[1]
+        mon = {'left': x0 + DOTSCAN_X0, 'top': y0 + DOTSCAN_Y0,
+               'width': DOTSCAN_X1 - DOTSCAN_X0,
+               'height': DOTSCAN_Y1 - DOTSCAN_Y0}
+        raw = _MSS.grab(mon)
+        img = np.asarray(raw)[:, :, :3]
+        B, G, R = (img[:, :, j].astype(np.int16) for j in range(3))
+        # dotColor RGB(148,130,201)±容差；临期变色也认（红/橙系）
+        m = ((np.abs(R - 148) < 45) & (np.abs(G - 130) < 50)
+             & (np.abs(B - 201) < 50)) | \
+            ((R > 150) & (G < 130) & (B < 140))
+        out = []
+        y = 0
+        H = m.shape[0]
+        while y < H:
+            if m[y].sum() >= DOTSCAN_MIN_RUN:
+                y0b = y
+                while y < H and m[y].sum() >= 20:
+                    y += 1
+                y1b = y
+                h = y1b - y0b
+                if 5 <= h <= 24:
+                    band = m[y0b:y1b]
+                    xs = np.where(band.any(axis=0))[0]
+                    if len(xs):
+                        sp = np.split(xs, np.where(np.diff(xs) > 6)[0] + 1)
+                        s = max(sp, key=len)
+                        if len(s) >= DOTSCAN_MIN_RUN:
+                            out.append((y0b + h / 2 + DOTSCAN_Y0,
+                                        int(s[-1] - s[0] + 1)))
+            else:
+                y += 1
+        return out
+    except Exception:
+        return None
+
+
 WM_KEYDOWN = 256
 WM_KEYUP = 257
 WM_CHAR = 258
@@ -1940,41 +2048,59 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         emit('[*] 痛像素判定连续失败，退回插件决策',
                                    flush=True)
             # ── 3dot 优先（2026-11-17 用户定案）：官方倒计时条 = DoT 真值 ──
-            # 三条计时条（目标框下方）是唯一免机密的 DoT 真值：挂上出现、
-            # 宽度线性=剩余、到期消失。行→DoT 身份不硬编码：按键后某行跳满
-            # = 那个 DoT 的行（行为学习，一场战斗学全）。
-            # 规则（判定快/准，全部基于条）：
-            #   · 任一条消失 → 改按那条 DoT（痛→瘟疫→拥抱优先序），心爆让位
+            # 动态扫描粉紫条（位置随 buff 行数漂移，不依赖固定行）；
+            # 行身份行为学习：按键后某条跳满 = 那个 DoT 的条。
+            # 规则：
+            #   · 学习全 3 条后：任一条消失 → 改按那条 DoT，心爆让位
             #   · 条在位但 Lua 判缺（回执账滞后）→ 信条 → 待机
-            #   · 三条全在 → 心爆（mb 窗口内 skip8）
-            #   · 条读不到（窗口未定/遮挡）→ 退回旧窗口轮转逻辑
+            #   · 条读不到 → 退回旧窗口轮转逻辑
             _now = time.time()
-            bars = None if dry else read_dota_bars()
+            bars = None if dry else scan_dota_bars()
             if bars is not None:
                 if (prev_bars is not None and last_key in ('5', '6', '7')
                         and 0 < _now - last_press_t < 3.0
                         and dotrow.get(last_key) is None):
-                    for _ri in range(3):
-                        if bars[_ri] - prev_bars[_ri] > 60:
-                            dotrow[last_key] = _ri
-                            emit(f'[*] DoT条学习: 键{last_key} → 行{_ri+1}'
-                                 f'（宽{bars[_ri]}px）', flush=True)
+                    for _bi, (by, bw) in enumerate(bars):
+                        if bw - prev_bars[_bi] > 60 if _bi < len(prev_bars) else bw > 200:
+                            dotrow[last_key] = by
+                            emit(f'[*] DoT条学习: 键{last_key} → y{by:.0f}'
+                                 f'（宽{bw}px）', flush=True)
                             break
-                prev_bars = bars
+                prev_bars = [w for _, w in bars]
+            buff_fired = False
+            if not dry and vals.get('combat') is True:
+                # ── buff 图标真值（用户定案：先补心火，神圣/韧同理）────
+                # 官方 buff 图标在位判定，缺哪个补哪个（优先序见 BUFF_ORDER），
+                # 优先于 DoT/心爆 —— buff 掉了属性加成就没了。
+                bmiss = check_buff_icons()
+                if bmiss and pm.foreground_is_wow(hwnd):
+                    _bk = bmiss[0]
+                    pm.tap(VK[_bk])
+                    n_press += 1
+                    last_key, last_press_t = _bk, _now
+                    press_t[_bk] = _now
+                    buff_fired = True
+                    state = f'→ 已按 {_bk}   {BUFF_NAME[_bk]}（图标缺失补挂）'
+                    sig = f'bufficon:{_bk}:{n_press}'
             if bars is not None and len(dotrow) == 3:
-                missing = [k for k in ('5', '6', '7')
-                           if bars[dotrow[k]] < 15]
-                if missing:
+                # 按 y 容差找每个已学 DoT 的条；找不到/太窄 = 缺失
+                missing = []
+                for k in ('5', '6', '7'):
+                    ly = dotrow[k]
+                    w_k = 0
+                    for by, bw in bars:
+                        if abs(by - ly) <= 25:
+                            w_k = max(w_k, bw)
+                    if w_k < 15:
+                        missing.append(k)
+                if missing and not buff_fired:
                     sm = {'5': 1, '6': 2, '7': 3}[missing[0]]
                 elif sm == 4 and _now < win['mb']:
                     sm = 0   # skip8：心爆施法窗口内不发键
-                elif sm == 4:
-                    # 三条全在 + sm=4：信条，放心爆（原 sm 已是 4）
-                    pass
                 elif sm in (1, 2, 3):
                     sm = 0   # Lua 判缺但条在位：信条 → 待机
-            else:
-                # 条读不到：退回旧窗口轮转逻辑
+            elif not buff_fired:
+                # 条读不到/未学全：退回旧窗口轮转逻辑
                 if sm in (1, 2, 3) and _now < win[_SM2WIN[sm]]:
                     for _c in (sm % 3 + 1, (sm + 1) % 3 + 1):
                         if _now >= win[_SM2WIN[_c]]:
@@ -1984,9 +2110,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         sm = 4 if _now >= win['mb'] else 0
                 elif sm == 4 and _now < win['mb']:
                     sm = 0   # skip8：心爆施法窗口内不发键
-            if swd_fired:
-                pass   # 灭已按：本帧不再让 skillmask 分支覆盖 state（否则日志
-                       # 恒显示“灭让路”，看不出 9 到底发没发）
+            if swd_fired or buff_fired:
+                pass   # 灭/buff 已按：本帧不再让 skillmask 分支覆盖 state
             elif swd_hot and sm == 4:
                 # 让路只拦心爆（2026-11-16）：痛/瘟疫/拥抱 upkeep 照发，
                 # 血比门失败时整个让路解除（见 swd_can_fire 注释）。
@@ -2054,21 +2179,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
                              f'{now - press_t.get(key, -1e18):.2f}/{min_gap:.2f}s')
                     sig = f'hold:{key}'
             elif sm == 0:
-                # 2026-11-17 战斗中心火定时盲补：战斗中 IF 读取机密（恒--），
-                # 仅在待机帧发（不抳 DoT 优先级），周期 IF_COMBAT_PERIOD。
-                _tn = time.time()
-                if (not dry and vals.get('combat') is True
-                        and _tn - if_last_t >= IF_COMBAT_PERIOD
-                        and pm.foreground_is_wow(hwnd)):
-                    pm.tap(VK['/'])
-                    if_last_t = _tn
-                    n_press += 1
-                    last_key, last_press_t = '/', _tn
-                    press_t['/'] = _tn
-                    state = '→ 已按 /   心灵之火（定时盲补）'
-                    sig = f'ifkeep:{n_press}'
-                else:
-                    state, sig = '待机（DoT 全在位 / 心爆冷却）', 'idle'
+                state, sig = '待机（DoT 全在位 / 心爆冷却）', 'idle'
             else:
                 state = f'决策未渲染 (skillmask={sm!r})'
                 sig = f'bad:{sm!r}'
