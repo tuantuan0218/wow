@@ -794,6 +794,7 @@ PAIN_WIN_PY = 16.0   # 痛在位窗口（fe6d813 同值）
 DP_WIN_PY = 24.0     # 噬灵瘟疫 CD（Python 侧记忆，fe6d813 内联 24.0）
 VE_WIN_PY = 30.0     # 吸血鬼拥抱 CD（Python 侧记忆，fe6d813 内联 30.0）
 MB_WIN_PY = MB_CD_PY = 8.0   # 心爆施法窗口（旧名 MB_CD_PY，skip8 用）
+MB_WIN_PY_MIN_GAP = 1.5   # 心爆两发之间的硬门（GCD 1.5s；无真 CD）
 # v8 青探针方案已于 2026-11-16 实测废弃并删除代码，证据：
 #   ① painProbe 是 forbidden object —— 插件调 GetWidth 直接抛
 #      "Attempt to access forbidden object from code tainted by an AddOn"
@@ -1417,6 +1418,34 @@ def run_hint(interval=0.2, frames=None):
 AUTO_RETRY_GAP = 0.35
 
 
+def auto_key_due(key: str, now: float, press_t: dict, retry_gap: float) -> bool:
+    """auto 侧按键硬门：按该键自身年龄判定，键变化不绕开冷却。
+
+    2026-11-16 08:04 实证：sm 在 4↔0 抖动时 `key != last_key` 每跳
+    一次都放行，心爆 1.5s 节流被完全绕开（连发 4 个 8）。改按该键
+    自身最近一次发键时刻关门：心爆硬门 MB_WIN_PY_MIN_GAP（GCD 1.5s，
+    无真 CD），其余键 retry_gap×0.7（与随机上界 retry_gap×1.15 同
+    量级，不改变正常轮转节奏）。
+    """
+    min_gap = MB_WIN_PY_MIN_GAP if key == '8' else retry_gap * 0.7
+    return now - press_t.get(key, -1e18) >= min_gap
+
+
+def swd_kill_line(hp_max, held, pct=None):
+    """返回 (斩杀线, 'live'|'held'|'none')；hpmax 解码失败时沿用 held。
+
+    held = 目标血上限未知时沿用的上一次已知值（ks/ts 单调门保证换
+    目标即清，不存在跨怪沿用）。2026-11-16 07:39 实证：tgthpmax 单帧
+    None → kill_line=None → 灭全程哑火只打心爆（目标 1392→349 期间）。
+    """
+    pct = SWD_KILL_PCT if pct is None else pct
+    if isinstance(hp_max, int) and hp_max > 0:
+        return pct * hp_max, 'live'
+    if held:
+        return pct * held, 'held'
+    return None, 'none'
+
+
 def auto_buff_st():
     """auto 模式脱战补 buff 的跨帧状态（run_auto 持有，每帧传给 tick）。"""
     return {'peace': 0, 'last_combat_t': -1e18, 'last': {},
@@ -1619,11 +1648,17 @@ def run_auto(interval=0.2, frames=None, dry=False,
     VK_END = 0x23
     buff_st = auto_buff_st()
     swd = {'ks': None, 'ts': None, 'streak': 0, 'armed': True,
-           't': -1e18}
+           't': -1e18, 'hpmax': None}   # hpmax=斩杀线沿用值（swd_kill_line）
     pix = {'tpl': load_pain_tpl(), 'pre': None, 'cal_t': 0.0, 'err': 0}
     # Python 回执窗口（部分回退 7ea2a8d，见 PAIN_WIN_PY 上方注释）：
     # DoT 缺口位 → 按键后记的过期时刻；_SM2WIN 供轮转重映射查表。
     win = {'pain': 0.0, 'dp': 0.0, 've': 0.0, 'mb': 0.0}
+    # 每键最近一次真实发键时刻（硬门，auto_key_due）：仅 key 变化不足以
+    # 绕过重按冷却，否则 sm 在 4↔0 抖动时心爆每跳一次就打一发
+    # （2026-11-16 08:04 实证）。
+    press_t = {}
+    # WIN 诊断去重状态（swd['dbg'] 同款：变化即打 + 至少 3s 一条）
+    windiag = {'sig': None, 't': -1e18}
     _SM2WIN = {1: 'pain', 2: 'dp', 3: 've'}
     _ARMED.clear()
     _DUR_BASE.clear()
@@ -1661,6 +1696,9 @@ def run_auto(interval=0.2, frames=None, dry=False,
         fg_ok = dry or pm.foreground_is_wow(hwnd)
         bkey, brule, bev = auto_buff_tick(vals, note, time.time(),
                                           buff_st, can_press=fg_ok)
+        sm = None   # 非 else 分支（脱战/无目标/补 buff 帧不走决策）兜底：
+                    # WIN 诊断块在 vals 非空时读 sm —— 2026-11-16 21:08
+                    # 实战 UnboundLocalError（43648 崩溃）第一现场。
         for ev in bev:
             emit(f"[{time.strftime('%H:%M:%S')}] {ev}")
         if not vals or note == 'CAL_MISSING':
@@ -1701,10 +1739,13 @@ def run_auto(interval=0.2, frames=None, dry=False,
             if _ksup or _tsup:
                 swd.update(ks=ks if _ksup else swd['ks'],
                            ts=ts if _tsup else swd['ts'],
-                           streak=0, armed=True)
+                           streak=0, armed=True,
+                           hpmax=None)   # 换目标不沿用旧怪血上限
                 win.update(pain=0.0, dp=0.0, ve=0.0, mb=0.0)  # 换目标作废
-            kill_line = (SWD_KILL_PCT * hpmax
-                         if isinstance(hpmax, int) and hpmax > 0 else None)
+            kill_line = swd_kill_line(hpmax, swd['hpmax'])
+            kl_src = kill_line[1]
+            if kl_src == 'live':
+                swd['hpmax'] = hpmax   # 记住本次已知值，供 None 帧沿用
             if not swd['armed'] and time.time() - swd['t'] >= SWD_CD:
                 swd['armed'] = True   # CD 转好，同目标允许再补一发
             # 灭可发判定只算一次（streak 门与让路门共用，防再漂移）。
@@ -1715,8 +1756,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
             swd_can_fire = (
                 swd['armed'] and time.time() - swd['t'] >= SWD_CD
                 and vals.get('casting') is not True
-                and kill_line is not None and isinstance(hp, int)
-                and 0 < hp < kill_line
+                and kill_line[0] is not None and isinstance(hp, int)
+                and 0 < hp < kill_line[0]
                 and isinstance(vals.get('hp'), int)
                 and isinstance(vals.get('hpmax'), int)
                 and vals['hp'] > 0.5 * vals['hpmax'] - 1.0)
@@ -1742,7 +1783,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
             if _dbg != swd.get('dbg') and _nowd - swd.get('dbg_t', 0) >= 3:
                 swd['dbg'], swd['dbg_t'] = _dbg, _nowd
                 emit(f'[*] SWD诊断 tgthp={hp} tgthpmax={hpmax} '
-                           f'斩杀线={kill_line} streak={swd["streak"]} '
+                           f'斩杀线={kill_line[0]}({kl_src}) '
+                           f'streak={swd["streak"]} '
                            f'armed={swd["armed"]} casting={vals.get("casting")} '
                            f'我方血比={_dbg[6]} ks={ks} ts={ts}', flush=True)
             swd_fired = False
@@ -1815,15 +1857,20 @@ def run_auto(interval=0.2, frames=None, dry=False,
             elif swd_hot and sm == 4:
                 # 让路只拦心爆（2026-11-16）：痛/瘟疫/拥抱 upkeep 照发，
                 # 血比门失败时整个让路解除（见 swd_can_fire 注释）。
-                state = (f'灭让路：目标 {hp} < 斩杀线 {kill_line:.0f}，'
-                         '心爆暂停，GCD 留给灭')
+                state = (f'灭让路：目标 {hp} < 斩杀线 {kill_line[0]:.0f}'
+                         f'({kl_src})，心爆暂停，GCD 留给灭')
                 sig = f'swdyield:{hp}'
             elif sm in HINT_KEYS:
                 key, name = HINT_KEYS[sm]
                 now = time.time()
                 # 键来自 skillmask（Lua）+ 上方回执窗口重映射（战斗回执
                 # 死时的轮转接管，见 PAIN_WIN_PY 上方注释与重映射块）。
-                due = (key != last_key) or (now - last_press_t >= next_gap)
+                # 硬门按该键自身年龄（auto_key_due）：键变化不再单独放行
+                # ——sm 在 4↔0 抖动时旧 `key != last_key` 每跳放行一次，
+                # 心爆 1.5s 节流被绕开（2026-11-16 08:04 连发 4 个 8）。
+                min_gap = (MB_WIN_PY_MIN_GAP if key == '8'
+                           else retry_gap * 0.7)
+                due = auto_key_due(key, now, press_t, retry_gap)
                 if due and not dry and not pm.foreground_is_wow(hwnd):
                     nofocus_n += 1
                     state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
@@ -1851,6 +1898,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     elif key == '8':
                         win['mb'] = now + MB_WIN_PY   # 心爆施法窗口（skip8）
                     last_key, last_press_t, n_press = key, now, n_press + 1
+                    press_t[key] = now   # 硬门登记（dry 也写，便于复现节奏）
                     if key == '8':
                         next_gap = 1.5   # 心爆无真 CD（cd=0 恒 ready）：
                                          # 按 GCD 1.5s 节流，别每帧狂按
@@ -1862,13 +1910,28 @@ def run_auto(interval=0.2, frames=None, dry=False,
                 else:
                     # 重按间隔内：不是"等回执"（回执走上面的窗口），实话实说
                     state = (f'{key} {name} 重按冷却 '
-                             f'{now - last_press_t:.2f}/{next_gap:.2f}s')
+                             f'{now - press_t.get(key, -1e18):.2f}/{min_gap:.2f}s')
                     sig = f'hold:{key}'
             elif sm == 0:
                 state, sig = '待机（DoT 全在位 / 心爆冷却）', 'idle'
             else:
                 state = f'决策未渲染 (skillmask={sm!r})'
                 sig = f'bad:{sm!r}'
+        # 窗口/门控真值（2026-11-16：win 状态此前从不落日志，
+        # 「16s 窗口为什么没拦住这一发 5」无法回溯）。剩余秒数：
+        # 正数=窗口还活着，负数=已过期。变化即打 + 至少 3s 一条
+        # （swd['dbg'] 同款去重），vals 为空的帧跳过。
+        if vals is not None:
+            _now = time.time()
+            _wd = (sm, round(win['pain'] - _now, 1),
+                   round(win['dp'] - _now, 1), round(win['ve'] - _now, 1),
+                   round(win['mb'] - _now, 1),
+                   vals.get('skillmask'))
+            if _wd != windiag['sig'] and time.time() - windiag['t'] >= 3.0:
+                windiag['sig'], windiag['t'] = _wd, time.time()
+                emit(f'[*] WIN sm={sm} raw={_wd[5]!r} '
+                     f'pain={_wd[1]}s dp={_wd[2]}s ve={_wd[3]}s '
+                     f'mb={_wd[4]}s last_key={last_key!r}', flush=True)
         if sig != last_sig:
             stamp = time.strftime('%H:%M:%S')
             emit(f'[{stamp}] {state}')
@@ -2192,6 +2255,26 @@ def selftest() -> int:
     assert any('->.' in x for x in run({'buffmiss': 1})), 'missing PW:F not triggered'
     assert any('->/' in x for x in run({'buffmiss': 2})), 'missing IF not triggered'
     assert any('->.' in x for x in run({'buffmiss': 3})), 'both missing not triggered'
+
+    # -- 2026-11-16 修复包：按键硬门 + 斩杀线三态（auto 决策链）--
+    # 心爆硬门：键在 4/0 间抖动也不得连发（2026-11-16 08:04 实证）
+    pt = {}
+    t0 = 100.0
+    assert auto_key_due('8', t0, pt, 0.35)
+    pt['8'] = t0
+    assert not auto_key_due('8', t0 + 0.2, pt, 0.35)
+    assert not auto_key_due('8', t0 + 1.4, pt, 0.35)
+    assert auto_key_due('8', t0 + 1.5, pt, 0.35)
+    # 其它键：至少 retry_gap*0.7
+    pt['5'] = t0
+    assert not auto_key_due('5', t0 + 0.2, pt, 0.35)
+    assert auto_key_due('5', t0 + 0.3, pt, 0.35)
+    # 斩杀线三态：live / held / none
+    assert swd_kill_line(2925, None) == (585.0, 'live')
+    assert swd_kill_line(None, 2925) == (585.0, 'held')
+    assert swd_kill_line(None, None) == (None, 'none')
+    assert swd_kill_line(0, 1200) == (240.0, 'held')
+    print('[PASS] auto 硬门/斩杀线断言通过')
 
     # -- missing DS (bit16) must trigger; bit combinations too --
     assert any('->,' in x for x in run({'buffmiss': 16})), 'missing DS not triggered'
@@ -2612,6 +2695,91 @@ def selftest() -> int:
     n0 = len(simu.sent)
     assert simu.send_key_name('.') is True, 'key sending record failed'
     assert len(simu.sent) == n0 + 1
+
+    # -- run_auto 接线级探测（2026-11-16 修包：kill_line 元组消费回归）--
+    # 纯函数断言测不到 run_auto 内部的接线（实战第一帧即 TypeError 的那类）。
+    # 假 hwnd + 合成 28 格真值喂 run_auto：sm=4→0 抖动 + tgthpmax=None 帧，
+    # 断言全程不抛、心爆硬门拦住抖动重发、held 斩杀线让灭可发。
+    def _probe_run_auto():
+        _saved_wow = _saved_fgw = _saved_tap = None
+        _probe_dir = HERE / 'tmp_probe'
+        _sv_here = _sv_grab = _sv_dec = None
+        try:
+            import press_macro as _pm
+            _saved_wow, _pm.find_wow = _pm.find_wow, (lambda: 12345)
+            _saved_fgw, _pm.foreground_is_wow = (
+                _pm.foreground_is_wow, (lambda hwnd: True))
+            _saved_tap, _pm.tap = _pm.tap, (lambda vk: None)
+
+            def _mk(sm, tgthpmax, **kw):
+                v = {'hp': 800, 'hpmax': 800, 'combat': True,
+                        'casting': False, 'castleft': 0, 'buffmiss': 0,
+                        'ws': False, 'pwfdur': 600, 'ifdur': 600,
+                        'tgtexist': True, 'skillmask': sm, 'tgtdot': 0,
+                        'tgthpmax': tgthpmax, 'tgtdead': False,
+                        'tgthostile': True, 'rngmelee': False,
+                        'rngspell': True, 'dotcd': 0, 'pwrmax': 5000,
+                        'gcdleft': 0, 'failcode': 0, 'failseq': 0,
+                        'dmgseq': 0, 'killseq': 1, 'tgtseq': 2,
+                        'tgthp': 200 if tgthpmax else 100,
+                        'pbrtgtpain': None}
+                v.update(kw)
+                return v
+            # 9 帧合成：4×sm=4 → 2×sm=0（抖动）→ 2×tgthpmax=None（held）→
+            # sm=4 低血（灭应发）。interval 必须小（<1s）：全程 <8s 才能保证
+            # mb 窗口不过期、心爆只按 1 次；SWD诊断 ≥3s 时间门因此打不出
+            # None 帧的 (held) 行 —— held 接线改由「已按 9」证明（语义层
+            # 已有 swd_kill_line 纯函数断言）。
+            _seq = ([_mk(4, 800)] * 4 + [_mk(0, 800)] * 2
+                    + [_mk(4, None)] * 2 + [_mk(4, 800)]
+                    # 2026-11-16 21:08 实战回归：脱战/无目标帧不走决策
+                    # 分支、sm 不赋值，WIN 诊断块曾 UnboundLocalError 崩
+                    # （43648 死因）——补这两类帧防再犯。
+                    + [_mk(4, 800, combat=False)]
+                    + [_mk(4, 800, tgtexist=False)])
+            _st = {'i': -1}
+
+            def _g():
+                _st['i'] += 1
+                return ('img', _st['i'])
+
+            def _d(img):
+                return dict(_seq[min(_st['i'], len(_seq) - 1)]), ''
+            # 锁隔离：run_auto 读 HERE/'auto.lock'，用户常驻服务持锁时
+            # 探测会静默拒启 → HERE 改指项目内 tmp_probe（不写 C 盘）。
+            _probe_dir.mkdir(exist_ok=True)
+            _sv_here, _sv_grab, _sv_dec = HERE, grab, decode_screen
+            _mod = sys.modules.get(__name__)
+            if _mod is None:
+                _mod = sys.modules['__main__']   # `python pixelbridge.py` 直接跑
+            _mod.HERE = _probe_dir
+            _mod.grab, _mod.decode_screen = _g, _d
+            # run_auto 以 append 开日志：先清掉历史残留，断言才是本轮的。
+            (_probe_dir / 'probe.log').unlink(missing_ok=True)
+            run_auto(interval=0.01, frames=len(_seq) + 2, dry=True,
+                     log=str(_probe_dir / 'probe.log'))
+            _log = (_probe_dir / 'probe.log').read_text(encoding='utf-8')
+            _mb = _log.count('已按 8')
+            assert _mb == 1, f'心爆硬门未拦住抖动重发：已按 8 x{_mb}'
+            assert '已按 9' in _log, 'held 斩杀线帧未发灭'
+            assert '斩杀线=160.0(live)' in _log, 'SWD诊断未显示 live 斩杀线'
+        finally:
+            if _saved_wow is not None:
+                _pm.find_wow = _saved_wow
+            if _saved_fgw is not None:
+                _pm.foreground_is_wow = _saved_fgw
+            if _saved_tap is not None:
+                _pm.tap = _saved_tap
+            if _sv_here is not None:
+                _mod = sys.modules.get(__name__)
+                if _mod is None:
+                    _mod = sys.modules['__main__']
+                _mod.HERE, _mod.grab, _mod.decode_screen = (
+                    _sv_here, _sv_grab, _sv_dec)
+            import shutil
+            shutil.rmtree(_probe_dir, ignore_errors=True)   # 规则5：不残留
+    _probe_run_auto()
+    print('[PASS] run_auto 接线探测通过（kill_line 元组消费 / sm 抖动硬门）')
 
     print('[PASS] 自检全通过：缺补命中 / 喝水零触发·骑乘照补 / 剩余<60s 必补 / 野值零连发 / 基准自愈 / 截屏区覆盖 / 裁切不产假值 /'
           + chr(10) + '       攻击层：TAB 限速 / GCD 门 / 法力门 / 距离门 / 失败自适应 / 计数器重置免疫 / 击杀重选 /'

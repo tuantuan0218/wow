@@ -4,6 +4,11 @@ pb_log*.jsonl*
 # Python 缓存
 __pycache__/
 *.pyc
+.pytest_cache/
+
+# 运行日志与残留锁
+*.log
+auto.lock
 
 # 视觉路由运行产物
 .dsh-vision-router/

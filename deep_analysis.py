@@ -25,14 +25,27 @@ def parse_hist(text):
     entries = re.findall(r'"([^"]+)"', m.group(1))
     parsed = []
     for e in entries:
-        # 格式: "N:decision:ok"
-        parts = e.split(":", 2)
-        if len(parts) >= 2:
-            parsed.append({
-                "seq": int(parts[0]),
-                "decision": parts[1],
-                "ok": parts[2] if len(parts) > 2 else "?"
-            })
+        # 格式 v10.2+: "N:decision:ok:GetTime"（decision 可能含冒号，如 assist:心灵震爆）
+        # 兼容旧格式:   "N:decision:ok"
+        parts = e.split(":")
+        if len(parts) < 3:
+            continue
+        if parts[1] == "assist" and len(parts) >= 5:
+            # "N:assist:心灵震爆:ok:t"
+            decision = parts[1] + ":" + parts[2]
+            ok = parts[3]
+            t_idx = 4
+        else:
+            decision = parts[1]
+            ok = parts[2]
+            t_idx = 3
+        h = {"seq": int(parts[0]), "decision": decision, "ok": ok}
+        if len(parts) > t_idx:
+            try:
+                h["t"] = float(parts[t_idx])
+            except ValueError:
+                pass
+        parsed.append(h)
     return parsed
 
 
@@ -78,6 +91,22 @@ def analyze(hist):
     ok_count = sum(1 for h in hist if h.get("ok") == "true")
     ok_rate = ok_count / len(hist) * 100 if hist else 0
 
+    # ── 延迟/频率指标（DEEP_ACCEPTANCE 一，v10.2 hist 带时间戳才有）──
+    timing = {}
+    ts = [h["t"] for h in hist if "t" in h]
+    if len(ts) >= 2:
+        gaps = [ts[i+1] - ts[i] for i in range(len(ts)-1)]
+        pos = [g for g in gaps if g > 0]
+        duration = ts[-1] - ts[0]
+        timing = {
+            "span_sec": round(duration, 2),
+            "decision_rate_per_sec": round(len(ts) / duration, 2) if duration > 0 else None,
+            "gap_avg": round(sum(pos) / len(pos), 3) if pos else None,
+            "gap_min": round(min(pos), 3) if pos else None,
+            "gap_max": round(max(pos), 3) if pos else None,
+            "gap_over_1s": sum(1 for g in pos if g > 1.0),
+        }
+
     return {
         "total_decisions": len(hist),
         "dot_casts": len(dot_casts),
@@ -85,6 +114,7 @@ def analyze(hist):
         "fill_casts": len(fill_casts),
         "assist_casts": len(assist_casts),
         "ok_rate": round(ok_rate, 1),
+        "timing": timing,
         "dot_intervals": dot_intervals,
         "priority_violations": violations,
         "decision_sequence": decisions,
@@ -116,6 +146,15 @@ def main():
         print(f"  鞭笞: {r['fill_casts']}")
         print(f"  辅助战斗: {r['assist_casts']}")
         print(f"  宏写入成功率: {r['ok_rate']}%")
+
+        if r.get("timing"):
+            t = r["timing"]
+            print(f"\n  延迟/频率（DEEP_ACCEPTANCE 一）:")
+            print(f"    决策时间跨度: {t['span_sec']}s")
+            print(f"    决策频率: {t['decision_rate_per_sec']} /s（目标 ≥4/s）")
+            if t.get("gap_avg") is not None:
+                print(f"    决策间隔: avg={t['gap_avg']}s min={t['gap_min']}s max={t['gap_max']}s")
+                print(f"    间隔>1s 次数: {t['gap_over_1s']}（DoT 过期检测延迟目标 <1.0s）")
 
         if r["dot_intervals"]:
             print(f"\n  DoT 间隔:")

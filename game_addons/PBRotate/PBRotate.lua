@@ -88,12 +88,23 @@ local function onCastEvent(event, unit, a, b, c)
     end
   elseif event == "UNIT_SPELLCAST_START" then
     if a then pendingCasts[a] = sentTargets[a] end
-  elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_FAILED"
+  elseif event == "UNIT_SPELLCAST_STOP" then
+    -- 读条完成/取消都走 STOP（含心爆成功落地后的收尾）——只清归因账，
+    -- 绝不能碰 dotState（否则心爆每发都会抹掉痛账 → 卡痛回归）。
+    if a then
+      pendingCasts[a] = nil
+      sentTargets[a] = nil
+    end
+  elseif event == "UNIT_SPELLCAST_FAILED"
       or event == "UNIT_SPELLCAST_INTERRUPTED" then
     if a then
       pendingCasts[a] = nil
       sentTargets[a] = nil
     end
+    -- v11：痛无 CD，账本占位靠回执；施法失败/被打断不许占位，
+    -- 立刻清账 → 下一拍 decide 重判缺痛并重试。
+    -- 只清痛：瘟疫/拥抱的账本有真 CD 兜底，误清会让 CD 门失效。
+    dotState.dots[589] = nil
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
     onSpellcastSucceeded(unit, a, b)   -- 参数位：castGUID, spellID
     if a then                          -- DoTimer :1639-1640：消费完即清
@@ -501,21 +512,78 @@ end
 -- v2"切目标不补痛"（残留误判）与 v5"切回重补"（浪费一发）同时根治。
 -- 代价（明确列出）：痛被驱散/抵抗时窗口虚挂最长 16s（回执不知道 miss）。
 
--- ═ 决策 v10：纯状态机（DoTimer 式，2026-11-16 重构定案）═════════════════
--- 剩余 = exp - now，纯减法零 API；<=0 或无记录 = 缺。
--- 顺序：痛缺 → 补痛；瘟疫缺 → 补；拥抱缺 → 补；全在 → 心爆。
--- 旧机制全部退役（painActive/painT/painMem/spellOnRealCd/cdUntil 变量保留
--- 定义防 N 处引用断裂，决策不再读它们）：
---   痛 16s 回执窗口（painActive/painT）→ dotState.dots[589].exp（18s+天赋）
---   CD 自记 cdUntil + spellOnRealCd（GetSpellCooldown）→ 顺序天然覆盖：
---   缺了就补、补了才轮到心爆；心爆无真 CD 判定需求（本服实测仅 GCD）。
+-- ═ 决策 v11（2026-11-16 用户定案：痛/瘟疫/心爆走 CD，灭走血量）═════════
+-- CD 明文实证（SavedVariables mbCdRaw + C_Secrets.ShouldCooldownsBeSecret=false）：
+--   startTime=0 duration=0 modRate=1 isActive=false isEnabled=true durIsSecret=false
+-- v10 弃用 CD 的真因只是 GCD 混进 duration（README 事故五），故用
+-- REAL_CD_MIN=3s 把 1.5s GCD 滤掉：duration<=3s 一律视为「无真 CD」。
+-- 分工：瘟疫/拥抱 cd==持续时长（24/30s）→ CD 好≈到期，CD 即判据；
+--       心爆本服无真 CD → 恒 ready（只受 GCD）；痛 CD=0 → CD 恒可放，
+--       真值靠 dotState 回执账 + FAILED 清账（见 onCastEvent）。
+local REAL_CD_MIN = 3.0
+
+-- 剩余真 CD 秒数（0=可放）。读不到/无记录 → 0（宁可多按，施法容限排队）
+local function spellCdLeft(ids)
+  if type(C_Spell) ~= "table"
+      or type(C_Spell.GetSpellCooldown) ~= "function" then
+    return 0
+  end
+  for _, sid in ipairs(ids) do
+    local ok, info = pcall(C_Spell.GetSpellCooldown, sid)
+    if ok and type(info) == "table" then
+      local okS, st = pcall(function() return tonumber(info.startTime) end)
+      local okD, du = pcall(function() return tonumber(info.duration) end)
+      local okA, act = pcall(function() return info.isActive == true end)
+      if okS and okD and okA and st and du and act
+          and du > REAL_CD_MIN then
+        local left = st + du - GetTime()
+        if left > 0 then return left end
+      end
+    end
+  end
+  return 0
+end
+
+-- GCD 探测：痛(589)无真 CD，它的 CD 表项只反映 GCD——
+-- isActive 且 duration<=REAL_CD_MIN 且未走完 → 正在 GCD。
+-- 23:33:48 实战实证：1.5s 内连按 5/6/7/8，服务器一个 GCD 只消化一个，
+-- 后三个全被吞（=「挂不上瘟疫/拥抱」）。故 GCD 期间冻结决策（导出 0），
+-- 一拍一法术，全部落地。
+local function gcdActive()
+  if type(C_Spell) ~= "table"
+      or type(C_Spell.GetSpellCooldown) ~= "function" then
+    return false
+  end
+  local ok, info = pcall(C_Spell.GetSpellCooldown, 589)
+  if ok and type(info) == "table" then
+    local okA, act = pcall(function() return info.isActive == true end)
+    local okS, st = pcall(function() return tonumber(info.startTime) end)
+    local okD, du = pcall(function() return tonumber(info.duration) end)
+    if okA and act and okS and okD and st and du
+        and du <= REAL_CD_MIN and st + du > GetTime() then
+      return true
+    end
+  end
+  return false
+end
+
+-- CD 优先 + GCD 冻结：GCD 中 → nil（一拍一法术）；CD 没好 → 跳过该技能；
+-- 三 DoT 都「CD 中或在位」→ 心爆；心爆真 CD 中 → nil。
 local function decide(now)
+  if gcdActive() then
+    return nil
+  end
   local dots = dotState.dots or {}
   for _, sp in ipairs(DOTS) do
-    local rec = dots[sp.ids[1]]
-    if not rec or (rec.exp or 0) <= now then
-      return sp
+    if spellCdLeft(sp.ids) <= 0 then
+      local rec = dots[sp.ids[1]]
+      if not rec or (rec.exp or 0) <= now then
+        return sp
+      end
     end
+  end
+  if spellCdLeft(MB.ids) > 0 then
+    return nil        -- 心爆真 CD 中：本拍不发
   end
   return MB
 end
@@ -619,14 +687,19 @@ local function tickFunc()
       _G.PBRNextSpellID = sp and sp.ids[1] or 0
       if sp then
         lastDecision = sp.label .. "→宏"
-        -- v10：decide 恒返回（全在→心爆），只在决策变化时记 hist，防每拍刷
+        -- v10：决策变化才记 hist，防每拍刷；v11 起含「心爆 CD 待机」项
         if sp.label ~= lastHistLabel then
           histN = histN + 1
           hist[histN] = histN .. ":" .. sp.label .. ":决策:" .. now
           lastHistLabel = sp.label
         end
       else
-        lastDecision = "-"
+        lastDecision = "-"          -- v11：心爆真 CD 中（decide 返回 nil）
+        if lastHistLabel ~= "CD待机" then   -- 记一条，随后不再刷
+          histN = histN + 1
+          hist[histN] = histN .. ":CD待机:决策:" .. now
+          lastHistLabel = "CD待机"
+        end
       end
     else
       _G.PBRNextSpellID = 0
