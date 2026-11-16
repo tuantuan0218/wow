@@ -7,8 +7,8 @@
 --   本插件只做 SetText 透传，零机密值运算。
 
 local CW, CH, GAP = 64, 22, 4
-local ROWS = 6      -- v2 攻击层契约（CONTRACT.md §1）：27 格 → 6 行
-local COLS = 5
+local ROWS = 1      -- 2026-11-17 用户定案：一行 7 格（CAL+7 数据格），放 UI 右侧
+local COLS = 8
 
 -- 调试：每个 key 只打一次错误到聊天框（外部 OCR 定位根因用）
 local _seen = {}
@@ -1393,8 +1393,9 @@ local PB_PF_NAMES = { "真言术：韧", "真言术:韧" }
 local PB_IF_NAMES = { "心灵之火" }
 
 local CELLS = {
-  -- v2 攻击层契约（CONTRACT.md §2）：slot = 契约格号，未实现的格不画。
-  -- label = 中文备注（画在格子正上方，只给人看）
+  -- 2026-11-17 用户定案：一行 7 格（与 pixelbridge.py CELLS 严格同步）。
+  -- 退役格（CASTING/BUFFMISS/TGTDOT/SEQ 等）全部删除；
+  -- 代价：读条保护失效（GCD 锁兜底）、脱战 buff 不自动补（用户知情）。
   { slot = 1,  id = "CAL",       label = "校准", bg = {255,  0,255}, cal = true },
   { slot = 2,  id = "HP",        label = "我的血", bg = {200,  30,  30},
     fn = function() return pb_health("player") end },
@@ -1408,78 +1409,50 @@ local CELLS = {
       end)
       return ok and v or "--"
     end },
-  { slot = 5,  id = "CASTING",   label = "施法中", bg = { 90,   0,  90},
-    fn = function() return pb_bool(function()
-      return _G.UnitCastingInfo("player") ~= nil end) end },
-  { slot = 6,  id = "CASTLEFT",  label = "施法剩", bg = {120,  20,  60},
-    fn = function() return pb_castleft() end },
-  { slot = 7,  id = "BUFFMISS",  label = "缺buff", bg = {  0, 160, 160},
-    fn = function() return pb_buffmiss() end },
-  { slot = 8,  id = "WS",        label = "武器附魔", bg = {200, 120,   0},
-    fn = function() return pb_ws() end },
-  { slot = 9,  id = "PWFDUR",    label = "韧剩余", bg = {180,  90,   0},
-    fn = function() return aura_left_sec(PF_IDS, PB_PF_NAMES) end },
-  { slot = 10, id = "IFDUR",     label = "火剩余", bg = { 90, 180,   0},
-    fn = function() return aura_left_sec(INNER_FIRE_IDS, PB_IF_NAMES) end },
-  { slot = 11, id = "TGTEXIST",  label = "有目标", bg = { 60, 190,  60},
+  { slot = 5,  id = "TGTEXIST",  label = "有目标", bg = { 60, 190,  60},
     fn = function() return pb_bool(function()
       return UnitExists("target") end) end },
-  { slot = 12, id = "SKILLMASK", label = "决策", bg = { 40, 120, 200},
+  { slot = 6,  id = "SKILLMASK", label = "决策", bg = { 40, 120, 200},
     fn = function() return pb_skill_index() end },
-  { slot = 13, id = "TGTDOT",    label = "目标dot", bg = {190,  60,  60},
-    fn = function() return pb_dot_mask_from_slots() end },
-  { slot = 14, id = "TGTHPMAX",  label = "敌血上限", bg = { 60,  60, 190},
+  { slot = 7,  id = "TGTHPMAX",  label = "敌血上限", bg = { 60,  60, 190},
     fn = function() return pb_health_max("target") end },
-  { slot = 15, id = "TGTDEAD",   label = "敌死亡", bg = { 40,  40,  80},
-    fn = function() return pb_bool(function()
-      return UnitIsDead("target") end) end },
-  { slot = 16, id = "TGTHOSTILE",label = "敌对", bg = {190, 120,  60},
-    fn = function() return pb_bool(function()
-      return UnitCanAttack("player", "target") end) end },
-  { slot = 17, id = "RNGMELEE",  label = "近战程", bg = { 90,  90,  90} },  -- 无近战探针技能，全自动阶段再定
-  { slot = 18, id = "RNGSPELL",  label = "法术程", bg = {120,  60, 120},
-    fn = function() return pb_rngspell() end },
-  { slot = 19, id = "DOTCD",     label = "dot冷却", bg = {120, 200,  40},
-    fn = function() return pb_dot_cd_min() end },
-  { slot = 20, id = "PWRMAX",    label = "蓝上限", bg = { 40, 200, 120},
-    fn = function() return pb_power_max("player") end },
-  { slot = 21, id = "GCDLEFT",   label = "GCD剩", bg = {200, 200,  40},
-    fn = function() return pb_gcdleft() end },
-  { slot = 22, id = "FAILCODE",  label = "失败码", bg = {220,  80,  80},
-    fn = function() return tostring(pb_fail_current()) end },
-  { slot = 23, id = "FAILSEQ",   label = "失败数", bg = { 80, 220,  80},
-    fn = function() return pb_seq(P.failSeq) end },
-  { slot = 24, id = "DMGSEQ",    label = "伤害数", bg = { 80,  80, 220},
-    fn = function() return pb_seq(P.dmgSeq) end },
-  { slot = 25, id = "KILLSEQ",   label = "击杀数", bg = {220, 220,  80},
-    fn = function() return pb_seq(P.killSeq) end },
-  { slot = 26, id = "TGTSEQ",    label = "切目标数", bg = {220,  80, 220},
-    fn = function() return pb_seq(P.tgtSeq) end },
   -- TGTHP：目标当前血量，机密值 SetText 原样透传（v1 合法通道，pb_health
   -- 同款零运算）；Python 侧斩杀灭（键 9）的判定数据源，插件不做决策。
-  { slot = 27, id = "TGTHP",     label = "敌当前血", bg = {160,  40, 220},
+  { slot = 8,  id = "TGTHP",     label = "敌当前血", bg = {160,  40, 220},
     fn = function() return pb_health("target") end },
-  -- PBRTGTPAIN：PBRotate v7 原生容器痛旗标（_G.PBRPainSeen）。
-  -- true=目标身上有痛 false=没有（含被驱散） nil=未知（容器不可用，"--"）。
-  -- 零机密运算：旗标由插件轮询原生按钮 IsShown 得出（普通布尔）。
-  -- 瘟疫/拥抱不进容器（用户定案：有 CD 兜着）。
-  { slot = 28, id = "PBRTGTPAIN", label = "痛真值", bg = { 40, 160, 220},
-    fn = function()
-      local ok, v = pcall(function() return _G.PBRPainSeen end)
-      if not ok then return "--" end
-      local okT, tv = pcall(type, v)
-      if not okT or tv ~= "boolean" then return "--" end
-      return v and "1" or "0"
-    end },
 }
 
 local host = CreateFrame("Frame", "PixelBridgeHost", UIParent)
 host:SetFrameStrata("TOOLTIP")
 host:SetIgnoreParentScale(true)  -- 固定物理像素：1.0 缩放，解码端尺寸无关
 host:ClearAllPoints()
-host:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 4, 230)
--- 2026-11-17 用户定案：格子移出视野（窗口底边下方 348px，屏幕上不可见）。
--- Python 端抓屏已同步：grab() 改从窗口右下角向下偏移（PB_OFF_*）。改动必须成对。
+host:SetPoint("RIGHT", UIParent, "RIGHT", -8, 0)
+-- 2026-11-17 用户定案：可拖拽 —— 按住左键拖到任意位置，位置存档重登保持。
+host:EnableMouse(true)          -- 缺失导致拖不动：无鼠标事件就没有 drag start
+host:SetMovable(true)
+host:SetClampedToScreen(true)
+host:RegisterForDrag("LeftButton")
+host:SetScript("OnDragStart", host.StartMoving)
+host:SetScript("OnDragStop", function(self)
+  self:StopMovingOrSizing()
+  if PixelBridgeDB then
+    PixelBridgeDB.hostPoint = { self:GetPoint(1) }
+    local ok = pcall(function()
+      local rf, rp, _, xo, yo = self:GetPoint(1)
+      PixelBridgeDB.hostPos = { rf = rf:GetName() or "UIParent", rp = rp,
+                                xo = xo, yo = yo }
+    end)
+  end
+end)
+-- 重登恢复拖拽后位置（SavedVariables）
+if PixelBridgeDB and PixelBridgeDB.hostPos then
+  local p = PixelBridgeDB.hostPos
+  local ok = pcall(function()
+    host:ClearAllPoints()
+    host:SetPoint(p.rp, _G[p.rf] or UIParent, p.rp, p.xo, p.yo)
+  end)
+  if not ok then host:SetPoint("RIGHT", UIParent, "RIGHT", -8, 0) end
+end
 host:SetSize(COLS * (CW + GAP) + GAP, ROWS * (CH + GAP) + GAP)
 
 -- ── 中文标签字体解析（整插件只做一次）────────────────────────────────
@@ -2877,9 +2850,7 @@ SlashCmdList["PIXELBRIDGE"] = function(msg)
   else
     pcall(function()
       host:ClearAllPoints()
-      host:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 4, 230)
--- 2026-11-17 用户定案：格子移出视野（窗口底边下方 348px，屏幕上不可见）。
--- Python 端抓屏已同步：grab() 改从窗口右下角向下偏移（PB_OFF_*）。改动必须成对。
+host:SetPoint("RIGHT", UIParent, "RIGHT", -8, 0)
       host:SetAlpha(1)
     end)
     host:Show()
