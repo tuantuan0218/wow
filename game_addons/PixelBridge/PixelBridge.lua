@@ -1484,6 +1484,8 @@ host:SetSize(COLS * (CW + GAP) + GAP, ROWS * (CH + GAP) + GAP)
 -- FRIZQT__ 没有中文字形，用它画标签只会得到方块（2026-11-15 用户实测）。
 -- 候选顺序与同客户端已跑通的 DungeonsForever/Core/Core.lua 一致：
 -- zhCN 先 ARHei，再 ARKai 系；全失效才退回 GameFontNormal / FRIZQT__。
+local PB_SHOW_LABELS = false   -- 2026-11-17 用户定案：格子标签关闭
+
 local LAB_FONT = (function()
   local candidates = {}
   if GetLocale() == "zhCN" then
@@ -1527,14 +1529,17 @@ for i, c in ipairs(CELLS) do
 
   local fs = f:CreateFontString(nil, "OVERLAY")
   local sz = c.cal and 9 or 15  -- 回归已验证几何：64×22 格 + 值 15pt/校准 9pt
-  -- 用户可读标签：画在格子正上方（不进格子内部，不影响 Python 解码）
-  local lab = f:CreateFontString(nil, "OVERLAY")
-  -- 中文标签：用解析出的本地化中文字体（LAB_FONT），否则只会显示方块
-  lab:SetFont(LAB_FONT, 10, "OUTLINE")
-  lab:SetTextColor(1, 1, 0, 1)  -- 黄色：深色背景上最显眼
-  lab:SetJustifyH("CENTER")
-  lab:SetPoint("BOTTOM", f, "TOP", 0, -1)
-  lab:SetText(c.label or c.id)
+  -- 用户可读标签：2026-11-17 用户定案关闭（界面上"一堆框和绿红小字"
+  -- 投诉，色块已够 Python 解码，标签只服务人眼调试）。需要时改回 true。
+  if PB_SHOW_LABELS then
+    local lab = f:CreateFontString(nil, "OVERLAY")
+    -- 中文标签：用解析出的本地化中文字体（LAB_FONT），否则只会显示方块
+    lab:SetFont(LAB_FONT, 10, "OUTLINE")
+    lab:SetTextColor(1, 1, 0, 1)  -- 黄色：深色背景上最显眼
+    lab:SetJustifyH("CENTER")
+    lab:SetPoint("BOTTOM", f, "TOP", 0, -1)
+    lab:SetText(c.label or c.id)
+  end
   fs:SetFont("Fonts\\FRIZQT__.TTF", sz)  -- 无 OUTLINE：黑边会吃掉数字间隙，解码端靠白核
   fs:SetTextColor(1, 1, 1, 1)
   fs:SetJustifyH("CENTER")

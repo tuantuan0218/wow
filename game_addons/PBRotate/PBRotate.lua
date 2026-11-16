@@ -626,6 +626,7 @@ end
 -- ═ HUD（人看）════════════════════════════════════════════════════════
 local hudFS = nil
 local function updateHUD(inCombat)
+  return   -- 2026-11-17 用户定案：HUD 关闭（界面绿字投诉）
   if not hudFS then return end
   hudFS:SetText(string.format(
     "PBR v10 %s|%s|痛=%s 瘟=%s 抱=%s|直=%s|施=%d/%d hist=%d",
@@ -1085,7 +1086,7 @@ boot:SetScript("OnEvent", function()
   hudFS:SetPoint("TOP", hu, "TOP", 0, 0)
   hudFS:SetTextColor(0, 1, 0.4, 1)
   hudFS:SetText("PBR v11-gcd ...")
-  hu:Show()
+  hu:Hide()   -- 2026-11-17 用户定案：HUD 关闭
 
   ensureEventRegs()   -- 战斗中 reload 被拦的监听在此补挂
   painContInit()      -- v7：登录即建原生痛容器（详见 painContInit 注释）
