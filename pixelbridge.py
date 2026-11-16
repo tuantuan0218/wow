@@ -1907,6 +1907,30 @@ def run_auto(interval=0.2, frames=None, dry=False,
             last_key, last_press_t = bkey, time.time()
             state = f'→ 已按 {bkey}（补 {brule}）'
             sig = f'buff:{brule}:{bkey}'
+        elif not dry and fg_ok and vals is not None:
+            # ── buff 图标真值（2026-11-17）：脱战+战斗都补，优先级最高 ──
+            # 官方 buff 图标（心火/韧/神圣）在位判定，缺哪个补哪个。
+            _bmiss = check_buff_icons()
+            if _bmiss:
+                _bk = _bmiss[0]
+                pm.tap(VK[_bk])
+                n_press += 1
+                last_key, last_press_t = _bk, time.time()
+                press_t[_bk] = time.time()
+                state = f'→ 已按 {_bk}   {BUFF_NAME[_bk]}（图标缺失补挂）'
+                sig = f'bufficon:{_bk}:{n_press}'
+            elif vals.get('combat') is not True:
+                if fg_ok:
+                    state, sig = '脱战（待机中）', 'peace'
+                else:
+                    state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
+                    sig = 'nofocus'
+            elif vals.get('tgtexist') is not True:
+                state, sig = '无目标（按 TAB 选怪）', 'notgt'
+            elif vals.get('tgtdead') is True:
+                state, sig = '目标已死（按 TAB 换下一个）', 'dead'
+            else:
+                sm = vals.get('skillmask')
         elif vals.get('combat') is not True:
             if fg_ok:
                 state, sig = '脱战（待机中）', 'peace'
@@ -2067,21 +2091,6 @@ def run_auto(interval=0.2, frames=None, dry=False,
                                  f'（宽{bw}px）', flush=True)
                             break
                 prev_bars = [w for _, w in bars]
-            buff_fired = False
-            if not dry and vals.get('combat') is True:
-                # ── buff 图标真值（用户定案：先补心火，神圣/韧同理）────
-                # 官方 buff 图标在位判定，缺哪个补哪个（优先序见 BUFF_ORDER），
-                # 优先于 DoT/心爆 —— buff 掉了属性加成就没了。
-                bmiss = check_buff_icons()
-                if bmiss and pm.foreground_is_wow(hwnd):
-                    _bk = bmiss[0]
-                    pm.tap(VK[_bk])
-                    n_press += 1
-                    last_key, last_press_t = _bk, _now
-                    press_t[_bk] = _now
-                    buff_fired = True
-                    state = f'→ 已按 {_bk}   {BUFF_NAME[_bk]}（图标缺失补挂）'
-                    sig = f'bufficon:{_bk}:{n_press}'
             if bars is not None and len(dotrow) == 3:
                 # 按 y 容差找每个已学 DoT 的条；找不到/太窄 = 缺失
                 missing = []
@@ -2093,13 +2102,13 @@ def run_auto(interval=0.2, frames=None, dry=False,
                             w_k = max(w_k, bw)
                     if w_k < 15:
                         missing.append(k)
-                if missing and not buff_fired:
+                if missing:
                     sm = {'5': 1, '6': 2, '7': 3}[missing[0]]
                 elif sm == 4 and _now < win['mb']:
                     sm = 0   # skip8：心爆施法窗口内不发键
                 elif sm in (1, 2, 3):
                     sm = 0   # Lua 判缺但条在位：信条 → 待机
-            elif not buff_fired:
+            elif True:
                 # 条读不到/未学全：退回旧窗口轮转逻辑
                 if sm in (1, 2, 3) and _now < win[_SM2WIN[sm]]:
                     for _c in (sm % 3 + 1, (sm + 1) % 3 + 1):
@@ -2110,8 +2119,9 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         sm = 4 if _now >= win['mb'] else 0
                 elif sm == 4 and _now < win['mb']:
                     sm = 0   # skip8：心爆施法窗口内不发键
-            if swd_fired or buff_fired:
-                pass   # 灭/buff 已按：本帧不再让 skillmask 分支覆盖 state
+            if swd_fired:
+                pass   # 灭已按：本帧不再让 skillmask 分支覆盖 state（否则日志
+                       # 恒显示“灭让路”，看不出 9 到底发没发）
             elif swd_hot and sm == 4:
                 # 让路只拦心爆（2026-11-16）：痛/瘟疫/拥抱 upkeep 照发，
                 # 血比门失败时整个让路解除（见 swd_can_fire 注释）。
