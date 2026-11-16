@@ -500,28 +500,28 @@ def read_dota_bars():
 
 
 # ── 玩家 buff 图标真值（2026-11-17 用户定案：官方 UI 三 buff）────
-# 官方 buff 框（窗口左上，默认位置）：心灵之火(/) 真言术：韧(.) 神圣之灵(,)
-# 挂上=图标在，到期=图标消失。像素颜色签名判定，免机密、免窗口推算。
-# 实测坐标（客户端区，2026-11-17 06:44）：心火紫 x260-335 y46-92(201px)，
-# 韧金红 x328-388，神圣蓝 x18-82 y88-140。
-BUFF_ICON_ZONES = {
-    '/': (258, 42, 338, 94),    # 心灵之火（紫）
-    '.': (324, 42, 390, 94),    # 真言术：韧（金红）
-    ',': (14, 86, 84, 142),     # 神圣之灵（蓝）
+# 官方 buff 条（窗口左上 y30-95，图标 31×29 一排）：心灵之火(/) 真言术：韧(.)
+# 神圣之灵(,)。buff 排序会变 → 不用固定坐标，用颜色计数：整个 buff 区内
+# 特征色像素数 < 阈值 = 缺失。免机密、免排序。
+# 图标实测主色：心火 RGB(82,33,70) 暗紫；韧 (161,121,103) 金棕；
+# 神圣 (7,145,218) 亮蓝。
+BUFF_BAR = (0, 28, 700, 96)   # 客户区扫描带 (x0, y0, x1, y1)
+BUFF_SIGS = {
+    '/': (lambda R, G, B: (R > 55) & (R < 110) & (G > 10) & (G < 60) & (B > 45) & (B < 100),
+          120, '心灵之火'),
+    '.': (lambda R, G, B: (R > 135) & (R < 190) & (G > 95) & (G < 150) & (B > 70) & (B < 135),
+          120, '真言术：韧'),
+    ',': (lambda R, G, B: (R < 45) & (G > 115) & (G < 175) & (B > 185),
+          120, '神圣之灵'),
 }
-BUFF_SIG = {
-    '/': lambda R, G, B: (R > 125) & (G < 140) & (B > 120),       # 紫
-    '.': lambda R, G, B: (R > 140) & (G < 150) & (B < 135),       # 金红
-    ',': lambda R, G, B: (B > 145) & (R < 125),                    # 蓝
-}
-BUFF_MIN_PX = 110
 BUFF_ORDER = ('/', ',', '.')   # 补挂优先序：心火 > 神圣 > 韧
 BUFF_NAME = {'/': '心灵之火', ',': '神圣之灵', '.': '真言术：韧'}
 
 
 def check_buff_icons():
-    """官方 buff 图标在位判定。返回缺失键列表（按补挂优先序）。
+    """官方 buff 图标颜色计数判定。返回缺失键列表（按补挂优先序）。
 
+    整个 buff 条区扫特征色，位置无关（buff 排序变化不影响）。
     找不到窗口/异常返回 []（不误报）。
     """
     global _MSS
@@ -532,20 +532,17 @@ def check_buff_icons():
         rect = wow_window_rect()
         if not rect:
             return []
-        x0, y0 = rect[0], rect[1]
-        mon = {'left': x0, 'top': y0 + 38,
-               'width': 660, 'height': 130}
+        bx0, by0, bx1, by1 = BUFF_BAR
+        mon = {'left': rect[0] + bx0, 'top': rect[1] + by0,
+               'width': bx1 - bx0, 'height': by1 - by0}
         raw = _MSS.grab(mon)
         img = np.asarray(raw)[:, :, :3]
         B, G, R = (img[:, :, j].astype(np.int16) for j in range(3))
         missing = []
         for key in BUFF_ORDER:
-            zx0, zy0, zx1, zy1 = BUFF_ICON_ZONES[key]
-            zr = R[zy0 - 38:zy1 - 38, zx0:zx1]
-            zg = G[zy0 - 38:zy1 - 38, zx0:zx1]
-            zb = B[zy0 - 38:zy1 - 38, zx0:zx1]
-            cnt = int(BUFF_SIG[key](zr, zg, zb).sum())
-            if cnt < BUFF_MIN_PX:
+            fn, min_cnt, _ = BUFF_SIGS[key]
+            cnt = int(fn(R, G, B).sum())
+            if cnt < min_cnt:
                 missing.append(key)
         return missing
     except Exception:
@@ -1908,21 +1905,26 @@ def run_auto(interval=0.2, frames=None, dry=False,
             state = f'→ 已按 {bkey}（补 {brule}）'
             sig = f'buff:{brule}:{bkey}'
         elif not dry and fg_ok and vals is not None:
-            # ── buff 图标真值（2026-11-17）：脱战+战斗都补，优先级最高 ──
-            # 官方 buff 图标（心火/韧/神圣）在位判定，缺哪个补哪个。
-            # 节流：按后 8s 盲窗（GCD+施法+图标出现延迟），期内不重复检测；
-            # 窗口过后图标复核，缺了再补。防每帧刷屏。
-            _bmiss = [k for k in check_buff_icons()
-                      if time.time() - press_t.get(k, 0) > 8.0]
-            if _bmiss:
-                _bk = _bmiss[0]
-                pm.tap(VK[_bk])
-                n_press += 1
-                last_key, last_press_t = _bk, time.time()
-                press_t[_bk] = time.time()
-                state = f'→ 已按 {_bk}   {BUFF_NAME[_bk]}（图标缺失补挂）'
-                sig = f'bufficon:{_bk}:{n_press}'
-            elif vals.get('combat') is not True:
+            # ── OOC buff 定时保持（2026-11-17 用户定案：最简可靠）────
+            # 心火/韧/神圣都是分钟级 buff，刷怪间隙（脱战）补一次就够。
+            # 每 120s 脱战时按序重挂（每帧一个键，GCD 错开）。
+            # 战斗中不补（buff 时长 >> 单场战斗，不会中途掉）。
+            _tn = time.time()
+            if vals.get('combat') is not True:
+                _rebuffed = False
+                for _ok in ('/', '.', ','):
+                    if _tn - press_t.get(_ok, 0) > 120.0:
+                        pm.tap(VK[_ok])
+                        press_t[_ok] = _tn
+                        last_key, last_press_t = _ok, _tn
+                        n_press += 1
+                        state = f'→ 已按 {_ok}   {BUFF_NAME[_ok]}（OOC 定时保持）'
+                        sig = f'oocbuff:{_ok}:{n_press}'
+                        _rebuffed = True
+                        break   # 每帧一个键（GCD 错开）
+                if _rebuffed:
+                    time.sleep(0.1)
+                    continue
                 if fg_ok:
                     state, sig = '脱战（待机中）', 'peace'
                 else:
