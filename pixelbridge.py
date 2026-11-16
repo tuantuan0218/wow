@@ -1910,7 +1910,10 @@ def run_auto(interval=0.2, frames=None, dry=False,
         elif not dry and fg_ok and vals is not None:
             # ── buff 图标真值（2026-11-17）：脱战+战斗都补，优先级最高 ──
             # 官方 buff 图标（心火/韧/神圣）在位判定，缺哪个补哪个。
-            _bmiss = check_buff_icons()
+            # 节流：按后 8s 盲窗（GCD+施法+图标出现延迟），期内不重复检测；
+            # 窗口过后图标复核，缺了再补。防每帧刷屏。
+            _bmiss = [k for k in check_buff_icons()
+                      if time.time() - press_t.get(k, 0) > 8.0]
             if _bmiss:
                 _bk = _bmiss[0]
                 pm.tap(VK[_bk])
