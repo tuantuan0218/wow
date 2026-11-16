@@ -1,4 +1,4 @@
--- PBRotate v10-dsm — 决策导出 + 单键分发（禁战斗宏编辑）
+-- PBRotate v11-gcd — 决策导出 + 单键分发（禁战斗宏编辑）
 --
 -- 用户规格（2026-11-12）：
 --   缺痛   → 暗言术：痛
@@ -975,7 +975,7 @@ end
 -- ═ 自诊断 ═════════════════════════════════════════════════════════════
 local function diagnostics()
   local okD, _ = pcall(function()
-  print("=== PBRotate v10-dsm 自诊断 ===")
+  print("=== PBRotate v11-gcd 自诊断 ===")
   -- 安全取值：pcall(func) 返回 (true, v) 或 (false, err)，只取 v
   local function safeV(func, alt)
     local ok, v = pcall(func)
@@ -1073,7 +1073,7 @@ boot:SetScript("OnEvent", function()
   if type(PBRotateDB) == "table" and PBRotateDB.macro_mode ~= nil then
     MACRO_MODE = PBRotateDB.macro_mode and true or false
   end
-  print("|cff00ff00[PBRotate v10-dsm]|r 已加载（缺什么补什么：痛→瘟疫→拥抱→心爆，"
+  print("|cff00ff00[PBRotate v11-gcd]|r 已加载（缺什么补什么：痛→瘟疫→拥抱→心爆，"
         .. "单键分发；DoT 真值=DoTimer 式确定性状态机 v10）")
   local okM, why = ensureMacro()
   print("[PBRotate] PBRNEXT 宏 = " .. tostring(okM) .. ":" .. tostring(why))
@@ -1084,7 +1084,7 @@ boot:SetScript("OnEvent", function()
   hudFS = hu:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   hudFS:SetPoint("TOP", hu, "TOP", 0, 0)
   hudFS:SetTextColor(0, 1, 0.4, 1)
-  hudFS:SetText("PBR v10-dsm ...")
+  hudFS:SetText("PBR v11-gcd ...")
   hu:Show()
 
   ensureEventRegs()   -- 战斗中 reload 被拦的监听在此补挂
@@ -1475,6 +1475,6 @@ end
   -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
   -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
   -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
-  _G.PBRBuild = "v10-dsm"
+  _G.PBRBuild = "v11-gcd"
   _G.PBRLoadAt = GetTime()
   print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")

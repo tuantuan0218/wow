@@ -790,11 +790,22 @@ PAIN_MATCH_TH = 0.72       # TM_CCOEFF_NORMED 阈值：高=宁可误判缺（多
 # 两源一致；
 # 已知代价——痛被 miss（无回执、Lua 判缺）时窗口仍按已按记账，
 # ≤16s 不重补。
-PAIN_WIN_PY = 16.0   # 痛在位窗口（fe6d813 同值）
+PAIN_WIN_PY = 18.0   # 痛在位窗口（2026-11-17 用户定案：痛时间有浪费，
+                     # 按实际时长判定。原 16s 覆盖不到痛真 18s，每发浪费
+                     # 2s；对齐 Lua 回执账的 exp=GetTime()+18 口径）
 DP_WIN_PY = 24.0     # 噬灵瘟疫 CD（Python 侧记忆，fe6d813 内联 24.0）
 VE_WIN_PY = 30.0     # 吸血鬼拥抱 CD（Python 侧记忆，fe6d813 内联 30.0）
 MB_WIN_PY = MB_CD_PY = 8.0   # 心爆施法窗口（旧名 MB_CD_PY，skip8 用）
 MB_WIN_PY_MIN_GAP = 1.5   # 心爆两发之间的硬门（GCD 1.5s；无真 CD）
+
+# ── 全局 GCD 发键锁（2026-11-17 00:56 实证）──────────────────────────
+# 开怪 8→5→6→7 四键挤在 ~2s 内，服务器一个 GCD 只消化一个，后三键被吞。
+# auto_key_due 只按「该键自身年龄」关门，换键即放行 —— 跨键无门。
+# Lua 侧 gcdActive() 冻结受服务器往返限制（按键后 CD 表项 ~200ms 才
+# isActive），冻结窗口漏拍。故 Python 侧补全局锁：任一发键（技能/buff/
+# 灭）后 GCD_LOCK_S 秒内，其余技能键一律不放行。与 Lua 冻结互补，
+# 两层都保留。1.6 = GCD 1.5s + 0.1s 往返余量。
+GCD_LOCK_S = 1.6
 # v8 青探针方案已于 2026-11-16 实测废弃并删除代码，证据：
 #   ① painProbe 是 forbidden object —— 插件调 GetWidth 直接抛
 #      "Attempt to access forbidden object from code tainted by an AddOn"
@@ -1431,6 +1442,18 @@ def auto_key_due(key: str, now: float, press_t: dict, retry_gap: float) -> bool:
     return now - press_t.get(key, -1e18) >= min_gap
 
 
+def auto_gcd_free(now: float, last_press_t: float,
+                  lock: float = GCD_LOCK_S) -> bool:
+    """全局 GCD 锁：距上次任意发键（技能/buff/灭）不足 lock 秒 → 锁住。
+
+    与 auto_key_due（单键年龄）正交：本函数管「跨键挤兑」，
+    auto_key_due 管「同键重按」。last_press_t<=0（未发过键）恒放行。
+    """
+    if last_press_t <= 0:
+        return True
+    return now - last_press_t >= lock
+
+
 def swd_kill_line(hp_max, held, pct=None):
     """返回 (斩杀线, 'live'|'held'|'none')；hpmax 解码失败时沿用 held。
 
@@ -1707,6 +1730,9 @@ def run_auto(interval=0.2, frames=None, dry=False,
             if not dry:
                 pm.tap(VK[bkey])   # 本模块 VK 含 OEM 字符（'.'=190 '/'=191）
             n_press += 1
+            # buff 键同样占 GCD：登记进全局锁，防脱战补 buff 后立刻开打
+            # 的技能键撞进同一 GCD（SWD 的 _gcd_busy 兜底也消费 last_key）
+            last_key, last_press_t = bkey, time.time()
             state = f'→ 已按 {bkey}（补 {brule}）'
             sig = f'buff:{brule}:{bkey}'
         elif vals.get('combat') is not True:
@@ -1789,7 +1815,21 @@ def run_auto(interval=0.2, frames=None, dry=False,
                            f'我方血比={_dbg[6]} ks={ks} ts={ts}', flush=True)
             swd_fired = False
             if swd['streak'] >= SWD_CONFIRM_FRAMES:
-                if not dry and not pm.foreground_is_wow(hwnd):
+                # GCD 门（2026-11-17）：灭在 Python 侧决策，按 9 若正撞 GCD
+                # 会被服务器吞（开怪 1.5s 内四键挤兑实证）。gcdleft 格可读
+                # 就用它；不可读则退化为「距上次任意按键 <1.4s 视为 GCD 中」。
+                # 撞门时不重置 streak，GCD 一过下一拍立刻发。
+                _g = vals.get('gcdleft')
+                if isinstance(_g, (int, float)):
+                    _gcd_busy = _g > 0        # 格可读：以格为准（权威）
+                else:
+                    _gcd_busy = (last_key is not None
+                                 and time.time() - last_press_t < 1.4)
+                if _gcd_busy:
+                    state = (f'灭待发（GCD 中），目标 {hp} < '
+                             f'斩杀线 {kill_line[0]:.0f}')
+                    sig = f'swdgcd:{hp}'
+                elif not dry and not pm.foreground_is_wow(hwnd):
                     nofocus_n += 1
                     state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
                     sig = 'nofocus' if nofocus_n % 15 else f'nofocus:{nofocus_n}'
@@ -1797,6 +1837,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     if not dry:
                         pm.tap(VK['9'])
                     n_press += 1
+                    # 灭也占 GCD：登记进全局锁，防灭后 1.5s 内技能键照发
+                    last_key, last_press_t = '9', time.time()
                     swd['streak'] = 0
                     swd['armed'] = False
                     swd['t'] = time.time()
@@ -1870,12 +1912,20 @@ def run_auto(interval=0.2, frames=None, dry=False,
                 # 心爆 1.5s 节流被绕开（2026-11-16 08:04 连发 4 个 8）。
                 min_gap = (MB_WIN_PY_MIN_GAP if key == '8'
                            else retry_gap * 0.7)
+                # 双门：单键年龄（auto_key_due）+ 全局 GCD 锁
+                # （auto_gcd_free，跨键挤兑 2026-11-17 00:56 实证根治）
                 due = auto_key_due(key, now, press_t, retry_gap)
-                if due and not dry and not pm.foreground_is_wow(hwnd):
+                gcd_ok = auto_gcd_free(now, last_press_t)
+                if due and not gcd_ok:
+                    # 单键年龄已到但撞全局锁：实话实说，别伪装成重按冷却
+                    state = (f'{key} {name} GCD 锁 hold '
+                             f'{now - last_press_t:.2f}/{GCD_LOCK_S:.2f}s')
+                    sig = f'gcdhold:{key}'
+                elif due and not dry and not pm.foreground_is_wow(hwnd):
                     nofocus_n += 1
                     state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
                     sig = 'nofocus' if nofocus_n % 15 else f'nofocus:{nofocus_n}'
-                elif due:
+                elif due and gcd_ok:
                     if (key == '5' and not dry
                             and pix['tpl'] is None
                             and pix['cal_t'] == 0.0):
@@ -2269,6 +2319,11 @@ def selftest() -> int:
     pt['5'] = t0
     assert not auto_key_due('5', t0 + 0.2, pt, 0.35)
     assert auto_key_due('5', t0 + 0.3, pt, 0.35)
+    # 全局 GCD 锁：跨键挤兑（2026-11-17 00:56 实证 8→5→6→7 连发根治）
+    assert auto_gcd_free(t0, 0.0), '未发过键必须放行'
+    assert not auto_gcd_free(t0 + 1.0, t0), '发键后 1.0s 必须锁住'
+    assert not auto_gcd_free(t0 + 1.59, t0), '1.59s 仍在锁内'
+    assert auto_gcd_free(t0 + 1.61, t0), '1.61s 必须放行（避开浮点边界）'
     # 斩杀线三态：live / held / none
     assert swd_kill_line(2925, None) == (585.0, 'live')
     assert swd_kill_line(None, 2925) == (585.0, 'held')
