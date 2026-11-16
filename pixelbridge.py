@@ -804,8 +804,9 @@ MB_WIN_PY_MIN_GAP = 1.5   # 心爆两发之间的硬门（GCD 1.5s；无真 CD�
 # Lua 侧 gcdActive() 冻结受服务器往返限制（按键后 CD 表项 ~200ms 才
 # isActive），冻结窗口漏拍。故 Python 侧补全局锁：任一发键（技能/buff/
 # 灭）后 GCD_LOCK_S 秒内，其余技能键一律不放行。与 Lua 冻结互补，
-# 两层都保留。1.6 = GCD 1.5s + 0.1s 往返余量。
-GCD_LOCK_S = 1.6
+# 两层都保留。1.3 = 用户 2026-11-17 定案“GCD 需要快一点”：从
+# 1.6 连续收紧（1.6→1.4→1.3），早按被吞由重按机制 +0.35s 补上。
+GCD_LOCK_S = 1.3
 # v8 青探针方案已于 2026-11-16 实测废弃并删除代码，证据：
 #   ① painProbe 是 forbidden object —— 插件调 GetWidth 直接抛
 #      "Attempt to access forbidden object from code tainted by an AddOn"
@@ -2322,8 +2323,8 @@ def selftest() -> int:
     # 全局 GCD 锁：跨键挤兑（2026-11-17 00:56 实证 8→5→6→7 连发根治）
     assert auto_gcd_free(t0, 0.0), '未发过键必须放行'
     assert not auto_gcd_free(t0 + 1.0, t0), '发键后 1.0s 必须锁住'
-    assert not auto_gcd_free(t0 + 1.59, t0), '1.59s 仍在锁内'
-    assert auto_gcd_free(t0 + 1.61, t0), '1.61s 必须放行（避开浮点边界）'
+    assert not auto_gcd_free(t0 + 1.29, t0), '1.29s 仍在锁内'
+    assert auto_gcd_free(t0 + 1.31, t0), '1.31s 必须放行（避开浮点边界）'
     # 斩杀线三态：live / held / none
     assert swd_kill_line(2925, None) == (585.0, 'live')
     assert swd_kill_line(None, 2925) == (585.0, 'held')
