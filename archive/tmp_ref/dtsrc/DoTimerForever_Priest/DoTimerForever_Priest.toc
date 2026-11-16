@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: |cff9482c9DoTimer|r |cff00aaff∞|r - Priest Edition
+## Notes: Shadow Priest spells for DoTimer Forever: DoTs, Mind Flay and Hexes
+## Notes-frFR: Sorts du Prêtre Ombre pour DoTimer Forever : DoTs, Fouet mental et maléfices
+## Notes-deDE: Schattenpriester-Zauber für DoTimer Forever: DoTs, Gedankenschinden und Verhexungen
+## Notes-esES: Hechizos de sacerdote de las Sombras para DoTimer Forever: DoTs, Despelleje mental y maleficios
+## Notes-esMX: Hechizos de sacerdote de las Sombras para DoTimer Forever: DoTs, Despelleje mental y maleficios
+## Notes-itIT: Incantesimi del sacerdote Ombra per DoTimer Forever: DoT, Flagello mentale e malefici
+## Notes-ruRU: Заклинания жреца Тьмы для DoTimer Forever: DoT, Пытка разума и сглазы
+## Notes-koKR: DoTimer Forever용 암흑 사제 주문: DoT, 정신의 채찍, 사술
+## Author: Xunga (Myriana@EU-DALARAN)
+## Version: 0.9.4
+## Dependencies: DoTimerForever
+## Group: DoTimerForever
+## IconTexture: Interface\AddOns\DoTimerForever\media\dt-logo.tga
+
+Priest.lua

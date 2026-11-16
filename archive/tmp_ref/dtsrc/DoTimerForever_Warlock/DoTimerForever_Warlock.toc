@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: |cff9482c9DoTimer|r |cff00aaff∞|r - Warlock Edition
+## Notes: Warlock spells for DoTimer Forever: DoTs, Curses, Banes and Drains
+## Notes-frFR: Sorts du Démoniste pour DoTimer Forever : DoTs, malédictions, fléaux et drains
+## Notes-deDE: Hexenmeister-Zauber für DoTimer Forever: DoTs, Flüche, Banne und Entzüge
+## Notes-esES: Hechizos de brujo para DoTimer Forever: DoTs, maldiciones, perdiciones y drenajes
+## Notes-esMX: Hechizos de brujo para DoTimer Forever: DoTs, maldiciones, perdiciones y drenajes
+## Notes-itIT: Incantesimi dello stregone per DoTimer Forever: DoT, maledizioni, flagelli e risucchi
+## Notes-ruRU: Заклинания чернокнижника для DoTimer Forever: DoT, проклятия, порчи и похищения
+## Notes-koKR: DoTimer Forever용 흑마법사 주문: DoT, 저주, 파멸, 흡수
+## Author: Xunga (Myriana@EU-DALARAN)
+## Version: 0.9.4
+## Dependencies: DoTimerForever
+## Group: DoTimerForever
+## IconTexture: Interface\AddOns\DoTimerForever\media\dt-logo.tga
+
+Warlock.lua

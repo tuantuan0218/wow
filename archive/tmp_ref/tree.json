@@ -1,0 +1,5106 @@
+{
+	"type": "gh",
+	"name": "dldvlpr-addons-wow/Musca-Auras",
+	"version": "main",
+	"default": null,
+	"files": [
+		{
+			"name": "/.codegraph/.gitignore",
+			"hash": "R8Dazryp9WyQILaFhEcN/FHwdlCjcZkE6Y9LRHpd0AM=",
+			"size": 229
+		},
+		{
+			"name": "/.gitattributes",
+			"hash": "Gh2+F2vCM7SZ01pX23UT8pQcmauXWfF3gwyRSb6ZAFs=",
+			"size": 66
+		},
+		{
+			"name": "/.github/logo.png",
+			"hash": "XrcQP43/E5d+1IDEfZaZ/FQ3PSmTUETny3ehRqBH7ik=",
+			"size": 18282
+		},
+		{
+			"name": "/.github/workflows/lint.yml",
+			"hash": "FmzqPbaYZbZT8dqenUTzqSRPS2Cl6N0ZxqrkLyODITM=",
+			"size": 258
+		},
+		{
+			"name": "/.github/workflows/release.yml",
+			"hash": "qakPvdDgBJ4g/BLJZ3UmY3JuoZilhkVHdp4fbm9G2GQ=",
+			"size": 5356
+		},
+		{
+			"name": "/.gitignore",
+			"hash": "9kF77edglVwx58k3vWBxEQIeN/FzvKq3I4cQUmCxxj0=",
+			"size": 345
+		},
+		{
+			"name": "/.luacheckrc",
+			"hash": "Vpu9h9LdTic/rjS6oQXVz3aYvLfeurMVZ0/f/1I4BDE=",
+			"size": 12286
+		},
+		{
+			"name": "/.luarc.json",
+			"hash": "qaQ2l275Aou/2YJL143AXBQvptQj0nTWl53ugTNpx08=",
+			"size": 299
+		},
+		{
+			"name": "/.pkgmeta",
+			"hash": "ak2mOu1vP98W1thUJuMhIX919satdrp5ytW25olY8BQ=",
+			"size": 541
+		},
+		{
+			"name": "/.vscode/settings.json",
+			"hash": "Ud5lXn+xtU81ZC5WaBh1qgj10I4nUoHtI89hNNYoyEw=",
+			"size": 8313
+		},
+		{
+			"name": "/CHANGES.md",
+			"hash": "CMIAt7kPFmXQGnmxm+76qF7xSBHbm255LXAZ/r5brgo=",
+			"size": 222732
+		},
+		{
+			"name": "/Classes/Druid.md",
+			"hash": "cCLu2lY+clsvjYhpf7AbQfWT+zLu4YnamxbMToNu+nw=",
+			"size": 32652
+		},
+		{
+			"name": "/Classes/generate_talent_trees.py",
+			"hash": "a2x3I9BWZPIC3xLODhqjoaEdmsyFuE//IHT8peQHfBQ=",
+			"size": 6349
+		},
+		{
+			"name": "/Classes/Guides/Druid.md",
+			"hash": "CQPTzI1R93A2ljSncmvr3BAbWWmxBOWBcml8FP3X28E=",
+			"size": 14565
+		},
+		{
+			"name": "/Classes/Guides/Hunter.md",
+			"hash": "TyUBK2lCUlTeJJtDDIJ1xH4Rjkl7xKOhN5dS4gnjCzM=",
+			"size": 15873
+		},
+		{
+			"name": "/Classes/Guides/Mage.md",
+			"hash": "5GyXi+yUyPbpyE8fx5xkZ+CzDHANp9x2i2HbbMdDQto=",
+			"size": 14017
+		},
+		{
+			"name": "/Classes/Guides/Paladin.md",
+			"hash": "2rjvtmoakJuC4nC1WS8xSys37Ilu/ud5ZGqvJHRaZKM=",
+			"size": 16205
+		},
+		{
+			"name": "/Classes/Guides/Priest.md",
+			"hash": "ZX/HKLvPEvCW2zW2+9ALqS3he72U1HYSqDLbIAXmxe0=",
+			"size": 14752
+		},
+		{
+			"name": "/Classes/Guides/Rogue.md",
+			"hash": "H/qap4oLDePBxs5gkn7XGsoMMkrWTiZHgrmXiDgzBo8=",
+			"size": 20308
+		},
+		{
+			"name": "/Classes/Guides/Shaman.md",
+			"hash": "cE4xXcExusLcnLKJF2H/XsiwmS/9jM0UljOUYYsnLso=",
+			"size": 24086
+		},
+		{
+			"name": "/Classes/Guides/Warlock.md",
+			"hash": "0P8MftHr7NhwOFmtG+kQy0cgeDDSyNgqZbdu8u/r5dU=",
+			"size": 14579
+		},
+		{
+			"name": "/Classes/Guides/Warrior.md",
+			"hash": "X/7Mw+SlQw0hmbNOOi88FsF6KqnPWnw7T5ru9HqzkOs=",
+			"size": 14326
+		},
+		{
+			"name": "/Classes/Hunter.md",
+			"hash": "96/LqkLWvMIsrMmeaSl6LRk73v5YdJ+F+ABSHz+NwpE=",
+			"size": 37835
+		},
+		{
+			"name": "/Classes/Mage.md",
+			"hash": "5MrMcnJ4ABmdGxehHLUVRgrLiXoBZzA+nYQqIH/P+FQ=",
+			"size": 28142
+		},
+		{
+			"name": "/Classes/Paladin.md",
+			"hash": "l+50gTLQNwXMlcHQJ0IbgmSvJX+Os5TB76QJcgWT+Hg=",
+			"size": 30181
+		},
+		{
+			"name": "/Classes/Priest.md",
+			"hash": "qcrFdlS/dz8u4WFfPJfRtywXFD/KXeztDhPZy4S2zwg=",
+			"size": 35621
+		},
+		{
+			"name": "/Classes/Rogue.md",
+			"hash": "usBjQmTIktfV+NEeypgz6e4Xgl+F5O1gaJavMEVzGow=",
+			"size": 24245
+		},
+		{
+			"name": "/Classes/Shaman.md",
+			"hash": "dq3/LIqwXEXGxyq7QyXjNzZlVkwWFxM12F9ab5Y+RlI=",
+			"size": 26807
+		},
+		{
+			"name": "/Classes/Talents/Druid.md",
+			"hash": "JOxvyiuRdL+bzekz9RU9ZdKHqGPPMSKbHr8ZZ/MqZu4=",
+			"size": 18078
+		},
+		{
+			"name": "/Classes/Talents/Hunter.md",
+			"hash": "lPxWObp9YGKf8KoSPY3Nwg2Fe8eHWRUYYLpIFYYmU+k=",
+			"size": 15098
+		},
+		{
+			"name": "/Classes/Talents/Mage.md",
+			"hash": "O6QPrO9HjUKr425feyXIS4AGuOzqLlxyA1nABEOsDyU=",
+			"size": 15691
+		},
+		{
+			"name": "/Classes/Talents/Paladin.md",
+			"hash": "YCost7BCw/44MQvqB6mMvU5yRubBpqmA+mMftie/Ohk=",
+			"size": 15208
+		},
+		{
+			"name": "/Classes/Talents/Priest.md",
+			"hash": "18YfogtiPr1Krod0VQAFi/MCTtZQ2+f1X16C4iLGUkg=",
+			"size": 15342
+		},
+		{
+			"name": "/Classes/Talents/Rogue.md",
+			"hash": "xCH4inH73uQU9SLCeS+zKpvRpRRaVsSm6W7CyY3byoQ=",
+			"size": 14617
+		},
+		{
+			"name": "/Classes/Talents/Shaman.md",
+			"hash": "Y6D7Zwve5OU5Z2+Uwj/ueGU7fXcky5Uk+znOu51+5GE=",
+			"size": 15554
+		},
+		{
+			"name": "/Classes/Talents/Warlock.md",
+			"hash": "BiIqznl/4r/NYT+QM6LXxVbPjc7cNoicN8CW1y/542M=",
+			"size": 18514
+		},
+		{
+			"name": "/Classes/Talents/Warrior.md",
+			"hash": "qYelMyq3f7fmXfLm+Ta3GyMOfqaVF+N204TUH2cawwY=",
+			"size": 14179
+		},
+		{
+			"name": "/Classes/Warlock.md",
+			"hash": "fRL/exdYnBKJNXQoNaSzxaEddgcO66hwGmamJVnBk1Q=",
+			"size": 26553
+		},
+		{
+			"name": "/Classes/Warrior.md",
+			"hash": "xz1Ez3+9WqQn4N9lXFsue9i6u1vVNhw8ouOIWHhzjN4=",
+			"size": 26181
+		},
+		{
+			"name": "/DESCRIPTION.md",
+			"hash": "lfQBY+fhothPoWEvf90NjzaiVKpevs4NOWOijOjM12c=",
+			"size": 10262
+		},
+		{
+			"name": "/DESIGN.md",
+			"hash": "wjNCCSOv8tvvHM96i3MYDoAsBXz6N9+yKbef0Y4CEik=",
+			"size": 39398
+		},
+		{
+			"name": "/GUIDE.md",
+			"hash": "TaAh9/CZj35B7fTwjMEcS+TS+rxJe3qw4JSESekGPFk=",
+			"size": 28531
+		},
+		{
+			"name": "/LICENSE",
+			"hash": "2ylvL381vKOhdO+w6zkrOxe9lLNBhRQpo9/0EbHC/HM=",
+			"size": 18046
+		},
+		{
+			"name": "/README.md",
+			"hash": "o2FaNLkT+MU5rHyy4/JhVLv0L5raLd80zoJEIZHFtnY=",
+			"size": 3400
+		},
+		{
+			"name": "/SUIVI-BUGS-ET-TESTS.md",
+			"hash": "0BhAtA6jtgpfhcGlMHRr5tf1BakaJKmHy6Itfyjp9oI=",
+			"size": 49178
+		},
+		{
+			"name": "/Tests/__pycache__/CompareWithForeverAuras.cpython-312.pyc",
+			"hash": "t0X0OsLMk2r1JFjGdpfclyLw8KPLaiJEwoj9ihLyeos=",
+			"size": 3933
+		},
+		{
+			"name": "/Tests/__pycache__/GenerateSpellData.cpython-312.pyc",
+			"hash": "/Q8SKygdQtc5J2OgV/6HvwWsEQALTiDn1fM7P926vVM=",
+			"size": 14956
+		},
+		{
+			"name": "/Tests/CompareWithForeverAuras.py",
+			"hash": "hI+FhxVj3gwKu80S5MZk3Is1pFbUM/h4WWDri5SJZt4=",
+			"size": 2218
+		},
+		{
+			"name": "/Tests/Fixtures/ForeverAurasExport1.txt",
+			"hash": "7h5MYPMvGoSvBoDxP2uLJzfiqZdothcFu+OuEhgAZrM=",
+			"size": 5571
+		},
+		{
+			"name": "/Tests/GenerateSpellData.py",
+			"hash": "xT52kH8h5XGQMKm7I8wDaD943RuP1mV414HOb0JKx3w=",
+			"size": 8216
+		},
+		{
+			"name": "/Tests/GenerateTutorial.py",
+			"hash": "BJxgW2iECDY8aU4ER7EEnaEkmua//jK+PMR/VCOYxVo=",
+			"size": 6327
+		},
+		{
+			"name": "/Tests/Harness/Assertions.lua",
+			"hash": "bFSkJqse3UzD+h4+G8EqqVPKttIHozDQ77FumfQH5R4=",
+			"size": 548
+		},
+		{
+			"name": "/Tests/Harness/Bit.lua",
+			"hash": "oD1zTRbSnzZz3YrngZoNCv4Gfk0nle4RO5nJrn2LTEw=",
+			"size": 1424
+		},
+		{
+			"name": "/Tests/Harness/Clock.lua",
+			"hash": "wpYqSFHZ+4WQMjOif1CI3f4SHso3xt0H7Sm8QYDLmSk=",
+			"size": 2491
+		},
+		{
+			"name": "/Tests/Harness/DocumentedApi.lua",
+			"hash": "N331SB2YEyDf8DeYTGSbXI1ciw9461AMIXmi8akaM40=",
+			"size": 6654
+		},
+		{
+			"name": "/Tests/Harness/Environment.lua",
+			"hash": "0rluw5nKG3I7EAw/nFbXup7Q5Se6lvsznR2BHJJXFhE=",
+			"size": 5227
+		},
+		{
+			"name": "/Tests/Harness/Frames.lua",
+			"hash": "yKlkVZo+ERucslelDvAaslpObFlSQQHiSzE3PMmEOiE=",
+			"size": 23729
+		},
+		{
+			"name": "/Tests/Harness/Loader.lua",
+			"hash": "4Xt1xY7uJl2zH/myp4x6FkBiTOFscP1KwwSw7FyQHKY=",
+			"size": 4911
+		},
+		{
+			"name": "/Tests/Harness/Secret.lua",
+			"hash": "/eqV57YHT+W5DqbCdh2RpZ8ctvAYDeOg/sqSTjTzfNE=",
+			"size": 1816
+		},
+		{
+			"name": "/Tests/Harness/Units.lua",
+			"hash": "s3jhHQWQEgo03Qn88pBwMo41W98LWtNkbLuBE0e7hgc=",
+			"size": 20159
+		},
+		{
+			"name": "/Tests/Harness/WowApi.lua",
+			"hash": "ZFmbfIzsh9soDwlYWm5MMiG0RfZPq+A2toSG+xLjDKg=",
+			"size": 11963
+		},
+		{
+			"name": "/Tests/Packs/AuraTool.lua",
+			"hash": "L2NYIkoQGUezypSKCDH4xoxJPxcxSvnoBlTvFZuhATc=",
+			"size": 2465
+		},
+		{
+			"name": "/Tests/Packs/CDMClones/PackCDMClones.lua",
+			"hash": "Yli3tuMzNsudc0s9/6If49I7k266+0tyN7Njayhx/e0=",
+			"size": 2456
+		},
+		{
+			"name": "/Tests/Packs/CDMClones/PackCDMClones.txt",
+			"hash": "A2j1quLWPZ/pbrkB4Gord3qrJe879n5jpk5v8pPlAp0=",
+			"size": 1362
+		},
+		{
+			"name": "/Tests/Packs/CDMCombatFixes/PackCDMCombatFixes.lua",
+			"hash": "Ag62EmekXbs110YVSEa64XkTozPZmkrTIE5ijZ4ggxs=",
+			"size": 3169
+		},
+		{
+			"name": "/Tests/Packs/CDMCombatFixes/PackCDMCombatFixes.txt",
+			"hash": "6qZD5JZgcieqXwIxqDzunOwHki7jLhdbsx4eFvhlL0s=",
+			"size": 1626
+		},
+		{
+			"name": "/Tests/Packs/CDMCombatFixes/VerificationPackCDMCombatFixes.lua",
+			"hash": "Kc7d9nIUM7q+pTvwRLDrJhM8zAlIgyWOJbkUASzguMg=",
+			"size": 858
+		},
+		{
+			"name": "/Tests/Packs/CDMDispel/PackCDMDispel.txt",
+			"hash": "yH9LgBzpQa/XP9OIlBwr1j484ZFbqKvjQiDtUyIhesI=",
+			"size": 1814
+		},
+		{
+			"name": "/Tests/Packs/CDMDispel/PackCDMProgress.txt",
+			"hash": "+0j2Q5cBvmE8DbE5e1nZs5uiQv9jDi5uJ0Y1bdg+xCM=",
+			"size": 1623
+		},
+		{
+			"name": "/Tests/Packs/CDMDispel/VerificationCDMDispel.lua",
+			"hash": "459MXkMg0VC14wROj6BjwF7cnCl6Hg5x7IXa462Wmos=",
+			"size": 3514
+		},
+		{
+			"name": "/Tests/Packs/CDMDispel/VerificationCDMProgress.lua",
+			"hash": "xIycAl18U9v0OvV7utjrPWM2g2AktyHUzIRdVuTdGJY=",
+			"size": 2908
+		},
+		{
+			"name": "/Tests/Packs/CDMDispel/VerificationPackCDMDispel.lua",
+			"hash": "exP5Xr5Oy6m/j0suFvCg1PlWLFmR3rJWNnUvpVuf/rg=",
+			"size": 1196
+		},
+		{
+			"name": "/Tests/Packs/CDMDispel/VerificationPackCDMProgress.lua",
+			"hash": "kYjtmFOuU2+peAL3OZYkPMxF3MInHeppN/blWeQrci8=",
+			"size": 892
+		},
+		{
+			"name": "/Tests/Packs/Chaman/NOTES.md",
+			"hash": "yWoZtlbg+Mz3BUxSXAbwXraYlWNKf6RNgY9KnbsOhzI=",
+			"size": 10714
+		},
+		{
+			"name": "/Tests/Packs/Chaman/PackChaman.lua",
+			"hash": "s+4x5o2+1pa5F+uzYIo4zTSXGI175nTH4QbJLkAH3vM=",
+			"size": 4938
+		},
+		{
+			"name": "/Tests/Packs/Chaman/PackChaman.txt",
+			"hash": "KOPwBrSh4b/VhxpgbzeAEIxxm56vz4RG9hzbMJKbuFA=",
+			"size": 10538
+		},
+		{
+			"name": "/Tests/Packs/Chaman/PackChamanForeverAuras.txt",
+			"hash": "J8jJzdLteZlEiH3JMm5N+zpsJT2008UdaVOfrGej7bg=",
+			"size": 10219
+		},
+		{
+			"name": "/Tests/Packs/Chasseur/NOTES.md",
+			"hash": "vEZCz0oLFFddFmQVNoKL1folPG2fKr3jwHRbZ7qN/g8=",
+			"size": 4468
+		},
+		{
+			"name": "/Tests/Packs/Chasseur/PackChasseur.lua",
+			"hash": "FZCBjZ7dnUYTmVcLpG3I9IeH9xREL9n6qMLIqp7vHd8=",
+			"size": 3586
+		},
+		{
+			"name": "/Tests/Packs/Chasseur/PackChasseur.txt",
+			"hash": "+9KWVlRQk/c2yteiEtwbm/R6Urs8LW5fYpMuMWgyNkY=",
+			"size": 8529
+		},
+		{
+			"name": "/Tests/Packs/Chasseur/PackChasseurForeverAuras.txt",
+			"hash": "0E9zdch2drE2AVWEYj3qHJxLsY78sVsRgvThV4DxUBw=",
+			"size": 8390
+		},
+		{
+			"name": "/Tests/Packs/Demoniste/NOTES.md",
+			"hash": "En9a0bx5thwlBV2Z8zU9UQmhrTNzfBRJ3O4y/TEUvQ4=",
+			"size": 5470
+		},
+		{
+			"name": "/Tests/Packs/Demoniste/PackDemoniste.lua",
+			"hash": "szx59Sef1xtzYhVksYdU2Yr4r7OAp5AEDzGrZuiHgtc=",
+			"size": 3763
+		},
+		{
+			"name": "/Tests/Packs/Demoniste/PackDemoniste.txt",
+			"hash": "rO1wjQhjR+5mjo0Iar9JVvcgorvavVfV/vUhFM6V5oE=",
+			"size": 8450
+		},
+		{
+			"name": "/Tests/Packs/Demoniste/PackDemonisteForeverAuras.txt",
+			"hash": "1WYPyiuMfHzMTbjI/BSPDE2E+th8tqwNkEP1WWlT8gc=",
+			"size": 8321
+		},
+		{
+			"name": "/Tests/Packs/Druide/NOTES.md",
+			"hash": "TBgerkax026UVGJfJp2dIXFLIo9ID00XDQa6kKnszJ4=",
+			"size": 6014
+		},
+		{
+			"name": "/Tests/Packs/Druide/PackDruide.lua",
+			"hash": "YVK/WbwxlFucpj8SwWB+abuFxJUBaizmRQSGZriYjUQ=",
+			"size": 4760
+		},
+		{
+			"name": "/Tests/Packs/Druide/PackDruide.txt",
+			"hash": "Ia3HB+u0y4zCP1ZNIxhYyKiW7PsICrg3De4ywcFef30=",
+			"size": 9887
+		},
+		{
+			"name": "/Tests/Packs/Druide/PackDruideForeverAuras.txt",
+			"hash": "QrptSGqxsR8O3KWRzq6Q8nb2SOt8dYBIdMxBatiumQs=",
+			"size": 9418
+		},
+		{
+			"name": "/Tests/Packs/DurationText/NOTES.md",
+			"hash": "NUuppghK/CAJbWfdYZwSeRtF9ifEdb3c6gA0xyR8Lb4=",
+			"size": 3142
+		},
+		{
+			"name": "/Tests/Packs/DurationText/PackDurationText.txt",
+			"hash": "77A7OsV9P+F7NFG+Y2QmMPaDyjhIXO8irE/uvoF8E3E=",
+			"size": 2002
+		},
+		{
+			"name": "/Tests/Packs/DurationText/VerificationDurationText.lua",
+			"hash": "7GBKJv7ZjwFopANtyx/nNLzFrLCMHE2uLau9O0xsO9Y=",
+			"size": 3854
+		},
+		{
+			"name": "/Tests/Packs/DurationText/VerificationPackDurationText.lua",
+			"hash": "Rc4npcpNORrfYVXCfCSSMmjxzSpFTYxd8fGvo7lBG0A=",
+			"size": 1096
+		},
+		{
+			"name": "/Tests/Packs/EmbedClassPacks.lua",
+			"hash": "jFUBQ0oJxLuE7JyyFh/kS0gnS49rq2dgh6n7zhHWwG8=",
+			"size": 822
+		},
+		{
+			"name": "/Tests/Packs/EmbedUtilityPacks.lua",
+			"hash": "YNRog8wkQ6IYLDPR5zBD/My1px/bPkAAp/M4WM26oe0=",
+			"size": 783
+		},
+		{
+			"name": "/Tests/Packs/Essai/PackEssai.lua",
+			"hash": "/Ek31dbaURaQH2VEEKZ91gCllCoXMPc5hjMf0oJYG2w=",
+			"size": 1599
+		},
+		{
+			"name": "/Tests/Packs/Essai/PackEssai.txt",
+			"hash": "J5hWbttSlCDcBlrdLHNhcySDQwabKNZK79gjOdsBca0=",
+			"size": 6963
+		},
+		{
+			"name": "/Tests/Packs/Essai/PackPhase1.lua",
+			"hash": "C9/lAprtQV34VaRd6mEHwW7H5ch09XqjDHUgPa/xQfM=",
+			"size": 6731
+		},
+		{
+			"name": "/Tests/Packs/Essai/PackPhase1.txt",
+			"hash": "4YjzPX0L+8eWs/z1RkCVCQ1U0AbiNtd8LoU01RP+Q3s=",
+			"size": 2865
+		},
+		{
+			"name": "/Tests/Packs/Essai/PackPhase1Import.txt",
+			"hash": "dezT//7AkF2XA760XF+b3tn268EZKiZ7O0umdnPR94A=",
+			"size": 1759
+		},
+		{
+			"name": "/Tests/Packs/Essai/PackTestChaman.lua",
+			"hash": "e+eKedDP/2ld/aSdF6jkHhfk1HhigYVWWb8O5tFMVQU=",
+			"size": 7495
+		},
+		{
+			"name": "/Tests/Packs/Essai/PackTestChaman.txt",
+			"hash": "O9R598K4hr81mx7To22twfy7U2DVI9pXwsoXZ4XFlAY=",
+			"size": 3086
+		},
+		{
+			"name": "/Tests/Packs/Essai/PackTestEvolutionsForeverAuras.lua",
+			"hash": "B9Ofq8fV6A8pkXMwOxOhk1PBLkyiwUfdk6r1g+2wGQ8=",
+			"size": 7334
+		},
+		{
+			"name": "/Tests/Packs/Essai/PackTestEvolutionsForeverAuras.txt",
+			"hash": "U3sBQUmCHV56XZannCVZxupHpkH7TCXURCNLAUnk3as=",
+			"size": 3526
+		},
+		{
+			"name": "/Tests/Packs/Guerrier/NOTES.md",
+			"hash": "pO3sbxwfWnWTZPC7cE0nJ2DMt2z/OdOU+Tsm87hPvbc=",
+			"size": 4860
+		},
+		{
+			"name": "/Tests/Packs/Guerrier/PackGuerrier.lua",
+			"hash": "xlvdOax4S2YTxjbAaGDtgHIW35135qWSzOBpuHFrpDw=",
+			"size": 4186
+		},
+		{
+			"name": "/Tests/Packs/Guerrier/PackGuerrier.txt",
+			"hash": "uXCOOG/Du9XqtE0yOQ8YfbXawS/b1L/VRKhbXgkrzW0=",
+			"size": 9158
+		},
+		{
+			"name": "/Tests/Packs/Guerrier/PackGuerrierForeverAuras.txt",
+			"hash": "8NPFVbI+7JARAD2LSZntIK9S131NBaWJtSzPaDpO+X0=",
+			"size": 8875
+		},
+		{
+			"name": "/Tests/Packs/Guerrier/PackTestGuerrier10.lua",
+			"hash": "rs3iFIaxc0WkwpXes+TqJsKM1v9eHvjh/5dQwk5MPe8=",
+			"size": 12307
+		},
+		{
+			"name": "/Tests/Packs/Guerrier/PackTestGuerrier10.txt",
+			"hash": "GvH4SpeIAObmcU7VuRNFUn33B4/3EkDL27k/9pwHw9U=",
+			"size": 5415
+		},
+		{
+			"name": "/Tests/Packs/Mage/NOTES.md",
+			"hash": "cek3m78YWEC/Pm3uDmgoMvUHKRfqOAQkKBV95iFNkwk=",
+			"size": 5643
+		},
+		{
+			"name": "/Tests/Packs/Mage/PackMage.lua",
+			"hash": "BFvqVSY4yG33THiURpBdhrTXYdVYdP8FcyoP5/QTMKU=",
+			"size": 3457
+		},
+		{
+			"name": "/Tests/Packs/Mage/PackMage.txt",
+			"hash": "jlJ3ceC9O9Yr88TffyqoTQgVu3ph0JyS349tIaTd53s=",
+			"size": 8783
+		},
+		{
+			"name": "/Tests/Packs/Mage/PackMageForeverAuras.txt",
+			"hash": "tP5TO+SOsdfhiLTHoLK6kKgja03SudnApc1iVJbqtOg=",
+			"size": 8538
+		},
+		{
+			"name": "/Tests/Packs/PackBuilder.lua",
+			"hash": "RTd5A0yB0HKdU6SrbySyfjQvsOO3UTQqVmy4rUlZino=",
+			"size": 37349
+		},
+		{
+			"name": "/Tests/Packs/PackFolders.lua",
+			"hash": "Ui3whg63/Qc0BsCLfqdXvLNchHuxVriQxhTSjB9eAsE=",
+			"size": 5063
+		},
+		{
+			"name": "/Tests/Packs/Paladin/NOTES.md",
+			"hash": "LyC2456XS79YukWkEwTkEg6d8yrP0lWyBynvkRQszjU=",
+			"size": 5890
+		},
+		{
+			"name": "/Tests/Packs/Paladin/PackPaladin.lua",
+			"hash": "X8dLzIOI6wqIu44ooDmBL/pzrOLg4mKZE29m5H5jZHE=",
+			"size": 4628
+		},
+		{
+			"name": "/Tests/Packs/Paladin/PackPaladin.txt",
+			"hash": "OXopYsyuDuv1NF5Vl5zz4+p3X0x6hyvSkrgIbX6SR0o=",
+			"size": 9238
+		},
+		{
+			"name": "/Tests/Packs/Paladin/PackPaladinForeverAuras.txt",
+			"hash": "+OipFjzNaReoxIFifl/jKIM810RlI0sETxVwo6c49D0=",
+			"size": 8818
+		},
+		{
+			"name": "/Tests/Packs/Pretre/NOTES.md",
+			"hash": "yVCK90dkBPZS4CHKck/P+0fY5kmExr/VKk32gEtxU+M=",
+			"size": 4740
+		},
+		{
+			"name": "/Tests/Packs/Pretre/PackPretre.lua",
+			"hash": "1ca12ZN0wlue0XjDeD4AQaF6YPPQqvA1CvMLHuGlGUc=",
+			"size": 3820
+		},
+		{
+			"name": "/Tests/Packs/Pretre/PackPretre.txt",
+			"hash": "UTT4X5SslwLl0eqQEZz5pZEwManbJoK3AkthcQzPaCo=",
+			"size": 8383
+		},
+		{
+			"name": "/Tests/Packs/Pretre/PackPretreForeverAuras.txt",
+			"hash": "lTpw2zqRvYtZmAbybv/I9Z/+HnHu0TVKXSONxT7FP4M=",
+			"size": 8162
+		},
+		{
+			"name": "/Tests/Packs/Regenerate.lua",
+			"hash": "mIfE29HWQMR2zAnxjlEo9GEjiOCcIuhMGHkQOm5AlJ0=",
+			"size": 1918
+		},
+		{
+			"name": "/Tests/Packs/Utility/Announcements/PackAnnouncements.lua",
+			"hash": "Gcg2FflFe8pUuN9/0eeAwxALKI1ZGBdQIvYIGwDxyCM=",
+			"size": 2609
+		},
+		{
+			"name": "/Tests/Packs/Utility/Announcements/PackAnnouncements.txt",
+			"hash": "L9oZ/Oe7eAGQW+qFSZIGWnOkSgTdXW9MQTrNPLk/YOA=",
+			"size": 1979
+		},
+		{
+			"name": "/Tests/Packs/Utility/ArmorShred/PackArmorShred.lua",
+			"hash": "WfIBQ7XcwQ6UeYDS8hfFhgApJfGDnmHbA5bIit3eHs4=",
+			"size": 871
+		},
+		{
+			"name": "/Tests/Packs/Utility/ArmorShred/PackArmorShred.txt",
+			"hash": "N+RbKla5oYJ24gvgNUoJo8E8mqEA6ZvAf+1OWdVEDZQ=",
+			"size": 1573
+		},
+		{
+			"name": "/Tests/Packs/Utility/BuffCheck/PackBuffCheck.lua",
+			"hash": "bS9i3Q/rMqbkv+YKg/yYlGpUsBb6oGHg1Zihq+uNcLA=",
+			"size": 1349
+		},
+		{
+			"name": "/Tests/Packs/Utility/BuffCheck/PackBuffCheck.txt",
+			"hash": "pWXUYuVYR8uBpQalfoc+bnm9AM31Cr0akP3asQIsw10=",
+			"size": 2043
+		},
+		{
+			"name": "/Tests/Packs/Utility/Campfire/PackCampfire.lua",
+			"hash": "moOxGqEET0PFdNVgbOiEE1Uz5PLdTFRjSYwcMYCj3s8=",
+			"size": 2429
+		},
+		{
+			"name": "/Tests/Packs/Utility/Campfire/PackCampfire.txt",
+			"hash": "GvNBgbGWrVsK5INc6+Lms3G6Ir5tym6N3AXUkgLRjWA=",
+			"size": 2149
+		},
+		{
+			"name": "/Tests/Packs/Utility/CenterMark/PackCenterMark.lua",
+			"hash": "llItN5dY8cun0svfMdriUhVx3v/u6WxVH8tyI8oc8w0=",
+			"size": 703
+		},
+		{
+			"name": "/Tests/Packs/Utility/CenterMark/PackCenterMark.txt",
+			"hash": "DngnVvTfCTos4WWPQQG/3jG8sBcgmwn9JlA1QN1zBdg=",
+			"size": 1077
+		},
+		{
+			"name": "/Tests/Packs/Utility/CharacterStats/PackCharacterStats.lua",
+			"hash": "qcAXWuyyz0bqeLj/4KG3gguw7RJLjjTwxvzBBO7y13E=",
+			"size": 1167
+		},
+		{
+			"name": "/Tests/Packs/Utility/CharacterStats/PackCharacterStats.txt",
+			"hash": "MaEMcdsQZkb0Hvx8zzaT8XO9fouAE2wIiMdK78IMjFU=",
+			"size": 1387
+		},
+		{
+			"name": "/Tests/Packs/Utility/CombatItems/PackCombatItems.lua",
+			"hash": "G05c8BLJuVKZTtA9+BivMMCD2jvp/mKdSpZZ+BeWHqc=",
+			"size": 1845
+		},
+		{
+			"name": "/Tests/Packs/Utility/CombatItems/PackCombatItems.txt",
+			"hash": "Iipyu/S4OBCqZgCxtOVIjZjf1cU3o8I6T1PnwCGk3wg=",
+			"size": 2974
+		},
+		{
+			"name": "/Tests/Packs/Utility/CombatText/PackCombatText.lua",
+			"hash": "H0gCzsTpvkqv5TMmzMFR3dRVM14zQip5wrUAFm4QsPI=",
+			"size": 2205
+		},
+		{
+			"name": "/Tests/Packs/Utility/CombatText/PackCombatText.txt",
+			"hash": "fkrLn1wptGnRjMcxnyTtLY9xoaZws7orQHyF7W/xxxA=",
+			"size": 1866
+		},
+		{
+			"name": "/Tests/Packs/Utility/ConjuredSupplies/PackConjuredSupplies.lua",
+			"hash": "xiAFMx7wrwfHH71soYLmuUBE8AMYDCxwF08Qr6rIie8=",
+			"size": 1165
+		},
+		{
+			"name": "/Tests/Packs/Utility/ConjuredSupplies/PackConjuredSupplies.txt",
+			"hash": "w0kc70T5rKNg6x9VG2qBSjGAx+fYX4jg65VTBd5+PVg=",
+			"size": 2245
+		},
+		{
+			"name": "/Tests/Packs/Utility/CrowdControl/PackCrowdControl.lua",
+			"hash": "TWF32FP1HgVvHS7Rur8rWsBqyIklrL0IZQBTNhO/bJI=",
+			"size": 1387
+		},
+		{
+			"name": "/Tests/Packs/Utility/CrowdControl/PackCrowdControl.txt",
+			"hash": "CD+ZJ4m0cvenmn1xJdUA7WHMjpi1KCWf680VXCFrNVI=",
+			"size": 1802
+		},
+		{
+			"name": "/Tests/Packs/Utility/EnemyTargets/PackEnemyTargets.lua",
+			"hash": "QhGJ3SbDBXYX4KaS+fY5Rvwe0WYqau8UxW0gtgRtSo8=",
+			"size": 967
+		},
+		{
+			"name": "/Tests/Packs/Utility/EnemyTargets/PackEnemyTargets.txt",
+			"hash": "NuUOx+yyGssZBXdkpz56oPnFmfYXuxj3so0yASs/m1o=",
+			"size": 1203
+		},
+		{
+			"name": "/Tests/Packs/Utility/EngineeringItems/PackEngineeringItems.lua",
+			"hash": "b3b1Xe4zdroykK6Ynd+VJxkOXXoiZAR2qU4T1CjdPH0=",
+			"size": 921
+		},
+		{
+			"name": "/Tests/Packs/Utility/EngineeringItems/PackEngineeringItems.txt",
+			"hash": "JA3Ns+CKezux9R1D4YJTA3tI8N/z32aMu1Th4pIuay0=",
+			"size": 1525
+		},
+		{
+			"name": "/Tests/Packs/Utility/EquipmentSets/PackEquipmentSets.lua",
+			"hash": "HDHvWAc4DPiT7Ggx/vIbnbRjRaoRXrLjf67/y+FRF2U=",
+			"size": 1830
+		},
+		{
+			"name": "/Tests/Packs/Utility/EquipmentSets/PackEquipmentSets.txt",
+			"hash": "1McD2kzxJMnCwu/EHFbsk2gbWIwCCM0D9sGcE6kT6iM=",
+			"size": 1913
+		},
+		{
+			"name": "/Tests/Packs/Utility/GroupExperience/PackGroupExperience.lua",
+			"hash": "HrPhDgfRPfWiIsVUi4cDbV1nDEyQ5/xncuX7T5XK/Fw=",
+			"size": 3447
+		},
+		{
+			"name": "/Tests/Packs/Utility/GroupExperience/PackGroupExperience.txt",
+			"hash": "xI7/tlP6m9dd7z4MjsKuPMbrTsrwedPpgyI9ZBXvFx8=",
+			"size": 2545
+		},
+		{
+			"name": "/Tests/Packs/Utility/GuildCampfires/PackGuildCampfires.lua",
+			"hash": "4j6VqOswL1X1TfUMY0YjuSg6t9uo2/EIVFAp6zUDvbI=",
+			"size": 2501
+		},
+		{
+			"name": "/Tests/Packs/Utility/GuildCampfires/PackGuildCampfires.txt",
+			"hash": "ao8ftu/R3PNBlvd9e37ugnFgh64bLMgede5EcipT1gg=",
+			"size": 1919
+		},
+		{
+			"name": "/Tests/Packs/Utility/LevelProgress/PackLevelProgress.lua",
+			"hash": "3UPiB8Ryzz5mh2kNhdzigXI/teCOCJBXJjJgvOPd3po=",
+			"size": 1095
+		},
+		{
+			"name": "/Tests/Packs/Utility/LevelProgress/PackLevelProgress.txt",
+			"hash": "/C8Up4rVvtcNX6DLm5VoVApCb/ZDZm2SAhPUhUj6EGg=",
+			"size": 1511
+		},
+		{
+			"name": "/Tests/Packs/Utility/NameplateAggro/PackNameplateAggro.lua",
+			"hash": "nNHWo8U3H47yK1cLp6+5fidFBrf7SfAc2P5J7NMpy6M=",
+			"size": 1145
+		},
+		{
+			"name": "/Tests/Packs/Utility/NameplateAggro/PackNameplateAggro.txt",
+			"hash": "LdDiCHIBqSTzQ46SEzKaB9k3nIPPZJVcybFkBVIpP3w=",
+			"size": 1274
+		},
+		{
+			"name": "/Tests/Packs/Utility/ObjectHighlight/PackObjectHighlight.lua",
+			"hash": "d2ZVq2LfdmfF2VnOlFY+dUpJSPyJ3LbNzbvAqRKicJw=",
+			"size": 775
+		},
+		{
+			"name": "/Tests/Packs/Utility/ObjectHighlight/PackObjectHighlight.txt",
+			"hash": "sAGybc+Ubn+EJzfbrygxkXx/w9HLWl2ZGrk8KhIkCVY=",
+			"size": 1161
+		},
+		{
+			"name": "/Tests/Packs/Utility/PrePullCheck/PackPrePullCheck.lua",
+			"hash": "6TMuodud6iHaXTe6Coqs05K2TPfETYJ0W11xT6OOOzU=",
+			"size": 1394
+		},
+		{
+			"name": "/Tests/Packs/Utility/PrePullCheck/PackPrePullCheck.txt",
+			"hash": "unrXyiFFI1wnPfIgn5r+6XLYSQjNmLtMc9iaELUeaxA=",
+			"size": 2085
+		},
+		{
+			"name": "/Tests/Packs/Utility/RaidCoverage/PackRaidCoverage.lua",
+			"hash": "rtmazr7o/5rMqVePTQbKfH0Kk+8DHlsB6LB30N2r+yA=",
+			"size": 1488
+		},
+		{
+			"name": "/Tests/Packs/Utility/RaidCoverage/PackRaidCoverage.txt",
+			"hash": "6w5VJMEF9fzkLfVrwHE9vyFoVZsBpJge+ap+bSCnAdk=",
+			"size": 2079
+		},
+		{
+			"name": "/Tests/Packs/Utility/ReadyFlash/PackReadyFlash.lua",
+			"hash": "De6b1+Y3Kma5zLqKvSZpM8zuoaYc8dj3WzvaIUSLy5U=",
+			"size": 2593
+		},
+		{
+			"name": "/Tests/Packs/Utility/ReadyFlash/PackReadyFlash.txt",
+			"hash": "EHHSz0mvopIN0ZIUhzMYlwa4RvbHGSwEmQD7VIoqgaY=",
+			"size": 2725
+		},
+		{
+			"name": "/Tests/Packs/Utility/ShieldMeter/PackShieldMeter.lua",
+			"hash": "+aTogzh6aIEf6jXvb4bF+DiXu3F9ktFUjzkr8MsqeLY=",
+			"size": 1031
+		},
+		{
+			"name": "/Tests/Packs/Utility/ShieldMeter/PackShieldMeter.txt",
+			"hash": "qNO1EX005HSpPh3XXEX0bgkAiEPkV3md+1R+fUxPhfw=",
+			"size": 1623
+		},
+		{
+			"name": "/Tests/Packs/Utility/TargetDebuffs/PackTargetDebuffs.lua",
+			"hash": "RxvQMoPM97+mnZoU3dtbl7BtRBcFXVijguLc/y3/5Fw=",
+			"size": 1555
+		},
+		{
+			"name": "/Tests/Packs/Utility/TargetDebuffs/PackTargetDebuffs.txt",
+			"hash": "vAP9QTVkyRRpl0gr3QSnQH5Fd3uciLOE1d65OLbvwIM=",
+			"size": 2526
+		},
+		{
+			"name": "/Tests/Packs/Utility/UtilityPackBuilder.lua",
+			"hash": "2HJ3fcOZmlWaL/rFdkrDV9m5CheQsuEyYjSsGfdYtw0=",
+			"size": 5952
+		},
+		{
+			"name": "/Tests/Packs/Utility/WorldReminders/PackWorldReminders.lua",
+			"hash": "OfBseW6M5clB51yclf+jH4VZurgXBGSeVbs0PTDOamo=",
+			"size": 1364
+		},
+		{
+			"name": "/Tests/Packs/Utility/WorldReminders/PackWorldReminders.txt",
+			"hash": "Z8Dr022b0RAmD1Et/jWnahvXlAT1diCT0aj0BFHnq9M=",
+			"size": 1949
+		},
+		{
+			"name": "/Tests/Packs/VerificationPack.lua",
+			"hash": "9/cmVq2Jth3EdW4jNp8mC6LAsD7vkV+PZCss9CxnhM4=",
+			"size": 2460
+		},
+		{
+			"name": "/Tests/Packs/Voleur/NOTES.md",
+			"hash": "ZLfPGWxrwjbmGtgWaQiDMV2OwR6ptiR4EKquQ8MdJWg=",
+			"size": 4005
+		},
+		{
+			"name": "/Tests/Packs/Voleur/PackVoleur.lua",
+			"hash": "DaUsvnfSdss7vchInzV0y2gMM+RvgsVZB7ZsC2AjggI=",
+			"size": 4366
+		},
+		{
+			"name": "/Tests/Packs/Voleur/PackVoleur.txt",
+			"hash": "GQHhMNb5N753hDzCKkroU3pQcSkmxxY6WcNE5onJeas=",
+			"size": 9659
+		},
+		{
+			"name": "/Tests/Packs/Voleur/PackVoleurForeverAuras.txt",
+			"hash": "1WE1UGJO/IP7DzYLvDMLZ2MERUFIpcDNq8nU91gJMpk=",
+			"size": 9403
+		},
+		{
+			"name": "/Tests/run.lua",
+			"hash": "l+0wcJcxsLFb1a3luMA/lvb9fWf79RejeBLdqrsS7Yo=",
+			"size": 5984
+		},
+		{
+			"name": "/Tests/Scenarios/01_Load.lua",
+			"hash": "2aDIzj1P0silfUVSzqHj7ntQkvP8e+rqGVlcHpYsFlE=",
+			"size": 298
+		},
+		{
+			"name": "/Tests/Scenarios/02_BuffOutOfCombat.lua",
+			"hash": "lhOtX1JsKVWGPmEhdmFn18O7I+10KZYkpjVJf9i/hjc=",
+			"size": 2240
+		},
+		{
+			"name": "/Tests/Scenarios/03_BuffInCombat.lua",
+			"hash": "OR1sJ/ygkMpctg2EKU4l1kJDqLo/cO+EbfWP9ipHJIA=",
+			"size": 3397
+		},
+		{
+			"name": "/Tests/Scenarios/04_TemplateSpellIds.lua",
+			"hash": "HTXaNyfqa+YZ9OhhxKmU1JQQKq43Qa+yUvNfOEZcn0c=",
+			"size": 4970
+		},
+		{
+			"name": "/Tests/Scenarios/05_FullAddWhileLoaded.lua",
+			"hash": "Yvf/J6Rk98SIIx5JZVcw4te3D6xAqW/eOM2b1RqjjiM=",
+			"size": 2271
+		},
+		{
+			"name": "/Tests/Scenarios/06_CDMKeepTimingInCombat.lua",
+			"hash": "lo1FnkMpLckgmtdjr/86Y0f2NSej0cmt6nVUEoqCFZE=",
+			"size": 6518
+		},
+		{
+			"name": "/Tests/Scenarios/07_CDMNativeFallback.lua",
+			"hash": "LBbCLW34DpJEQajHxjv4eAHWkNI0wylc0lRmtiSUUW0=",
+			"size": 12132
+		},
+		{
+			"name": "/Tests/Scenarios/08_ProtectedRegionAnchor.lua",
+			"hash": "NnNLu2E/axA8qIUGkz/tD5S0rzUXhlTJEN2FMybPUrA=",
+			"size": 2302
+		},
+		{
+			"name": "/Tests/Scenarios/09_CDMSpareAnchorInCombat.lua",
+			"hash": "m0j1GVXPEAOaW8cLhXFvecqMpo5w5Y4Ol8j3g8Ebau8=",
+			"size": 9107
+		},
+		{
+			"name": "/Tests/Scenarios/11_AnchorParentMissingTarget.lua",
+			"hash": "Ej9DVwgFLrUx2OWpTbbVjkX1YZhyXnKVpgkWCVJPzso=",
+			"size": 2462
+		},
+		{
+			"name": "/Tests/Scenarios/12_SecretRestrictionsHelpers.lua",
+			"hash": "4TVUAHz9/1GXdSOp852tHeQWjQNczeYC9U/ZJE9l16w=",
+			"size": 4609
+		},
+		{
+			"name": "/Tests/Scenarios/13_SpellCooldownState.lua",
+			"hash": "i/ipd3diVghXi5AWW2B+TC+OykJWOU4F+rT5ogXt4rE=",
+			"size": 5400
+		},
+		{
+			"name": "/Tests/Scenarios/14_SecretConditions.lua",
+			"hash": "+U9nkY7VGK3UFc45wOpZj8FzIskgMZpZA3LdEuL5v+o=",
+			"size": 3987
+		},
+		{
+			"name": "/Tests/Scenarios/15_CooldownViewerTrigger.lua",
+			"hash": "JzMMmUg5EGmllj+qfmCTzaZdr4krXbrxKJwvyoHetdI=",
+			"size": 4208
+		},
+		{
+			"name": "/Tests/Scenarios/16_ForeverAurasImport.lua",
+			"hash": "RRcvHFFyX9Wb5Uyp6VnayeoIrgHyMmq5VAXMAzlzAw8=",
+			"size": 7516
+		},
+		{
+			"name": "/Tests/Scenarios/17_SpellNameInput.lua",
+			"hash": "64rOOT7JWNFqim49sE/2fGURY54fu/hoS/LdWfnwAQI=",
+			"size": 3967
+		},
+		{
+			"name": "/Tests/Scenarios/18_SecretAuraRanks.lua",
+			"hash": "XLq2nkQrUJtx+wfBgyCrMFKVlFLIG/pKVoXJ30QVHTY=",
+			"size": 1772
+		},
+		{
+			"name": "/Tests/Scenarios/19_Modernize.lua",
+			"hash": "wlcGuOjc8dzHUE7fP9GtUGnp6+U06KAE+/g96PDPwJY=",
+			"size": 10296
+		},
+		{
+			"name": "/Tests/Scenarios/20_SecretAuraGlow.lua",
+			"hash": "rG0P6TlNPx7RAtGBq9KTizZeDN0hquVFneCl1ogxDTM=",
+			"size": 4053
+		},
+		{
+			"name": "/Tests/Scenarios/21_AnchorToContent.lua",
+			"hash": "CDh1kTyBk4LkVOnvqGSRKPYqcTOOvNTHoydM8TP3vO8=",
+			"size": 4721
+		},
+		{
+			"name": "/Tests/Scenarios/22_ForeverSpecialization.lua",
+			"hash": "8xQx+eJinf9nXUJC61AnfBw67cbIfUNE/QzzCB/oj9w=",
+			"size": 2312
+		},
+		{
+			"name": "/Tests/Scenarios/23_ClassPacksConditions.lua",
+			"hash": "C/0c4y88iCLMg5k7ZK744Ie8+juzdRDkQVL8bk9XL8s=",
+			"size": 1585
+		},
+		{
+			"name": "/Tests/Scenarios/25_SavedVariablesSurviveLogin.lua",
+			"hash": "XN4D1CW1vL6azNf1YwhyWYQu9lXW+n0lGxKytsBUdrk=",
+			"size": 4167
+		},
+		{
+			"name": "/Tests/Scenarios/26_CDMSetup.lua",
+			"hash": "xKW7oJVZaiOxbrQP2vAV20luuth/mp1bIjCYSv5IakY=",
+			"size": 11026
+		},
+		{
+			"name": "/Tests/Scenarios/27_SecretAuraFlow.lua",
+			"hash": "ipM4Vs8PbmB3S24Bbk02P49Bog+o3RqMB6cJotNjp8Q=",
+			"size": 11022
+		},
+		{
+			"name": "/Tests/Scenarios/28_SecretAuraPreview.lua",
+			"hash": "w7Yn7pD/4qM0Exgo+rfaQSceoxgr27MwUc7R8w8L9fo=",
+			"size": 8847
+		},
+		{
+			"name": "/Tests/Scenarios/29_CooldownViewerTriggerBehavior.lua",
+			"hash": "bAr0TzWpd1n5fYcDZMqWr0JAuXsjwlv9M/h1z9D4+2M=",
+			"size": 49870
+		},
+		{
+			"name": "/Tests/Scenarios/30_NativeProgressPainting.lua",
+			"hash": "K7xBg+Tp0rqZJgZIUwIyrXf7a20PtYHC+V+kSyQan7A=",
+			"size": 21577
+		},
+		{
+			"name": "/Tests/Scenarios/31_OptionsContract.lua",
+			"hash": "b57i1zijFpopmKF3HvYhoabq+c6oTunhMLbRf9+E4ec=",
+			"size": 149110
+		},
+		{
+			"name": "/Tests/Scenarios/32_SecretTriggerContract.lua",
+			"hash": "E/g/U/ZwBOqzyr7tHhpKRjzzEyvwZHO0FSXU/weBFNw=",
+			"size": 53456
+		},
+		{
+			"name": "/Tests/Scenarios/33_RestrictedTriggersContract.lua",
+			"hash": "oT3qz3U6trerXavwtDqsEOhlcezHOWGRqBfEA9Cs54g=",
+			"size": 30328
+		},
+		{
+			"name": "/Tests/Scenarios/34_OptionsFilesContract.lua",
+			"hash": "wgQy6cllw2gCAUO5v1OiklvppJCaYD9q+VxBIbXzPh4=",
+			"size": 57034
+		},
+		{
+			"name": "/Tests/Scenarios/35_RegionBlocksContract.lua",
+			"hash": "JKkzIlNg9RFjfwIsndPXZx1+qV/+XCCPkZJAXJLjdyU=",
+			"size": 24217
+		},
+		{
+			"name": "/Tests/Scenarios/36_OptionsBlocksContract.lua",
+			"hash": "xz6cf8E/BhbVu/BbyKk5s9UTl/p9+lO7LNQPpmVhZ0M=",
+			"size": 32763
+		},
+		{
+			"name": "/Tests/Scenarios/37_CoreBlocksContract.lua",
+			"hash": "CqES3BepK1s6x3/3aLnNuTjlW7DvHXT7OFpNalfZOgI=",
+			"size": 43567
+		},
+		{
+			"name": "/Tests/Scenarios/38_GlowPreviewContract.lua",
+			"hash": "6FR2+00Ac9vIdB4eK9q4NkWLHVkQqABnPUpIXc9K9AM=",
+			"size": 38180
+		},
+		{
+			"name": "/Tests/Scenarios/39_AppearanceContract.lua",
+			"hash": "tb4p4KdN5T+3Z6NupfPRmjF/wB5jCq7gx/sG9uJ4IBE=",
+			"size": 33927
+		},
+		{
+			"name": "/Tests/Scenarios/40_UnitGlowContract.lua",
+			"hash": "kLiZdH0zZcxha1y+B3iA5DynBALcbyy2stGYJ68Lc0M=",
+			"size": 15700
+		},
+		{
+			"name": "/Tests/Scenarios/41_AuraBackups.lua",
+			"hash": "6bLG0VZiueyajdnfUFwhtvPc0PaZxtPbso2sTmJJRKM=",
+			"size": 4270
+		},
+		{
+			"name": "/Tests/Scenarios/42_ForeverAurasRealExport.lua",
+			"hash": "PYOmuLUhz2gYUcg4D3o3DkEP4sKqwWnsAwbUE6CNEcQ=",
+			"size": 2510
+		},
+		{
+			"name": "/Tests/Scenarios/43_ConditionsContract.lua",
+			"hash": "qfOj4ouC4pZec3zB6fSbOlAIlhJfBYifcPajhP/5HVo=",
+			"size": 82754
+		},
+		{
+			"name": "/Tests/Scenarios/44_FlowAnchorContract.lua",
+			"hash": "QBmEyDH1L5SAdKEh2FMx1NqGEpI4Kj6cEOICTEIJZ9A=",
+			"size": 26459
+		},
+		{
+			"name": "/Tests/Scenarios/45_SingleContract.lua",
+			"hash": "b4XHNaNALoLcnQxa56F8a4trda7gMoM8CHWrGgyoG7A=",
+			"size": 101250
+		},
+		{
+			"name": "/Tests/Scenarios/46_FlowLayoutContract.lua",
+			"hash": "jERPwY8CyidURTzEdxZFfzUdDoUPmw8+qfigUitUq5g=",
+			"size": 31602
+		},
+		{
+			"name": "/Tests/Scenarios/47_DisplayCoreContract.lua",
+			"hash": "BxjDHm1Tlh4BsDHlL6hzzwmJl8v5qn/1AG+MQvqoo3E=",
+			"size": 83415
+		},
+		{
+			"name": "/Tests/Scenarios/48_Lot6aContract.lua",
+			"hash": "5/EH7xTfYBo5sszhW1i9yjrbRaRIHTDOvPzWB4YKo8k=",
+			"size": 95293
+		},
+		{
+			"name": "/Tests/Scenarios/49_CooldownViewerCatalogContract.lua",
+			"hash": "oAfHqMoD0JDn2YapGCPgv0umLrHrn763TGo3iHUCCak=",
+			"size": 103182
+		},
+		{
+			"name": "/Tests/Scenarios/50_AppearanceContract.lua",
+			"hash": "MNbE4qSwBfYG1WEzyQi1VHG0GSM8FXiWcWNA9TRjS1I=",
+			"size": 100253
+		},
+		{
+			"name": "/Tests/Scenarios/51_Lot7cBlocksContract.lua",
+			"hash": "RhzHIWDzawhRnjc+VlZvZ6PGKlDm9KGbmtBgJlwFHYg=",
+			"size": 83773
+		},
+		{
+			"name": "/Tests/Scenarios/52_RemovedFunctionReplacements.lua",
+			"hash": "+Qs14IvWbKPsTdJLMP+r0d+HANFENBR+d1NA0FFuA9I=",
+			"size": 5452
+		},
+		{
+			"name": "/Tests/Scenarios/53_ConditionAnimation.lua",
+			"hash": "GOODnFx4gxfHloUFUIAnocR4FBhYPLPmWq2Cy81+D5Q=",
+			"size": 4644
+		},
+		{
+			"name": "/Tests/Scenarios/54_SecretPercentConditions.lua",
+			"hash": "HyPHLw+WH95vJgSTdSopl9lIHrc5CpTv65fczfnveJI=",
+			"size": 7373
+		},
+		{
+			"name": "/Tests/Scenarios/55_SecretSubRegionConditions.lua",
+			"hash": "oPOhVHaLv21Hgu5Hoib4nG9Qq8P8S5IBEy+Yo4AU3S0=",
+			"size": 13726
+		},
+		{
+			"name": "/Tests/Scenarios/56_UpdateFontCategory.lua",
+			"hash": "gcpuVvrzu8tYCZ2xteXCygr79sObePqMWG1HCbaJm7E=",
+			"size": 2993
+		},
+		{
+			"name": "/Tests/Scenarios/57_PasteConditionTriggers.lua",
+			"hash": "YucZZxKuBUen4lGVQ+3TiRKqXE+GJZ/8EZfeze6Vt5A=",
+			"size": 1455
+		},
+		{
+			"name": "/Tests/Scenarios/58_TriggerExpression.lua",
+			"hash": "2BFc6lilJd19fWTg3gH29dm25eRu9WDeHjoZ0P1Z8vI=",
+			"size": 2024
+		},
+		{
+			"name": "/Tests/Scenarios/59_UnusedAuras.lua",
+			"hash": "Su6DP8SmTPon25pLWdw9Aet5h4YQfgRXbS3fa8Pz7wY=",
+			"size": 4914
+		},
+		{
+			"name": "/Tests/Scenarios/60_CpuCost.lua",
+			"hash": "NvBr35y0cEHazs5TKAHpNg17yIIWW08nt+rYDEDpkPI=",
+			"size": 5091
+		},
+		{
+			"name": "/Tests/Scenarios/61_SecretAbbreviatedText.lua",
+			"hash": "WJCM1RX75EK8/ek9Ca63jk53FgUjcq585rgxYD+8Pfg=",
+			"size": 1974
+		},
+		{
+			"name": "/Tests/Scenarios/62_PartialImport.lua",
+			"hash": "4iIBdSB7Wf/GawtSwu7o/C8fNKz0cS6K9AwlQdJEhP0=",
+			"size": 2470
+		},
+		{
+			"name": "/Tests/Scenarios/63_AuraTags.lua",
+			"hash": "ZVjh+q6VsalQp0TnfIlwGsUiaSfIeVjw2MtgoHMHi34=",
+			"size": 2133
+		},
+		{
+			"name": "/Tests/Scenarios/64_UndoRedo.lua",
+			"hash": "rI0Pbc9fSCIMpksU3YwIxgNWa11LKQyL9oU/yDNPz1g=",
+			"size": 5679
+		},
+		{
+			"name": "/Tests/Scenarios/65_ReplaceValues.lua",
+			"hash": "RZp0tlCA3tj5Tabr09gRuYyMiLOgyDtx0PAvtx7O5II=",
+			"size": 3735
+		},
+		{
+			"name": "/Tests/Scenarios/66_AuraShownTrigger.lua",
+			"hash": "Uirl4kBe1DnllfFbLXRoqfmXs7uUH1pwkzaWWBnYfpI=",
+			"size": 4213
+		},
+		{
+			"name": "/Tests/Scenarios/67_AuraSets.lua",
+			"hash": "pXawhG78D2PkwuTL2NgDWr0oc/tEMTyhZQyzXrzKxFM=",
+			"size": 3599
+		},
+		{
+			"name": "/Tests/Scenarios/68_EditModePlacement.lua",
+			"hash": "9ejNRuC0ltgpQP/cf0A4A8HnzMalddSj8ABWYe8gpLM=",
+			"size": 37274
+		},
+		{
+			"name": "/Tests/Scenarios/69_FrozenMarker.lua",
+			"hash": "vG3c/itjJQVZ27FhtWCwXJ6agUGq2NfM85KVMWEttoA=",
+			"size": 4188
+		},
+		{
+			"name": "/Tests/Scenarios/70_PixelSnapping.lua",
+			"hash": "HlHEynum6/wjvYbT58qJKvgiyLxQqHmmjtgDq4ndDFY=",
+			"size": 2629
+		},
+		{
+			"name": "/Tests/Scenarios/71_GroupConditions.lua",
+			"hash": "9S9hiIEvBuL91ozLcjyT+oQRWCZwn1YsnMfyGAgIK9Q=",
+			"size": 5843
+		},
+		{
+			"name": "/Tests/Scenarios/72_LoadArguments.lua",
+			"hash": "N545xe21wS25x7cZFBq9qLjmpBKH2Dpow+S/AQVjQI4=",
+			"size": 1381
+		},
+		{
+			"name": "/Tests/Scenarios/73_PlayerMovingWatch.lua",
+			"hash": "WvgcIYClT7ohp0UM+33N9AkEaedf6Lf6p2llK4MDPZw=",
+			"size": 1437
+		},
+		{
+			"name": "/Tests/Scenarios/74_DemoCommand.lua",
+			"hash": "k0Tkr8Ntx+NQfkcs4WQq/db8e3SM8W67GhC9Jmu1qhk=",
+			"size": 1483
+		},
+		{
+			"name": "/Tests/Scenarios/75_TutorialCopies.lua",
+			"hash": "7gAM3MvcxWDnNqS4pDDgwjpzc12p7ggoxaW5dt6IUNM=",
+			"size": 2263
+		},
+		{
+			"name": "/Tests/Scenarios/76_HealthAbsorbs.lua",
+			"hash": "YFnR9KJj3iSKlNNbIrzoiFZ4r+ug/qIXjpjSfeGJ0M4=",
+			"size": 5404
+		},
+		{
+			"name": "/Tests/Scenarios/77_ComboPointsTarget.lua",
+			"hash": "uLEQo02pLBcsqXLyurlcr2MIcmXVqWVFeGNZo4ZFLKo=",
+			"size": 3091
+		},
+		{
+			"name": "/Tests/Scenarios/78_StartCollapsedUndo.lua",
+			"hash": "vl/vvpxKajdoUoFWNCZSCtdvrxen2wOY7wHnBWNzscQ=",
+			"size": 3124
+		},
+		{
+			"name": "/Tests/Scenarios/79_DisplayButtonInitialize.lua",
+			"hash": "lJJ/rQgUL6WFRRd4Fn//TiFqVYhzBvnjoNFoQ2z8Wio=",
+			"size": 10576
+		},
+		{
+			"name": "/Tests/Scenarios/80_GenericTriggerCustomAdd.lua",
+			"hash": "yH+8m5XPgVjvAaUmq6PBvsg5BXtzNcEEjpuLOwioLmA=",
+			"size": 6052
+		},
+		{
+			"name": "/Tests/Scenarios/83_ReplaceNameDescFuncs.lua",
+			"hash": "1xf1YyptMW9NwL0d8vBdkt0b9Jbuqt2mtUfDvWExUKU=",
+			"size": 9163
+		},
+		{
+			"name": "/Tests/Scenarios/84_DemoRandomTimers.lua",
+			"hash": "NpVCiet86mr27Cu6xLR2tweSonpwkEsh3d0z5jdL6j0=",
+			"size": 4318
+		},
+		{
+			"name": "/Tests/Scenarios/85_CustomCodeCooldownAndLoadFlag.lua",
+			"hash": "BgrHB47faiL91qusK4CgOrkgCD+S2/PlIIKJun5mRXo=",
+			"size": 5687
+		},
+		{
+			"name": "/Tests/Scenarios/86_UtilityPacks.lua",
+			"hash": "k3IGL8kYbS+YRQ9gbnG/KF/6Y3S1cTSj4QfHEVK2UAo=",
+			"size": 6660
+		},
+		{
+			"name": "/Tests/Scenarios/87_SecretThreatSituation.lua",
+			"hash": "qn+HOmZRsNpkfJ9/9tzr0fDyhWqln704rKJK173VrxY=",
+			"size": 4052
+		},
+		{
+			"name": "/Tests/Scenarios/88_PackLibrary.lua",
+			"hash": "MBm0FczZPJF4Jc9qBxhqdASW0FeHq1vPqTBne1bYmlA=",
+			"size": 12938
+		},
+		{
+			"name": "/Tests/Scenarios/89_ArcaneBlastStacks.lua",
+			"hash": "2NK93NgcXrijEipwSbCxRRSKt9+wxhz/QZbl7mBNBPU=",
+			"size": 2694
+		},
+		{
+			"name": "/Tests/Scenarios/90_PreviewIconFixedDuration.lua",
+			"hash": "2ZoZ2J9pJix41zpuanD5khJHTfP0MPxeObdXG11o3rw=",
+			"size": 1671
+		},
+		{
+			"name": "/Tests/Scenarios/91_ForkVersionMatches.lua",
+			"hash": "bLn58WFLetCbrGi3LoYrU0Dorr2R4xohFWo2SL8bLyI=",
+			"size": 1620
+		},
+		{
+			"name": "/Tests/Scenarios/92_SecretCustomDuration.lua",
+			"hash": "Y4R+gYiZWQdZf0IJRjkFGGdGrSRsWDT5i0oZlsyWrrI=",
+			"size": 1457
+		},
+		{
+			"name": "/Tests/Scenarios/93_SpellCastSucceededSpellId.lua",
+			"hash": "gpwVw94Y6KVOyxtZreeaMubN3iA+miO1nl7m/iZKAC8=",
+			"size": 1922
+		},
+		{
+			"name": "/Tests/Scenarios/94_PackSync.lua",
+			"hash": "+PaHB3RhmkxBJ3UuetuBvn/OiPfj8ZkvGnAFelyudkk=",
+			"size": 2605
+		},
+		{
+			"name": "/Tests/Scenarios/95_GroupAnimationSync.lua",
+			"hash": "a0uNbpZiFwNcB9S8CmzcfsTKVP33ZcvMn7urRcQldi0=",
+			"size": 3348
+		},
+		{
+			"name": "/Tests/Scenarios/96_MoverSizerRounding.lua",
+			"hash": "TuZZVvh1kzjTFHHjGKUyR1fBm7Q2Ro0ZMGefDwI74Hc=",
+			"size": 15312
+		},
+		{
+			"name": "/Tests/Scenarios/97_PlacementSnap.lua",
+			"hash": "bmIn6cp+BDrA/1tbkywSLk8Lg9XM/ECnA0vxpjLLFQM=",
+			"size": 11789
+		},
+		{
+			"name": "/Tests/Scenarios/98_AnchorLinks.lua",
+			"hash": "+QYLgX8RZ3zYCtQ2RqBXunK1Cj1I6DD3ZejEF1snkn4=",
+			"size": 5828
+		},
+		{
+			"name": "/Tests/Scenarios/99_PlacementMode.lua",
+			"hash": "1o7P2/jB2eUcqNM4YtC7bkOWKnhu3hd6r1ogjcAD2ks=",
+			"size": 13189
+		},
+		{
+			"name": "/TICKETS-PAR-VERSION.md",
+			"hash": "D1MhaT8hEd9551JRzXoPB/nZV+4x3io1tIpWb2QiZCY=",
+			"size": 102355
+		},
+		{
+			"name": "/TUTORIAL.md",
+			"hash": "Xkq+uaZUURTs/k/DjIiLa8LOvlpLceTgD/XVxQnVLlY=",
+			"size": 19483
+		},
+		{
+			"name": "/WeakAuras/AnchorLinks.lua",
+			"hash": "CvqW+D+ZDmITIbqt110OOFdHHKT1DkSGQZNFYtshLLU=",
+			"size": 11761
+		},
+		{
+			"name": "/WeakAuras/AnchorToWeakAuras.lua",
+			"hash": "g4cY8VU+196PWekq82qUnLBTs7NLG2dYHz+roWviz+s=",
+			"size": 2033
+		},
+		{
+			"name": "/WeakAuras/Animations.lua",
+			"hash": "y1Qzzd+bWhF3jLWkJpkMxqwOGedx9w2cYsWncnh/OtE=",
+			"size": 17189
+		},
+		{
+			"name": "/WeakAuras/ArchiveTypes/Repository.lua",
+			"hash": "iw552CM/YxuUhOoF5JgupGRnl3Sok5FUJdXDsTElom0=",
+			"size": 3456
+		},
+		{
+			"name": "/WeakAuras/AuraBackups.lua",
+			"hash": "A2xOzXGDouUKU51Zsm+sR1FFZgl9dE2sSYVevhXbX6M=",
+			"size": 5052
+		},
+		{
+			"name": "/WeakAuras/AuraEnvironment.lua",
+			"hash": "75fj9lmwtlWACAA4XbGXBABfYeGFCCGESzPQoS2O808=",
+			"size": 25578
+		},
+		{
+			"name": "/WeakAuras/AuraEnvironmentWrappedSystems.lua",
+			"hash": "0Wb1JOzJkfK1hjYB96J00q96HOsCbp2Tzaifl3+0anE=",
+			"size": 2724
+		},
+		{
+			"name": "/WeakAuras/AuraSets.lua",
+			"hash": "xUzcaHAs/J3zEFz588sCRj+RAVM0nt4nGk3w4uzDgPM=",
+			"size": 2826
+		},
+		{
+			"name": "/WeakAuras/AuraShownTrigger.lua",
+			"hash": "t2o+r3OxLv1jOQNWHxFpFFFTDN+Y9bk0GNQJmByMeMk=",
+			"size": 3847
+		},
+		{
+			"name": "/WeakAuras/AuraWarnings.lua",
+			"hash": "HV+/6zL7z5DPBcYT1TsfHSkUXQTOcHb7yEv+dtaSNpE=",
+			"size": 5789
+		},
+		{
+			"name": "/WeakAuras/BaseRegions/CircularProgressTexture.lua",
+			"hash": "ngbUy/1wyx0VvuraeC0Qn/9mP2nVerVZFyEsUCrK1TY=",
+			"size": 9241
+		},
+		{
+			"name": "/WeakAuras/BaseRegions/LinearProgressTexture.lua",
+			"hash": "twLY3TTNsIe7Lp5zH1P2FrUott8Pgx5RupGGIuwlrwM=",
+			"size": 15860
+		},
+		{
+			"name": "/WeakAuras/BaseRegions/StopMotion.lua",
+			"hash": "ace+3mey26L1KWF2CylJmEDCa0V3Pk3ar6cHWvsMRzI=",
+			"size": 14829
+		},
+		{
+			"name": "/WeakAuras/BaseRegions/Texture.lua",
+			"hash": "+UrLAAVlAmJvsAhbrSAI3uePwa3AcOrE21Um0mD9GP4=",
+			"size": 5450
+		},
+		{
+			"name": "/WeakAuras/BaseRegions/TextureCoords.lua",
+			"hash": "m954/ru6Tf8vJXzfRvyfWmK03rGIUWmGWxyBNFFFgdA=",
+			"size": 6516
+		},
+		{
+			"name": "/WeakAuras/Bindings.xml",
+			"hash": "xZCXIf+0ZSZuBAxZwJbKjOodpwel//cC+h8J50jE45o=",
+			"size": 386
+		},
+		{
+			"name": "/WeakAuras/BlizzardAuraDisplay.lua",
+			"hash": "1tkWGG7rDrBhNmMKzKy16yQcpPUI5la0GpRkHWOwuJU=",
+			"size": 5805
+		},
+		{
+			"name": "/WeakAuras/BlizzardAuraDisplayButtons.lua",
+			"hash": "OUVvCJMAsxHdC93RrZZzVp8iFYrRaXtogl1lj1c/tFY=",
+			"size": 12804
+		},
+		{
+			"name": "/WeakAuras/BlizzardAuraDisplayEvents.lua",
+			"hash": "dSp6uaAGgB61bPjVSncQKIPmiaPfPl0O9R91dtwE/B0=",
+			"size": 7225
+		},
+		{
+			"name": "/WeakAuras/BlizzardAuraDisplayInstances.lua",
+			"hash": "LpzSanq0/nhcte5JpahdNE+gzWLVxpONZMhwG3Csr6Q=",
+			"size": 9353
+		},
+		{
+			"name": "/WeakAuras/BlizzardAuraDisplayLifecycle.lua",
+			"hash": "a644UmnbrNWuBzlKwUs1OUaeIso/B1qcGQRxKEE5Rpg=",
+			"size": 10058
+		},
+		{
+			"name": "/WeakAuras/BlizzardAuraDisplayMigration.lua",
+			"hash": "CCfKJeIOjt9cDco++qje8/ZAUgLb0dTAGXoznP908Hc=",
+			"size": 4610
+		},
+		{
+			"name": "/WeakAuras/BlizzardAuraDisplayPlacement.lua",
+			"hash": "ciO54A3COdi5HiaHf8bSSQFgaOIWdob033F1oWOat84=",
+			"size": 6441
+		},
+		{
+			"name": "/WeakAuras/BlizzardAuraDisplayQueues.lua",
+			"hash": "BRUqc9E7dOsBsZwVfhdlnAr/vlUZirwbPfeSNC6i3BI=",
+			"size": 5287
+		},
+		{
+			"name": "/WeakAuras/BlizzardAuraDisplaySounds.lua",
+			"hash": "Tz0vYjU5iuQAP952p/7g02XEL3cZ9zuoPR1VzvnU2n4=",
+			"size": 5879
+		},
+		{
+			"name": "/WeakAuras/BlizzardAuraDisplayTrigger.lua",
+			"hash": "dnsJR+lWYiuCfmeRxRs+CAQXzoInhYHw3JC4uFpCWXw=",
+			"size": 5741
+		},
+		{
+			"name": "/WeakAuras/BlizzardAuraDisplayUnitRefresh.lua",
+			"hash": "DfpEIEshtOhWS2n4qwQ7MvZXRJCO7B/uX4f5WAT50zI=",
+			"size": 8589
+		},
+		{
+			"name": "/WeakAuras/BlizzardAuraDisplayUnits.lua",
+			"hash": "r+wV6qEHXGEnTsXP3W/3uDlR57765mSf3E95GG41OWw=",
+			"size": 5780
+		},
+		{
+			"name": "/WeakAuras/BlizzardAuraDisplayValidation.lua",
+			"hash": "MBvW4yO/XG/1nGP2U5LwCD0qO9zQ1zafHYzpCfTAQX0=",
+			"size": 5871
+		},
+		{
+			"name": "/WeakAuras/BossMods.lua",
+			"hash": "m6dAaffuG6aUbqNvIu6htD1aMbKUOqodmjpEgCgxUJ0=",
+			"size": 66871
+		},
+		{
+			"name": "/WeakAuras/BuffTrigger2.lua",
+			"hash": "fM3vCpgLqcv6cqtOGHns0WlwNmQ2pHn2Y820z8AK7dQ=",
+			"size": 146044
+		},
+		{
+			"name": "/WeakAuras/BuffTriggerNativeFilter.lua",
+			"hash": "R3jztcIzuee2qgQaVV/XMXm1k+6JwqpzkV8rwhKQNQQ=",
+			"size": 1288
+		},
+		{
+			"name": "/WeakAuras/BuffTriggerRestrictedAuras.lua",
+			"hash": "pA67BlJ5IapTQwCcbDdJTypaWF/yJDlPzbnZKc/3Obg=",
+			"size": 8809
+		},
+		{
+			"name": "/WeakAuras/CDMAuraProgress.lua",
+			"hash": "zyw1asVo4PYGsP4HDwxJMinpFXKzAhn2cfGVlQ8GSjs=",
+			"size": 28389
+		},
+		{
+			"name": "/WeakAuras/CDMBackground.lua",
+			"hash": "5KAvkzFtBf+pt0g58Jo5ZOD9JDhAUi2gK4fyWURWiFs=",
+			"size": 3457
+		},
+		{
+			"name": "/WeakAuras/CDMSetup.lua",
+			"hash": "RVUsSw+sThw06CYjhyMDL+Z+X2WaKqZH6YjZ76cougY=",
+			"size": 11686
+		},
+		{
+			"name": "/WeakAuras/CHANGELOG.md",
+			"hash": "py1PAZHILmKvUZ5+HLHKhIMdL9uF/vwpEeN0nADq+CM=",
+			"size": 56906
+		},
+		{
+			"name": "/WeakAuras/ClassicEraTriggers.lua",
+			"hash": "zni0sM8n1SdwEfuQn8P6Rya43GQ2MXmyB8f3/BX9pro=",
+			"size": 9908
+		},
+		{
+			"name": "/WeakAuras/CODE_OF_CONDUCT.md",
+			"hash": "2OEp74XYATwHMUCY+szo+b93rsOxkICUZYlIw+y+b/8=",
+			"size": 3349
+		},
+		{
+			"name": "/WeakAuras/Compatibility.lua",
+			"hash": "1EY2JtKzNxhmQ/6ByPvnGOIRcYRlL7QGSkBuSHB/RD4=",
+			"size": 5714
+		},
+		{
+			"name": "/WeakAuras/Conditions.lua",
+			"hash": "mAqs6W2gkTPalIz3rQujEjmIP2jEunnFtKwULJibln0=",
+			"size": 48760
+		},
+		{
+			"name": "/WeakAuras/CooldownViewerCatalog.lua",
+			"hash": "oQ3iG0Y8u0O4FAhQGVdf7ZX/bpg5HYlme1LAgT+jG+g=",
+			"size": 35457
+		},
+		{
+			"name": "/WeakAuras/CooldownViewerSelection.lua",
+			"hash": "cg0AsI7NWOFbHpNyvrfricMxpEUCVcNvobOaUKj6YDs=",
+			"size": 16862
+		},
+		{
+			"name": "/WeakAuras/CooldownViewerStates.lua",
+			"hash": "nu2WwKUOxoifmCMaL0Ro9pv//Io4C4iwiTw6SpFYl/s=",
+			"size": 25542
+		},
+		{
+			"name": "/WeakAuras/CooldownViewerTrigger.lua",
+			"hash": "zKcXnIMZSkhL+9PVJ8gryPzNm+xUNENZAJU/M64xCTQ=",
+			"size": 14235
+		},
+		{
+			"name": "/WeakAuras/cspell.json",
+			"hash": "5UtI9wqfG6YzBINY9LkKFMbVNCZnu6e5CeHkY6VOG2Y=",
+			"size": 5507
+		},
+		{
+			"name": "/WeakAuras/DebugLog.lua",
+			"hash": "cKb218Wb/l8iVZYp7Vy36ms79EnOcfCz2Jt5milX5OQ=",
+			"size": 3912
+		},
+		{
+			"name": "/WeakAuras/DefaultOptions.lua",
+			"hash": "ehHj3dhy3lWn2DrX+ElhBf2raFCKB2sCWaNMeLOfnb8=",
+			"size": 165
+		},
+		{
+			"name": "/WeakAuras/DiscordList.lua",
+			"hash": "ND64cGCf8r5a0KnNh/GHHaKiL9UxkpaAOcE8QSgE0Ao=",
+			"size": 909
+		},
+		{
+			"name": "/WeakAuras/DispelTypeDisplay.lua",
+			"hash": "VY9vDFWe40mbo7eMI+k+TWndy/4gW9gtz9nimspcLeI=",
+			"size": 3869
+		},
+		{
+			"name": "/WeakAuras/DurationText.lua",
+			"hash": "+XLqAam7YU+LykDgscTJroBu66xwxa+WMJx6+bTuvn8=",
+			"size": 3410
+		},
+		{
+			"name": "/WeakAuras/EditModePlacement.lua",
+			"hash": "qiwBxZKTG4FABb8XVAnbIoO2RXtAttGLgVoQlpAEaUY=",
+			"size": 45469
+		},
+		{
+			"name": "/WeakAuras/embeds.xml",
+			"hash": "ifHySyhkZLkjnBR6fH/VQ2jTaPRBcWPpZiUbAsgGhzM=",
+			"size": 1062
+		},
+		{
+			"name": "/WeakAuras/Features.lua",
+			"hash": "YcSHNX4+v9dnXct2kli8YOw0XRhtU2lokkNR1HTFn44=",
+			"size": 4189
+		},
+		{
+			"name": "/WeakAuras/ForeverAurasImport.lua",
+			"hash": "erOy/ugG4QTo69AugkjjIKG4LeyeRozbI0A/qR1CtPQ=",
+			"size": 9772
+		},
+		{
+			"name": "/WeakAuras/ForeverTutorial.lua",
+			"hash": "Ae9/4wpUbw3iDGfwM+Wc8TyKrexXJ3nHfXvIoZB12FM=",
+			"size": 24205
+		},
+		{
+			"name": "/WeakAuras/FrozenMarker.lua",
+			"hash": "PL/8hciMJD1Lz1+VoxMaicGz3tnB3igrHuTvkAMteeQ=",
+			"size": 2791
+		},
+		{
+			"name": "/WeakAuras/GenericTrigger.lua",
+			"hash": "7ZBvHgtA5BrR5nXv0ivaK3fd+hRTAdRwEIL4EptR/oA=",
+			"size": 202428
+		},
+		{
+			"name": "/WeakAuras/GenericTriggerRestricted.lua",
+			"hash": "ufmbJy3mTulwtMK8rZ/g7qCtt3OFWxyGTxejB83tQ80=",
+			"size": 6499
+		},
+		{
+			"name": "/WeakAuras/History.lua",
+			"hash": "xEOAABHsfNKsV1kumBjAbU6i4t1fWgxmsiHSft88D7E=",
+			"size": 1724
+		},
+		{
+			"name": "/WeakAuras/Init.lua",
+			"hash": "0UDz2JRRMPJIgLWMm6Yz/HNSKLmcfydm0vN48zEgqDI=",
+			"size": 20996
+		},
+		{
+			"name": "/WeakAuras/Libs/AceComm-3.0/AceComm-3.0.lua",
+			"hash": "q6Lg28UPFR2gL3HpPQTGcojCja6tQkdC7K60Jbo+5Fs=",
+			"size": 10738
+		},
+		{
+			"name": "/WeakAuras/Libs/AceComm-3.0/AceComm-3.0.xml",
+			"hash": "olAQfCqmwUdMiBFG93TDeXruOOXuTAdisJRh0xa6de4=",
+			"size": 248
+		},
+		{
+			"name": "/WeakAuras/Libs/AceComm-3.0/ChatThrottleLib.lua",
+			"hash": "NJG2yYyuFjSp8ElLQ26G3xYyMJ+2gYHCUkC1PE2G3eg=",
+			"size": 22326
+		},
+		{
+			"name": "/WeakAuras/Libs/AceSerializer-3.0/AceSerializer-3.0.lua",
+			"hash": "h0+rqyXuXFwIWZ43dEq+kgVlm28zxZJQvMv79P5dCkE=",
+			"size": 9045
+		},
+		{
+			"name": "/WeakAuras/Libs/AceSerializer-3.0/AceSerializer-3.0.xml",
+			"hash": "fVeIMvEsP06xMR4dvrshVpUCAtYapsKZ8/0Fpqtp1JY=",
+			"size": 216
+		},
+		{
+			"name": "/WeakAuras/Libs/AceTimer-3.0/AceTimer-3.0.lua",
+			"hash": "rpXbtZ2CQMtf8sEwjVJtr1flBHEJhf6FMriGqa1UOvY=",
+			"size": 9768
+		},
+		{
+			"name": "/WeakAuras/Libs/AceTimer-3.0/AceTimer-3.0.xml",
+			"hash": "xvXO7OOL2XBeA3FEPuFlaMVHtJpxrCAIrWSMB51PNEY=",
+			"size": 211
+		},
+		{
+			"name": "/WeakAuras/Libs/Archivist/Archivist.lua",
+			"hash": "pvzIKkeaMr9hgRMNWCaMsx33s6Ad6UzymrtCpFVo35g=",
+			"size": 22082
+		},
+		{
+			"name": "/WeakAuras/Libs/Archivist/Archivist.xml",
+			"hash": "sy54Msr3jzCFtr95EqsSNThXVBSzqVuPh1IBO8TiHs8=",
+			"size": 284
+		},
+		{
+			"name": "/WeakAuras/Libs/Archivist/LICENSE.md",
+			"hash": "0vgCyFX0+xvFbHvByfltDKPPAiYgQmfeBCX0cFOHMOI=",
+			"size": 6944
+		},
+		{
+			"name": "/WeakAuras/Libs/Archivist/stores/RawData.lua",
+			"hash": "W1HFrvdhUzygwUkbvcjs4xERFesPAO0+awZJWidzVkg=",
+			"size": 881
+		},
+		{
+			"name": "/WeakAuras/Libs/Archivist/stores/ReadOnly.lua",
+			"hash": "8XlBPv7+OwZ9nbZaqbCGWqyK8zjHAXdKChRMt+mxFTw=",
+			"size": 1515
+		},
+		{
+			"name": "/WeakAuras/Libs/CallbackHandler-1.0/CallbackHandler-1.0.lua",
+			"hash": "hKFa9QXnKKxeXrao6rqJidETHV+LoU0Rq8/kzght48E=",
+			"size": 7759
+		},
+		{
+			"name": "/WeakAuras/Libs/CallbackHandler-1.0/CallbackHandler-1.0.xml",
+			"hash": "kxB2XFMQo5VlLmCgTzeOg2eF3rbwtxgaRIx0dR1vAYU=",
+			"size": 218
+		},
+		{
+			"name": "/WeakAuras/Libs/Chomp/Chomp.xml",
+			"hash": "AoW3ck6MRzf0834W6AS2Hdg2hc46QGudzfZR4VK+En0=",
+			"size": 333
+		},
+		{
+			"name": "/WeakAuras/Libs/Chomp/Internal.lua",
+			"hash": "LBNcBgS/75o/L17SBo0oElhAl0PoiJ80JqxYP2Vt4dk=",
+			"size": 16509
+		},
+		{
+			"name": "/WeakAuras/Libs/Chomp/LICENSE.txt",
+			"hash": "NGXtjcs0F3okwKgpaC6A0HResAPUUpGYb4VJAtFtWxE=",
+			"size": 715
+		},
+		{
+			"name": "/WeakAuras/Libs/Chomp/Public.lua",
+			"hash": "J2fj1bjm7G+/6r6bWtgafRXTdkgFcFTYlPcpI/N0lW4=",
+			"size": 16979
+		},
+		{
+			"name": "/WeakAuras/Libs/Chomp/StringManip.lua",
+			"hash": "O5FZ3YhQVajNbw1VzECvDikcLjhZ1P+goZgXavtQwdM=",
+			"size": 19108
+		},
+		{
+			"name": "/WeakAuras/Libs/LibCompress/LibCompress.lua",
+			"hash": "8M7dTFjPeNf8W24LAuRkLDohn1QVH/j/YbQWj9/W3i8=",
+			"size": 41726
+		},
+		{
+			"name": "/WeakAuras/Libs/LibCustomGlow-1.0/LibCustomGlow-1.0.lua",
+			"hash": "HBnkH3CaN9SvZM6c7vQPCVg+alozcBo9wHMWeqw/KMI=",
+			"size": 32379
+		},
+		{
+			"name": "/WeakAuras/Libs/LibCustomGlow-1.0/LibCustomGlow-1.0.xml",
+			"hash": "7gkvr54yZp/Gv2RUMhUKdPXeEx5thG7h53i4g0/LvZg=",
+			"size": 219
+		},
+		{
+			"name": "/WeakAuras/Libs/LibCustomGlow-1.0/LICENSE",
+			"hash": "/hwlUzV1Mz75k0AiOCZZvAtHDO8fu2nvDUWppS0ulFU=",
+			"size": 1073
+		},
+		{
+			"name": "/WeakAuras/Libs/LibDataBroker-1.1/LibDataBroker-1.1.lua",
+			"hash": "89R1jyBgIVSSyXZLHX3CozaCbUzSU81U/5/3xtePBOI=",
+			"size": 3139
+		},
+		{
+			"name": "/WeakAuras/Libs/LibDBIcon-1.0/LibDBIcon-1.0.lua",
+			"hash": "hcQmlH+lAxkHG2THy4RTJsRDFjQXE6OEfcgUnB42cWs=",
+			"size": 20474
+		},
+		{
+			"name": "/WeakAuras/Libs/LibDeflate/LibDeflate.lua",
+			"hash": "UGoUHcq3Lu9XhAtjzeE2S0h3jDZaRRGa2fIjgmWvxYk=",
+			"size": 129905
+		},
+		{
+			"name": "/WeakAuras/Libs/LibDeflate/LICENSE.txt",
+			"hash": "B/EYiH82SEenOJGFxwOhsKv1p/NT1c3J2mpIx/FCuxY=",
+			"size": 859
+		},
+		{
+			"name": "/WeakAuras/Libs/LibGetFrame-1.0/LibGetFrame-1.0.lua",
+			"hash": "tw2jXkTBeDTpPE8KJ/NNgGRM/6T1JK41fMgjcyKcUPQ=",
+			"size": 22809
+		},
+		{
+			"name": "/WeakAuras/Libs/LibGetFrame-1.0/LICENCE.txt",
+			"hash": "gXf5dRMhNSbfLPYYTY/5hsZ1r7UU1OaKQEAQUhuIBkM=",
+			"size": 18092
+		},
+		{
+			"name": "/WeakAuras/Libs/LibRangeCheck-3.0/LibRangeCheck-3.0.lua",
+			"hash": "jiLyeJg3YLjoZw39ff1I1swI2VkvwPGYAld1zAKuwtM=",
+			"size": 167173
+		},
+		{
+			"name": "/WeakAuras/Libs/LibRangeCheck-3.0/LICENSE",
+			"hash": "4/2vdvA8zyv17JUfXhTq8ReKb2r498nTIeMlb6MeJfk=",
+			"size": 1079
+		},
+		{
+			"name": "/WeakAuras/Libs/LibSerialize/lib.xml",
+			"hash": "oMHDYDiwtcPvsncTd/fC7I4tJ179zSLypxp2fbrIh2U=",
+			"size": 214
+		},
+		{
+			"name": "/WeakAuras/Libs/LibSerialize/LibSerialize.lua",
+			"hash": "gRwuOKGRo6mBwpJiYOnMOblvNWRarBZXwUnqubOrEAs=",
+			"size": 46638
+		},
+		{
+			"name": "/WeakAuras/Libs/LibSharedMedia-3.0/lib.xml",
+			"hash": "vU8w0QGhP/uRURT2zS1RD+5Qa8ozPzU4ez4I8jjYX4w=",
+			"size": 218
+		},
+		{
+			"name": "/WeakAuras/Libs/LibSharedMedia-3.0/LibSharedMedia-3.0.lua",
+			"hash": "smUPxay/8xDH96I6NsgCapnSRBmC1LT2Ovt2SJ1WshQ=",
+			"size": 15234
+		},
+		{
+			"name": "/WeakAuras/Libs/LibSpellRange-1.0/LibSpellRange-1.0.lua",
+			"hash": "vH36GVyVVf6NtFfVu3kinLKWrt987GV8U6uSy+kRUbo=",
+			"size": 13153
+		},
+		{
+			"name": "/WeakAuras/Libs/LibStub/LibStub.lua",
+			"hash": "GGuslVNRNQT6w6XEVQ/1nzrunopJc3YTTzygHeLtGNA=",
+			"size": 2200
+		},
+		{
+			"name": "/WeakAuras/LICENSE",
+			"hash": "2ylvL381vKOhdO+w6zkrOxe9lLNBhRQpo9/0EbHC/HM=",
+			"size": 18046
+		},
+		{
+			"name": "/WeakAuras/locales.xml",
+			"hash": "HP+NE+/INWGUfTcDTDKAWM64ceLWeHRQSBF8+F63TiA=",
+			"size": 553
+		},
+		{
+			"name": "/WeakAuras/Locales/deDE.lua",
+			"hash": "kaCvpy0BqnUQuP3PrgUxz0bdB/vhtU00MmexuetTuMs=",
+			"size": 88919
+		},
+		{
+			"name": "/WeakAuras/Locales/enUS.lua",
+			"hash": "7x+L1ew3wQFrzF5WzAjkC0sxf8ZWz6Rdc2v+6A9wYlE=",
+			"size": 116113
+		},
+		{
+			"name": "/WeakAuras/Locales/esES.lua",
+			"hash": "mxaWu0WNjSK9daelg/5xhEAdFJFpc8/QOtf2TGAjsvM=",
+			"size": 71640
+		},
+		{
+			"name": "/WeakAuras/Locales/esMX.lua",
+			"hash": "GTTVnkiy9WqC8kRMHPn4tHEJbMd2c7NwfTZg/HN+Fq8=",
+			"size": 71657
+		},
+		{
+			"name": "/WeakAuras/Locales/frFR.lua",
+			"hash": "JD2I0vNesdN2LuIdQ5MEeShrz4JzJVGG6RNDvaoJEeA=",
+			"size": 139826
+		},
+		{
+			"name": "/WeakAuras/Locales/itIT.lua",
+			"hash": "fL5LieHl/KjqnQoWtngO9GbSxFG2VCJoX/fRenHAhE4=",
+			"size": 96381
+		},
+		{
+			"name": "/WeakAuras/Locales/koKR.lua",
+			"hash": "Lm8m/jdsy1RJF5VF0b0UN8uozvEtZFxt0wp8dNEm6pk=",
+			"size": 73489
+		},
+		{
+			"name": "/WeakAuras/Locales/ptBR.lua",
+			"hash": "O8sssqaecUCIjGMOfpNXp4S40mX+uH1U6FSIhyR8S8I=",
+			"size": 93489
+		},
+		{
+			"name": "/WeakAuras/Locales/ruRU.lua",
+			"hash": "OlZuDP5qA1Jop1pUF6Bw1n5pQArS64GwFW4UyJ0rYsg=",
+			"size": 97882
+		},
+		{
+			"name": "/WeakAuras/Locales/zhCN.lua",
+			"hash": "6WMqRURgKX72N8iTeexT8o2HmsU5QTj2jD6E4qfuh4w=",
+			"size": 64995
+		},
+		{
+			"name": "/WeakAuras/Locales/zhTW.lua",
+			"hash": "yVwdqvPVCEqfQLSatMn8CQGzO0BAG818cTToQkijO9g=",
+			"size": 67088
+		},
+		{
+			"name": "/WeakAuras/Media/Creative Commons - Attribution 3.0.txt",
+			"hash": "a0m9Jxi6RWMUkD55A4gQ7AZo/xuXk+QSp6g7w4htw5o=",
+			"size": 18570
+		},
+		{
+			"name": "/WeakAuras/Media/Creative Commons - Attribution-NonCommercial 3.0.txt",
+			"hash": "+FuFH0xxDkpTznZK/sqJrEtKDKg+q59ZQumPCLDzRiU=",
+			"size": 19506
+		},
+		{
+			"name": "/WeakAuras/Media/Creative Commons - CC0 1.0.txt",
+			"hash": "ogEPNDSH0/dhiv/lT3ifVIdgIzHAqNA/SemnxUfPBJk=",
+			"size": 7048
+		},
+		{
+			"name": "/WeakAuras/Media/Creative Commons - Sampling Plus 1.0.txt",
+			"hash": "9cIqcemtqgtloCEMIRM9q1Hh4HNiwtIjmx4P4q4K+nI=",
+			"size": 11418
+		},
+		{
+			"name": "/WeakAuras/Media/Fira License.txt",
+			"hash": "sWtyP6QxYgFhy8hpzjPDbRL0ZN5PqantAx7Y4y/mMQI=",
+			"size": 4421
+		},
+		{
+			"name": "/WeakAuras/Media/Fonts/FiraMono-Medium.ttf",
+			"hash": "X5Fzzj0F+t73TH7tBlcNVOT3W9DNmGByb7KYen+EgpI=",
+			"size": 173516
+		},
+		{
+			"name": "/WeakAuras/Media/Fonts/FiraSans-Heavy.ttf",
+			"hash": "XXPBru0Y5zrQEk10KNjckDhYyTl4K+BHDdoaZu4R8h0=",
+			"size": 538924
+		},
+		{
+			"name": "/WeakAuras/Media/Fonts/FiraSans-Medium.ttf",
+			"hash": "fnrO4/2nmuLMPsiZ8U96W56YiyeojzGoGorUy4cLiYc=",
+			"size": 488960
+		},
+		{
+			"name": "/WeakAuras/Media/Fonts/FiraSansCondensed-Heavy.ttf",
+			"hash": "fn+pr0n414yheHIv4YOSS6b6TAAuTtpS1aSOD50hTr4=",
+			"size": 549276
+		},
+		{
+			"name": "/WeakAuras/Media/Fonts/FiraSansCondensed-Medium.ttf",
+			"hash": "/XHOr0cxyTedagxgvlmAm6JNyFiGiFeBYP9uCJ9flAc=",
+			"size": 488036
+		},
+		{
+			"name": "/WeakAuras/Media/Fonts/PTSansNarrow-Bold.ttf",
+			"hash": "VyxYvMUJxrrL8wOnX6bUIAREpuq5O24aYdErV3b6qcA=",
+			"size": 484372
+		},
+		{
+			"name": "/WeakAuras/Media/Fonts/PTSansNarrow-Regular.ttf",
+			"hash": "OJu8kzqQccyulv75dIjChSrvm2n/ZSuBaI7ibKTV7MA=",
+			"size": 380388
+		},
+		{
+			"name": "/WeakAuras/Media/Provided by.txt",
+			"hash": "foRIhyMTRblEJxLIgUnhDtAnYgZGmwuyIadWyi86J3s=",
+			"size": 1484
+		},
+		{
+			"name": "/WeakAuras/Media/PT Sans License.txt",
+			"hash": "uQh4NeEigZ1DJBMZbVmBBfzixKOJRvShsBlBz3sv31U=",
+			"size": 4428
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/AcousticGuitar.ogg",
+			"hash": "6Bwr8fOlmCxfEguE7HmT9wC5RD4lWXCAmtyq2jBYMr4=",
+			"size": 116446
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Adds.ogg",
+			"hash": "Yn5bFshpEXK8z8KDjTHm2KVyF8L2HcwoZ9fWbuI99yw=",
+			"size": 22667
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/AirHorn.ogg",
+			"hash": "HlG0vo415L2Z7LguSwVgBfB08ZVJD6LPddIG9FBTb14=",
+			"size": 15159
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Applause.ogg",
+			"hash": "xchEm9/EXZ8hPgtXeLpTw0iXxCdthP+9qRnYv0SwmUg=",
+			"size": 19626
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/BananaPeelSlip.ogg",
+			"hash": "hJ5gqzDW2ghAj12QSKrjCAO4JjdVS3itBBsNrnA9aKc=",
+			"size": 6418
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/BatmanPunch.ogg",
+			"hash": "/gKCovky2nu0ja5c5CgtkQvLe8vdEgliwNG5Sw3VZZI=",
+			"size": 7100
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/BikeHorn.ogg",
+			"hash": "n/JWUqfuaTFHYBI0yAi3o6665FeavxJSBMsHsZXGdiM=",
+			"size": 8643
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Blast.ogg",
+			"hash": "WhkWOFb8Hj34c+OJwrN/TggRMUDOVNWJLams9OCYV4A=",
+			"size": 14745
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Bleat.ogg",
+			"hash": "EAljrK5x8SQWmC+hzpb7j/qYxZyqCjjpJ1MQXd4vb1U=",
+			"size": 13083
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Boss.ogg",
+			"hash": "1U350t1gh40I80fb75Cv4lLsV/m/Uy9Yw684ulAY6F4=",
+			"size": 19542
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/BoxingArenaSound.ogg",
+			"hash": "pcmcq760f00vB8Nn8EQh533QsHfvLCiA4df2X17q+Ug=",
+			"size": 18602
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Brass.mp3",
+			"hash": "c1rLHukTsQrtGxDyC1zbhYhH6IUmYhvSWnOulVmpfuU=",
+			"size": 246513
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/CartoonVoiceBaritone.ogg",
+			"hash": "RY+bA/9UoYB2iVgFZTGv3Q81z6dgGUDA014JF0AjVN4=",
+			"size": 16098
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/CartoonWalking.ogg",
+			"hash": "8zbSWVzQBWeBSjtdMWmiUTOniWalIP6wxZl9gpZlgM0=",
+			"size": 17362
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/CatMeow2.ogg",
+			"hash": "tW/DVBVjwtr9K7KwlMga6ZHzLg4WMHy0PfYVudoOJ8A=",
+			"size": 10488
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/ChickenAlarm.ogg",
+			"hash": "OBhppp0aC+ugeXBt188pLvtwHdebT9vEv3yFGSNPzmU=",
+			"size": 24431
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Circle.ogg",
+			"hash": "xk1Tgg4pB8608PVreP2jG6NG365SSyWb8VSiyC9cQF0=",
+			"size": 19981
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/CowMooing.ogg",
+			"hash": "DGx8eP+p/+cWfN5PtBm4Ah4HfrgBHPJ6ZaSmh/hynaY=",
+			"size": 13453
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Cross.ogg",
+			"hash": "QaDceW/gEp803gMA4pOXP+EigWocv/ryStCZI/zPN9Y=",
+			"size": 18975
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Diamond.ogg",
+			"hash": "KEV83JcT9tLkJaUQyRyM8uAkjUx6e/zj3b5hfdVDD9A=",
+			"size": 18424
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/DontRelease.ogg",
+			"hash": "wxnmSy38xoQCq7cVjX+iEgMGtcDUHBqyoi+KBf7jDSQ=",
+			"size": 22360
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/DoubleWhoosh.ogg",
+			"hash": "Ns93luvHsYgPOcGvEB9//TyenqOWa10C3JTUMIhLmyc=",
+			"size": 21304
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Drums.ogg",
+			"hash": "61QyXEpSenqAa49e8gCkIkzyC2DKULOI4fuLGbo2Oxc=",
+			"size": 15591
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Empowered.ogg",
+			"hash": "bU01Gi0QFhuBL0wifxXI3DZelDi1NODqODTp1Q7POHM=",
+			"size": 25291
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/ErrorBeep.ogg",
+			"hash": "CBwMaGtgVN9/qmJEm0XQJ1RvNgfBUxZQhWTZIOULLuU=",
+			"size": 15249
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Focus.ogg",
+			"hash": "rPPX+gtS4hjr5s29FW5G/Ug016dZaS9M9Za1dLJ2fjs=",
+			"size": 22770
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Glass.mp3",
+			"hash": "RiWDukLr9PzjfCPSP3QvJ01yvrMFN8pAL++tizu93d0=",
+			"size": 167100
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/GoatBleating.ogg",
+			"hash": "BrX3WguWLGf6mzklCnG+nEv3jF8FBDceq7zDS97O0Pc=",
+			"size": 28580
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/HeartbeatSingle.ogg",
+			"hash": "gRNmmzukit4ZUrxPZNJjKLdHGu/j5Qk+UqI9SBM68wE=",
+			"size": 36315
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Idiot.ogg",
+			"hash": "CB0SYB1xzXIPD4/MFu0yA+XVlwPTDKxKvL7XFqD73lY=",
+			"size": 19393
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/KittenMeow.ogg",
+			"hash": "gijdc1uzzzSK1QkEsJ/Rx8FEbfi6+vV8/sNBmz+WQfU=",
+			"size": 5695
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Left.ogg",
+			"hash": "O2MHGdBcnaEs1VJasB/2S6ucQ/mNFyA1cg7b+2YlkLs=",
+			"size": 14875
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Moon.ogg",
+			"hash": "Z9evt3bhrAaUZ8yiazgMtN4GKqRrgvCgauddfb1AfBQ=",
+			"size": 16132
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Next.ogg",
+			"hash": "IGdDhctoHaNfJ4ciigtL1YlOPboH1JNcVVlK6UXNZsQ=",
+			"size": 18171
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/OhNo.ogg",
+			"hash": "nSKoG/YNF7BPooA4qI5TEYRbnQ1FvmTsHRRAaJBuKAk=",
+			"size": 35915
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Portal.ogg",
+			"hash": "qf1gWvAz1KYTXBysS1oTvXyiispZRL1PfY9syeh7ZXE=",
+			"size": 19488
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Protected.ogg",
+			"hash": "rLA2k3hQziNAoUJcIrSl91o+2qs1MZKSIl3d9Od6AH0=",
+			"size": 23543
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Release.ogg",
+			"hash": "nKbfBPL6B3Exc5T3PyqFctT0qRDNiqum/vlAj+g762E=",
+			"size": 21329
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Right.ogg",
+			"hash": "DT7fGhv2WbSxWHZQwROOX9MA1JYoWbK2g6ldOPpRR/U=",
+			"size": 18782
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/RingingPhone.ogg",
+			"hash": "hI7GERvYYaOupMJZHNzgfx90QmTDMy75slRglV6U3pM=",
+			"size": 16459
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/RoaringLion.ogg",
+			"hash": "JVxp8G24hqtwO5L84P+OxciB8M44OejXOOza8HYqEdE=",
+			"size": 16579
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/RobotBlip.ogg",
+			"hash": "B2AegS9N2eCWMoJmLZZeGs7u4lPrRoyv+5fnUCWQPH0=",
+			"size": 7950
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/RoosterChickenCalls.ogg",
+			"hash": "keFy4rsP106aX7SkIFbiREwqR5b1rgfPrwokf5FtI1o=",
+			"size": 37173
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/RunAway.ogg",
+			"hash": "JvmU6UM0BNCCW7p5+7vRy3MZ0zp9R2ZWa97IY+HegiE=",
+			"size": 22183
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/SharpPunch.ogg",
+			"hash": "xnUc7PuA4oCma8Nfzm7QBebiLyUeGtxBt8zthRxP9bs=",
+			"size": 7317
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/SheepBleat.ogg",
+			"hash": "EY0orOXA0e8D3N9lOpsVuovEb4GaM7vGWFe7VefxAFI=",
+			"size": 24351
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Shotgun.ogg",
+			"hash": "jdfQ8I5n75rnRVOm2Ay3b0zz8x1YQOedwrVnno8zbG8=",
+			"size": 10578
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Skull.ogg",
+			"hash": "PVA6J4yRZdyMiAgDuEppgoti9INQofVvHxrBPA1aRaE=",
+			"size": 18908
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Spread.ogg",
+			"hash": "znoYZbZpxdRpZb//JZl3UrWyHtcx0LFIeT7VX9PQARY=",
+			"size": 25738
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Square.ogg",
+			"hash": "twkhbtYpHmJV47LN7HDMfWpvYjDGeZ+V2zouEh+w06U=",
+			"size": 19381
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/SqueakyToyShort.ogg",
+			"hash": "KpXCGZWTJv3iDKFasdzn1yV41SGMw1fZLFF5/wp3E6A=",
+			"size": 20408
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/SquishFart.ogg",
+			"hash": "XeJlQr31CwzIOi9iXBB+2KyUn5vXD8hIe/eRdykU6RY=",
+			"size": 5929
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Stack.ogg",
+			"hash": "GLQOeVMhv/FqO61QU+VJFj1ylYHZqXl9o7H7fcgeUgc=",
+			"size": 22432
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Star.ogg",
+			"hash": "qBVpgUsJtcKuT2aptjjSJWTmCELrUPkOnmPU12Rcfu4=",
+			"size": 20477
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Switch.ogg",
+			"hash": "DOaXfiW+IQaSFjBigE250nQHziaviMKN6fE7chAKzlQ=",
+			"size": 22920
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/SynthChord.ogg",
+			"hash": "G4JFAsfpyHfyHip3r/xvJUTUvtskWXV17Zl3tpisxHA=",
+			"size": 32539
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/TadaFanfare.ogg",
+			"hash": "tDn+eRsQS+MNCAhw/X7ZK7iUX+hnm2aAeYBFU1dKOIk=",
+			"size": 39166
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Taunt.ogg",
+			"hash": "9ZemG4QqtyDSDkezb0tEJT+YOn123+JBJZzH629kdfw=",
+			"size": 17303
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/TempleBellHuge.ogg",
+			"hash": "6jtK24Cv/dstf3cHPO9CP1zLKK1945Cq0HGZP3JdMY8=",
+			"size": 31039
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Torch.ogg",
+			"hash": "Qu8hgXaXOb+YQcBaVLAUk23dvny1esoanTKVHDGyaT0=",
+			"size": 18719
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Triangle.ogg",
+			"hash": "bm6krfW7q6of7lcUjmJw84Xlzlw20QhUdpZhGh5bXY8=",
+			"size": 20518
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/WarningSiren.ogg",
+			"hash": "PYcqqirW6bow/XA+rTARgU326Qz1+ge+AufXfUjmyGw=",
+			"size": 28302
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/WaterDrop.ogg",
+			"hash": "+5Qi6cWDUHiiKaqUEODUlxUfAKqu7btsq5oh0pV4f5U=",
+			"size": 5565
+		},
+		{
+			"name": "/WeakAuras/Media/Sounds/Xylophone.ogg",
+			"hash": "DVw+iRND9qAfNZHnWw6r7EPR5zWrbEfXGQVGoocOmvM=",
+			"size": 78117
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/add.tga",
+			"hash": "am+cpvoDTVpkkjFw9GHm2Bsp2ZmzjiOngFEq2Ijw1l4=",
+			"size": 4140
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/arrows_target.tga",
+			"hash": "3PH7DcRoCUjUrsRhIAaMnCRHGjS751MtkTDmQFTj1F0=",
+			"size": 2998
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Border_DropShadow.blp",
+			"hash": "0YW35TBFudZB0Bl5nxWqcVwLFuOgHeLPGF2lFxKQhs4=",
+			"size": 1412
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/browse.tga",
+			"hash": "yEuyyfksqgDQ2OUvZvkWEg2wrqYASDCnRXBV8692lF8=",
+			"size": 1046
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/bug_report.tga",
+			"hash": "pA0BuoXLdLeCDtown7hwqIlJNLl+T5B4H8u8FVnG7Ow=",
+			"size": 2308
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/bullet1.tga",
+			"hash": "xsVkIzNpsgtSuf3SJBhdCMIbcBMjZyKcblRhAzoSu44=",
+			"size": 892
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/bullet2.tga",
+			"hash": "KpHwcx+aab2JUhlMVK1eaqyiU3S1C9fyD1QmT/hG0FM=",
+			"size": 2000
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/bullet3.tga",
+			"hash": "rhM67DLWB7MhQGDq7XqBnG06vAuhcPiKkFqyijvj57w=",
+			"size": 487
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/cancel-icon.tga",
+			"hash": "XzgEBtFA3Cx/VSd+IeZR6dLTUlxUyTcQgRivZP/i0hk=",
+			"size": 16428
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/cancel-mark.tga",
+			"hash": "p4QeeZQOzIAehNlPVqH9wz/yE9t1J6KOXeMLWsmcrCU=",
+			"size": 65580
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Circle_AlphaGradient_In.tga",
+			"hash": "3xW510XY0ygX0074lhStRZqdeJizPOMsHLb/DNCxLO4=",
+			"size": 197447
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Circle_AlphaGradient_Out.tga",
+			"hash": "rfOmMtM/in5oFNzfOM5RclHJgCEaF9SHzrEBrukM088=",
+			"size": 195833
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/circle_border5.tga",
+			"hash": "QqibEp+1wn5UVp/mFU4dnJ4OClXrFWGeCpXzybbGmJ0=",
+			"size": 16402
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Circle_Smooth.tga",
+			"hash": "E9v8M3kAJUH7qHgGm75VuYOgNWO7LGvzDVmfSPZ8zYg=",
+			"size": 105004
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Circle_Smooth_Border.tga",
+			"hash": "UO7qkqZFc+JmYK6mbyesQzLwSqUjmpObBFULWOk2XuE=",
+			"size": 123576
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Circle_Smooth2.tga",
+			"hash": "L3tySKlbVfbTPUeSvEiLh+iTK4cWK/I/kTQQAg2kuic=",
+			"size": 262188
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Circle_Squirrel.tga",
+			"hash": "iZgMTZMIfKOwfG7hw8wedNcHIdyhxpIt2O26bPapxx8=",
+			"size": 146826
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Circle_Squirrel_Border.tga",
+			"hash": "otOU9EVsaGV0C0RQEA87VhASVk/QlsEGHWIvLNV8+Sg=",
+			"size": 158074
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Circle_White.tga",
+			"hash": "tkByJ2T3DXMIqKQ3HWCqEWbKm+WwYAuawAUdUZgOHhI=",
+			"size": 11050
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Circle_White_Border.tga",
+			"hash": "VKLgRCCEUg/2ksgmv/dac3yEmHfo1bgHpFyKXDpwK2s=",
+			"size": 33598
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/collapse.tga",
+			"hash": "UxBHtuc40sEH4zkf9+czNEcj/JLmBKmkL4PqGVARMIo=",
+			"size": 16428
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/delete.tga",
+			"hash": "Xt3dlofKnNk0jksTWbm5nGOaux2PJ09tOJUUnURgV3Q=",
+			"size": 4140
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/discord.tga",
+			"hash": "brYArVJx50OEbrdXURmFZ1IWdUpIFu8JhLMLCcD8LLs=",
+			"size": 4140
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/downleft.tga",
+			"hash": "G4lK10SH7NB223Cg58Bj9guV2OAJomlOL98efF0WP2o=",
+			"size": 534
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/downright.tga",
+			"hash": "bKmMdRX5Gq/+q4DIF+39UJWwM8lZQqHvyflQ3jGUx4w=",
+			"size": 534
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/duplicate.tga",
+			"hash": "ONUe9kerwMWmNG7UYRZ4aEPHqRTRmI3KxXoShSWIFh8=",
+			"size": 4140
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/edge-example.tga",
+			"hash": "y8CfUEzNcGOWx8JpipCFN4neEjsgo4ss/a2kfK6Wv8g=",
+			"size": 12827
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/edit.tga",
+			"hash": "gbge6PKBM3DywyE5AOl2iEYC78Ymgeoxc3GpOSd/GOc=",
+			"size": 1356
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/editdown.tga",
+			"hash": "S6Ah4qAq4AMd1ez++3sR0Tk/U+b4r3b4/BIbIkIf40M=",
+			"size": 1356
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/emoji.tga",
+			"hash": "TP4BD5q66NYAnGeHR96kEtSF+GDjGgLWPKIDrVz/5vg=",
+			"size": 65580
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/exclamation-mark.tga",
+			"hash": "faB/FxKpgSTeA8plKeXgAlsD4nhJ4wxxvoLV9+R81PM=",
+			"size": 16428
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/expand.tga",
+			"hash": "lhFRxZmtkngch98KPb82QibOx04DEmMWF88TH6sQVq8=",
+			"size": 16428
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/eyes.tga",
+			"hash": "3ygXSR098BiASawGS7RgwHA3ekmu6Yq6PLbBAAin57I=",
+			"size": 32812
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/gear.tga",
+			"hash": "pVwOLKKfvSBoaUPJY+6nik/iwtOcehFN2keVhXnyLpY=",
+			"size": 5299
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/geardown.tga",
+			"hash": "b+ttX50/hC9w+DwLgal0bwE2YIND4cT/jfuPG3ea994=",
+			"size": 8401
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/GitHub.tga",
+			"hash": "uPv1NjR4xRjNVXKAsa+6xZJKRkuOOYYViEqGqzjyA08=",
+			"size": 1630
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/icon.blp",
+			"hash": "3PM3/SL7WYU2fsUsy9wlaKf84lwvudO//TDwlIVRA6Y=",
+			"size": 2580
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/importsmall.tga",
+			"hash": "iiOCjXGoiPqug/gHN/6P8ElLHvB440OJWX7Ri3U3itk=",
+			"size": 1068
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/info.tga",
+			"hash": "k6j5R4nDCIUMwxa1rEZnd1Ljd/yvVlKMzybGI1yeUUc=",
+			"size": 1482
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/interrupt.tga",
+			"hash": "9L3J+MYO91kwYhgW9yyFGpPktZ7dlfvJnd3j2Z3H1r0=",
+			"size": 7903
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/loaded.tga",
+			"hash": "AzSCJHOKTiH209wrUcW3IQlvZq7ZTyajDpvMTrMRDT0=",
+			"size": 3600
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/lockPosition.tga",
+			"hash": "HdluhzquygSVipfR/cwQLRgNc2K+GFoOfoY47wL1nCk=",
+			"size": 778
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/logo_64.tga",
+			"hash": "aeW8ESLzLBA9zap7WZ6qaffIgh3mwEzGzwST1Ho1abQ=",
+			"size": 2143
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/logo_64_nobg.tga",
+			"hash": "dvt/Kxj2P4l3mUjRaDW82s4j/+Q8sT95ggOLEC0iamU=",
+			"size": 2095
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/logo_256.tga",
+			"hash": "CWo5cjIH7CXSwpsqqS7DoXUbiK4Ffkjyinic++zzy4w=",
+			"size": 11753
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/logo_256_round.tga",
+			"hash": "n4/4Kr9ULjgR5iGtMOxMe5MxbAcTGM5d86yfx7EBgGU=",
+			"size": 20443
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/logo_256_round_pride.tga",
+			"hash": "8Lp2S3b9834fAUHmfb0nhR5vqT5Ki3TuexGjB1Kxf/o=",
+			"size": 44975
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/logo_musca_round.tga",
+			"hash": "saX4PiJglxhmgH1GefKNkm0w4GhiWjmKeFYcdt5tOJc=",
+			"size": 262188
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/magnetic.tga",
+			"hash": "NEhGmJ59aqu5YeLWTxYN3GmOKZfmCFRBgZDZNqnWVSo=",
+			"size": 1068
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/movedown.tga",
+			"hash": "Nn6D9eHJHdWrjsilGEzJG/lld8w+afwPQ5gPgNtxU4I=",
+			"size": 4140
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/moveup.tga",
+			"hash": "8OYX01jof9GS9t+npKMzO3IrMcTGU4z9mBzBlj5fgs8=",
+			"size": 4140
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/newaura.tga",
+			"hash": "sX9yvPj9KVviY/oIugDwRn+JbW9vo7mMqLCE3IrZPnk=",
+			"size": 1068
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/offscreen.tga",
+			"hash": "n5Hs4Dr0xs/Ub51+C2ukk8Y0sVQghOLxCUAdO/CLRp8=",
+			"size": 5958
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/ok-icon.tga",
+			"hash": "vcoU2vZ6eeyriMupwO2hvW3gpjuPOtVJJeinI6Q/AMc=",
+			"size": 16428
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/PRDFrame.tga",
+			"hash": "PXxzENTERXJttkW0zHKQD29kUiUWsyQEfhoKVWF0bsk=",
+			"size": 18552
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/PRDFrameKui.tga",
+			"hash": "XOM70F94qHTCybrM7SoyO2K/AHUak8fexah/tFeBh28=",
+			"size": 643
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/rainbowbar.tga",
+			"hash": "AeRdWZhyF3eVse2/8gjS54mGkhRaBnUTeDk+KXsdLlQ=",
+			"size": 898
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/reset.tga",
+			"hash": "LkLe9yUu4R/aSngXx6gwXuFFjUbZ6jhMvsMr3Ovgq/g=",
+			"size": 4140
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Ring_10px.tga",
+			"hash": "8n2p7X5rgz2ANprfmOyqks5qaOipQaJgP01VrgPqhtU=",
+			"size": 15403
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Ring_20px.tga",
+			"hash": "GId51G1pvE0GK7pefi10knZYPae7fzhjvAl7HIZ+K+4=",
+			"size": 14685
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Ring_30px.tga",
+			"hash": "tAMlvNLV0fLAhux4bBYl5fVvLj8ppQMBR+anZWNrShs=",
+			"size": 14347
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Ring_40px.tga",
+			"hash": "vMRAWIueMav/h7EHXod1/mbEGS5TnW+ExqIMpz70qcs=",
+			"size": 13747
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/ring_glow3.tga",
+			"hash": "is3Ninsdn2cZSftTgx7OVldrJkBhTWVWBu0KARaUXeE=",
+			"size": 65554
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/sidebar.tga",
+			"hash": "aWRLf08a3eM7Vwb3WP0qvmNH/en/ShCkHriXGkCg3OM=",
+			"size": 16428
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/spinboxleft.tga",
+			"hash": "eZRzg22HLhQ87+INQfZCXCCCQyZe32d1qntqJN7qna4=",
+			"size": 980
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/spinboxlefth.tga",
+			"hash": "dZFlBA2bwxREAiAr11jCHoIQUqla9wxTBA7RVD70c0k=",
+			"size": 980
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/spinboxleftp.tga",
+			"hash": "pCPRzbP0uA458wbF+CQjsGeJJnpj2ykWjqS0yjm+b40=",
+			"size": 980
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/spinboxoverlay.tga",
+			"hash": "Ulk8IroKr2/jmN4M9Szl3Q+W0vDbb3BZgJBxaeQnO+k=",
+			"size": 576
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/spinboxright.tga",
+			"hash": "vbfVi0exh7DVCN/3BJzmcFD3AuCjvpsCMcldnj6xBUY=",
+			"size": 980
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/spinboxrighth.tga",
+			"hash": "Ice4TPO4XS1bx5eM9mT04Co5RWdwXH9+c3qrcZ2knxU=",
+			"size": 980
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/spinboxrightp.tga",
+			"hash": "VT4UDP7JTIF5Fd/7wc1b8zYKWSlh4/mYYs5PImtht8I=",
+			"size": 980
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Square_AlphaGradient.tga",
+			"hash": "Rp3PeeE+hzbt8MbMiO4mSuBTUlE9JtzWdJmbXTCIbqc=",
+			"size": 250038
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/square_border_1px.tga",
+			"hash": "6Yph8GcNxfGgCS7zKuQ+cCp8vYaaUqEvnbTo/tWh4vc=",
+			"size": 16923
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/square_border_5px.tga",
+			"hash": "NtD22YIr12my1LAtMRcE4CxtJWZwHrfoHVYIrBXTawY=",
+			"size": 16923
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/square_border_10px.tga",
+			"hash": "E23J2vk2N8NH2itCRV9rwsEv1fTJtJF97PCmh8Rtxks=",
+			"size": 16923
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Square_FullWhite.tga",
+			"hash": "tAB2h1L+W5Xg249ayYzRLoADtLjP+0srVR7ZmxURfUM=",
+			"size": 530
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/square_mini.tga",
+			"hash": "5Kf52CG244APjFOTIA08EY6swKno7LX9AfH3fbANmlI=",
+			"size": 16402
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Square_Smooth.tga",
+			"hash": "cvUTZESE7EqbOU/sDnDKtrHudflcN8m+dD/JFtVO2aQ=",
+			"size": 62159
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Square_Smooth_Border.tga",
+			"hash": "gcxxWTR3fgB4SeMzwUe+GgiYjBLW/vaurg7EYNxAC4o=",
+			"size": 99406
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Square_Smooth_Border2.tga",
+			"hash": "L9OGOKexI7eIXk/r6JAHW0me+rqHBEG3Nbkh8w1D5Wg=",
+			"size": 118496
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Square_Squirrel.tga",
+			"hash": "miwKwX3FK3snJf7vva3nPUhfHG2h5CiHmfex0HHFMUo=",
+			"size": 136807
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Square_Squirrel_Border.tga",
+			"hash": "XDBQug4x84iBvw15TkU7HODex10Kb9CS57SOem7XKwc=",
+			"size": 136567
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Square_White.tga",
+			"hash": "DbkF2TWac+ehFJhfu6I/0Eyo9yi5qkrbrCgBOeDF2bY=",
+			"size": 5144
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Square_White_Border.tga",
+			"hash": "fBk2mA/jZy1yOOSl3GM1+rZYXmEhLGxuUEuvwYlzzyc=",
+			"size": 27189
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/standby.tga",
+			"hash": "Pd8dqHRTpqvq94c8Llgv5xfuAgkE75HcCRhPEMXjWEY=",
+			"size": 6175
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Statusbar_Clean.blp",
+			"hash": "cFGFh4ZEGWk1mvN5J8GV9cyF6PqHSGy64wYvsx5jqgo=",
+			"size": 12164
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Statusbar_Stripes.blp",
+			"hash": "iQRLD0PbKQrX6TR7laCsj9c0hjnx+SxEfHRRDTTQs9g=",
+			"size": 12164
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Statusbar_Stripes_Thick.blp",
+			"hash": "Jb30ko7J4g1+OxVCRhptykXx0xRhfOhoKX96ZG3KF90=",
+			"size": 12164
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Statusbar_Stripes_Thin.blp",
+			"hash": "AQTu4ZmOO3yYAsyV9uzLS8IAjrFPvmQiHQz6axIGKYk=",
+			"size": 12164
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/stopmotion.blp",
+			"hash": "vikDJUuh8bxXzE7m2NOjkjcGAvVKcula0HQJ4pBlLG4=",
+			"size": 350740
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/stripe-bar.tga",
+			"hash": "8S/EwSXpoowPf88j9OnzW6c8HJ6tNzpv4rUsZoRNIdc=",
+			"size": 32812
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/stripe-rainbow-bar.tga",
+			"hash": "J1XZDnhEdmoDLuI0u8nwdCUSsnA/nMcWP3IOwZDFfUk=",
+			"size": 32812
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/StripedTexture.tga",
+			"hash": "kQpsJa1ynjIseHc1TC5iT7I7Cw3FcdlzcuFxJ/9tF0E=",
+			"size": 18976
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/swipe-example.tga",
+			"hash": "hPB/rU7p8bxQJyg7lJdZ8xH1tfbSvb6E2jcoLyV8Jf0=",
+			"size": 12827
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/target_indicator.tga",
+			"hash": "WNPyaBC8m88TMvvVMq2LEs5fzacOJh6CMN8EK2vUPeM=",
+			"size": 1310
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/target_indicator_glow.tga",
+			"hash": "3+wn8t2BWJ6IhLQkA1zfFElgZ+ybdlF8sdkKZic6sK8=",
+			"size": 3036
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/targeting-mark.tga",
+			"hash": "0Vv6yFJjxKVMjd5Ish5+7RWWj/Odj8QkQzkSsRI5xNU=",
+			"size": 65580
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/template.tga",
+			"hash": "lUx8p1Ef0F5IauucwbivRUsXI9Yb5/8BGLrQHoS2jKU=",
+			"size": 16428
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Trapezoid.tga",
+			"hash": "4lPO/eBq4mcfH5qqViS02dxrXxEq6eWU23qK8ZcJ9ik=",
+			"size": 262188
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/triangle.tga",
+			"hash": "s87o/WYrfchaJvMv9Y0SmrfRefqaj1eAoG41KIbSKHM=",
+			"size": 65580
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/triangle-border.tga",
+			"hash": "oFkxs3PxRveAkpV8U7wOYuTaqiafjwnFD8ZAsYs58rI=",
+			"size": 65580
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/Triangle45.tga",
+			"hash": "neORKqomfL+zwwPZ1um4BKVZGjck2DkWnL0JRXohc38=",
+			"size": 1293
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/unloaded.tga",
+			"hash": "a3ACtnzSN3FnxMfgzE7a6ceOCXUJecEiOZkkga9mHoQ=",
+			"size": 3072
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/upleft.tga",
+			"hash": "NlhCSE1rqCJR9sF+ZqVhR/VD77WZQhQ+vIN4XUSYq2U=",
+			"size": 534
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/upright.tga",
+			"hash": "TZ7DAMuPtUffjCmUhTJMwuGqZZEOITxiKefgXhp9NQ4=",
+			"size": 534
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/wago.tga",
+			"hash": "LMylabVw/IgvNTW7sDyNfDk6CiR78LDrlqnRkEAbjQ0=",
+			"size": 10789
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/wagoupdate_logo.tga",
+			"hash": "9WsJLhz6Ft2ycqdpkwfehVhJcAv6eVyq86rNpViWuOs=",
+			"size": 4140
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/wagoupdate_refresh.tga",
+			"hash": "pmnOONkkDFCSrVcaqSwTBkL5XhAspaAUeLAG2OzWTVI=",
+			"size": 4140
+		},
+		{
+			"name": "/WeakAuras/Media/Textures/waheart.tga",
+			"hash": "BQHp8m/igDh+mvQPfKJA37rVP191mTKrwWM24dedOc4=",
+			"size": 7592
+		},
+		{
+			"name": "/WeakAuras/Modernize.lua",
+			"hash": "o4eC6ZCulsAzyxdJEd1tvIJnMfOUpzgp2y8iI0JuOGE=",
+			"size": 74426
+		},
+		{
+			"name": "/WeakAuras/NativeProgressPainter.lua",
+			"hash": "9avcJsw4tJVvOUdRcQQ9Xg7HuPVeJ3Ae+sDYXkZYR2Y=",
+			"size": 10045
+		},
+		{
+			"name": "/WeakAuras/PixelSnapping.lua",
+			"hash": "/mjmPL/qL2ixqAVSsd6OaInGroPp5OwsGivOaF8CrDE=",
+			"size": 2515
+		},
+		{
+			"name": "/WeakAuras/PlacementSnap.lua",
+			"hash": "gEtdQWtvSY5J9wHzKviJY4fWzK2lNYll5Z1uPs4gZRs=",
+			"size": 11509
+		},
+		{
+			"name": "/WeakAuras/PlayerSpecialization.lua",
+			"hash": "ncH5c61dcfIm/IXoSK1QAPG23llMkTF8vBvd06Gqpvg=",
+			"size": 6502
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura1.tga",
+			"hash": "0bK0hlOX0wQWJXrELn76su9PQTflvqZncLEVK6ZqfZc=",
+			"size": 59040
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura2.tga",
+			"hash": "5nOFfXvYRi7ikzEX8GbJRiqaRu4Fw/m8uRWVL/IApvQ=",
+			"size": 50052
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura3.tga",
+			"hash": "Rq2CL0CxvqiwbPUcltZi8UNEPD6L44njWW/H+n/NHoM=",
+			"size": 55847
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura4.tga",
+			"hash": "bhIzKg/2XRV3FCW5hTzYui6bq8eEvXVEts8hpwbVnfs=",
+			"size": 61687
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura5.tga",
+			"hash": "0/qpPwVACw99OTO3Ew9WqWTa5Mc+slcnrPpH7tCU2Y4=",
+			"size": 42773
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura6.tga",
+			"hash": "SKRjIFRQ9DVhXFrec3UPprLg2Q6dYitWJzrMN9bQvZs=",
+			"size": 69737
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura7.tga",
+			"hash": "/Vl9j5Q6wL3nWyAaCK9FUJ/bYgh1dAHUV/I1pg3ailI=",
+			"size": 27358
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura8.tga",
+			"hash": "GFllGHh8URxdrb/Pgiy56CmcPkOU//J44Dzqqu9oBeU=",
+			"size": 25996
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura9.tga",
+			"hash": "J/u1E0td5flgUkDRq162nkR4in9mQjVzOM/5N7u8GlY=",
+			"size": 11346
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura10.tga",
+			"hash": "uDeglxbvQSXwsxVi/5PmCDEop6Zj8MCG1aax3not8D4=",
+			"size": 20559
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura11.tga",
+			"hash": "SM5glC10zpT/rYS5WK/P6kcVmi8MFQtuaS2uR86AeqQ=",
+			"size": 49046
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura12.tga",
+			"hash": "i0uGpVvXyDFdU5BfJyZlJFVstZMKrfFY5BcyGlJUdBY=",
+			"size": 24220
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura13.tga",
+			"hash": "Y6ssPSnJlnZIsov5NgBIaYFQF7E/k6iO8b06dY34ngA=",
+			"size": 19201
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura14.tga",
+			"hash": "GUVmGRP+GFoCnTi0KyHbJU5dH7D+MNe4qO/TIuB0pVc=",
+			"size": 19362
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura15.tga",
+			"hash": "22NcU7INRZRNkNuOxo2U/URbWvdy0a8baSQa+83SGl0=",
+			"size": 15324
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura16.tga",
+			"hash": "EdXBuSZbyS+j5Bd9ZHTdYYX16PEoFntg7JXWRH2SdLc=",
+			"size": 29859
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura17.tga",
+			"hash": "y2srRc2kh7Ybad41ti7t7JK6jSJiEZE3ar8uAWcM6Qo=",
+			"size": 43645
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura18.tga",
+			"hash": "YKHQMswOgq8lDEiV0OApZ5+PVo6zjaSCM0ChCCT4BKk=",
+			"size": 60560
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura19.tga",
+			"hash": "YgRyOOVWKJs2DaCtWUM1eOIPSIyqAbzlNpty+tUFgac=",
+			"size": 27562
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura20.tga",
+			"hash": "qI+340nW3N2i7rB4CJ95wa2dIm7EVmJmOmW1QFND47g=",
+			"size": 10435
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura21.tga",
+			"hash": "y1G3Vqw7z043PsKIho7ZZ9/3pQiaaGPjULeqYa08l04=",
+			"size": 17494
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura22.tga",
+			"hash": "Z4gxETUQi1K8uI3d/FzfqQozvSBjLz/nga/GoLYr6P0=",
+			"size": 14134
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura23.tga",
+			"hash": "hpzqmZKRiRnhDzuKvCLkZhvsNaBPPhzFpa9QcIXdNPQ=",
+			"size": 51561
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura24.tga",
+			"hash": "IsGKWJW+WOYJFtccoQ9S2oWb1YwlM4b+Ma7rmW2jB1k=",
+			"size": 43559
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura25.tga",
+			"hash": "wyIJLDyhZjcjFJqIw+09VURrc1ETwIul5E6aBg8XbQU=",
+			"size": 24187
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura26.tga",
+			"hash": "FVTf7byLSdvRJKVZ/cITFFRMYq2e7vVnFsLGobLtPqc=",
+			"size": 14861
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura27.tga",
+			"hash": "kBaq/6k8LmPVwqXC9RKqAIELVjYiBVnEMBPaJQD2pyY=",
+			"size": 28243
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura28.tga",
+			"hash": "JWpN89SSNuC392WSgudxbxtJrlwgbS68FraZ98219x8=",
+			"size": 65966
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura29.tga",
+			"hash": "QCVrKfnCymG7sRf+kVQ5jBIrVlRT8S7MHMoy6nzvlaI=",
+			"size": 19366
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura30.tga",
+			"hash": "/A1qmhNp+gQOU/k8xBZ48WfkgcgKPXPJR2bFNTbukck=",
+			"size": 20838
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura31.tga",
+			"hash": "1RgE4h3RasnASBh9pMX75er2VBT7sfNfJBj7EqMTraA=",
+			"size": 20557
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura32.tga",
+			"hash": "I6lO2kwlrb6+Nsd/yEYHu9vfeQuQkcUmjcQSdUWTvrI=",
+			"size": 39911
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura33.tga",
+			"hash": "PF/lBHKKvTY8mxWT0c9AbJyHSXQNeDf/nvLG7jssTYE=",
+			"size": 25772
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura34.tga",
+			"hash": "6eJcdIYXk/k/j2aBaKcXu7WV1SPTJ/4YaiPryBP2aic=",
+			"size": 31511
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura35.tga",
+			"hash": "17I13tuGFOczhES8ZmI94Z5jzL0DldWBb9Q1C3IKioI=",
+			"size": 18731
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura36.tga",
+			"hash": "Ef7jKZXGjv8gVlQhB/OW85Nr2HAXdJgVZ6KvHPpWhCY=",
+			"size": 10515
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura37.tga",
+			"hash": "bMX15a6TA/9MdZHkJ8KB4+WyaFXZvrh4vgKbaCWFMzc=",
+			"size": 14419
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura38.tga",
+			"hash": "W2i0m4mcN4T02miNCjdzeWGdEk5A3ykqF2E+hPprPR4=",
+			"size": 14049
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura39.tga",
+			"hash": "gylyLeqlZx3xU92GK0JwEPzKMFL6wOuBcdUZd6U1hJU=",
+			"size": 12120
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura40.tga",
+			"hash": "OFcYbqsJUYpd7egHcuA8ucYCooI8XFGR1FzVhtCVR8o=",
+			"size": 14033
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura41.tga",
+			"hash": "b82nDiVKC7lXEvKM3kBPqYaS355ltHG8lXJE7VmL7zQ=",
+			"size": 11688
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura42.tga",
+			"hash": "Mq41pcgpMdhT3X7s03M+lmyzreuX7hQUHzFt/XdQNBQ=",
+			"size": 12141
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura43.tga",
+			"hash": "geoHcbNWM2iGFBfYVsltSL592L90xSqDlJapgy6tYkA=",
+			"size": 12272
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura44.tga",
+			"hash": "ff5bKKIg+rZuGDtlcatrEZb4VHKHUA6yx7FITrpM+H0=",
+			"size": 12210
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura45.tga",
+			"hash": "VBqChCW/T+6LfEFWKeAoRJjplw35Ydj5TmLvWTBNie4=",
+			"size": 37594
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura46.tga",
+			"hash": "VOJ1P0s9QHzYmXgMe5a1M7u2G+D5/E4Qeaes/XtapEo=",
+			"size": 4531
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura47.tga",
+			"hash": "KWKXiWrhcqJXxui+FP8zXJeVV9Ye5FPrmuGlmXe0j64=",
+			"size": 5557
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura48.tga",
+			"hash": "JHousUlirlSFZ+pfgITcgmgwXjUfF2Wh3mQrGuqkOr4=",
+			"size": 14669
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura49.tga",
+			"hash": "VCf899QlKVcXWksIyI0BCdnolZk2E/i461UBsW3/a9M=",
+			"size": 43432
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura50.tga",
+			"hash": "MKnCalj846SjJBXsyvzCWBzQCBzq3LLrrHn69njL/xo=",
+			"size": 86103
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura51.tga",
+			"hash": "nMTtVITJ5xTMHPbvE4OQpShuFeufK7HYbRVx5pXQmZY=",
+			"size": 13630
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura52.tga",
+			"hash": "dpSFnu1R2x+Qq+bYXpgZAxNlHvn9bsAB2JY123tQDAE=",
+			"size": 16779
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura53.tga",
+			"hash": "Dza4tjV173PYeWcglEXxfAKPQad4IHi6lmxp1E4fxh4=",
+			"size": 14242
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura54.tga",
+			"hash": "JlLvlo5h3Gr79E9+7bTXRLROTpXtUyEpzgJEhBhMVkE=",
+			"size": 6144
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura55.tga",
+			"hash": "y2GJeyGZNGi4UZ1Axgg97dlv5WFBRjdsDGFqi9o+suc=",
+			"size": 38599
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura56.tga",
+			"hash": "GyKpLzg0eypP3jRpl7iVO6HH1zd2BsltKf4i9e9eopA=",
+			"size": 45035
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura57.tga",
+			"hash": "V+qTFd7nFF6UdTK7orXqoWIQYMe/Bm9hhZ/vFl1UvFE=",
+			"size": 65888
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura58.tga",
+			"hash": "e4LBS32uvBpkAIJ8HS98Jax/LiE3RoogtjgTbgOVklI=",
+			"size": 72734
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura59.tga",
+			"hash": "AB8UeG9bN92zqvnVNuvuvGFqConBfOOwv4s1tJVc5cE=",
+			"size": 42470
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura60.tga",
+			"hash": "8MKy9uWxjeSYPd/4Dk2Xl56u2b2kFB8dGXhy3tu3pD8=",
+			"size": 42703
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura61.tga",
+			"hash": "YA8OmVCKIvm2WGcAYf8lKD0YEdEieAmSTrlEI7awII8=",
+			"size": 6472
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura62.tga",
+			"hash": "1NSiikg6zMCXe5QJsHOvnz/SStcuPFPIH7LJnfjcz2Y=",
+			"size": 6253
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura63.tga",
+			"hash": "qhlwV8VAIRMIQgQk8GWLYD9yXfb3uA6ojA3qGsHaHjI=",
+			"size": 37813
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura64.tga",
+			"hash": "xiTJRjhgbd2kdhjkWS3KrhVsAAPR/k8by3pedEUuIwA=",
+			"size": 37193
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura65.tga",
+			"hash": "PxIYrmrvY7tiSEl7FXqNxuy7cnLe8ilCG2/+7ZTMQNw=",
+			"size": 4742
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura66.tga",
+			"hash": "8TXL7TdxK3BhJTDuUHzozdMqIHW4WKGC6rnWOSNKoyM=",
+			"size": 4006
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura67.tga",
+			"hash": "VpL0vlA6xB9ISV9q4zi7zLXfos5T6cQA5OTfQIcFnuY=",
+			"size": 4742
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura68.tga",
+			"hash": "E++g6+i9H5IKy/0gtYMD21Y3TmWmEtT/F+Ypz3Lg8o4=",
+			"size": 44126
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura69.tga",
+			"hash": "jeqP6Mix+LjU7jV4u5IClK7Er1ZzRQ9rvxzJ5YI04d8=",
+			"size": 7080
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura70.tga",
+			"hash": "sc+shqPyWbdkcKrbMT+UT1NzmaFn3r/QLACcFso6l9o=",
+			"size": 6898
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura71.tga",
+			"hash": "v5NIYYDnV3bYT0coEu0FzaYQANwEl8HfjAws6UhWzLY=",
+			"size": 99361
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura72.tga",
+			"hash": "a/TMSqsuv+Q8UvNXeJAxN+rdqFYKg9riZm1TLYYCafY=",
+			"size": 22479
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura73.tga",
+			"hash": "3ET1Lw8TOh8CxlyioqYpw67pYiqyhiFffm38RzPUZxQ=",
+			"size": 43920
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura74.tga",
+			"hash": "zzk0sg9QWP5pOHqah+z6vJOvq54xcfyFiRXHJ7tJjeQ=",
+			"size": 5144
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura75.tga",
+			"hash": "ImZlqkOg1lVAGcwuZVben3W9Tks4XpeYD15zPt57Obg=",
+			"size": 14268
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura76.tga",
+			"hash": "mxjB/KqwpvN5ojTlQZ4vmb3idefym2m8ZEcxwF7840E=",
+			"size": 9593
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura77.tga",
+			"hash": "cI9k+ydItpeiqdJlfu8XI98MCgC7VfxyVbsJwBws+4o=",
+			"size": 19221
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura78.tga",
+			"hash": "e1ge5OCnGmyIYR1LOPJEQDXbCEWDlwafRQ6i9brjuK0=",
+			"size": 10167
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura79.tga",
+			"hash": "4WoyeT8y8zUMfPvu+h74E2bbR5iQvSdS3H4DYHxw+h8=",
+			"size": 19760
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura80.tga",
+			"hash": "PI10MLBUBZwBiQVWRKErPfskWUFn6Z7nqitZterQgbQ=",
+			"size": 18400
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura81.tga",
+			"hash": "cDfWl9COSAm8foWjUOYVJQVZ+ZpCfLJ1t6fgAos1GfI=",
+			"size": 44980
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura82.tga",
+			"hash": "dV2+vqtliYqtI74rgtJbVlAFjfincEus9AdPigh8JC8=",
+			"size": 9840
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura83.tga",
+			"hash": "gHKfkbV5eqG2eppuJwjOfdsVlKDHlbwM3d9CLAdwInU=",
+			"size": 11520
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura84.tga",
+			"hash": "10+bTc8WOf4s4NhVkG/cRBxn0yN0oDldW5o9ZIGy11k=",
+			"size": 7734
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura85.tga",
+			"hash": "ZvMyyvNCkkyZ9Qq/4dUIXTIp/SFvd3BRuwTuohraJjI=",
+			"size": 8817
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura86.tga",
+			"hash": "x+scdoUkPI3rsY9y5RcM38DKsfeJI8nH6OaEAPDUvuo=",
+			"size": 8803
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura87.tga",
+			"hash": "yY9uTf1rhCKbwf/uOaQ7spCMtQ4IlzovNLnBPzuhUR0=",
+			"size": 5854
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura88.tga",
+			"hash": "XLO9X54EMRVwmBLVXYkBqyo/Xnx1WDS8mFgJk5CD3iM=",
+			"size": 32253
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura89.tga",
+			"hash": "T9tOF1Yxhz+4ztcgK4ni1TpQvuEBUzfm6AUtn0QorvA=",
+			"size": 10646
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura90.tga",
+			"hash": "iR6+p4JOyRfVKDSACTK4DEmVl9uW9YdqM8iquKaFeAA=",
+			"size": 10100
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura91.tga",
+			"hash": "5G3JSFT8us0Qvr2Q8ASg2p+dGCak/i27c7OF/myEzt0=",
+			"size": 9988
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura92.tga",
+			"hash": "HzLhkGcPr/O+6Cc0i+8gdY7+zLHRxaCoctwrL4Pe/ZQ=",
+			"size": 10745
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura93.tga",
+			"hash": "skq67531LBwsf1N49v8CgVyWI8pZ1PbyXOmUa2R2jPM=",
+			"size": 9074
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura94.tga",
+			"hash": "v/kfQvd1/wQmyqmqmKWuWAgDF3jht6bYN7EtPwagJQM=",
+			"size": 17432
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura95.tga",
+			"hash": "3iT/RjByMRopP4WrnFNDCTEkQsVtaktX62AS9BYQ0M0=",
+			"size": 11235
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura96.tga",
+			"hash": "pAloBNs3cgCIeyxg2WbOdB+MD+4yLN+VNA8LBkpdFb0=",
+			"size": 7140
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura97.tga",
+			"hash": "9Txoe4iTdr34BcLKVAc6zIHEAit3BuopHSsyCaRJvZ4=",
+			"size": 21210
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura98.tga",
+			"hash": "axHSBgS0kUuwKNqEBca78Hadh9Gh7ex7T0lIz0ccbhI=",
+			"size": 21116
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura99.tga",
+			"hash": "bFfxBZsBK78EwtBLYx9/yWkdhpHF7s28cgQjycwyR1w=",
+			"size": 20124
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura100.tga",
+			"hash": "rRwVcr7bhuKa7sJTDUIad8cOtPLTDbwIcJQo+MSEq0k=",
+			"size": 13653
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura101.tga",
+			"hash": "bozDP3kqvRnXHGCAt4a6l7uPbgdFObYWdk3NpM0B+W4=",
+			"size": 9295
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura102.tga",
+			"hash": "xuN23mJG4/1TfP5A6AEbyHCVyp9zHiCtyclKXoZ0/j4=",
+			"size": 14040
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura103.tga",
+			"hash": "ZQxJtgIlpgmuCflwgjK/P9vHTyo13Lcnz8RdjqqaRxQ=",
+			"size": 8736
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura104.tga",
+			"hash": "AVX6QNJroUiYAu6/i5RLhuRiWyu4TAcfxjSW4e7KNCs=",
+			"size": 1744
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura105.tga",
+			"hash": "L2/5wdAEx/BPXCzC+vqf0SKxM+BJhi/WxK6khlY2Skc=",
+			"size": 10604
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura106.tga",
+			"hash": "r34kRoh5AvoEYOdkQuuKoYC+ouDQDK4CUgsxwH2Qf+4=",
+			"size": 2568
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura107.tga",
+			"hash": "cie//O3+NxNSqsGePHIYH4mh3ZjOKAivTeg+0V3d8ak=",
+			"size": 2566
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura108.tga",
+			"hash": "3iBsjX2UzsXIpwPjg+u4TIOPXXKMyF1lMBQ4LtMxn4M=",
+			"size": 3920
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura109.tga",
+			"hash": "D1ZR9IOOk5PPDc6yK7J0/VJgUgsFnuKhptz3sHaGy9M=",
+			"size": 4338
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura110.tga",
+			"hash": "w/iYC8hm46Y+lrY/Noq73WU//OKG5eqgDt88hrdU2dM=",
+			"size": 6992
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura111.tga",
+			"hash": "RVhl4w5EJI0oK/S1nqbEDlbeyyo0J7hw6E+J/Dt4ZJE=",
+			"size": 6526
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura112.tga",
+			"hash": "+dFTlXQcJMlYGuoH2bDdaA/rD28nefGfvfvUu+9gWYY=",
+			"size": 11553
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura113.tga",
+			"hash": "zmFfzaEALz8K756BkFilYFV75qd6+6Bhk0RGo30JSSY=",
+			"size": 13018
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura114.tga",
+			"hash": "VzUz5J3n+lDlTIdDff3mB0mbg+bmX3PbvC3P/LHS6+g=",
+			"size": 4338
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura115.tga",
+			"hash": "YZD2gqw/qjqeUTWoEem9X8OlLB6sSoaG2ywSyQpCqPs=",
+			"size": 4398
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura116.tga",
+			"hash": "htBl8/aUUZgXQXmMVpZeqEzNBJps/Z1RBQSMYTBDVYE=",
+			"size": 1178
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura117.tga",
+			"hash": "ZzwDePuD99hSKQhEe/bRuJxsyZ/uw/4eShWhFp5ITyc=",
+			"size": 8756
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura118.tga",
+			"hash": "FH6Yp1sPWlYtAcE/u6ULqKwKkbrrAYC4wgJEgZjOaHY=",
+			"size": 12746
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura119.tga",
+			"hash": "mGDaIK3RNgWwqqMr0W+ht2VwbGQUtyhJsFYULKCeHYk=",
+			"size": 6086
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura120.tga",
+			"hash": "AjXkA4f75B7Jvjd6uQL/doP7WWW9XG6z3oE3PpdahdY=",
+			"size": 2726
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura121.tga",
+			"hash": "kglpXpJn0ohIjazMKgySfRlwuGT5GW0Gn95Qxu3pMcg=",
+			"size": 3463
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura122.tga",
+			"hash": "WZb6hE1wGZYFS3f47AeNmuiHLLBcqhBWeCrnwexBhQc=",
+			"size": 4941
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura123.tga",
+			"hash": "f56aY2lrCTzlaQjJK+lhVjPxxr7NtphK3IquuO9TEWY=",
+			"size": 4913
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura124.tga",
+			"hash": "fM6HiHrum3vKOXeTykp5os7MZxqO+UWfOcK1Rg3cAx4=",
+			"size": 5441
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura125.tga",
+			"hash": "Yhj8iyT1CUtaD9OOnw/0cZfKlI+auJnmR/vrBFo5x80=",
+			"size": 8670
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura126.tga",
+			"hash": "Nh4Bz04037CQr5VQiWchMRmTAOemn01dzE0Uo273Ims=",
+			"size": 6046
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura127.tga",
+			"hash": "ppYS+hhzpZ3umbmGVP9K2/9usV39PAQpIIPdmGHIhHY=",
+			"size": 7761
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura128.tga",
+			"hash": "hAwaamq9SUqJo4r+a1zhWuNivdnIKKb3VmL/uAjQ0y0=",
+			"size": 6714
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura129.tga",
+			"hash": "Gks/THVb2CyL5e2lBB+6oQ3p+wXPnu4iXE8lP6f6YQA=",
+			"size": 16826
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura130.tga",
+			"hash": "AhcJ/I6WctAqcpcB6xLzzkJ5jzc/MMg5IDEJ+M6PdhY=",
+			"size": 19979
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura131.tga",
+			"hash": "wofCmmesLE4n8c39Q4l6jmdiucHPC1kh3x1meZbHpMc=",
+			"size": 20623
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura132.tga",
+			"hash": "OlqnmU6oNlMDoCz369RhFvEgoEwSxiJv/9OMaONu2M8=",
+			"size": 9370
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura133.tga",
+			"hash": "7B5+bgmK4DqNbb8eXlBW5ZBUGmgavaBR3ht3Ugse1O0=",
+			"size": 25244
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura134.tga",
+			"hash": "5dvB1uAC223RlFD7DYNrHi3YIuc5ksnY749r6wpQ1Dw=",
+			"size": 21442
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura135.tga",
+			"hash": "lZY/Sqa5p90hIvU3iZ884aIKcZu+5rUMNaRZ5k50O0M=",
+			"size": 24696
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura136.tga",
+			"hash": "RJ519rSxslW9TV7Em+VC09W4H8Uh4/LvL3VN82vNqOo=",
+			"size": 26964
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura137.tga",
+			"hash": "6Tdbd77Wu6f2m6szMvB5DYVzfr6/DdxLWPSfmvn03RA=",
+			"size": 24109
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura138.tga",
+			"hash": "NRD7GQE5gs1sSWcfY65hk7NnXzUYWv29H7tWdml7HY8=",
+			"size": 24489
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura139.tga",
+			"hash": "5XzMbZZnIukk/6Rh+KKptdAnNG0dF1Nt1MIKgq6gq1s=",
+			"size": 13946
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura140.tga",
+			"hash": "8OYrzjRG7x3ja990Um8vHSFJd8V7654fwV6XhOQ+gNY=",
+			"size": 10766
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura141.tga",
+			"hash": "hPhfAju6W4vAsKYzFhbmZSI0pXwPc9ycJWWcCGQY8N4=",
+			"size": 14909
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura142.tga",
+			"hash": "h5MLk1u7NFqhXhMXnXUKsDn8eIn0ejPO2dtk/pGCeWI=",
+			"size": 11660
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura143.tga",
+			"hash": "PMKFPydWNH9F0hXPAu4fDUw+UjrWXDZShWyOs88Rd7M=",
+			"size": 108359
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura144.tga",
+			"hash": "EVu+YLRFR8qvI9RJBiqlaZFPUqcSi6wHGK99fHEB8PM=",
+			"size": 38126
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Auras/Aura145.tga",
+			"hash": "vkAPSFXMRpNIqNZT+f5dRQZSAHFOSay98q0MQM4tL6A=",
+			"size": 37122
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/aggro.ogg",
+			"hash": "rU9B+bwazJUfAN0bJSifrPENz9tP6nPFV9Ny5XqI+SE=",
+			"size": 10323
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/Arrow_Swoosh.ogg",
+			"hash": "5D+MAO7aiS/4/hFKkKxJZuQbyb4CROqylI5cGm5mY24=",
+			"size": 8361
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/bam.ogg",
+			"hash": "L3GFcHy3z/i/v37jD+6uskze8b61X1/YVjATxZwlicE=",
+			"size": 15001
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/bear_polar.ogg",
+			"hash": "7G+AcNJ+plCEYSLzab1A/KSvcSuNQHOdxo63Xz2LuRs=",
+			"size": 23323
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/bigkiss.ogg",
+			"hash": "DiQ+yAKtjcBPBI48E2s25e8wvTOJq3DuoAHXIcl5nkg=",
+			"size": 23517
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/BITE.ogg",
+			"hash": "WLDU7u1VPW6mTMjZps+tG98q6gFHuq6T5fCU/ULFr4I=",
+			"size": 6360
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/burp4.ogg",
+			"hash": "8qUy+25utw/rdfWWYn2rQwEeFzspgSl4kyLVUN2SnVY=",
+			"size": 38066
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/cat2.ogg",
+			"hash": "MTfyAxPE51NxbJb5xz6OoHduH+CA3yUofrXVdmoRFYE=",
+			"size": 16721
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/chant2.ogg",
+			"hash": "tPHVImv5ND5jlI/VSRNFWyLmGIqkDL2AFYANEAr09b8=",
+			"size": 53204
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/chant4.ogg",
+			"hash": "BjxtaxBSnvwRhk2NMj2Lm8H6Zw4RcAGVxIJMCcFbYEs=",
+			"size": 63078
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/chimes.ogg",
+			"hash": "r4b84fu8pN3+5eLLdK/vd42oDuDFhad/E3dome81n90=",
+			"size": 59299
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/cookie.ogg",
+			"hash": "mKXzWPHx5G9s8Qp478WcQz1AlYowMEIjgri9gieRVbU=",
+			"size": 80147
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/ESPARK1.ogg",
+			"hash": "b5S4tFKVtRvKhVXrxcsvRxDRiAHGdkI5HL2+KnvSD8c=",
+			"size": 24358
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/Fireball.ogg",
+			"hash": "wd86miSFbLixsH5KbJjTbuJhvle5pSwJ5Ahe6vBq3bo=",
+			"size": 25069
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/Gasp.ogg",
+			"hash": "fb72vbV7pJMlrPDr7fHApCH6EVjrBLd0vd9OpsC0y5I=",
+			"size": 11062
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/heartbeat.ogg",
+			"hash": "006Vlcu3OZAzXjPokFL6oZAiyyRA2BnlCzCJ0S6Md8M=",
+			"size": 35793
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/hic3.ogg",
+			"hash": "AYSCoHoGxsURiZv/0Ugf7hov1IbEGcbnf2sL6ETCLns=",
+			"size": 7608
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/huh_1.ogg",
+			"hash": "00hf08WHJsvYGeIS8+rBCYbz8/2luyGiVxsQUakDvb0=",
+			"size": 10122
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/hurricane.ogg",
+			"hash": "cVUEacvh4JHBSbd3KluQHbi2AHzhVeZcdq1Iyq5pngI=",
+			"size": 41337
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/hyena.ogg",
+			"hash": "KdGcsiKE4vx56QeS7JYzpRf3ng8ujYdolkIH8iIf0DA=",
+			"size": 20599
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/kaching.ogg",
+			"hash": "bw3u5cLQklBZp41F7qCKeeL/w8hk/M+zZgx5jNoVafc=",
+			"size": 12162
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/moan.ogg",
+			"hash": "8PrWHE2yzdQyy+WpgSQJpgewa5ecpnRHJILOsUOgUxE=",
+			"size": 31262
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/panther1.ogg",
+			"hash": "NEFQRoCeZCvTn0Dul5Flisc+WUXaWPxYX8Un39s6JVA=",
+			"size": 13248
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/phone.ogg",
+			"hash": "kKmjA8qYZI+xgy+IjtDyxbtbULPYi8jdWJh8z/RkGKQ=",
+			"size": 16775
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/PUNCH.ogg",
+			"hash": "vPopGG3tpXtb004J1HubXBgQJYJXjJY4vZnwAkEPM28=",
+			"size": 6672
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/rainroof.ogg",
+			"hash": "RwiUjJqUhYYYg7T3f7I06hrBsvfh9tMQxAWkKct1BFM=",
+			"size": 41242
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/rocket.ogg",
+			"hash": "1q5CwokX3YmZOwkC1UeU9Rr/lexx62xnS8JR/F1mS4Q=",
+			"size": 37521
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/shipswhistle.ogg",
+			"hash": "Ay5t5A6t/NV15Y7uA9+cGmS6xVCIUEXWRTbKmXJiByU=",
+			"size": 32510
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/shot.ogg",
+			"hash": "b4QX5NaQjTTtSgiT3s+RKuCom7XNvTc7zYtzLc8tn6I=",
+			"size": 28108
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/snakeatt.ogg",
+			"hash": "EZPbqsZcsszl+Cvhq8QySf0VLtuhwKGYdqnkqgaVzu4=",
+			"size": 17966
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/sneeze.ogg",
+			"hash": "MmQMnMwbCXjTe3pa/7zCnqQs2wm1O/1DfRQuXZjwFT4=",
+			"size": 16376
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/sonar.ogg",
+			"hash": "i2MFZPf3d5H5sOT29Z7gvryMFj9IJAMurWDlBnR/SeE=",
+			"size": 25876
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/splash.ogg",
+			"hash": "E0ioM19nbr98CLDArogmme4AuUqpsQ5AfsqD31drAY8=",
+			"size": 22195
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/Squeakypig.ogg",
+			"hash": "VlvPzzoc84R1mKoLNgGMzFzQ9WDxPq0KmEneqCmj1d4=",
+			"size": 87931
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/swordecho.ogg",
+			"hash": "8h43X9QuL0+ZfbCHbostob5HQ1uue7tJ3m11g/0/gKU=",
+			"size": 12823
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/throwknife.ogg",
+			"hash": "JtYGxP/1TVWahjavYqIChPKcOKpyObejUKrTYq/5Yxg=",
+			"size": 14696
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/thunder.ogg",
+			"hash": "erTMygtXhrAe8VnJldAyS5TY3BfvnDyTAY9eMh1TlaE=",
+			"size": 31765
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/wickedmalelaugh1.ogg",
+			"hash": "Oi6mCCSe+lRmlUMdbZOqPlkvpvududIn9+MGTGh12gY=",
+			"size": 28044
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/wilhelm.ogg",
+			"hash": "rIupQkNtmAtZERUc6f/CD9uQCC2B1ymQoSq7huYp5BY=",
+			"size": 12524
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/wlaugh.ogg",
+			"hash": "Lo6rXf3sF0hYm/mxSYnFXTl4hUTKYumwDvGEERJ7FgI=",
+			"size": 42223
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/wolf5.ogg",
+			"hash": "MXxY3bmu+PA99fYvuOj6uGZGf96peDRYxJyKcvricoM=",
+			"size": 17620
+		},
+		{
+			"name": "/WeakAuras/PowerAurasMedia/Sounds/yeehaw.ogg",
+			"hash": "SGiSOFWVj53i+p1ucZgMZnmuMmVccFU9aDqjIDGIxW0=",
+			"size": 34073
+		},
+		{
+			"name": "/WeakAuras/Profiling.lua",
+			"hash": "UGbYLXWKPrOHqGC0/LwqzFWRb2yhaaovDYVmBvA26pY=",
+			"size": 24727
+		},
+		{
+			"name": "/WeakAuras/Profiling.xml",
+			"hash": "NwsJmUSZ7Fe3cSltzA69am9mNIB2a2jGnsA1seOQgBo=",
+			"size": 10908
+		},
+		{
+			"name": "/WeakAuras/ProgressTextureNative.lua",
+			"hash": "DHLEOyZlnnCgLADl7IcXm+BvUZZzuOqYfNJ3c5FEo/U=",
+			"size": 7683
+		},
+		{
+			"name": "/WeakAuras/Prototypes.lua",
+			"hash": "xc1qFd8nKLjcWygK5Ylgx0tEW3bvz6eBUT0bV7m6QXM=",
+			"size": 307943
+		},
+		{
+			"name": "/WeakAuras/PrototypeSecretHelpers.lua",
+			"hash": "JI+JZdw2bm0A20a4ZuSKRtGDbVJfxUpUzAnIquwwp2Y=",
+			"size": 7482
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/AuraBar.lua",
+			"hash": "g26Wivat10GOVE8BG5+5kvwIl6UCCT5gnsB9fm68lYw=",
+			"size": 46013
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/AuraBarNative.lua",
+			"hash": "W21SgKg1ZkFiDtYj8QkY1R9ZxPXVG3NV0I1iIqIbmIg=",
+			"size": 14254
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/DynamicGroup.lua",
+			"hash": "hxXpOFOyMQ9WKjQyj3BWcmVBWaN+/p9O0kXJIxOIRx4=",
+			"size": 56387
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/Empty.lua",
+			"hash": "XRC8p0s5lhrpqSb3H0vxFta6KfD/MfMuzOaW6wDIrSs=",
+			"size": 1196
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/Group.lua",
+			"hash": "g2+KhTUU5AY+/YbFnPyzjjxZvtiXJW6hTsBYyc1sDrw=",
+			"size": 7612
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/Icon.lua",
+			"hash": "AUPbztpcROQmaePOww8QYXuFWTjonOLeUpVVmxaZlj0=",
+			"size": 25301
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/Model.lua",
+			"hash": "8H4huEYxtm+/K/kPdOtxtZ5OVUdM6A63Mca/Pzclqjc=",
+			"size": 9433
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/ProgressTexture.lua",
+			"hash": "CfE9rrFiB+iVRwIqEd4C6WoCQywU7D07xU9wNOQFrJs=",
+			"size": 33581
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/ProgressTextureSecret.lua",
+			"hash": "F4IzzumQXD5kpd/ZcZB8k/DkKguggEVL0qb2hGuXRv8=",
+			"size": 6534
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/RegionPrototype.lua",
+			"hash": "vRAW05YDpBepGL1Ep+WN6y9OC5blQ6CkQyy0mAt28/c=",
+			"size": 44828
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/SmoothStatusBarMixin.lua",
+			"hash": "K/CqqrMoJ8RYgytDLLdyA21LTFIiE/6HAXY3mbmXExQ=",
+			"size": 2162
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/StopMotion.lua",
+			"hash": "VzlpUO2rt6wSOu+XkJ1WROb9xg5y9vU18flpr3le/xA=",
+			"size": 12575
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/Text.lua",
+			"hash": "kAPUvgctIScvmZ5yUvO3kjXnhDcuL/84JIVdA6rHWUE=",
+			"size": 18529
+		},
+		{
+			"name": "/WeakAuras/RegionTypes/Texture.lua",
+			"hash": "FuQoMg22HX2cvJv3+oFLOIeLu9++m5LwLKn0VxdcVb8=",
+			"size": 5469
+		},
+		{
+			"name": "/WeakAuras/ReplaceValues.lua",
+			"hash": "acTaN4khpMHj2a+Yjh4LMTKwvDT7TRc/urvbMdRMZpU=",
+			"size": 4379
+		},
+		{
+			"name": "/WeakAuras/SecretAuraAnchor.lua",
+			"hash": "xMpXqDPkTC2NMQTKOdnstc0AAAyZ0B2od1JEsaWzDNA=",
+			"size": 8190
+		},
+		{
+			"name": "/WeakAuras/SecretAuraAppearance.lua",
+			"hash": "fJOSKCrb/z9GOxFnM9kuVOuID9O9ZCeurl3gDrZefMk=",
+			"size": 36792
+		},
+		{
+			"name": "/WeakAuras/SecretAuraConditions.lua",
+			"hash": "b+n1X3WgpuAORuvf5olCFSDeNp0OF6jdMBiDLJpaM54=",
+			"size": 58413
+		},
+		{
+			"name": "/WeakAuras/SecretAuraFlow.lua",
+			"hash": "ZTkyQUC23HdW2NaHyaTWrUyL21twGbUeq/PvvE99dPI=",
+			"size": 18978
+		},
+		{
+			"name": "/WeakAuras/SecretAuraFlowGrid.lua",
+			"hash": "paZKdjbliCYSCeKvZu0U1qkJkyMigZCQZThlkuDYB2k=",
+			"size": 18399
+		},
+		{
+			"name": "/WeakAuras/SecretAuraFlowPreview.lua",
+			"hash": "b5Dq92YpDLMDKW+H71yIw1mozLxnWO02AQDB4lm8CgA=",
+			"size": 12376
+		},
+		{
+			"name": "/WeakAuras/SecretAuraFlowShadow.lua",
+			"hash": "7Gij2tDd6uWsTmOtx2qnJTNkRkJ2OoygceOF0wB6dwo=",
+			"size": 6395
+		},
+		{
+			"name": "/WeakAuras/SecretAuraFlowUnits.lua",
+			"hash": "xfXYiZssXadPxyOPuLXlhxDmMUzw7ZkBfLVDheW482w=",
+			"size": 3853
+		},
+		{
+			"name": "/WeakAuras/SecretAuraGlow.lua",
+			"hash": "zU+zrDyzhY1YPrHemUJdVtYDc0nGr12FecEe02B7pZ8=",
+			"size": 15251
+		},
+		{
+			"name": "/WeakAuras/SecretAuraPreview.lua",
+			"hash": "Gd/UU6X1+W0NGy+PMbdWiypQuJddVNJRUkTXJ1gDGQM=",
+			"size": 8973
+		},
+		{
+			"name": "/WeakAuras/SecretAuraRanks.lua",
+			"hash": "UdZMbj8fbgW1gBnZXlQxYWqQf4PoCCgsusn1pPUxatQ=",
+			"size": 31212
+		},
+		{
+			"name": "/WeakAuras/SecretAuraSingle.lua",
+			"hash": "wTUJsMHwpdSGi0f1sAveQuMCzcZDsN7MVdlpdLozyh0=",
+			"size": 12597
+		},
+		{
+			"name": "/WeakAuras/SecretAuraSingleFallback.lua",
+			"hash": "c+eEwi9she64TDuJILqcakt6CEw/03qFyXSA/FzTEL8=",
+			"size": 3991
+		},
+		{
+			"name": "/WeakAuras/SecretAuraSingleFollow.lua",
+			"hash": "9V6iCJFQEiOjkQroj1qzPnpr/u6v1kuJgME5jIxvBuI=",
+			"size": 11269
+		},
+		{
+			"name": "/WeakAuras/SecretAuraSingleGateDisplay.lua",
+			"hash": "Yu6gZAxNXqv1E3mT/nEqQPekA136OjFB/Gmz2laRSxY=",
+			"size": 13304
+		},
+		{
+			"name": "/WeakAuras/SecretAuraSingleGates.lua",
+			"hash": "9XdH//XbR86qFbD7KZTvxZJ99hBhdEM39HUTFTwPl4A=",
+			"size": 8582
+		},
+		{
+			"name": "/WeakAuras/SecretAuraSingleLearning.lua",
+			"hash": "XKAcMo+2ghCugeoMClWAj9JG3oN0eh8sLbUGuvjbKC8=",
+			"size": 18103
+		},
+		{
+			"name": "/WeakAuras/SecretAuraSingleMissing.lua",
+			"hash": "0gzcjmGhTxZ0IjViJtkPxjjLj3QKXfqQ1c4h6F9SCjQ=",
+			"size": 8330
+		},
+		{
+			"name": "/WeakAuras/SecretAuraSingleRemaining.lua",
+			"hash": "GjSLOpZo+FyGNRNGAN2wmtC1YAMXDadNFA/nf4YMFLQ=",
+			"size": 9407
+		},
+		{
+			"name": "/WeakAuras/SecretAuraSingleStatus.lua",
+			"hash": "210p4f/B3nSXorkZY12O25y/iXydPA5L5WyWNQygTmI=",
+			"size": 6305
+		},
+		{
+			"name": "/WeakAuras/SecretAuraTrigger.lua",
+			"hash": "Go22HaD4gIlKzLK9XmQcHmF74J0QkiAY/5BWaPD1fIE=",
+			"size": 10083
+		},
+		{
+			"name": "/WeakAuras/SecretConditions.lua",
+			"hash": "N2KuQfxtOKv5ctSlwqWY3P1VxMgxAA5pW3AIx60SiqI=",
+			"size": 19051
+		},
+		{
+			"name": "/WeakAuras/SecretRestrictions.lua",
+			"hash": "7xlI4eDnQRH9qPRblIXBX2HXSC2mNohovyrX3tIyJrs=",
+			"size": 5163
+		},
+		{
+			"name": "/WeakAuras/SecretSpellCooldown.lua",
+			"hash": "NK2DzFFilp81YHdHPcSN+WzXZN6TJJR2DxtmnRCb1Zw=",
+			"size": 9384
+		},
+		{
+			"name": "/WeakAuras/SpecializationData-LICENSE.txt",
+			"hash": "y57p/xip8vcj9juppxfnDOzK9IUdyV41dApq5pJgy4w=",
+			"size": 1180
+		},
+		{
+			"name": "/WeakAuras/SpellCooldownState.lua",
+			"hash": "2hijJJeK7sksgj04uvLFjN9FwdUDtxcfC7keMT8hCmw=",
+			"size": 9465
+		},
+		{
+			"name": "/WeakAuras/SpellRankData-LICENSE.txt",
+			"hash": "IuhCR0GZ5qzkoDj9FnrEYOGgIsxKOhHYCryr4GkB874=",
+			"size": 483
+		},
+		{
+			"name": "/WeakAuras/Style.lua",
+			"hash": "w5TXUN8LKdvhYzWhd4fu7lhUTJUMDpLGeBEgT9QXlkA=",
+			"size": 12314
+		},
+		{
+			"name": "/WeakAuras/stylua.toml",
+			"hash": "cE8bx6F4KXcOY5X9UOaEbbJsQZ7JatkVpSm5ZpMxTE0=",
+			"size": 81
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/Background.lua",
+			"hash": "zQqdGVIWzm5OdRiqgHV3OHE7fmh5BB6oA3YYH2Tek0M=",
+			"size": 1459
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/Border.lua",
+			"hash": "DMtPoVTBP4jPYX19Rtvke/BM9vf+sDJZuGksYHJ/1Vc=",
+			"size": 5691
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/CDMDispel.lua",
+			"hash": "/9Au3EROTgouabRpOjGRd3if32eH7pU37uE4Jcj8c2s=",
+			"size": 2804
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/CDMDispelBorder.lua",
+			"hash": "1TuvCDJruZ2Ue7Jml3KOZiBT7Hy60Awso6Hf6b9Nuwc=",
+			"size": 2800
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/CircularProgressTexture.lua",
+			"hash": "oAWjJ4pr13W2o7N7PfnVlABbPwRT1RHgoAabCz+zWh0=",
+			"size": 10838
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/DispelIcon.lua",
+			"hash": "J8Ta7D1/imGStm5lCo+FeXva92KmUxm9kxXNKfdqa6I=",
+			"size": 3597
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/Glow.lua",
+			"hash": "nbNeKDk5Rw/Ef23LgRFkptIuSZV6OI0CqM1hVLt5Mkw=",
+			"size": 11823
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/LinearProgressTexture.lua",
+			"hash": "JqJqHDuxpElvCWjs73EZdrLTVWld1S2/uKhkuF6vcCU=",
+			"size": 9239
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/Model.lua",
+			"hash": "lGhDznzT6CTQNWsbs2xbbZETuxS/KFHByMS3fdbfhIY=",
+			"size": 6813
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/StopMotion.lua",
+			"hash": "3iTcC0h7iXXnA6Hs5OqWv9+quVjTL0PPX+Rx34K/hR0=",
+			"size": 8533
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/SubText.lua",
+			"hash": "VQcI13jI21/AX3MMh6/nHMs2xxwb/UvSHhj2dSkcOZA=",
+			"size": 21817
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/SubTextNative.lua",
+			"hash": "LTtZYM/VH6XTfzFkTsgtbm1UoEC3iADwVjUVBKqVCP0=",
+			"size": 4982
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/Texture.lua",
+			"hash": "RKFJaCv3gwAiq7DKj4JARujQ9lLHXwMpA/Fum/YLpJs=",
+			"size": 4303
+		},
+		{
+			"name": "/WeakAuras/SubRegionTypes/Tick.lua",
+			"hash": "ZM9wswqtpe7KcV5byNpv91YvlG2teiUoPQ/rEeiGlVw=",
+			"size": 17206
+		},
+		{
+			"name": "/WeakAuras/SubscribableObject.lua",
+			"hash": "WSDftvGV6OgPsHeLj16uWT37DmyVNgL23fNSNEe5SBs=",
+			"size": 3525
+		},
+		{
+			"name": "/WeakAuras/TalentReader.lua",
+			"hash": "9e0JdMjZbhVk6meBxN/2rhLTsraxGB1Bvrqeg7pFU9o=",
+			"size": 5377
+		},
+		{
+			"name": "/WeakAuras/TextStyle.lua",
+			"hash": "Nw9opC5W12p3b/+BlNF7v4en/Zh5Fx/lrVcDyhlBwdQ=",
+			"size": 1296
+		},
+		{
+			"name": "/WeakAuras/TimeMachine.lua",
+			"hash": "Yb2QGhRrxF8Q4KIsqlkiakf43MghSudyZZsM4ElxZIY=",
+			"size": 16806
+		},
+		{
+			"name": "/WeakAuras/Transmission.lua",
+			"hash": "4IvbG4y/zlfxFXZnuaj4Wah2qbhwMQwZ/4VqWe8cuYo=",
+			"size": 28242
+		},
+		{
+			"name": "/WeakAuras/TriggerExpression.lua",
+			"hash": "q2OMWfAa8kBhe/lftjoJkVPFwN82oCIKTZBMJZc4fNE=",
+			"size": 3447
+		},
+		{
+			"name": "/WeakAuras/TSUHelpers.lua",
+			"hash": "Vcrbn/S9y9JzlgtWth5JbqbCQLZfb16ZbLf25tnlh68=",
+			"size": 4252
+		},
+		{
+			"name": "/WeakAuras/Types.lua",
+			"hash": "Eu+ESfQqJsIQMAzZcUEMn9z22MrmA6G81xa5bKnpEA8=",
+			"size": 137197
+		},
+		{
+			"name": "/WeakAuras/Types_Vanilla.lua",
+			"hash": "aNSOJSBUHT1e4m7GWTexCqnhScLxB5QdikKXct2utSk=",
+			"size": 4033
+		},
+		{
+			"name": "/WeakAuras/UnusedAuras.lua",
+			"hash": "KBXiJTrukt9ZGpF8FIAXnNTe4xtUfRoik9FrsVI1sNc=",
+			"size": 1663
+		},
+		{
+			"name": "/WeakAuras/WeakAuras.lua",
+			"hash": "xLm8Adr+BnW/EUcQ8YQL/9kz0QidgrWoZR/VkpJ1IXI=",
+			"size": 250124
+		},
+		{
+			"name": "/WeakAuras/WeakAuras.toc",
+			"hash": "teDyfVUus+2407nMGbmvk4JPU9Ft5TP8T/ejkMhJ30w=",
+			"size": 3944
+		},
+		{
+			"name": "/WeakAurasArchive/WeakAurasArchive.toc",
+			"hash": "Ql/u6Wqmn8iD52vCsfHpWhSY0rdO4oOI5cY9a5rx4r0=",
+			"size": 385
+		},
+		{
+			"name": "/WeakAurasModelPaths/ModelPathsClassicEra.lua",
+			"hash": "S9MqUXccJvJRXe9KJ33t8Z202u1K0KhHJR7yvf98BR0=",
+			"size": 1548315
+		},
+		{
+			"name": "/WeakAurasModelPaths/WeakAurasModelPaths.toc",
+			"hash": "cG+mM5zSxgdKzeNsCVxuJTE/GQdv9/DKtiby5Nws+Ig=",
+			"size": 498
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIContainer-WeakAurasInlineGroup.lua",
+			"hash": "CXa9hXvY3bIpKmJ/ErbWGtBNnbrEXnuYFGUA74ZdZ70=",
+			"size": 2155
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIContainer-WeakAurasTabGroup.lua",
+			"hash": "fbErS3xJe7jctyBl8OfZbH6eBgAc9rv1f4eoYceFjZo=",
+			"size": 7722
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIContainer-WeakAurasTreeGroup.lua",
+			"hash": "Ljt6Om/hECkBFozcwm5COI+8jCX0ZPxHW/pV5B/NrD4=",
+			"size": 20235
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasAnchorButtons.lua",
+			"hash": "tESLVxP5WL+57kgZoUKqxL1DpOlUgIQiZKDEBGCxrs8=",
+			"size": 3885
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasColorPicker.lua",
+			"hash": "/BMOgwLgiT8/wMBDxeilM0fUWV2n5VNPsi4unH4QAjE=",
+			"size": 4320
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasDisplayButton.lua",
+			"hash": "5ATSQtvVvlIpKIZhmw4RIgft1+CgnPsPehlG1LKjneA=",
+			"size": 72963
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasDropDownItemCurrency.lua",
+			"hash": "yBsefJPaa2uAtEadwIARTE/EqWFGqGvjXhariDnfcEw=",
+			"size": 3530
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasExpand.lua",
+			"hash": "IKzC1Rsrscg/Fc+AvK3SLiG3ZZnNvyoluuahkEuekEc=",
+			"size": 4216
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasExpandAnchor.lua",
+			"hash": "UrrwI64sqZl2bZeKxWhYi5uevXHRzEE8wpLbuNGkQlI=",
+			"size": 1996
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasExpandSmall.lua",
+			"hash": "tJFV395QJacBbH7uE+Bdr/KgN8ROA6El2NWPtK4YBgM=",
+			"size": 7107
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasIcon.lua",
+			"hash": "CxYHwSYxUbA6/ZxXZgmwpPr6h12djGxoAJF8idH20/w=",
+			"size": 692
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasIconButton.lua",
+			"hash": "Ns7kt9CRIXxUTth0RHw+JTtJIKyoLwIt4xo3HRdZNwM=",
+			"size": 2989
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasImportButton.lua",
+			"hash": "SPZpvYAHaxcDSWSqtU/vecVFTA8YdGvfwq3MRyy9evc=",
+			"size": 6303
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasInput.lua",
+			"hash": "tVGRyJ8xomM9N97VyiXCLjsqJprG9j6hMFQjgdr4ETo=",
+			"size": 920
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasInputFocus.lua",
+			"hash": "toFZcKEXVI/Ub74XzHPw14ez3KIpgE4VXaPoWhIyJ/c=",
+			"size": 1325
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasInputWithIndentation.lua",
+			"hash": "IwGsu3pFFKkLxslyfBdXTLEbHD78aUffrFI7ERQ6ODI=",
+			"size": 8415
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasLoadedHeaderButton.lua",
+			"hash": "5Z97ZJNeVbEj14bWVezrVoRBJaJ6AjHDj7P1i0S9QXc=",
+			"size": 6829
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGuiWidget-WeakAurasMediaSound.lua",
+			"hash": "cXjriwy1nLFSzByC9NnPg/E3lb0pZMPrkQBjAM6Hgh0=",
+			"size": 2721
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasMiniTalent.lua",
+			"hash": "jnuiD5bep8KsLc+TsvUQqkKLEVcRqDNufFkbLEucxOQ=",
+			"size": 10401
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasMultiLineEditBox.lua",
+			"hash": "VYZ4aazgpcV99rdxrz5k+ws+isWsTnbq8AOpi5s+s6A=",
+			"size": 13222
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasMultiLineEditBoxWithEnter.lua",
+			"hash": "naXP4L5ekp5RlMd533t2si0xXN+16alqqSqD94A7R0I=",
+			"size": 12570
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasNewButton.lua",
+			"hash": "J9+0Rzfb8zzl1CpypWAHS16ojIgrZtf0PS6wCqSQu3g=",
+			"size": 5104
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasNewHeaderButton.lua",
+			"hash": "Iw5zmMCL5Tl3nB09BFgRnakrqdmh9vD2Xv5WUC79/Ak=",
+			"size": 2550
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasPendingInstallButton.lua",
+			"hash": "5tDpenU/Gye7IDTIMulZfaCW27cYlkcc+7+MFOtieoo=",
+			"size": 7277
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasPendingUpdateButton.lua",
+			"hash": "5DZW9j8e4FKl9h33qAcsNptm+ufRJ79ohNs3a2XLRDM=",
+			"size": 11930
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGuiWidget-WeakAurasProgressBar.lua",
+			"hash": "Ti/zBvyXjMJ4lf47OIk4Y8DbpTv62/1Uwibh1Vi5Mak=",
+			"size": 1907
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasScrollArea.lua",
+			"hash": "uvar3UWR0zmt3AQxhENl1uzLCqZRm1O+dZ8DkCgEUMc=",
+			"size": 6658
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasSnippetButton.lua",
+			"hash": "Gpaig83GNjqRczQ5YBxBourDxI7LrCfTdzmURbzr6YU=",
+			"size": 7220
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasSpacer.lua",
+			"hash": "SlNgbhkFTMHTD1oQEJhwtiUyjxrFxP+wM0c5Og6q3uA=",
+			"size": 864
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasSpinBox.lua",
+			"hash": "HKtZi3APJ0pj8L6RasCT3F0HX4TIYPIVj1rU37qiQGo=",
+			"size": 11700
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasTextureButton.lua",
+			"hash": "FaiEvD94YopmhQcA6mhy2gylOkFzWFUeR9LYyuFlL0w=",
+			"size": 5443
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasToolbarButton.lua",
+			"hash": "8mvw/ugfCQ74RKEz1TccfMkkzoN/uBAWwjXHpFsE0m8=",
+			"size": 8213
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/AceGUIWidget-WeakAurasTwoColumnDropDown.lua",
+			"hash": "jn42nq7Styr6LOP8nlbggm22HxTMnVwnUVYAaXzFW9k=",
+			"size": 7865
+		},
+		{
+			"name": "/WeakAurasOptions/AceGUI-Widgets/WeakAurasStatusbarAtlasWidget.lua",
+			"hash": "oHzXRG+48MlZJsSuZTnxzj0V3ZpBeryWT5lUe+IR3so=",
+			"size": 6790
+		},
+		{
+			"name": "/WeakAurasOptions/ActionOptions.lua",
+			"hash": "cJIWwY3sFoG3G2NS0I0eje3uCK3otW6a3p2Mm5uzBZg=",
+			"size": 50002
+		},
+		{
+			"name": "/WeakAurasOptions/AnimationOptions.lua",
+			"hash": "7KBdNaxApprwwesORISKHVYSHKcNkCnnWZ9JVmPFayA=",
+			"size": 40492
+		},
+		{
+			"name": "/WeakAurasOptions/AuraDisplayOptions.lua",
+			"hash": "5ALeuv5i+THgiUfpI6rBkBAj40a/foy+GfR2ROVkeyY=",
+			"size": 21292
+		},
+		{
+			"name": "/WeakAurasOptions/AuraTriggerOptions.lua",
+			"hash": "6T1otE9jOtzye4mXea7fforQtsCjMRO5jgJhxVK5JA8=",
+			"size": 11331
+		},
+		{
+			"name": "/WeakAurasOptions/AuthorOptions.lua",
+			"hash": "h99a+2sEe7AMGjnFG/KUeYMZ/PLcto8rNZC+Elv1eW0=",
+			"size": 121402
+		},
+		{
+			"name": "/WeakAurasOptions/BuffTrigger2.lua",
+			"hash": "EivLQW+fmYLMVqjQ8swghZy6anxwL2FH+orMUi9juZY=",
+			"size": 56654
+		},
+		{
+			"name": "/WeakAurasOptions/Cache.lua",
+			"hash": "8JDGEKhVUMacSRQTdrExShq+7Vk7yUuFGNmBS5O1AHg=",
+			"size": 7471
+		},
+		{
+			"name": "/WeakAurasOptions/Changelog.lua",
+			"hash": "6kLGf+1zzal2PyGx721Z5C7xc5NeSanTqFjcvWcGuKU=",
+			"size": 45713
+		},
+		{
+			"name": "/WeakAurasOptions/ClassPacks.lua",
+			"hash": "Sl2+rKiV0r8AMofuh6WiHr3ZFOZwbV+safz4Ia7x6gQ=",
+			"size": 82976
+		},
+		{
+			"name": "/WeakAurasOptions/ColorPalette.lua",
+			"hash": "4+Z2Js2ZPqwIYV/gE1XLWIo3VcmIRjRll8DSPkTZaeo=",
+			"size": 10027
+		},
+		{
+			"name": "/WeakAurasOptions/CommonOptions.lua",
+			"hash": "xmtTejLpvRLan5ZosT6APxjrz60cL62pHPVDQFVlkuc=",
+			"size": 70770
+		},
+		{
+			"name": "/WeakAurasOptions/ConditionOptions.lua",
+			"hash": "4/1+d/D9qRiA4n0mJZHM9EYM5oGrgxSf2+ppSB6KKXQ=",
+			"size": 137025
+		},
+		{
+			"name": "/WeakAurasOptions/CooldownViewerOptions.lua",
+			"hash": "5UuGhuyCH8VfNr26CxtQJQUEc8ZOK7b7GwixqDsP5k0=",
+			"size": 19189
+		},
+		{
+			"name": "/WeakAurasOptions/DisplayOptions.lua",
+			"hash": "rJfyoC4q8aPVl2saMdvIvVYuD3CSCJzwv9d65RxjgBw=",
+			"size": 17794
+		},
+		{
+			"name": "/WeakAurasOptions/embeds.xml",
+			"hash": "frp1yALMGTDH01lO4/zlvKgtzvONwvZxqUXBlrsXSoc=",
+			"size": 491
+		},
+		{
+			"name": "/WeakAurasOptions/ForAllIndentsAndPurposes.lua",
+			"hash": "BG2Q5T5peGetGF+ifwRxCA1/tfQKXLFAkVyfOZKn/9Y=",
+			"size": 42998
+		},
+		{
+			"name": "/WeakAurasOptions/GenericTrigger.lua",
+			"hash": "yZqgOnYM13Qxp2HIO0nm7e1P4Ux5SjLjJnceXH6C4U0=",
+			"size": 22250
+		},
+		{
+			"name": "/WeakAurasOptions/GroupOptions.lua",
+			"hash": "I2ymWi1FL2I5BLdH1MwGl39pKhVVACvOQOsTO68r56w=",
+			"size": 2000
+		},
+		{
+			"name": "/WeakAurasOptions/InformationOptions.lua",
+			"hash": "OigRpL3DjWxNCJmi4DMrbRvbyN5ck05sSXEBZ5FoWdQ=",
+			"size": 18274
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceConfig-3.0/AceConfig-3.0.lua",
+			"hash": "JddFxai1DPSxRcqlW1rrOJdiKGaQEX9RNB1BEfmO5GI=",
+			"size": 2179
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceConfig-3.0/AceConfig-3.0.xml",
+			"hash": "2FTnXYk+11hvjsYEWp3ULITfimk+GeG/coAwPWpz1xc=",
+			"size": 399
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceConfig-3.0/AceConfigCmd-3.0/AceConfigCmd-3.0.lua",
+			"hash": "k2E4No3Y+iUjk3QosyHatqybXg5QLGtJ1fqmbcXVxgk=",
+			"size": 23229
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceConfig-3.0/AceConfigCmd-3.0/AceConfigCmd-3.0.xml",
+			"hash": "2y+Cgfvtcv4axfZaTgYwEfRa/01IQbjdKq0NUKCBMWQ=",
+			"size": 215
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceConfig-3.0/AceConfigDialog-3.0/AceConfigDialog-3.0.lua",
+			"hash": "VvnMDo2mmXUpbiKhv+C8ArhsNKY8KL1UZOPThvzbUj4=",
+			"size": 60755
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceConfig-3.0/AceConfigDialog-3.0/AceConfigDialog-3.0.xml",
+			"hash": "wQOIcQZR7znXyOWSDp7yMri7mrzD64+/F5uprBx35BM=",
+			"size": 218
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceConfig-3.0/AceConfigRegistry-3.0/AceConfigRegistry-3.0.lua",
+			"hash": "3A+hrumsVmkBCQeM1YBFriN2Nc+dx9gEliQqs1jk1f4=",
+			"size": 12776
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceConfig-3.0/AceConfigRegistry-3.0/AceConfigRegistry-3.0.xml",
+			"hash": "nvc/LgWY61FWT1O3HWYXl2ipUMzg1mAnRgcFVuOiX+0=",
+			"size": 220
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/AceGUI-3.0.lua",
+			"hash": "vPzvVdcn+ENGBr26I3WSkSNCLgUcJ/0b/L2V56tyPtc=",
+			"size": 30966
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/AceGUI-3.0.xml",
+			"hash": "5UvRU5NwBxnb7CsbQz5XCj82T6XpJ/kif2MDfrFq1SI=",
+			"size": 1451
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIContainer-BlizOptionsGroup.lua",
+			"hash": "VmVR3dfIxDTWu29KTJpnR55uinGfzDpQSxjuxPEeZYY=",
+			"size": 3754
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIContainer-DropDownGroup.lua",
+			"hash": "7Pd0O9X7kFnUIm41zSN0qhMoLspyCThJj4XX8yj4wHA=",
+			"size": 4534
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIContainer-Frame.lua",
+			"hash": "+z+fOzQUvTsn4SgcK4g2dJ44kGRY32tp6fOF++BB35E=",
+			"size": 9474
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIContainer-InlineGroup.lua",
+			"hash": "6UWL1jeNAXmUQIYYy8aSHvfmu+FS6bve0ZklXDmUaKU=",
+			"size": 2986
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIContainer-ScrollFrame.lua",
+			"hash": "/vPaPOMRuGHWabxQOQbN0HgKNy++oDnB4tP3Wsbmhwk=",
+			"size": 6911
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIContainer-SimpleGroup.lua",
+			"hash": "1lloSJwPpXSdLjW+acYNDdeWkYmqFKkDHwZUcVYl0hQ=",
+			"size": 1890
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIContainer-TabGroup.lua",
+			"hash": "rXPtO2GcumF3jsObcyBtqsQjvR9TkkH0pY/2I7Cwtoc=",
+			"size": 16475
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIContainer-TreeGroup.lua",
+			"hash": "+vnx65vsCvbTSTyOJk+/au8kTDZO1yyFBpV41pEVaC0=",
+			"size": 20335
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIContainer-Window.lua",
+			"hash": "1X9Bt4HYwCH7aalOCE7627iR06NTc45spohT2iH5RkU=",
+			"size": 9806
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIWidget-Button.lua",
+			"hash": "G8w1ksYxXRNp9Egxb0vJkMgSo30qe1wx/SMk2vatfoc=",
+			"size": 2746
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIWidget-CheckBox.lua",
+			"hash": "gc70u23e87i8MTYPKS/nt6eRbWdbkzaml1Rcm6mt/Xc=",
+			"size": 7873
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIWidget-ColorPicker.lua",
+			"hash": "1pt+YArPLm+dDiItQJUvTyURXrakjAOb+nHSgHZo5e8=",
+			"size": 6538
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIWidget-DropDown.lua",
+			"hash": "QuKp2cQbxPSBrxchtsxFmI4rxVc/0Cgkmem/Ovjo7CA=",
+			"size": 18521
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIWidget-DropDown-Items.lua",
+			"hash": "qn0L1UUl5juVSewKQf87NZUmejd+CuZdpCV3hWzwP0s=",
+			"size": 10586
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIWidget-EditBox.lua",
+			"hash": "JKdXDpSWR8Z6A2Sosh2JBMffgSzgo9WKdEE+RzzQI+I=",
+			"size": 7236
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIWidget-Heading.lua",
+			"hash": "Q9sBUfX/farrW7o8uZ0qptjwoLj1v0dHfSdO57XUN3M=",
+			"size": 2416
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIWidget-Icon.lua",
+			"hash": "Yt9SDbqSNPcErJVhQelelxaJawBiEPSuZ6mvv/O5OlA=",
+			"size": 3805
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIWidget-InteractiveLabel.lua",
+			"hash": "5HVDZjzFxCcu9vttNW+2Okn2sQHTzAUB52msZhVELM4=",
+			"size": 2577
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIWidget-Keybinding.lua",
+			"hash": "XTcusXXCdo4OE/Rvd7XV7Eocp0Y2sq2UByUEBJamun4=",
+			"size": 6912
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIWidget-Label.lua",
+			"hash": "fZU/X9TLa6j7JcDHMubdYVZGhMV7xRdfTXNNZGuZhC0=",
+			"size": 4767
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIWidget-MultiLineEditBox.lua",
+			"hash": "rGf9MqelZCwL68UQTuSsVwiPsE5EsVzuZFE7eOUy580=",
+			"size": 11062
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0/widgets/AceGUIWidget-Slider.lua",
+			"hash": "1KqxO4MZYcvvnAY5ui8IwNesG6rn4tTediHOphhQ3jc=",
+			"size": 8237
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0-SharedMediaWidgets/BackgroundWidget.lua",
+			"hash": "qY9JHKrsZAYgRhbRK1PmZnAxAL+TqD4D5OIiY1wVtjQ=",
+			"size": 6581
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0-SharedMediaWidgets/BorderWidget.lua",
+			"hash": "oA0AJpyxOa4EZZlNcHalUzyNR5XyfW3Vw8D5DqCnf2s=",
+			"size": 6532
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0-SharedMediaWidgets/FontWidget.lua",
+			"hash": "KFWgXWoKotPJOcf0HAeczz9K3qUGwxkHB6wtG7YiFAM=",
+			"size": 6026
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0-SharedMediaWidgets/prototypes.lua",
+			"hash": "8l88UxEKelFmjgQe31TheOox9q/cCgAw2u0GWUUEVSI=",
+			"size": 8662
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0-SharedMediaWidgets/SoundWidget.lua",
+			"hash": "h+J4pvUYuyWBjGEPiFj2XNamdO0lo/dgDYtksWA+nx8=",
+			"size": 7693
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0-SharedMediaWidgets/StatusbarWidget.lua",
+			"hash": "DZ/iH3xm1N6bVWEl0tZ4GxQK4aC6vdozgvjgEhYPj2g=",
+			"size": 6441
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/AceGUI-3.0-SharedMediaWidgets/widget.xml",
+			"hash": "4/9lcrx9KdpPZZFRHJI7ueImc+gYg7qd9mg6aJYhKJU=",
+			"size": 394
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/LibAPIAutoComplete-1.0/LibAPIAutoComplete-1.0.lua",
+			"hash": "jg7XmWRvScfE5J2lFgmOPkX4X6ZBNadj6k6DRgFBkr8=",
+			"size": 17610
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/LibAPIAutoComplete-1.0/LibAPIAutoComplete-1.0.xml",
+			"hash": "8mA9plvf56xHhE2GViVV/RiIsCkTPC/yOG646fd90U8=",
+			"size": 222
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/LibAPIAutoComplete-1.0/LICENSE",
+			"hash": "zn8ve8HFto9ZKgS3Y6uqnBgMXkTjBWMVO+4oB2O1Suc=",
+			"size": 18090
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/LibUIDropDownMenu/LibUIDropDownMenu.lua",
+			"hash": "WVRat6f3qlEsHQb1eCL7c7Z9kgE9q64xMpyODCvfW5s=",
+			"size": 78966
+		},
+		{
+			"name": "/WeakAurasOptions/Libs/LibUIDropDownMenu/LibUIDropDownMenu.xml",
+			"hash": "xUEg+vypHTzQRFrddfywTNA7CMJU0bPlH4K1BVmi2xU=",
+			"size": 291
+		},
+		{
+			"name": "/WeakAurasOptions/LoadOptions.lua",
+			"hash": "jCP5FElWK28+K8IkaeBEtPZRNjBBUTOuNES4dM3oTts=",
+			"size": 46143
+		},
+		{
+			"name": "/WeakAurasOptions/locales.xml",
+			"hash": "HP+NE+/INWGUfTcDTDKAWM64ceLWeHRQSBF8+F63TiA=",
+			"size": 553
+		},
+		{
+			"name": "/WeakAurasOptions/Locales/deDE.lua",
+			"hash": "TY0R5ssYm0rmnjlie0+PtiiHayXcepjUGutyP/tzGCo=",
+			"size": 75818
+		},
+		{
+			"name": "/WeakAurasOptions/Locales/enUS.lua",
+			"hash": "UWIvOVV3HT9i5jlmqV5PSE3vRorRuD1Q7Dt84y9kpiY=",
+			"size": 96556
+		},
+		{
+			"name": "/WeakAurasOptions/Locales/esES.lua",
+			"hash": "2/iouAgz1prRueV+GCZgYfbojFP3JDgohPJ+d1MXsJ8=",
+			"size": 65663
+		},
+		{
+			"name": "/WeakAurasOptions/Locales/esMX.lua",
+			"hash": "ZahNb6ar2T0gtnkKRG8+Xj+Qi3jFrNwPg+g7H6tbTlI=",
+			"size": 65658
+		},
+		{
+			"name": "/WeakAurasOptions/Locales/frFR.lua",
+			"hash": "xWJHH9mHJ4myIBPztdAHPtGwlX5HWfD1Y5hVg5qhVqA=",
+			"size": 112824
+		},
+		{
+			"name": "/WeakAurasOptions/Locales/itIT.lua",
+			"hash": "pa1ff2FFICRO6O6A4+KOmytxBPrRJtEO3tNbWnIGeNA=",
+			"size": 80847
+		},
+		{
+			"name": "/WeakAurasOptions/Locales/koKR.lua",
+			"hash": "mZpiZIHe9Qn3qZfIcjlu22cKIVSqZi9RWlqaPuaUaYA=",
+			"size": 69589
+		},
+		{
+			"name": "/WeakAurasOptions/Locales/ptBR.lua",
+			"hash": "qsr3nvMkwyV2m4qeX8HP+CU5Hx0VykuzhH7EToEEaao=",
+			"size": 80700
+		},
+		{
+			"name": "/WeakAurasOptions/Locales/ruRU.lua",
+			"hash": "oOsQjRqcH/thMlCCk/hpOB5murRPOUIA5ngoQSAlDCI=",
+			"size": 90321
+		},
+		{
+			"name": "/WeakAurasOptions/Locales/zhCN.lua",
+			"hash": "eUkQqNI0wz6rpslY2970//3bnN0W+i+okSCGmf6PJss=",
+			"size": 59802
+		},
+		{
+			"name": "/WeakAurasOptions/Locales/zhTW.lua",
+			"hash": "SoTTiTQMFihXDrF8BAH5UmMLroX6Jdfh9eW7VQS5nvo=",
+			"size": 60627
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/AnchorLinker.lua",
+			"hash": "yj652FfUD5DewZW0lWU3KCpIyST/N9R0dOU89ctQPEI=",
+			"size": 11423
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/CodeReview.lua",
+			"hash": "rwUWk5J2HbE3Vrs6datthOfzbnc09TuOSBaZSIt2KF4=",
+			"size": 3630
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/DebugLogFrame.lua",
+			"hash": "gd6ASQa7CfJYvZKA/jIyUuPZ+vtSLQG+uHJ8ATD/dRQ=",
+			"size": 2233
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/FrameChooser.lua",
+			"hash": "4kOPs3HJ80PqeBbPQ7sOYYqoWrheuMXRyokE5x5Zzn8=",
+			"size": 3867
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/IconPicker.lua",
+			"hash": "WDFvh7cdftCs5z5Cri8qMUS33KrjZHDnV/XXGqIVSTE=",
+			"size": 7146
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/ImportExport.lua",
+			"hash": "LDEz0zLcOpZDMcmlwJmUrQd/y1andA4ovPLXD0P9Bos=",
+			"size": 3652
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/ModelPicker.lua",
+			"hash": "/Yp5gREk8SWhVtChJTuIefKlepDe7VJLB+avYJ/9N+U=",
+			"size": 22728
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/MoverSizer.lua",
+			"hash": "NQtIMwLaoU1wXcD5q1YG3iXFZuPvgyh9e88qep4m7UU=",
+			"size": 58936
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/OptionsFrame.lua",
+			"hash": "Plo8mmhfaGeBCcdcuPEcVldAeBO0u4/BPYXWcNUUDec=",
+			"size": 79958
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/PlacementMode.lua",
+			"hash": "wxJYGpx9jEgB15fxa4cWUhcj+R2HV9X+rGOLTTTzA7M=",
+			"size": 12320
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/PlacementPanel.lua",
+			"hash": "jDRhJr5E7ruOxioPRJ+96WJpOGsJVNERHx1ssmUu6ek=",
+			"size": 11225
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/TextEditor.lua",
+			"hash": "Try5asH288fu6dFQPw73wc6OCZbnImxlkQheLs5f2wQ=",
+			"size": 33703
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/TexturePicker.lua",
+			"hash": "vWTB7sRNALcTdAq/F8l+fisIuUGl1MlHZsd4KDQva9g=",
+			"size": 12190
+		},
+		{
+			"name": "/WeakAurasOptions/OptionsFrames/Update.lua",
+			"hash": "a5ADyUNHnjrtWDMvsV3IJmmB9tmoNPu2JPBJLmZEw+c=",
+			"size": 87441
+		},
+		{
+			"name": "/WeakAurasOptions/PackLibrary.lua",
+			"hash": "/+rpMMTmdCSfDPW8eZIcFjbL/4Nz8t9qK8h4vlnPRew=",
+			"size": 8984
+		},
+		{
+			"name": "/WeakAurasOptions/RegionOptions/AuraBar.lua",
+			"hash": "ruVfDsGgHv9SAjzqvnCDtVZv+PzD4iujJ8M7xHCU1NA=",
+			"size": 25304
+		},
+		{
+			"name": "/WeakAurasOptions/RegionOptions/DynamicGroup.lua",
+			"hash": "0ZTMQdQoxf2P2jhwogAM+3cmLHhgn0yO8yRu6digIfw=",
+			"size": 22523
+		},
+		{
+			"name": "/WeakAurasOptions/RegionOptions/Empty.lua",
+			"hash": "/Gyhkp6RiAngQUtFcH6fSCSpXkB2ht2pKtH8QkNj3Zw=",
+			"size": 2565
+		},
+		{
+			"name": "/WeakAurasOptions/RegionOptions/Group.lua",
+			"hash": "TFFsRbP2DhX3cGUt4V3em+cFVzizwzPFZGshIb4MKW0=",
+			"size": 24547
+		},
+		{
+			"name": "/WeakAurasOptions/RegionOptions/GroupModernFlow.lua",
+			"hash": "G7WUzDV6HfRPIED5pn5I/Bt9hGypK5A+8mPu/5rykHA=",
+			"size": 8324
+		},
+		{
+			"name": "/WeakAurasOptions/RegionOptions/Icon.lua",
+			"hash": "JAg5ApFTk6rwxBlzYizNLOJHD/Xepbd/46OOVaIlZ3g=",
+			"size": 14242
+		},
+		{
+			"name": "/WeakAurasOptions/RegionOptions/Model.lua",
+			"hash": "1LyCslXwaOFzdFlb0bZoztTB9gcCvcl7NOap/gPS+xk=",
+			"size": 8861
+		},
+		{
+			"name": "/WeakAurasOptions/RegionOptions/ProgressTexture.lua",
+			"hash": "Yzn2uBvXAL69fANV3ItKlF/PKpBVitVxd8ZCGH63qA4=",
+			"size": 28337
+		},
+		{
+			"name": "/WeakAurasOptions/RegionOptions/StopMotion.lua",
+			"hash": "BH3vPbWfeaMBildkYxs+Yz10SuQNy35Znk7o1Ophbhw=",
+			"size": 25951
+		},
+		{
+			"name": "/WeakAurasOptions/RegionOptions/Text.lua",
+			"hash": "kzwHdnrfzHG5t+tfU/ZPKGb+WIDlRX91w15aWK8itsk=",
+			"size": 17025
+		},
+		{
+			"name": "/WeakAurasOptions/RegionOptions/Texture.lua",
+			"hash": "Pb2ecnq/52QuZWhj9tHJgkv9p3z2S4PZ5H3czVaXPKQ=",
+			"size": 6301
+		},
+		{
+			"name": "/WeakAurasOptions/SecretAuraTriggerOptions.lua",
+			"hash": "u2gKM/M91MUhgxixz7t+/LfNrbHPXsYKqMksc8C5Odw=",
+			"size": 18434
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/Background.lua",
+			"hash": "/vg8x/7uIF58187rY+N+oj8n5/RZs5/q0WEVkMh494M=",
+			"size": 1859
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/Border.lua",
+			"hash": "dqi4jr/r3EQYpcHfKpSfbGLMlrjO8ph4XnPQlqTiIOg=",
+			"size": 2209
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/CDMDispel.lua",
+			"hash": "9DDikmps8vWrw4P/jQ9qVf4Xz616ubohb7qfXn+CBIs=",
+			"size": 1675
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/CDMDispelBorder.lua",
+			"hash": "zze76VIeNG2nm64rnpwPtUNei79kODEadroq55eGUd4=",
+			"size": 942
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/CircularProgressTexture.lua",
+			"hash": "LC8e1EfmSyBFq72ZEWEIAl4wIPPs13CQG+i3TH3UHt0=",
+			"size": 4620
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/DispelIcon.lua",
+			"hash": "HLO9LUGbOXg2N+UpfvG3KdnRkwyQZ3RhsdBygfk2qW0=",
+			"size": 1241
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/Glow.lua",
+			"hash": "57IJ9HJEzOZsCx1cr9oDIT3ytdNwxZW6DROy/PSI8YM=",
+			"size": 8762
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/LinearProgressTexture.lua",
+			"hash": "flT6mXXx/QZisI8n5e1fY2IQQWN4oMdRreCz34QyQF8=",
+			"size": 4883
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/Model.lua",
+			"hash": "lDmZGRny/ZhkayH11+cjJmaTyvP5me6qSxd5J92IESI=",
+			"size": 6125
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/StopMotion.lua",
+			"hash": "aP84W2jqgbVLzt7RabOp+58TYwxyDkaoVFSx0xgtD1A=",
+			"size": 9551
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/SubRegionCommon.lua",
+			"hash": "P/EyXF/RQHmVaAKNI4D0gb9kZQvtsR+T1Jo6NOAgmho=",
+			"size": 5550
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/SubText.lua",
+			"hash": "aNZmHu6VvpkU2uwlTX8yBvYeVkLf2jzc/C3nBnLIRxA=",
+			"size": 20184
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/Texture.lua",
+			"hash": "heF8iQEcELccP0qvANvNvuPyvgo0UwsQ3jPih0m97pA=",
+			"size": 3065
+		},
+		{
+			"name": "/WeakAurasOptions/SubRegionOptions/Tick.lua",
+			"hash": "caUBPvDTUaq06+swRRHpowF8pJ7w/RzXdSz+RHUKlwE=",
+			"size": 10397
+		},
+		{
+			"name": "/WeakAurasOptions/TriggerOptions.lua",
+			"hash": "STI0En60GPIjkQ5NtIyMEoYddCaFP1ZuiywWWDbqgwQ=",
+			"size": 18921
+		},
+		{
+			"name": "/WeakAurasOptions/TriggerSecretWarnings.lua",
+			"hash": "itdlXRpD+KRofvUV3PMmHKsqWV6k1JjuNxuQ+p+sU48=",
+			"size": 11447
+		},
+		{
+			"name": "/WeakAurasOptions/UtilityPacks.lua",
+			"hash": "/g0KcatEBIuPH/SsZdKxDp9Fo01XZT8lWpnTuPReZoQ=",
+			"size": 50369
+		},
+		{
+			"name": "/WeakAurasOptions/VersionCheck.lua",
+			"hash": "n2pKwYTNE9UtRR4EQom9z9UEkAjL7qBCqDRduLlYlq4=",
+			"size": 843
+		},
+		{
+			"name": "/WeakAurasOptions/WeakAurasOptions.lua",
+			"hash": "CI8DS6YxxcVHfZqOeussUeFXCCMqE5EbH4mLLseKykg=",
+			"size": 85775
+		},
+		{
+			"name": "/WeakAurasOptions/WeakAurasOptions.toc",
+			"hash": "gdGdN1J3Nm6JOL/pNkgTw4TzLoD8q53Z/v2dm0HVaXo=",
+			"size": 4082
+		},
+		{
+			"name": "/WeakAurasTemplates/AceGUI-Widgets/AceGUIContainer-WeakAurasTemplateGroup.lua",
+			"hash": "3xtvj36WZGlOqcAfba+TnmpzYRIBGIi2FSY1bbvhAas=",
+			"size": 2497
+		},
+		{
+			"name": "/WeakAurasTemplates/locales.xml",
+			"hash": "HP+NE+/INWGUfTcDTDKAWM64ceLWeHRQSBF8+F63TiA=",
+			"size": 553
+		},
+		{
+			"name": "/WeakAurasTemplates/Locales/deDE.lua",
+			"hash": "eY3zXMj8HYThnsOms1fm4CRZFKbhIDuBCqbnX1hH8NE=",
+			"size": 11300
+		},
+		{
+			"name": "/WeakAurasTemplates/Locales/enUS.lua",
+			"hash": "4ErcZ84F498yZg6/hREa2juphWWG4zx0sQB2FboQ8mg=",
+			"size": 8922
+		},
+		{
+			"name": "/WeakAurasTemplates/Locales/esES.lua",
+			"hash": "YSYvCuf+8afozroypA++MvWQzxHovp6EXsLxO0Wvr5Q=",
+			"size": 10143
+		},
+		{
+			"name": "/WeakAurasTemplates/Locales/esMX.lua",
+			"hash": "ui4A5XdjAaEstNd9ND0Hfy4y7l8+OejHOD/kYJzw6Rs=",
+			"size": 10124
+		},
+		{
+			"name": "/WeakAurasTemplates/Locales/frFR.lua",
+			"hash": "NM1N7Yg/7h6bQhNMmxj64juwdva+XYFzULhWO/vK60I=",
+			"size": 10539
+		},
+		{
+			"name": "/WeakAurasTemplates/Locales/itIT.lua",
+			"hash": "F3hQIFiNAQ5tU/z2cGYpKz7ucX2dI3V0JPcMLYfkTO8=",
+			"size": 11197
+		},
+		{
+			"name": "/WeakAurasTemplates/Locales/koKR.lua",
+			"hash": "O0yG2+X+GXDEMc3hFisIbhj188sAVjc2zz0+DyhBzgg=",
+			"size": 10288
+		},
+		{
+			"name": "/WeakAurasTemplates/Locales/ptBR.lua",
+			"hash": "kkpXZfBERIt7YUC/W5eDxZ3vz0sNjEVOrt3WclhND7Y=",
+			"size": 11609
+		},
+		{
+			"name": "/WeakAurasTemplates/Locales/ruRU.lua",
+			"hash": "kdkJMdUSB3LxLoZl2ZVKkgZ6yhs6yusyVsOl6nC0hwo=",
+			"size": 13980
+		},
+		{
+			"name": "/WeakAurasTemplates/Locales/zhCN.lua",
+			"hash": "299ygdEzalseIacxWuzppJqf4CGJ/xfHTO0oxTPJv2o=",
+			"size": 8896
+		},
+		{
+			"name": "/WeakAurasTemplates/Locales/zhTW.lua",
+			"hash": "xiFwDqsHADPsiux+Bx1pRTtv6d8fvFP5w/3+L/a6APo=",
+			"size": 9102
+		},
+		{
+			"name": "/WeakAurasTemplates/TriggerTemplates.lua",
+			"hash": "R8EwwDqZ0jZJMRV4wOuHIhEKbWu1q7Hb/jT27kB0wRQ=",
+			"size": 67024
+		},
+		{
+			"name": "/WeakAurasTemplates/TriggerTemplatesDataClassicEra.lua",
+			"hash": "wGBuKBQVMNreldM4i8ippiQO8GPS5nwfO/lwZaVBgx4=",
+			"size": 66445
+		},
+		{
+			"name": "/WeakAurasTemplates/TriggerTemplatesDataForever.lua",
+			"hash": "N5Q0bWpq/9S25iJ7wHuFF6spQzRXI8x8eYDDIsVykTM=",
+			"size": 4528
+		},
+		{
+			"name": "/WeakAurasTemplates/WeakAurasTemplates.toc",
+			"hash": "XaRehhEgpXg1WiPMFKNxhqExqGoV1bvzsnmkK0qg0dY=",
+			"size": 629
+		}
+	],
+	"links": {
+		"stats": "https://data.jsdelivr.com/v1/stats/packages/gh/dldvlpr-addons-wow/Musca-Auras@main"
+	}
+}

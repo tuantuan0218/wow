@@ -1,0 +1,82 @@
+{
+ "a24": false,
+ "a25": false,
+ "a26": false,
+ "assists": [
+  {
+   "tag": "combat_enter",
+   "next": "nil",
+   "spellID": null,
+   "combat": "bool:true"
+  },
+  {
+   "tag": "combat_mid",
+   "next": "nil",
+   "spellID": null,
+   "combat": "bool:true"
+  },
+  {
+   "tag": "combat_exit",
+   "next": "nil",
+   "spellID": null,
+   "combat": "bool:false"
+  },
+  {
+   "tag": "combat_enter",
+   "next": "nil",
+   "spellID": null,
+   "combat": "bool:true"
+  },
+  {
+   "tag": "combat_mid",
+   "next": "nil",
+   "spellID": null,
+   "combat": "bool:true"
+  },
+  {
+   "tag": "combat_exit",
+   "next": "nil",
+   "spellID": null,
+   "combat": "bool:false"
+  },
+  {
+   "tag": "combat_enter",
+   "next": "nil",
+   "spellID": null,
+   "combat": "bool:true"
+  },
+  {
+   "tag": "combat_mid",
+   "next": "nil",
+   "spellID": null,
+   "combat": "bool:true"
+  },
+  {
+   "tag": "combat_exit",
+   "next": "nil",
+   "spellID": null,
+   "combat": "bool:false"
+  },
+  {
+   "tag": "combat_enter",
+   "next": "nil",
+   "spellID": null,
+   "combat": "bool:true"
+  },
+  {
+   "tag": "combat_mid",
+   "next": "nil",
+   "spellID": null,
+   "combat": "bool:true"
+  },
+  {
+   "tag": "combat_exit",
+   "next": "nil",
+   "spellID": null,
+   "combat": "bool:false"
+  }
+ ],
+ "matrix": [],
+ "src_count": 0,
+ "n_files": 0
+}

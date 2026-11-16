@@ -1,0 +1,28 @@
+## Interface: 16001
+## Title: |cff9482c9DoTimer|r |cff00aaff∞|r
+## Notes: Multi-target DoT, debuff and channel tracker for WoW Forever, with class editions (Warlock, Shadow Priest)
+## Notes-deDE: Multi-Ziel-Tracker für DoTs, Schwächungszauber und Kanalisierungen auf WoW Forever, mit Klasseneditionen (Hexenmeister, Schattenpriester)
+## Notes-esES: Seguimiento multiobjetivo de DoTs, perjuicios y canalizaciones para WoW Forever, con ediciones de clase (Brujo, Sacerdote de las Sombras)
+## Notes-esMX: Seguimiento multiobjetivo de DoTs, perjuicios y canalizaciones para WoW Forever, con ediciones de clase (Brujo, Sacerdote de las Sombras)
+## Notes-itIT: Tracciamento multi-bersaglio di DoT, penalità e canalizzazioni per WoW Forever, con edizioni per classe (Stregone, Sacerdote Ombra)
+## Notes-ruRU: Отслеживание DoT, ослаблений и поддерживаемых заклинаний на нескольких целях для WoW Forever, с изданиями для классов (чернокнижник, жрец Тьмы)
+## Notes-koKR: WoW Forever용 다중 대상 DoT, 약화 효과 및 정신 집중 주문 추적기, 직업별 에디션 제공 (흑마법사, 암흑 사제)
+## Notes-frFR: Suivi multi-cibles des DoTs, affaiblissements et canalisations pour WoW Forever, avec éditions de classe (Démoniste, Prêtre Ombre)
+## Author: Xunga (Myriana@EU-DALARAN)
+## Version: 0.9.4
+## Group: DoTimerForever
+## SavedVariables: DoTimerForeverDB, DoTimerForeverProfiles
+## IconTexture: Interface\AddOns\DoTimerForever\media\dt-logo.tga
+
+Locales\enUS.lua
+Locales\frFR.lua
+Locales\deDE.lua
+Locales\esES.lua
+Locales\itIT.lua
+Locales\ruRU.lua
+Locales\koKR.lua
+
+DoTimerForever_Defaults.lua
+
+DoTimerForever_Options.lua
+DoTimerForever.lua

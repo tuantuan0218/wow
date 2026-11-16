@@ -1,0 +1,68 @@
+{
+ "PBRotate.lua": {
+  "total_decisions": 19,
+  "dot_casts": 13,
+  "mb_casts": 5,
+  "fill_casts": 1,
+  "assist_casts": 0,
+  "ok_rate": 100.0,
+  "timing": {
+   "span_sec": 62.65,
+   "decision_rate_per_sec": 0.3,
+   "gap_avg": 3.481,
+   "gap_min": 1.513,
+   "gap_max": 20.377,
+   "gap_over_1s": 18
+  },
+  "dot_intervals": {
+   "痛": {
+    "count": 3,
+    "avg_interval": 7.0,
+    "min_interval": 7,
+    "max_interval": 7
+   },
+   "噬灵瘟疫": {
+    "count": 6,
+    "avg_interval": 3.4,
+    "min_interval": 1,
+    "max_interval": 13
+   },
+   "吸血鬼拥抱": {
+    "count": 4,
+    "avg_interval": 1.0,
+    "min_interval": 1,
+    "max_interval": 1
+   }
+  },
+  "priority_violations": [
+   "序列 2: 连续相同决策 补噬灵瘟疫",
+   "序列 10: 连续相同决策 补吸血鬼拥抱",
+   "序列 11: 连续相同决策 补吸血鬼拥抱",
+   "序列 12: 连续相同决策 补吸血鬼拥抱",
+   "序列 16: 连续相同决策 补噬灵瘟疫",
+   "序列 17: 连续相同决策 补噬灵瘟疫",
+   "序列 18: 连续相同决策 补噬灵瘟疫"
+  ],
+  "decision_sequence": [
+   "补痛",
+   "补噬灵瘟疫",
+   "补噬灵瘟疫",
+   "震爆",
+   "震爆",
+   "震爆",
+   "震爆",
+   "补痛",
+   "鞭笞",
+   "补吸血鬼拥抱",
+   "补吸血鬼拥抱",
+   "补吸血鬼拥抱",
+   "补吸血鬼拥抱",
+   "震爆",
+   "补痛",
+   "补噬灵瘟疫",
+   "补噬灵瘟疫",
+   "补噬灵瘟疫",
+   "补噬灵瘟疫"
+  ]
+ }
+}

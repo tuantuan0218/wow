@@ -1,0 +1,17 @@
+exe_size=102995664
+C_Log.LogMessage                               2
+C_ChatInfo.SendChatMessage                     1
+LaunchURL                                      3
+LoadURLIndex                                   2
+C_Texture.SetURLTexture                        1
+C_PhotoSharing.CompleteAuthorizationFlow       1
+C_ExternalEventURL                             1
+VisitPromotionURL                              2
+TakeScreenshot                                 1
+LogFps                                         2
+WriteCustomizationOptions                      1
+ConsoleExec                                    2
+os.execute                                     0
+io.write                                       0
+socket.connect                                 0
+http.request                                   0
