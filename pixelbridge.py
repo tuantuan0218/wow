@@ -28,39 +28,24 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).parent
 
-# ---- 屏幕色块协议（v2 攻击层 27 格，与 CONTRACT.md §2 对齐）----
+# ---- 屏幕色块协议（2026-11-17 用户定案：一行 7 格，其余格退役）----
+# 保留判据：SKILLMASK=PBRotate 决策唯一出口（命脉）；TGTHP/MAX=灭斩杀线；
+# HP/MAX=灭血比门+喝水；TGTEXIST=有无目标；COMBAT=战斗态。
+# 退役：CASTING/CASTLEFT（读条保护失效，空按由 GCD 锁兜底）、BUFFMISS/WS/
+# PWFDUR/IFDUR（脱战补 buff 失效）、TGTDOT/TGTDEAD/TGTHOSTILE/RNG*/DOTCD/
+# PWRMAX/GCDLEFT/FAIL*/SEQ*/PBRTGTPAIN（死代码消费或探针遗留）。
+# ⚠ 退役影响：读条中可能空按、脱战 buff 不自动补——用户知情定案。
 CELLS = [
     ("CAL", (255, 0, 255)),        # 品红校准锚，文本 "0123456789"
     ("HP", (200, 30, 30)),
     ("HPMAX", (30, 200, 30)),
     ("COMBAT", (25, 25, 25)),
-    ("CASTING", (90, 0, 90)),
-    ("CASTLEFT", (120, 20, 60)),
-    ("BUFFMISS", (0, 160, 160)),
-    ("WS", (200, 120, 0)),
-    ("PWFDUR", (180, 90, 0)),
-    ("IFDUR", (90, 180, 0)),
     ("TGTEXIST", (60, 190, 60)),
-    ("SKILLMASK", (40, 120, 200)),   # [RECON] pyc 无色值记录，沿用契约 MBCD 色位
-    ("TGTDOT", (190, 60, 60)),
+    ("SKILLMASK", (40, 120, 200)),
     ("TGTHPMAX", (60, 60, 190)),
-    ("TGTDEAD", (40, 40, 80)),
-    ("TGTHOSTILE", (190, 120, 60)),
-    ("RNGMELEE", (90, 90, 90)),
-    ("RNGSPELL", (120, 60, 120)),
-    ("DOTCD", (120, 200, 40)),       # [RECON] 同上
-    ("PWRMAX", (40, 200, 120)),
-    ("GCDLEFT", (200, 200, 40)),
-    ("FAILCODE", (220, 80, 80)),
-    ("FAILSEQ", (80, 220, 80)),
-    ("DMGSEQ", (80, 80, 220)),
-    ("KILLSEQ", (220, 220, 80)),
-    ("TGTSEQ", (220, 80, 220)),
     ("TGTHP", (160, 40, 220)),
-    ("PBRTGTPAIN", (40, 160, 220)),  # PBRotate v7 原生容器痛旗标（Musca 配方）
 ]
-BOOL_CELLS = {"COMBAT", "CASTING", "WS", "TGTEXIST", "TGTDEAD",
-              "TGTHOSTILE", "RNGMELEE", "RNGSPELL", "PBRTGTPAIN"}
+BOOL_CELLS = {"COMBAT", "TGTEXIST"}   # 2026-11-17 一行7格：仅保留现役布尔格
 BG_TOL = 12          # 背景色容差
 MIN_CELL_PX = 300    # 色块最少命中像素
 GLYPH = (24, 32)     # 字形模板归一化尺寸 (w, h)
@@ -68,20 +53,22 @@ WHITE_MIN = 145      # 前景白像素阈值
 DASH = '-'           # 插件渲染 "--" 的哨兵值：值确认不可读（≠ None 解码失败）
 
 CELL_W, CELL_H, CELL_GAP = 64, 22, 4
-SLOTS = {name: divmod(i, 5) for i, (name, _bg) in enumerate(CELLS) if i > 0}
+SLOTS = {name: divmod(i, 7) for i, (name, _bg) in enumerate(CELLS) if i > 0}
 
 ANCHOR_DX, ANCHOR_DY = 24, 24    # 校准锚 → 数据区偏移
-ANCHOR_W, ANCHOR_H = 760, 336    # 截屏区尺寸（[RECON] 27 格 6 行，原快照 120 不够）
+# 2026-11-17 一行 7 格：阵列宽 = 8格×68-4 = 540逻辑px；高 = 1行22+边距
+# UI scale 1.75 → 实际 ≈ 945×60px。截屏区相应缩小（抓得少=更快）。
+ANCHOR_W, ANCHOR_H = 980, 80     # 略放宽：CAL 锚行高+数据行，容 1px 漂移
 
-# 2026-11-17 格子移位：Lua host 改 BOTTOMLEFT(4,230)（原 TOPLEFT(16,-16)
-# 挡住暴雪原生技能 UI，用户投诉）。grab() 改从窗口左下角向上抓。
-# 对齐关系（UI scale=1.75 实测）：阵列高 152逻辑px×1.75=266，底边距窗口底
-# 230×1.75=402 → 阵列顶 = clientBottom - 402 - 266 - 余量。
-PB_OFF_BOTTOM = 710   # 距窗口底（402+266+余量42）
-PB_OFF_LEFT = 4       # 距窗口左（Lua x=4）
-PB_OFF_W = 760        # 与 ANCHOR_W 同（兼容 ANCHOR_DX 逻辑）
-PB_OFF_H = 336
-ROWS = 6                         # [RECON] ceil(27/5)=6
+# 2026-11-17 格子终位：一行 7 格放 UI 右侧（Lua host RIGHT -8,0），
+# 阵列 540×22 逻辑px × scale1.75 ≈ 945×40 实际px。grab() 从窗口右侧向左抓。
+PB_OFF_RIGHT = 970    # 距窗口右（945 阵列宽+余量）——默认位置
+PB_OFF_W = 990        # 抓屏宽（阵列+余量）
+PB_OFF_H = 110        # 抓屏高（阵列 40 + 上下余量）
+# 2026-11-17 用户定案：格子可拖拽（Lua host RegisterForDrag），位置不定 →
+# grab() 失败时全帧搜品红锚一次，把锚点绝对坐标缓存，后续按锚点定位抓区。
+_dyn_anchor = None    # 全帧坐标 (x, y) 品红锚左上角；None=未发现
+ROWS = 6                         # [RECON] 历史遗留（6行27格时代），一行7格后仅作兼容
 
 
 def find_cell(img: np.ndarray, bg: tuple[int, int, int],
@@ -440,15 +427,26 @@ def grab() -> np.ndarray:
     import mss
     if _MSS is None:
         _MSS = mss.mss()
-    rect = wow_window_rect()
-    if rect:
-        x0, y0, _x1, y1 = rect
-        # 2026-11-17 格子移位：阵列在窗口左下（BOTTOMLEFT 4,230），从底向上抓
-        mon = {'left': x0 + PB_OFF_LEFT,
-               'top': y1 - PB_OFF_BOTTOM,
-               'width': PB_OFF_W, 'height': PB_OFF_H}
-    else:
-        mon = _MSS.monitors[1]
+    global _dyn_anchor
+    if _dyn_anchor is None:
+        # 首帧/丢锚：全屏搜品红锚一次，锁定用户拖拽后的位置
+        full = np.asarray(_MSS.grab(_MSS.monitors[2]))[:, :, :3]
+        b, g, r = (full[:, :, j].astype(np.int16) for j in range(3))
+        mag = (r > 200) & (b > 200) & (g < 80)
+        ys, xs = np.where(mag)
+        # 取品红像素最多的 y 带作为锚（排除零星 UI 红色干扰）
+        import collections
+        rows = collections.Counter(ys // 30 * 30)
+        by = rows.most_common(1)[0][0]
+        sel = (ys >= by) & (ys < by + 40)
+        if sel.sum() > 200:
+            _dyn_anchor = (int(xs[sel].min()), int(ys[sel].min()))
+            print(f'[PB] 锚定位：({_dyn_anchor[0]},{_dyn_anchor[1]})')
+        else:
+            return full[:, :, ::-1].copy()
+    ax, ay = _dyn_anchor
+    mon = {'left': max(0, ax - 8), 'top': max(0, ay - 8),
+           'width': PB_OFF_W, 'height': PB_OFF_H}
     raw = _MSS.grab(mon)
     arr = np.asarray(raw)[:, :, :3]
     return arr[:, :, ::-1].copy()
