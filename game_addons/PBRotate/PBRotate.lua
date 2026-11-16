@@ -626,17 +626,9 @@ end
 -- ═ HUD（人看）════════════════════════════════════════════════════════
 local hudFS = nil
 local function updateHUD(inCombat)
-  return   -- 2026-11-17 用户定案：HUD 关闭（界面绿字投诉）
-  if not hudFS then return end
-  hudFS:SetText(string.format(
-    "PBR v10 %s|%s|痛=%s 瘟=%s 抱=%s|直=%s|施=%d/%d hist=%d",
-    inCombat and "战斗" or "脱战", lastDecision,
-    dotLeftTxt(589), dotLeftTxt(2944), dotLeftTxt(15286),
-    lastDirect,
-    stats.ok, stats.cast, histN))
-  if lastErr ~= "" then
-    hudFS:SetText(hudFS:GetText() .. " |cffff0000E:" .. lastErr .. "|r")
-  end
+  -- 2026-11-17 用户定案：HUD 关闭（界面绿字投诉）。
+  -- ⚠ Lua 的 return 必须是块末语句 —— 后面不能跟死代码（630 行 'unexpected
+  -- symbol near if' 事故），所以整段删干净，只留空函数体。
 end
 
 -- 痛判定 v5.1：施法回执 16s 在位窗口（painT）+ 按目标记忆（painMem，
