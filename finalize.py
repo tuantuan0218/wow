@@ -1,10 +1,10 @@
-"""finalize.py — 决定性实验的自动判定与交付。
+"""finalize.py — 决定性实验的自动判定（只读，不再改部署文件）。
 
 数据一到（PBFinal.lua 落盘）运行本脚本：
   1) 解析实验数据
   2) 输出 A24/A25/A26 判定
-  3) A24 通过（GetNextCastSpell 可用）→ 自动启用 PBRotate v9
-     并输出用户剩余操作（拖宏/绑键/运行 press_macro.py）
+  3) 打印结论供人决策（2026-11-18 用户定案：A24 通过也不再自动写
+     PBRotate.lua / 改名 toc——旧流程会把 v9 写进当前 v10.4 主文件）
 """
 import json
 import re
@@ -13,7 +13,6 @@ from pathlib import Path
 
 SV = Path(r"D:\World of Warcraft\_forever_\WTF\Account\155878451#2"
           r"\SavedVariables")
-ADDONS = Path(r"D:\World of Warcraft\_forever_\Interface\AddOns")
 PF = SV / "PBFinal.lua"
 
 
@@ -96,27 +95,13 @@ def main():
     # ── 交付 ──
     print("\n" + "=" * 68)
     if a24_ok:
-        print("★ A24 通过：官方辅助战斗引擎可用 → 启用 PBRotate v9")
-        toc = ADDONS / "PBRotate" / "PBRotate.toc.disabled"
-        new_toc = ADDONS / "PBRotate" / "PBRotate.toc"
-        if toc.exists():
-            # v9 替换主文件
-            v9 = ADDONS / "PBRotate" / "PBRotate_v9.lua"
-            main_lua = ADDONS / "PBRotate" / "PBRotate.lua"
-            if v9.exists():
-                main_lua.write_text(v9.read_text(encoding="utf-8"),
-                                    encoding="utf-8")
-            toc.rename(new_toc)
-            print("   ✓ PBRotate v9 已启用（GetNextCastSpell 驱动 + DoT 兜底）")
-            print("\n   你的剩余操作：")
-            print("   1. 游戏里 /reload（加载 v9）")
-            print("   2. /macro 找到 PBRNEXT 宏，拖到动作条，绑定一个键")
-            print("   3. 告诉我键位，我运行 press_macro.py 循环按击")
-        else:
-            print("   （v9 已启用过）")
+        print("★ A24 通过：官方辅助战斗引擎可用（历史结论）。")
+        print("   注意：v9/v10 时代已结束，现行主文件是 PBRotate.lua v10.4+")
+        print("   （决策走 Python 侧 PBRNextSpellID，不再用 GetNextCastSpell")
+        print("   自动启用）。本脚本 2026-11-18 起只读，不写部署文件。")
     else:
-        print("A24 未通过 → 保持 v8 架构（DoT 判定 + 写宏），"
-              "方案不变，按 press_macro.py 流程继续可用。")
+        print("A24 未通过（历史采样结论）→ 仅作记录。")
+        print("   现行架构不变：PBRotate.lua v10.4 + Python 侧决策。")
 
     # 汇总写入
     result = {"a24": a24_ok, "a25": a25_ok, "a26": a26_ok,
