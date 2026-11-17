@@ -142,14 +142,16 @@ SKILLMASK 序号（1=痛 2=瘟疫 3=拥抱 4=心爆 0=待机）→ 截屏解码 
 
 决策规则（用户定案）：
 
-| 技能 | 判据 |
+> **v11 起判据全部在 Lua `decide()`**（`dotState` 是唯一真源，Python 只发键）。
+> 服务器 CD 明文（`mbCdRaw` 实证 `durIsSecret=false`），`REAL_CD_MIN=3s` 把 1.5s
+> GCD 滤掉；GCD 期间 `decide` 返回 nil → 导出 0 → 一拍一法术。
+
+| 技能 | 判据（`PBRotate.lua` `decide`） |
 |---|---|
-| 痛（按5） | 三层：① ~~插件原生容器真值（v7）~~ **已证伪，见下**；
-  ② 像素模板（v6，未标定时不用）；③ **插件 16s 回执窗口（v5，实际在用）**
-  —— 按下 5 后 16s 内视为在位，超时补挂；换目标作废 |
-| 瘟疫（按6） | 回执自记 CD 24s（有 CD 兜着，不做驱散检测——用户 2026-11-13 定案） |
-| 拥抱（按7） | 回执自记 CD 30s（同上，不做驱散检测） |
-| 心爆（按8） | 本服无真 CD → 恒 ready，DoT 期间填充 |
+| 痛（按5） | 无真 CD（CD=0）。判据 = `dotState.dots[589]` 回执账：`UNIT_SPELLCAST_SUCCEEDED` 匹配到痛 → `exp=now+18`（天赋覆盖经描述解析）；到期/`FAILED`/`INTERRUPTED` 清账即补。脱战 `VerifyDotsOutOfCombat` 用明文光环对账 |
+| 瘟疫（按6） | 真 CD 24s：`spellCdLeft > 0` 跳过；账本同样由 SUCCEEDED 写 |
+| 拥抱（按7） | 真 CD 30s，同上 |
+| 心爆（按8） | 本服无真 CD（`mbCdRaw` duration=0）→ 恒 ready；三 DoT 都「CD 中或在位」才轮到它；`decide` 返回 nil 时导出 0（日志记「CD待机」） |
 | **灭（按9）** | **Python 侧规则**（决策首次离开 PBRotate）：TGTHP 格
   （27 格，机密值 SetText 透传实证通道）。斩杀线 = `20%×tgthpmax`
   （2026-11-14 用户定案「无脑灭」，原 `min(20%, SWD_KILL_HP=280)`
@@ -157,13 +159,18 @@ SKILLMASK 序号（1=痛 2=瘟疫 3=拥抱 4=心爆 0=待机）→ 截屏解码 
   发出后 CD 转好前不发 9，同目标 CD 好了可再补；换目标
   （killseq/tgtseq 变化）立即重装填但仍受 CD 门。保险：玩家半血以上、
   连续 2 帧确认 |
-| GCD | **完全不参与决策**——施法容限会排队，提前按的键服务器自己消化 |
+| GCD | **参与**：Lua `gcdActive()`（痛的 CD 表项 `isActive && duration<=3s`）期间 `decide` 返回 nil 冻结决策；Python 侧发键硬门心爆 1.5s（`MB_WIN_PY_MIN_GAP`）、全局 `GCD_LOCK_S=0` 已关（用户定案：节奏全交 Lua） |
+
 
 发键节奏：决策变化立即按；同决策重按 `retry_gap×0.7~1.15` 随机
 （默认 0.35s → 0.25-0.40s，全部 <0.5s）。安全：启动自动置前 +
 3s 缓冲、前台非游戏暂停、**End 键紧急停止**。
 
-### 痛的原生容器真值判定（v7，2026-11-13，首选）
+> 注：上表「回执账/CD」均为 Lua 侧概念；Python 侧 `win['pain']/dp/ve/mb` 窗口
+> 仅作通道死时兜底（2026-11-16 部分回退 7ea2a8d），正常时与 Lua 一致。
+
+### 痛的原生容器真值判定（v7，2026-11-13，已证伪——仅存档）
+
 
 挖透 Musca Auras（Forever 官方 WeakAuras 移植，GPL-2.0）源码后定案：
 战斗中光环虽被 Secret Values 冻结，但**暴雪原生 AuraContainer 不受限**
@@ -189,7 +196,11 @@ PixelBridge 第 28 格 `PBRTGTPAIN` → Python 重映射。v2.5 同路失败的�
 缺 UpdateAllAuras、includeSpellIDs 传数组非集合。容器不可用自动退回
 v6 像素 → v5 回执窗口。
 
-### 痛的像素真值判定（v6，已降级为 v7 兜底）
+### 痛的像素真值判定（v6，已退役）
+
+**本节机制已退役**：PBRTGTPAIN 格于 2026-11-17 协议裁撤（一行 7 格），
+探针帧为 forbidden object（青探针 v8 方案同废），像素模板未标定不参与。
+以下为历史设计：
 
 **v7 容器旗标可用（PBRTGTPAIN 格可读出 1/0）时本节机制不参与，仅兜底。**
 
@@ -211,15 +222,16 @@ v6 像素 → v5 回执窗口。
 - **兜底链**：无模板/连续 10 次异常 → 自动退回插件 16s 窗口决策
 
 
-脱战 buff 维护（2026-11-13 加入 `auto_buff_tick`，复用 `run --attack` 旧
-RULES / BACKOFF_STEPS）：脱战且 `BUFFMISS` 位码报缺 → 按对应键（韧 `.` /
-火 `/` / 神圣之灵 `，`，位 16；2026-11-13 用户定案键位：灵=，韧=。火=/）
-→ 2.5s 后回验位码，没清零按 BACKOFF_STEPS
-退避，成功清零。喝水/读条/倒地/刚脱战照旧门控；**骑乘门 2026-11-14 解除**
-（韧/火/灵施放不下马，脱战骑乘照补）；**战斗中不补**
-（BUFFMISS 战斗中恒 `--`，读不出就是补不了）。DS 全阶 ID = 14752/14818/
-14819/27841（WoW Forever 游戏文件）+ 光环名「神圣之灵」兜底。
-（2026-11-15 曾定案"不补 buff"，同日用户撤销，恢复补 buff。）
+脱战 buff 维护（2026-11-17 用户定案，`commit 2edc72f` 起为 **OOC 定时保持**）：
+BUFFMISS 位码格已随一行 7 格协议退役，不再按图标缺什么补什么。现行为：
+脱战时每 120s 按序重挂一次心火 `/`、韧 `.`、神圣之灵 `，`
+（每帧一键 GCD 错开）；战斗中不补（buff 分钟级，不会中途掉）。
+
+（历史设计，已被上面方案取代：2026-11-13 的 `auto_buff_tick` 按位码
+缺什么补什么，2.5s 回验 + `BACKOFF_STEPS` 退避；喝水/读条/倒地/刚脱战
+门控；骑乘门 2026-11-14 解除——韧/火/灵施放不下马。DS 全阶 ID =
+14752/14818/14819/27841 + 光环名「神圣之灵」兜底。2026-11-15 曾定案
+"不补 buff"，同日用户撤销。）
 
 
 ### 2026-11-16 修复包（战斗回执窗口回归 + 灭门对称 + 单实例锁）
@@ -393,10 +405,12 @@ auto 发键走 keybd_event 真实 VK+扫描码，OEM 键（`.` `/` `,`）直投�
      「确认无痛」，让 Python 端 v6 像素分支永不可达 —— 这是**我们的 bug**
      不是引擎限制，已修复（未知就导 "--"）
 
-  因此 `PBRTGTPAIN`（28 格）恒为 `--`，痛判定只能用 **16s 施法回执窗口**
-  （`PAIN_WIN_PY`）：按下 5 后 16s 内视为在位。代价：痛被驱散/抵抗时最多
-  虚挂 16s。这不是待修 bug —— 与官方生态一致（Musca Auras / DandersFrames
-  等全部只负责画给人看，读值一律在暴雪可信代码里执行）。
+  v11 起（2026-11-16 定案）痛判定走 **Lua `dotState` 回执账**
+  （`UNIT_SPELLCAST_SUCCEEDED` 匹配痛 spellID → `exp=now+18`；
+  `FAILED`/`INTERRUPTED` 清账），Python 侧 `PAIN_WIN_PY=18s` 窗口仅作
+  通道死时兜底（2026-11-16 部分回退 7ea2a8d）。这与官方生态一致
+  （Musca Auras / DandersFrames 等全部只负责画给人看，读值一律在
+  暴雪可信代码里执行）。
 - **auto 只在游戏窗口处于前台时才发键**（最重要，最容易误解）。
   `run_auto` 每帧判 `fg_ok = pm.foreground_is_wow(hwnd)`，它只是
   `GetForegroundWindow() == hwnd`；`fg_ok` 又直接传给 `auto_buff_tick` 的
