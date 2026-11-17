@@ -978,6 +978,12 @@ MB_WIN_PY_MIN_GAP = 1.5   # 心爆两发之间的硬门（GCD 1.5s；无真 CD�
 # GCD 锁已关（2026-11-17 用户定案）：节奏全交给 Lua 决策（0.25s 一拍，
 # 反映服务器真值）+ 官方 DoT 倒计时条真值。锁参数保留作回滚开关。
 GCD_LOCK_S = 0
+
+# ── DoTimer 条 → 剩余秒（2026-11-18 用户定案：原生 + DoTimerForever）──
+# 条宽 = 剩余/总时长的比例；满宽取历史最大（按键后条跳满时学到）。
+# 预刷新：剩余 <= REFRESH_LEAD 秒就提前补，不等条消失。
+DOT_DUR = {'5': 18.0, '6': 24.0, '7': 30.0}   # 痛/瘟疫/拥抱基值（PBRotate DOTS 同源）
+REFRESH_LEAD = 3.0
 # v8 青探针方案已于 2026-11-16 实测废弃并删除代码，证据：
 #   ① painProbe 是 forbidden object —— 插件调 GetWidth 直接抛
 #      "Attempt to access forbidden object from code tainted by an AddOn"
@@ -1862,6 +1868,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
     windiag = {'sig': None, 't': -1e18}
     # 官方 DoT 倒计时条：行→DoT 身份学习 + 上一帧宽度缓存
     dotrow = {}          # '5'/'6'/'7' → 行号 0/1/2（按键后跳满行为学习）
+    dotfull = {}         # '5'/'6'/'7' → 见过的最大条宽（= 满宽基准）
+    dotleft = {}         # '5'/'6'/'7' → 剩余秒（条宽/满宽 × 基值时长）
     prev_bars = None
     if_last_t = 0.0      # 战斗中心火盲补计时
     _SM2WIN = {1: 'pain', 2: 'dp', 3: 've'}
@@ -2158,12 +2166,30 @@ def run_auto(interval=0.2, frames=None, dry=False,
                             w_k = max(w_k, bw)
                     if w_k < 15:
                         missing.append(k)
+                    else:
+                        # 2026-11-18：条宽 → 剩余秒（DoTimer 条 = 满宽走到底）。
+                        # 满宽取历史最大值（按键后条跳满那一刻学到）；剩余秒
+                        # = 宽/满宽 × 基值时长。用于到期前预刷新与日志真值。
+                        _fw = dotfull.get(k, 0)
+                        if w_k > _fw:
+                            dotfull[k] = w_k
+                            _fw = w_k
+                        if _fw > 0:
+                            _dur = DOT_DUR[k]
+                            dotleft[k] = round(_dur * w_k / _fw, 1)
                 if missing:
                     sm = {'5': 1, '6': 2, '7': 3}[missing[0]]
                 elif sm == 4 and _now < win['mb']:
                     sm = 0   # skip8：心爆施法窗口内不发键
                 elif sm in (1, 2, 3):
                     sm = 0   # Lua 判缺但条在位：信条 → 待机
+                else:
+                    # 2026-11-18 预刷新：剩余 < REFRESH_LEAD 秒就提前补，
+                    # 不等条消失（掉 DoT 的窗口期 dps 最贵）。
+                    for k in ('5', '6', '7'):
+                        if 0 < dotleft.get(k, 999) <= REFRESH_LEAD:
+                            sm = {'5': 1, '6': 2, '7': 3}[k]
+                            break
             elif True:
                 # 条读不到/未学全：退回旧窗口轮转逻辑
                 if sm in (1, 2, 3) and _now < win[_SM2WIN[sm]]:
@@ -2261,9 +2287,12 @@ def run_auto(interval=0.2, frames=None, dry=False,
                    vals.get('skillmask'))
             if _wd != windiag['sig'] and time.time() - windiag['t'] >= 3.0:
                 windiag['sig'], windiag['t'] = _wd, time.time()
+                _dl = (' bar5=%.1f bar6=%.1f bar7=%.1f'
+                       % (dotleft.get('5', -1.0), dotleft.get('6', -1.0),
+                          dotleft.get('7', -1.0))) if dotleft else ''
                 emit(f'[*] WIN sm={sm} raw={_wd[5]!r} '
                      f'pain={_wd[1]}s dp={_wd[2]}s ve={_wd[3]}s '
-                     f'mb={_wd[4]}s last_key={last_key!r}', flush=True)
+                     f'mb={_wd[4]}s last_key={last_key!r}{_dl}', flush=True)
         if sig != last_sig:
             stamp = time.strftime('%H:%M:%S')
             emit(f'[{stamp}] {state}')

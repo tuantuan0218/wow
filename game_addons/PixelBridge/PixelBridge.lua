@@ -466,9 +466,12 @@ end
 -- 游戏自己读到了 aura 并画了图标；我们只读"图标画没画"，不碰 aura 数据。
 -- 三个 DoT 各一个 slot，用 candidateFilters.includeSpellIDs 精确指定。
 local PB_DOT_SLOTS = {
-  { key = "痛",       ids = { 589, 594, 970, 992 } },
-  { key = "噬灵瘟疫", ids = { 2944, 19276, 19277 } },
-  { key = "吸血鬼拥抱", ids = { 15286, 15290 } },
+  -- 2026-11-17：全阶 ID 与 PBRotate DOTS 严格对齐（事故八：缺高阶 rank
+  -- → 槽位恒不亮 → 探针误判「识别不到」）。
+  { key = "痛", ids = { 589, 594, 970, 992, 10953, 10954, 10955, 10956,
+      10957, 48125, 48126, 48127 } },
+  { key = "噬灵瘟疫", ids = { 2944, 19276, 19277, 19278, 19279, 19280 } },
+  { key = "吸血鬼拥抱", ids = { 15286, 15290, 15291, 15292 } },
 }
 
 -- AuraSlot 方案的容器与按钮（懒创建）——必须在 pb_slotsInit 之前声明
@@ -3303,6 +3306,31 @@ SlashCmdList["PBAURA"] = function()
   PixelBridgeDB = PixelBridgeDB or {}
   PixelBridgeDB.auraProbe = pb_aura_probe()
   print("[PB|aura] 探针结果已写入 SavedVariables（/reload 后落盘）")
+end
+
+-- /pbdots：DoT 在位真值探针（AuraSlot）。战斗中也能读：只问"图标画没画"，
+-- 不碰 aura 数据。位码 bit0=痛 bit1=瘟疫 bit2=拥抱。
+SLASH_PBDOTS1 = "/pbdots"
+SlashCmdList["PBDOTS"] = function()
+  pcall(pb_slotsInit)
+  local mask = pb_dot_mask_from_slots()
+  local detail = {}
+  for _, k in ipairs({ "痛", "噬灵瘟疫", "吸血鬼拥抱" }) do
+    detail[#detail + 1] = k .. "=" .. tostring(pb_dot_slot_shown(k))
+  end
+  local tgt = "--"
+  pcall(function() tgt = tostring(UnitExists("target")) end)
+  local cmb = "--"
+  pcall(function() cmb = tostring(UnitAffectingCombat("player")) end)
+  print("[PB|dots] mask=" .. tostring(mask) .. "  " ..
+        table.concat(detail, " ") ..
+        "  | target=" .. tgt .. " combat=" .. cmb ..
+        " | step=" .. tostring(PB_SLOTS_STEP))
+  dbgText:SetText("[PB] dots mask=" .. tostring(mask) .. " " ..
+                  table.concat(detail, " ") .. " step=" ..
+                  tostring(PB_SLOTS_STEP))
+  dbgFrame:Show()
+  dbgLeft = 30
 end
 
 SLASH_PBDIAG1 = "/pbdiag"
