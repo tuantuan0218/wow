@@ -1115,6 +1115,9 @@ REFRESH_LEAD = 3.0
 # 缺位确认窗：后台 OCR 每 2.5s 一拍，两拍 ≈5s 才认定「真的掉了」。
 # 防单次 OCR 漏检（警告色文字/遮挡）导致误补。2026-11-18。
 MISS_CONFIRM_S = 5.0
+# 5/6/7 重按最小间隔：对齐后台 OCR 周期（2.5s）+ 一点余量。
+# 快照没刷新就重按 = 对着刚落地的 DoT 再剪一刀（2026-11-18 实测连按 8 次）。
+DOT_KEY_GAP_S = 3.0
 # v8 青探针方案已于 2026-11-16 实测废弃并删除代码，证据：
 #   ① painProbe 是 forbidden object —— 插件调 GetWidth 直接抛
 #      "Attempt to access forbidden object from code tainted by an AddOn"
@@ -2259,8 +2262,15 @@ def run_auto(interval=0.2, frames=None, dry=False,
                 # 硬门按该键自身年龄（auto_key_due）：键变化不再单独放行
                 # ——sm 在 4↔0 抖动时旧 `key != last_key` 每跳放行一次，
                 # 心爆 1.5s 节流被绕开（2026-11-16 08:04 连发 4 个 8）。
-                min_gap = (MB_WIN_PY_MIN_GAP if key == '8'
-                           else retry_gap * 0.7)
+                # 2026-11-18：5/6/7 的重按间隔必须 ≥ 一个 OCR 周期（2.5s），
+                # 否则快照还没刷新就重按，每发都在剪刚落地的 DoT、白占 GCD
+                # （实测 04:30 痛连按 8 次）。8 用 GCD 硬门，其余保持原节奏。
+                if key in ('5', '6', '7'):
+                    min_gap = DOT_KEY_GAP_S
+                elif key == '8':
+                    min_gap = MB_WIN_PY_MIN_GAP
+                else:
+                    min_gap = retry_gap * 0.7
                 # 双门：单键年龄（auto_key_due）+ 全局 GCD 锁
                 # （auto_gcd_free，跨键挤兑 2026-11-17 00:56 实证根治）
                 due = auto_key_due(key, now, press_t, retry_gap)
