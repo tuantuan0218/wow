@@ -38,8 +38,10 @@ end
 
 -- ══ ① 辅助战斗 ═══════════════════════════════════════════════════════
 local function probeAssist(tag)
+  local okC, cv = pcall(UnitAffectingCombat, "player")
   local r = { tag = tag, t = time(),
-              combat = S("combat", UnitAffectingCombat("player")) }
+              combat = okC and S("combat", cv)
+                or ("THROW:" .. tostring(cv):sub(1, 60)) }
   if type(C_AssistedCombat) == "table" then
     r.api = "EXISTS"
     local ok, v = pcall(C_AssistedCombat.GetNextCastSpell, false)
@@ -59,12 +61,14 @@ local function probeAssist(tag)
         end
       end
     end
-    -- 其它辅助战斗函数
-    for k, f in pairs(C_AssistedCombat) do
-      if type(k) == "string" and type(f) == "function" then
-        local ok2, v2 = pcall(f)
-        r["f_" .. k] = not ok2 and ("THROW:" .. tostring(v2):sub(1, 50))
-          or S(k, v2)
+    -- 其它辅助战斗函数（逐个保护）
+    for kk, ff in pairs(C_AssistedCombat) do
+      local okK, key = pcall(function() return kk end)
+      local okF, fn = pcall(function() return ff end)
+      if okK and okF and type(key) == "string" and type(fn) == "function" then
+        local ok2, v2 = pcall(fn)
+        r["f_" .. key] = not ok2 and ("THROW:" .. tostring(v2):sub(1, 50))
+          or S(key, v2)
       end
     end
   else
@@ -107,8 +111,15 @@ local function probeMatrix(tag)
             row[fn] = okS and s2 or "SECRET_VAL"
           elseif t2 == "nil" then row[fn] = "nil"
           else
+            -- 注意：tostring 对 secret 返回的值可能仍带 secret 污染，
+            -- .sub() 会抛错 → 单独 pcall 包裹，失败标记为 SECRET_VAL
             local okS, s2 = pcall(tostring, v)
-            row[fn] = okS and (t2 .. ":" .. s2:sub(1, 20)) or "SECRET_VAL"
+            if not okS then
+              row[fn] = "SECRET_VAL"
+            else
+              local okSub, s3 = pcall(function() return s2:sub(1, 20) end)
+              row[fn] = okSub and (t2 .. ":" .. s3) or (t2 .. ":<secret>")
+            end
           end
         end
       end
@@ -122,20 +133,44 @@ end
 local function probeSecrets(tag)
   local snap = { tag = tag, t = time() }
   if type(C_Secrets) == "table" then
-    for k, f in pairs(C_Secrets) do
-      if type(k) == "string" and type(f) == "function" then
-        -- 无参开关才调
-        local info = debug.getinfo(f, "S")
-        if info and info.what == "C" then
+    local ks = {}
+    pcall(function()
+      for k in pairs(C_Secrets) do
+        if type(k) == "string" then ks[#ks + 1] = k end
+      end
+    end)
+    table.sort(ks)
+    for _, k in ipairs(ks) do
+      local f = C_Secrets[k]
+      if type(f) == "function" then
+        -- 无参开关才调；索引 debug 全局表本身就被私服拦截，
+        -- 必须把 debug.getinfo 索引放进 pcall 函数体内（v1.3 修复）
+        local okI, info = pcall(function() return debug.getinfo(f, "S") end)
+        if okI and info and info.what == "C" then
           local ok, v = pcall(f)
           if ok then
             local okS, s = pcall(tostring, v)
-            snap[k] = okS and s or "SECRET_VAL"
+            local okSub, sv = pcall(function() return tostring(s):sub(1, 60) end)
+            snap[k] = okSub and sv or "SECRET_VAL"
           else
-            local e = tostring(v)
-            snap[k] = e:find("secret") and "SECRET_THROW"
-              or ("THROW:" .. e:sub(1, 40))
+            local okE, e = pcall(tostring, v)
+            if okE then
+              local okFind = pcall(function() return e:find("secret") end)
+              local okSub, s40 = pcall(function() return e:sub(1, 40) end)
+              -- 拼接统一包 pcall（v1.4：secret 污染字符串的 .. 会抛错）
+              local okCat, tagStr = pcall(function()
+                return (okFind and e:find("secret")) and "SECRET_THROW"
+                  or ("THROW:" .. (okSub and s40 or "<secret>"))
+              end)
+              snap[k] = okCat and tagStr or "THROW:<secret>"
+            else
+              snap[k] = "THROW:<secret>"
+            end
           end
+        elseif not okI then
+          local okI2, infoStr = pcall(tostring, info)
+          local okSub, s40 = pcall(function() return infoStr:sub(1, 40) end)
+          snap[k] = "GETINFO_THROW:" .. (okSub and s40 or "<secret>")
         end
       end
     end
@@ -146,21 +181,38 @@ end
 -- ══ ③ 源码溯源（一次性，登录后）══════════════════════════════════════
 local function scanSources()
   local out, files = {}, {}
-  local seen = { [_G] = true }
+  -- seenT 初始为空（v1.4 修复：原版预置 [_G]=true 导致 walk(_G) 第一行
+  -- 就 return，0 函数被扫——src_count 永远为 0 的笔误）
+  local seen = {}
   local function probeFn(path, fn)
-    local ok, info = pcall(debug.getinfo, fn, "S")
+    -- 索引 debug 全局表被拦截 → 整体包进函数体（v1.3 修复）
+    local ok, info = pcall(function() return debug.getinfo(fn, "S") end)
     if ok and type(info) == "table" then
-      local okW, what = pcall(function() return info.what end)
-      local okS, src = pcall(function() return info.source end)
-      local okL, ld = pcall(function() return info.linedefined end)
-      local okN, np = pcall(function() return info.nparams end)
-      local okV, va = pcall(function() return info.isvararg end)
-      out[#out + 1] = path .. "|" .. (okW and what or "?") .. "|"
-        .. (okS and src or "?") .. "|"
-        .. (okL and ld or "?") .. "|"
-        .. (okN and np or "?") .. "|"
-        .. (okV and ((va and "1") or "0") or "?")
-      if okS and src and src ~= "=[C]" then
+      -- 逐字段转字符串（secret 污染的字段退化为 "?"），拼接再包一层
+      -- （v1.2 修复：原版直接 .. 拼接 secret 值 → 整个 scanSources 崩溃 → src_count=0）
+      local function fld(getter)
+        local okV, v = pcall(getter)
+        if not okV then return "?" end
+        local okS, s = pcall(tostring, v)
+        if not okS then return "?" end
+        local okT, t = pcall(function() return s ~= nil end)
+        return okT and s or "?"
+      end
+      local what = fld(function() return info.what end)
+      local src  = fld(function() return info.source end)
+      local ld   = fld(function() return info.linedefined end)
+      local np   = fld(function() return info.nparams end)
+      local va   = fld(function() return info.isvararg and "1" or "0" end)
+      local okCat, line = pcall(function()
+        return path .. "|" .. what .. "|" .. src .. "|" .. ld .. "|" .. np .. "|" .. va
+      end)
+      if not okCat then return end
+      out[#out + 1] = line
+      -- src 是普通非 C 路径才计入文件统计
+      local okCk, isLua = pcall(function()
+        return src ~= "=[C]" and src ~= "?" and src:sub(1, 1) ~= "="
+      end)
+      if okCk and isLua then
         local st = files[src]
         if not st then
           files[src] = { n = 1 }
@@ -173,28 +225,32 @@ local function scanSources()
   local function walk(tbl, path, depth, seenT)
     if seenT[tbl] or depth > 1 then return end
     seenT[tbl] = true
+    -- 逐键保护：单个键抛 secret 不丢已收集的键（v1.1 修复，原版整段 pcall 会全丢）
     local ks = {}
-    pcall(function()
-      for k in pairs(tbl) do
-        if type(k) == "string" then ks[#ks + 1] = k end
-      end
-    end)
+    local k, v = nil, nil
+    while true do
+      local okN, k2, v2 = pcall(next, tbl, k)
+      if not okN then break end
+      k, v = k2, v2
+      if k == nil then break end
+      if type(k) == "string" then ks[#ks + 1] = k end
+    end
     table.sort(ks)
-    for _, k in ipairs(ks) do
-      local ok, v = pcall(function() return tbl[k] end)
+    for _, kk in ipairs(ks) do
+      local ok, vv = pcall(function() return tbl[kk] end)
       if ok then
-        if type(v) == "function" then
-          probeFn(path .. "." .. k, v)
-        elseif type(v) == "table" and depth < 1 then
-          local okG, ot = pcall(function() return v.GetObjectType end)
+        if type(vv) == "function" then
+          probeFn(path .. "." .. kk, vv)
+        elseif type(vv) == "table" and depth < 1 then
+          local okG, ot = pcall(function() return vv.GetObjectType end)
           if not (okG and ot) then
-            walk(v, path .. "." .. k, depth + 1, seenT)
+            walk(vv, path .. "." .. kk, depth + 1, seenT)
           end
         end
       end
     end
   end
-  walk(_G, "_G", 0, { [_G] = true })
+  walk(_G, "_G", 0, {})
   local fl = {}
   for f, d in pairs(files) do
     fl[#fl + 1] = f .. "|" .. d.n
@@ -205,10 +261,16 @@ end
 
 -- ══ 主控 ═════════════════════════════════════════════════════════════
 local function sample(tag)
-  local s1 = probeAssist(tag)
-  local s2 = probeMatrix(tag)
-  local s3 = probeSecrets(tag)
-  samples[#samples + 1] = { assist = s1, matrix = s2, secrets = s3 }
+  -- 每个探针独立 pcall：一个失败不拖垮其余（v1.1 修复）
+  local okA, s1 = pcall(probeAssist, tag)
+  local okM, s2 = pcall(probeMatrix, tag)
+  local okS3, s3 = pcall(probeSecrets, tag)
+  samples[#samples + 1] = {
+    tag = tag, t = time(),
+    assist = okA and s1 or { tag = tag, err = "THROW:" .. tostring(s1):sub(1, 60) },
+    matrix = okM and s2 or { tag = tag, err = "THROW:" .. tostring(s2):sub(1, 60) },
+    secrets = okS3 and s3 or { tag = tag, err = "THROW:" .. tostring(s3):sub(1, 60) },
+  }
   while #samples > DB_SAMPLES_MAX do table.remove(samples, 1) end
   PBFinalDB.samples = samples
   PBFinalDB.last_tag = tag
