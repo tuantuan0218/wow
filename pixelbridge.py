@@ -1715,8 +1715,16 @@ def auto_key_due(key: str, now: float, press_t: dict, retry_gap: float) -> bool:
     无真 CD），其余键 retry_gap×0.7（与随机上界 retry_gap×1.15 同
     量级，不改变正常轮转节奏）。
     """
-    min_gap = MB_WIN_PY_MIN_GAP if key == '8' else retry_gap * 0.7
-    return now - press_t.get(key, -1e18) >= min_gap
+    # 2026-11-18：5/6/7 的重按间隔必须 ≥ 一个 OCR 周期，否则快照还没
+    # 刷新就重按，每发都在剪刚落地的 DoT、白占 GCD（实测 05:07 瘟疫
+    # 连按 5 次）。此前只改了局部 min_gap 变量，真正的门在这里。
+    if key in ('5', '6', '7'):
+        gap = DOT_KEY_GAP_S
+    elif key == '8':
+        gap = MB_WIN_PY_MIN_GAP
+    else:
+        gap = retry_gap * 0.7
+    return now - press_t.get(key, -1e18) >= gap
 
 
 def auto_gcd_free(now: float, last_press_t: float,
@@ -2726,10 +2734,13 @@ def selftest() -> int:
     assert not auto_key_due('8', t0 + 0.2, pt, 0.35)
     assert not auto_key_due('8', t0 + 1.4, pt, 0.35)
     assert auto_key_due('8', t0 + 1.5, pt, 0.35)
-    # 其它键：至少 retry_gap*0.7
+    # 非 DoT 其它键：至少 retry_gap*0.7
+    pt['3'] = t0
+    assert not auto_key_due('3', t0 + 0.2, pt, 0.35)
+    assert auto_key_due('3', t0 + 0.3, pt, 0.35)
+    # DoT 键（5/6/7）：2026-11-18 起等一个 OCR 周期
     pt['5'] = t0
-    assert not auto_key_due('5', t0 + 0.2, pt, 0.35)
-    assert auto_key_due('5', t0 + 0.3, pt, 0.35)
+    assert not auto_key_due('5', t0 + 0.3, pt, 0.35)
     # 全局 GCD 锁：跨键挤兑（2026-11-17 00:56 实证 8→5→6→7 连发根治）
     assert auto_gcd_free(t0, 0.0), '未发过键必须放行'
     assert auto_gcd_free(t0 + 0.9, t0), 'GCD 锁已关（用户定案）：恒放行'
@@ -2928,6 +2939,18 @@ def selftest() -> int:
     for t in (0.0, 2.0, 4.0, 6.0, 9.0, 12.0):
         b.tick(dict(AK, dmgseq=0), t)
     assert b.stats['stall'] == 0,         f'damage counter completely unusable yet judged stall {b.stats["stall"]} times'
+
+    # DoT 键重按门（2026-11-18：5/6/7 必须等一个 OCR 周期，否则快照未刷新
+    # 就重按，剪掉刚落地的 DoT —— 实测瘟疫连按 5 次）
+    _pt = {'6': 100.0}
+    assert not auto_key_due('6', 101.0, _pt, 0.35), \
+        'DoT key must not re-press within one OCR period'
+    assert not auto_key_due('6', 102.5, _pt, 0.35), \
+        'DoT key must not re-press before DOT_KEY_GAP_S'
+    assert auto_key_due('6', 100.0 + DOT_KEY_GAP_S + 0.1, _pt, 0.35), \
+        'DoT key must re-press after DOT_KEY_GAP_S'
+    assert auto_key_due('9', 100.0 + 0.5, {'9': 100.0}, 0.35), \
+        'non-DoT key keeps the fast retry cadence'
 
     # DoT 条身份学习（2026-11-18 重写：按 y 匹配跳变，不再按索引）
     assert learn_dot_bar([(100.0, 240), (150.0, 120), (200.0, 90)],
