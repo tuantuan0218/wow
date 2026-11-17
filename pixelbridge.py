@@ -1649,24 +1649,38 @@ def auto_buff_tick(vals, note, now, st, can_press=True):
 
 
 def learn_dot_bar(bars, prev_map, min_jump=40.0):
-    """按键后挑「宽度跳变最大」的条作为该 DoT 的身份行。
+    """按键后识别该 DoT 的条行。两段式：
 
-    bars     : [(y, 宽)] 当前帧
-    prev_map : [(y, 宽)] 上一帧（按 y 近似匹配，容忍 ±6px）
-    返回 y 或 None（跳变不足 = 本条不是这次施法产生的）。
+    1. **新出现的条优先**：上一帧没有、这一帧有（且宽度足够）→ 直接认它。
+       这是最干净的情形（DoTimer 为刚上的 DoT 新建一行）。
+    2. 否则挑「宽度跳变最大」的条（重挂已存在的 DoT 时行不变、只回满）。
 
-    2026-11-18：旧版按 list 索引对齐 prev_bars，条一增删就错位
-    ——实测扫到 5 条（混入非 DoT 条）时只学到 1 条身份。改按 y 匹配。
+    bars / prev_map : [(y 中心, 宽)]，y 匹配容忍 ±6px。
+    返回 y 或 None（无新条且跳变不足 = 本条不是这次施法产生的）。
+
+    2026-11-18：①旧版按 list 索引对齐 prev_bars，条一增删就错位
+    （实测扫到 5 条时只学到 1 条）；②DoTimer Priest 追踪 8 个法术且
+    每个还画伤害条，光靠"最宽"会认错 —— 因此新条优先。
     """
-    best, best_y = 0.0, None
     prev = prev_map or []
-    for by, bw in bars:
+
+    def _prev_w(by):
         pw = 0
         for py, pwid in prev:
             if abs(py - by) <= 6:
                 pw = max(pw, pwid)
                 break
-        jump = bw - pw
+        return pw
+
+    # 1) 新出现的条（允许它宽，说明刚落地）
+    new_bars = [(by, bw) for by, bw in bars
+                if _prev_w(by) == 0 and bw >= 40]
+    if len(new_bars) == 1:
+        return new_bars[0][0]
+    # 2) 跳变最大
+    best, best_y = 0.0, None
+    for by, bw in bars:
+        jump = bw - _prev_w(by)
         if jump > best:
             best, best_y = jump, by
     return best_y if best > min_jump else None
@@ -2042,10 +2056,19 @@ def run_auto(interval=0.2, frames=None, dry=False,
             else:
                 bars = bscan.get('last')
             if bars is not None:
-                # 2026-11-18 重写身份学习：旧版按索引对齐 prev_bars，
-                # 条增删即错位（实测 5 条混入、只学到 1 条）。
-                # 新法：按键后 3s 内，挑「宽度跳变最大」的条认作该键的条；
-                # 按 y 距离做兜底匹配（容忍 ±6px）
+                # 2026-11-18：外来条哨兵 —— 无目标/脱战时仍存在的已学行
+                # 必然是别的 UI 条（DoTimer 还追踪 8 个法术 + 伤害条），
+                # 直接丢弃重学，避免 latch 到错的 y 上全线误判。
+                if (vals.get('tgtexist') is not True
+                        and vals.get('combat') is not True):
+                    _gone = [k for k, ly in dotrow.items()
+                             if any(abs(by - ly) <= 12 for by, _ in bars)]
+                    for k in _gone:
+                        dotrow.pop(k, None)
+                        dotfull.pop(k, None)
+                        dotleft.pop(k, None)
+                        emit(f'[*] DoT条身份作废: 键{k}（无目标时该行仍在）',
+                             flush=True)
                 if (last_key in ('5', '6', '7')
                         and 0 < _now - last_press_t < 3.0
                         and dotrow.get(last_key) is None
@@ -2721,10 +2744,14 @@ def selftest() -> int:
     assert learn_dot_bar([(100.0, 240), (150.0, 120), (200.0, 90)],
                          [(100.0, 60), (150.0, 118), (200.0, 88)]) == 100.0, \
         'learning must pick the bar whose width jumped (y=100)'
-    # 条增删导致索引错位时，仍按 y 正确匹配（新出现的 y=50 条跳变最大）
+    # 按键后新出现的满宽条 = 该 DoT（新条优先，索引错位也不影响）
     assert learn_dot_bar([(50.0, 200), (100.0, 250), (150.0, 100)],
                          [(100.0, 80), (150.0, 99)]) == 50.0, \
-        'learning must survive bars appearing/disappearing'
+        'a newly appeared bar is the cast DoT'
+    # 重挂已有 DoT：行不变、只回满 → 认跳变最大那条
+    assert learn_dot_bar([(100.0, 240), (150.0, 120)],
+                         [(100.0, 60), (150.0, 118)]) == 100.0, \
+        'refreshing an existing DoT learns from the biggest jump'
     # 无显著跳变 → 不学（防把静态 UI 条认成 DoT）
     assert learn_dot_bar([(100.0, 100), (150.0, 100)],
                          [(100.0, 99), (150.0, 99)]) is None, \
