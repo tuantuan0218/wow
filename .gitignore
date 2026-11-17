@@ -35,3 +35,8 @@ _validate_*.py
 _watch_*.py
 _hpbar_val.txt
 _bottom.png
+
+# 一次性诊断抓帧（2026-11-17 清库后新产生的同类产物）
+_*.png
+_*.py
+_*.txt
