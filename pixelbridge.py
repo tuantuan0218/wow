@@ -588,6 +588,33 @@ def _ocr_engine():
     return _OCR_ENGINE
 
 
+def ocr_dot_digits(img=None):
+    """快速模式：只 OCR 右侧数字列（~1s，全宽要 1.4s+）。
+
+    行身份由 ocr_dot_bars 的全宽结果缓存（self 外由调用方维护）。
+    返回 [(y, secs)]；失败 None。
+    """
+    try:
+        if img is None:
+            img = grab_full()
+        crop = img[DOTSCAN_Y0:DOTSCAN_Y1, 280:DOT_OCR_X1]
+        if crop.size == 0:
+            return None
+        res, _ = _ocr_engine()(crop, use_cls=False)
+        out = []
+        for box, txt, score in res or []:
+            if float(score) < 0.5:
+                continue
+            t = str(txt).strip()
+            m = re.search(r'(\d+)\s*(?:/\s*(\d+))?\s*$', t)
+            if m:
+                y = (box[0][1] + box[2][1]) / 2
+                out.append((y, int(m.group(2) or m.group(1))))
+        return out
+    except Exception:
+        return None
+
+
 def ocr_dot_bars(img=None):
     """OCR 读 DoTimer 条：[{'key','name','secs','y'}]；失败返回 None。
 
@@ -653,7 +680,7 @@ class DotOcrWorker:
       · 结果写 self.bars / self.t，主循环只读快照
     """
 
-    def __init__(self, period=2.5):
+    def __init__(self, period=1.0):
         self.period = period
         self.bars = None
         self.t = 0.0
@@ -673,18 +700,46 @@ class DotOcrWorker:
         self._stop.set()
 
     def _run(self):
+        """两档：全宽 OCR 建行身份（慢，~1.5-4s），数字列 OCR 刷新秒数
+        （~1s）。行身份只在「条集合变化」或每 10 拍重建一次 —— 这样稳态
+        判定延迟压到 ~1s，满足「1 秒内判定」。"""
+        tick = 0
+        ident = {}          # y 舍入 → {'key','name'}
         while not self._stop.is_set():
             t0 = time.time()
             try:
                 img = grab_full()
-                r = ocr_dot_bars(img)
-                if r is not None:
-                    self.bars = r
-                    self.t = time.time()
+                need_full = (tick % 10 == 0) or not ident
+                if need_full:
+                    r = ocr_dot_bars(img)
+                    if r is not None:
+                        ident = {round(b['y']): b for b in r}
+                        self.bars = r
+                        self.t = time.time()
+                if ident:
+                    dig = ocr_dot_digits(img)
+                    if dig is not None:
+                        out, seen = [], set()
+                        for y, secs in dig:
+                            # 数字行 y 与身份行 y 对齐（±12px）
+                            best, bd = None, 1e9
+                            for iy, b in ident.items():
+                                if abs(iy - y) < bd:
+                                    best, bd = b, abs(iy - y)
+                            if best is not None and bd <= 12:
+                                out.append(dict(best, secs=secs))
+                                seen.add(round(best['y']))
+                        # 有身份但没数字的行 = 无倒计时 = 不在位
+                        for iy, b in ident.items():
+                            if iy not in seen:
+                                out.append(dict(b, secs=None))
+                        if out:
+                            self.bars = out
+                            self.t = time.time()
+                tick += 1
             except Exception as e:
                 self.err += 1
                 self.last_err = repr(e)[:200]
-            # 保证周期：OCR 本身 ~1.4s，再补足到 period
             rest = self.period - (time.time() - t0)
             if rest > 0:
                 self._stop.wait(rest)
@@ -1952,7 +2007,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
     # miss=连续缺位计数（防单次 OCR 漏检误补）, left=剩余秒缓存
     dok = {'bars': None, 'press_t': -1e9, 't': 0.0, 'miss': {}, 'left': {}}
     # 后台 OCR：每 2.5s 读一次 DoTimer 条（主循环零阻塞）
-    dokw = DotOcrWorker(period=2.5)
+    dokw = DotOcrWorker(period=1.0)
     if not dry:
         dokw.start()   # dry/探针不启动：真实抓图+推理会与假快照赛跑
     prev_bars_map = []   # 旧色块路径遗留（未启用）
