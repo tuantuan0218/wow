@@ -1847,6 +1847,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
     user32 = ctypes.windll.user32
     VK_END = 0x23
     buff_st = auto_buff_st()
+    bf = {'bad_t': None}   # 缺位码通道持续失效起点（None=正常）
     swd = {'ks': None, 'ts': None, 'streak': 0, 'armed': True,
            't': -1e18, 'hpmax': None}   # hpmax=斩杀线沿用值（swd_kill_line）
     pix = {'tpl': load_pain_tpl(), 'pre': None, 'cal_t': 0.0, 'err': 0}
@@ -1943,26 +1944,32 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     time.sleep(1.6)   # GCD 错开：下一发别的键等 GCD 转好
                     continue
                 # 2026-11-17 用户定案：移除 120s 盲定时重挂。缺位码是真值
-                # （脱战明文光环），在位时任何按键都是空按白占 GCD。仅当
-                # 缺位码通道不可用（skillmask 非 0/5/6/7，如 "--"）才退回
-                # 盲定时，防 API 失效后彻底不补。
-                if _smb not in (0, 5, 6, 7):
-                    _rebuffed = False
-                    for _ok in ('/', '.', ','):
-                        if _tn - press_t.get(_ok, 0) > 120.0:
-                            pm.tap(VK[_ok])
-                            press_t[_ok] = _tn
-                            last_key, last_press_t = _ok, _tn
-                            n_press += 1
-                            state = f'→ 已按 {_ok}   {BUFF_NAME[_ok]}（通道失效·盲补）'
-                            sig = f'oocbuff:{_ok}:{n_press}'
-                            _rebuffed = True
-                            break
-                    if _rebuffed:
-                        emit(f'[{time.strftime("%H:%M:%S")}] {state}', flush=True)
-                        last_sig = sig
-                        time.sleep(1.6)
-                        continue
+                # （脱战明文光环），在位时任何按键都是空按白占 GCD。
+                # 通道失效判定必须「持续」，单帧解码失败（CAL 抖动/抓帧
+                # 过渡态）不是通道失效 —— 靠下一帧自然恢复。
+                if _smb in (0, 5, 6, 7):
+                    bf['bad_t'] = None
+                elif _smb is None or _smb == '--':
+                    if bf['bad_t'] is None:
+                        bf['bad_t'] = _tn
+                    elif _tn - bf['bad_t'] >= 30.0:
+                        # 连续 30s 读不到缺位码 → 真失效，退回 120s 盲补
+                        _rebuffed = False
+                        for _ok in ('/', '.', ','):
+                            if _tn - press_t.get(_ok, 0) > 120.0:
+                                pm.tap(VK[_ok])
+                                press_t[_ok] = _tn
+                                last_key, last_press_t = _ok, _tn
+                                n_press += 1
+                                state = f'→ 已按 {_ok}   {BUFF_NAME[_ok]}（通道失效·盲补）'
+                                sig = f'oocbuff:{_ok}:{n_press}'
+                                _rebuffed = True
+                                break
+                        if _rebuffed:
+                            emit(f'[{time.strftime("%H:%M:%S")}] {state}', flush=True)
+                            last_sig = sig
+                            time.sleep(1.6)
+                            continue
                 if fg_ok:
                     state, sig = '脱战（待机中）', 'peace'
                 else:
