@@ -611,10 +611,18 @@ def ocr_dot_bars(img=None):
             y = (box[0][1] + box[2][1]) / 2
             if t.isdigit():
                 nums.append((y, int(t)))
-            elif t:
-                key = _match_dot_name(t)
-                if key:
-                    names.append((y, key, t))
+                continue
+            # OCR 常把名字与数字连读（实测「吸血鬼的拥抱5/15」），
+            # 先按名匹配，再从同一段文本尾部抠数字。
+            key = _match_dot_name(t)
+            if key:
+                names.append((y, key, t))
+            # 数字可能在独立段里，也可能与名字连读：
+            # 实测「吸血鬼的拥抱5/15」→ 末段才是剩余秒；「震/15」同理。
+            m = re.search(r'(\d+)\s*(?:/\s*(\d+))?\s*$', t)
+            if m:
+                num = int(m.group(2) or m.group(1))
+                nums.append((y, num))
         out = []
         for ny, key, name in names:
             best, bestd = None, 1e9
