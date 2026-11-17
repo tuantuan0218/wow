@@ -1923,7 +1923,13 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         _rebuffed = True
                         break   # 每帧一个键（GCD 错开）
                 if _rebuffed:
-                    time.sleep(0.1)
+                    # GCD 错开要真错开：0.1s 连发时服务器一个 GCD 只消化
+                    # 一个，后两键全吞（2026-11-17 实战：/ 落地，韧/神圣恒缺）。
+                    # 1.6s > 1.5s GCD，宁慢勿吞。continue 跳过循环尾 emit，
+                    # 日志须在此自打，否则按键无痕。
+                    emit(f'[{time.strftime("%H:%M:%S")}] {state}', flush=True)
+                    last_sig = sig
+                    time.sleep(1.6)
                     continue
                 if fg_ok:
                     state, sig = '脱战（待机中）', 'peace'
