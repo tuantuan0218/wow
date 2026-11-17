@@ -1326,13 +1326,22 @@ local function pb_skill_index()
       -- 脱战光环 API 明文（ShouldAurasBeSecret=false 实证，oocVerify 同源）；
       -- 机密/未知 → 0（不猜）。值域扩展 5/6/7，与 Python HINT_KEYS 同步：
       --   5=缺心灵之火(键/) 6=缺真言术：韧(键.) 7=缺神圣之灵(键,)
-      local sec = nil
+      local sec = "noc"
       if type(C_Secrets) == "table"
           and type(C_Secrets.ShouldAurasBeSecret) == "function" then
         local okS, s = pcall(C_Secrets.ShouldAurasBeSecret)
-        sec = okS and s or nil
+        if not okS then
+          sec = "err"
+        else
+          local okT, b = pcall(function() return tostring(s) end)
+          sec = okT and b or "secret"
+        end
       end
-      if sec ~= false then return "0" end
+      -- 仅当确证为 true（机密）才放弃；nil/noc 不阻止（脱战本就明文）
+      if sec == "true" then
+        _G.PBRBuffDiag = "sec=true"
+        return "0"
+      end
       -- 节流：全阶 ID 遍历 ~50 次 pcall，每帧跑会拖慢渲染
       local now = GetTime()
       local bc = _G.PBRBuffCheck
@@ -1346,6 +1355,8 @@ local function pb_skill_index()
         end
         bc = { t = now, v = v }
         _G.PBRBuffCheck = bc
+        _G.PBRBuffDiag = "sec=" .. sec .. " if=" .. tostring(ifp)
+          .. " pf=" .. tostring(pf) .. " ds=" .. tostring(ds) .. " v=" .. v
       end
       return bc.v
     end
