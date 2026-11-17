@@ -1934,15 +1934,11 @@ def run_auto(interval=0.2, frames=None, dry=False,
                 if _bk is not None:
                     _key = _bk[0]
                     _since = _tn - press_t.get(_key, 0)
-                    # 2026-11-17 用户定案：同键 60s 冷却 —— 一分钟内最多补一次。
-                    # 例外：上一发落下后 2.5~6s 仍缺 = 被 GCD 吞，允许一次
-                    # 快速重试（否则一次吞键要空窗 60s）。
-                    _allow = _since > 60.0
-                    if not _allow and 2.5 < _since <= 6.0 \
-                            and not bf.setdefault('retry', {}).get(_key):
-                        _allow = True
-                        bf['retry'][_key] = True
-                    if _allow:
+                    # 2026-11-17 用户定案（二次）：缺了就要立刻补，不做分钟级
+                    # 冷却。防连发的唯一依据是「按键确认窗」：按下后 2.5s 内
+                    # 结果未定（施法/落地在途），不重复按；2.5s 后仍报缺 =
+                    # 被 GCD 吞掉或失败，立即再补。多个键各自独立计时。
+                    if _since > 2.5 or _key not in press_t:
                         pm.tap(VK[_key])
                         press_t[_key] = _tn
                         last_key, last_press_t = _key, _tn
@@ -1959,12 +1955,6 @@ def run_auto(interval=0.2, frames=None, dry=False,
                 # 过渡态）不是通道失效 —— 靠下一帧自然恢复。
                 if _smb in (0, 5, 6, 7):
                     bf['bad_t'] = None
-                    # 2026-11-17：全在位(0)清空；报缺的键保留标记（冷却中），
-                    # 只清"已不再报缺"的键 —— 它们确已补上，下次可再快重试。
-                    _rt = bf.setdefault('retry', {})
-                    for _k in list(_rt):
-                        if _smb == 0 or BUFF_MISS_KEYS.get(_smb, ('', ''))[0] != _k:
-                            _rt.pop(_k, None)
                 elif _smb is None or _smb == '--':
                     if bf['bad_t'] is None:
                         bf['bad_t'] = _tn
