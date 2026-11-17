@@ -1,7 +1,0 @@
-## Interface: 16001
-## Title: PixelBridge
-## Notes: Secret 值像素桥 — 色块锚点 + 校准条，供外部截屏解码
-## Author: local
-## Version: 1.1
-## SavedVariables: PixelBridgeDB
-PixelBridge.lua
