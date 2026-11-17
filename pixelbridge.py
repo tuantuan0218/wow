@@ -1948,7 +1948,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
     dok = {'bars': None, 'press_t': -1e9, 't': 0.0, 'miss': {}, 'left': {}}
     # 后台 OCR：每 2.5s 读一次 DoTimer 条（主循环零阻塞）
     dokw = DotOcrWorker(period=2.5)
-    dokw.start()
+    if not dry:
+        dokw.start()   # dry/探针不启动：真实抓图+推理会与假快照赛跑
     prev_bars_map = []   # 旧色块路径遗留（未启用）
     if_last_t = 0.0      # 战斗中心火盲补计时
     _SM2WIN = {1: 'pain', 2: 'dp', 3: 've'}
@@ -2319,6 +2320,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
             emit(f'[{stamp}] {state}')
             last_sig = sig
         time.sleep(interval)
+    dokw.stop()   # 停后台 OCR 线程（daemon，但显式收干净）
     _rm_lock()   # 正常退出（含 End 紧停 break）：摘锁，别给下个实例留残骸
     emit(f'[*] 结束：共发键 {n_press} 次')
     return n_press
