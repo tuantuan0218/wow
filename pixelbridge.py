@@ -658,6 +658,7 @@ class DotOcrWorker:
         self.bars = None
         self.t = 0.0
         self.err = 0
+        self.last_err = '-'
         self._stop = threading.Event()
         self._th = None
 
@@ -680,8 +681,9 @@ class DotOcrWorker:
                 if r is not None:
                     self.bars = r
                     self.t = time.time()
-            except Exception:
+            except Exception as e:
                 self.err += 1
+                self.last_err = repr(e)[:200]
             # 保证周期：OCR 本身 ~1.4s，再补足到 period
             rest = self.period - (time.time() - t0)
             if rest > 0:
@@ -2046,6 +2048,14 @@ def run_auto(interval=0.2, frames=None, dry=False,
                             last_sig = sig
                             time.sleep(1.6)
                             continue
+            # 脱战也把 DoT OCR 快照刷进日志（战斗中才据此决策），
+            # 便于非战斗时核对条真值。
+            _ob = dokw.bars
+            if _ob is not None and dokw.t != dok.get('t'):
+                dok['t'] = dokw.t
+                emit('[*] DoT OCR: ' + ' '.join(
+                    f"{b['name']}={b['secs'] if b['secs'] is not None else '缺'}"
+                    for b in _ob), flush=True)
             if fg_ok:
                 state, sig = '脱战（待机中）', 'peace'
             else:
