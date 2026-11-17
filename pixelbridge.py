@@ -641,6 +641,53 @@ def ocr_dot_bars(img=None):
         return None
 
 
+import threading
+
+
+class DotOcrWorker:
+    """后台 OCR：每 2.5s 读一次 DoTimer 条，主循环零阻塞取结果。
+
+    2026-11-18：OCR 单次 ~1.4s，塞进主循环会拖慢决策节奏；而只在按键后
+    触发又漏掉「两次按键之间到期/被驱散」。故独立线程轮询：
+      · 线程自己用 grab_full（每次新建 mss 实例，mss 不跨线程共用）
+      · 结果写 self.bars / self.t，主循环只读快照
+    """
+
+    def __init__(self, period=2.5):
+        self.period = period
+        self.bars = None
+        self.t = 0.0
+        self.err = 0
+        self._stop = threading.Event()
+        self._th = None
+
+    def start(self):
+        if self._th is not None:
+            return
+        self._th = threading.Thread(target=self._run, daemon=True,
+                                    name='dot-ocr')
+        self._th.start()
+
+    def stop(self):
+        self._stop.set()
+
+    def _run(self):
+        while not self._stop.is_set():
+            t0 = time.time()
+            try:
+                img = grab_full()
+                r = ocr_dot_bars(img)
+                if r is not None:
+                    self.bars = r
+                    self.t = time.time()
+            except Exception:
+                self.err += 1
+            # 保证周期：OCR 本身 ~1.4s，再补足到 period
+            rest = self.period - (time.time() - t0)
+            if rest > 0:
+                self._stop.wait(rest)
+
+
 def scan_dota_bars():
     """动态扫描 DoT 倒计时条。返回 [(y中心, 宽度)] 按 y 排序；异常 None。"""
     global _MSS
@@ -1063,6 +1110,9 @@ GCD_LOCK_S = 0
 # 预刷新：剩余 <= REFRESH_LEAD 秒就提前补，不等条消失。
 DOT_DUR = {'5': 18.0, '6': 24.0, '7': 30.0}   # 痛/瘟疫/拥抱基值（PBRotate DOTS 同源）
 REFRESH_LEAD = 3.0
+# 缺位确认窗：后台 OCR 每 2.5s 一拍，两拍 ≈5s 才认定「真的掉了」。
+# 防单次 OCR 漏检（警告色文字/遮挡）导致误补。2026-11-18。
+MISS_CONFIRM_S = 5.0
 # v8 青探针方案已于 2026-11-16 实测废弃并删除代码，证据：
 #   ① painProbe 是 forbidden object —— 插件调 GetWidth 直接抛
 #      "Attempt to access forbidden object from code tainted by an AddOn"
@@ -1896,6 +1946,9 @@ def run_auto(interval=0.2, frames=None, dry=False,
     # DoT OCR 真值（2026-11-18）：bars=上次识别结果, press_t=上次触发时刻,
     # miss=连续缺位计数（防单次 OCR 漏检误补）, left=剩余秒缓存
     dok = {'bars': None, 'press_t': -1e9, 't': 0.0, 'miss': {}, 'left': {}}
+    # 后台 OCR：每 2.5s 读一次 DoTimer 条（主循环零阻塞）
+    dokw = DotOcrWorker(period=2.5)
+    dokw.start()
     prev_bars_map = []   # 旧色块路径遗留（未启用）
     if_last_t = 0.0      # 战斗中心火盲补计时
     _SM2WIN = {1: 'pain', 2: 'dp', 3: 've'}
@@ -1937,47 +1990,43 @@ def run_auto(interval=0.2, frames=None, dry=False,
             last_key, last_press_t = bkey, time.time()
             state = f'→ 已按 {bkey}（补 {brule}）'
             sig = f'buff:{brule}:{bkey}'
-        elif not dry and fg_ok and vals is not None:
-            # ── OOC buff 定时保持（2026-11-17 用户定案：最简可靠）────
-            # 心火/韧/神圣都是分钟级 buff，刷怪间隙（脱战）补一次就够。
-            # 每 120s 脱战时按序重挂（每帧一个键，GCD 错开）。
-            # 战斗中不补（buff 时长 >> 单场战斗，不会中途掉）。
+        elif vals.get('combat') is not True:
+            # 2026-11-18 结构修复：缺即补/盲补从「fg_ok 门控分支」搬到这里。
+            # 旧结构 elif 条件含 fg_ok，fg=True 的战斗帧被它截走（内层 else
+            # 只有一行 sm 赋值），战斗中从不按键 —— 即「Lua 决策 sm=1 却
+            # 零按键」的根因，与前后台无关。现在所有帧都流到外层完整决策。
             _tn = time.time()
-            if vals.get('combat') is not True:
-                # ── 缺即补（2026-11-17 用户定案）：Lua 脱战明文读玩家 buff，
-                # 缺哪个把 SKILLMASK 导成 5/6/7 → 立即按对应键；API 真值
-                # 闭环（按完下一拍 Lua 重读，补齐自然报 0），不再等 120s。
+            if not dry and vals is not None:
+                # ── 缺即补（2026-11-17 用户定案）：Lua 脱战明文读玩家
+                # buff，缺哪个把 SKILLMASK 导成 5/6/7 → 立即按对应键；
+                # API 真值闭环（按完下一拍重读，补齐自然报 0）。
                 _smb = vals.get('skillmask')
                 _bk = BUFF_MISS_KEYS.get(_smb) if _smb else None
-                if _bk is not None:
+                if _bk is not None and fg_ok:
                     _key = _bk[0]
                     _since = _tn - press_t.get(_key, 0)
-                    # 2026-11-17 用户定案（二次）：缺了就要立刻补，不做分钟级
-                    # 冷却。防连发的唯一依据是「按键确认窗」：按下后 2.5s 内
-                    # 结果未定（施法/落地在途），不重复按；2.5s 后仍报缺 =
-                    # 被 GCD 吞掉或失败，立即再补。多个键各自独立计时。
+                    # 按下后 2.5s 内结果未定不重按；过后仍缺 = 被 GCD 吞
                     if _since > 2.5 or _key not in press_t:
                         pm.tap(VK[_key])
                         press_t[_key] = _tn
                         last_key, last_press_t = _key, _tn
                         n_press += 1
-                        state = f'→ 已按 {_key}   {_bk[1]}（缺即补·API 真值）'
+                        state = (f'→ 已按 {_key}   {_bk[1]}'
+                                 f'（缺即补·API 真值）')
                         sig = f'buffmiss:{_key}:{n_press}'
-                        emit(f'[{time.strftime("%H:%M:%S")}] {state}', flush=True)
+                        emit(f'[{time.strftime("%H:%M:%S")}] {state}',
+                             flush=True)
                         last_sig = sig
-                        time.sleep(1.6)   # GCD 错开：下一发别的键等 GCD 转好
+                        time.sleep(1.6)
                         continue
-                # 2026-11-17 用户定案：移除 120s 盲定时重挂。缺位码是真值
-                # （脱战明文光环），在位时任何按键都是空按白占 GCD。
-                # 通道失效判定必须「持续」，单帧解码失败（CAL 抖动/抓帧
-                # 过渡态）不是通道失效 —— 靠下一帧自然恢复。
+                # 通道失效判定必须「持续」：单帧解码失败（CAL 抖动/抓帧
+                # 过渡态）不算失效，连续 30s 读不到才退回盲补。
                 if _smb in (0, 5, 6, 7):
                     bf['bad_t'] = None
                 elif _smb is None or _smb == '--':
                     if bf['bad_t'] is None:
                         bf['bad_t'] = _tn
-                    elif _tn - bf['bad_t'] >= 30.0:
-                        # 连续 30s 读不到缺位码 → 真失效，退回 120s 盲补
+                    elif _tn - bf['bad_t'] >= 30.0 and fg_ok:
                         _rebuffed = False
                         for _ok in ('/', '.', ','):
                             if _tn - press_t.get(_ok, 0) > 120.0:
@@ -1985,27 +2034,17 @@ def run_auto(interval=0.2, frames=None, dry=False,
                                 press_t[_ok] = _tn
                                 last_key, last_press_t = _ok, _tn
                                 n_press += 1
-                                state = f'→ 已按 {_ok}   {BUFF_NAME[_ok]}（通道失效·盲补）'
+                                state = (f'→ 已按 {_ok}   '
+                                         f'{BUFF_NAME[_ok]}（通道失效·盲补）')
                                 sig = f'oocbuff:{_ok}:{n_press}'
                                 _rebuffed = True
                                 break
                         if _rebuffed:
-                            emit(f'[{time.strftime("%H:%M:%S")}] {state}', flush=True)
+                            emit(f'[{time.strftime("%H:%M:%S")}] {state}',
+                                 flush=True)
                             last_sig = sig
                             time.sleep(1.6)
                             continue
-                if fg_ok:
-                    state, sig = '脱战（待机中）', 'peace'
-                else:
-                    state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
-                    sig = 'nofocus'
-            elif vals.get('tgtexist') is not True:
-                state, sig = '无目标（按 TAB 选怪）', 'notgt'
-            elif vals.get('tgtdead') is True:
-                state, sig = '目标已死（按 TAB 换下一个）', 'dead'
-            else:
-                sm = vals.get('skillmask')
-        elif vals.get('combat') is not True:
             if fg_ok:
                 state, sig = '脱战（待机中）', 'peace'
             else:
@@ -2132,34 +2171,42 @@ def run_auto(interval=0.2, frames=None, dry=False,
             #   · 条在位但 Lua 判缺（回执账滞后）→ 信条 → 待机
             #   · 条读不到 → 退回旧窗口轮转逻辑
             _now = time.time()
-            # ── DoT 真值：OCI 读 DoTimer 条（2026-11-18 定案）─────────
-            # 条上直接写着「技能名 + 剩余秒」，比色块宽度换算可靠一个量级。
-            # 单次 OCR ≈1.4s，故按需触发：按下 5/6/7 后 1~3s 识别一次，
-            # 其余帧复用上次结果。名字在但无数字 = 该 DoT 不在位（已用
-            # 放大图核实：条填充 0%、右侧无数字）。
-            if not dry and 1.0 <= _now - dok['press_t'] <= 3.0:
-                _ocr = ocr_dot_bars()
-                if _ocr is not None:
-                    dok['bars'] = _ocr
-                    dok['press_t'] = -1e9        # 每次按键只识别一次
-                    dok['t'] = _now
-                    _txt = ' '.join(
-                        f"{b['name']}={b['secs'] if b['secs'] is not None else '缺'}"
-                        for b in _ocr)
-                    emit(f'[*] DoT OCR: {_txt or "无"}', flush=True)
-            _obars = dok.get('bars')
+            # ── DoT 真值：后台 OCR 线程读 DoTimer 条（2026-11-18 定案）──
+            # 条上直接写着「技能名 + 剩余秒」。后台每 2.5s 刷一次快照，
+            # 主循环零阻塞读取 —— 两次按键之间到期/被驱散也能及时发现。
+            # 名字在但无数字 = 该 DoT 不在位（放大图核实：条填充 0%）。
+            _obars = dokw.bars
+            if _obars is not None and dokw.t != dok.get('t'):
+                dok['t'] = dokw.t
+                _txt = ' '.join(
+                    f"{b['name']}={b['secs'] if b['secs'] is not None else '缺'}"
+                    for b in _obars)
+                emit(f'[*] DoT OCR: {_txt or "无"}', flush=True)
+            if _obars is not None and _now - dokw.t > 8.0:
+                _obars = None       # 快照过期（OCR 线程卡住/抓图失败）→ 兜底
             if _obars:
                 # 连续 2 次确认缺位才补（防 OCR 漏检导致误补）
-                _miss = [b['key'] for b in _obars if b['secs'] is None]
-                for k in _miss:
-                    dok['miss'][k] = dok['miss'].get(k, 0) + 1
                 for b in _obars:
+                    k = b['key']
                     if b['secs'] is not None:
-                        dok['miss'][b['key']] = 0
-                        dok['left'][b['key']] = b['secs']
-                for b in _obars:
-                    if b['secs'] is None and dok['miss'].get(b['key'], 0) >= 2:
-                        sm = {'5': 1, '6': 2, '7': 3}[b['key']]
+                        dok['miss'].pop(k, None)
+                        dok['left'][k] = b['secs']
+                    elif k not in dok['miss']:
+                        dok['miss'][k] = _now
+                # 条整行消失（DoTimer 直接移除该行）也等于缺位：
+                # 用「期望键 - 实际出现的键」补齐，否则永远检测不到。
+                _present = {b['key'] for b in _obars}
+                for k in ('5', '6', '7'):
+                    if k not in _present and k not in dok['miss']:
+                        dok['miss'][k] = _now
+                    elif k in _present and k in dok['miss'] and any(
+                            b['key'] == k and b['secs'] is not None
+                            for b in _obars):
+                        dok['miss'].pop(k, None)
+                for k in ('5', '6', '7'):
+                    if (k in dok['miss']
+                            and _now - dok['miss'][k] >= MISS_CONFIRM_S):
+                        sm = {'5': 1, '6': 2, '7': 3}[k]
                         break
                 else:
                     if sm == 4 and _now < win['mb']:
@@ -3087,6 +3134,45 @@ def selftest() -> int:
             _log2 = (_probe_dir / 'probe2.log').read_text(encoding='utf-8')
             assert '真言术：韧（缺即补' in _log2, \
                 '脱战缺位码 sm=6 未按 .（秒补接线断）'
+            _mod.decode_screen = _old_d
+
+            # 2026-11-18 DoT OCR 决策：注入假快照（痛缺位、拥抱 20s），
+            # 连续两拍后应补 5；拥抱有秒数则不得重按 7。
+            _sv_worker = DotOcrWorker
+
+            class _FakeWorker:
+                def __init__(self, period=2.5):
+                    self.bars = [{'key': '5', 'name': '暗言术：痛',
+                                  'secs': None, 'y': 10.0},
+                                 {'key': '7', 'name': '吸血鬼的拥抱',
+                                  'secs': 20, 'y': 55.0}]
+                    self.t = 1e18      # 恒新鲜（真实实现写 time.time()）
+                    self.err = 0
+
+                def start(self):
+                    pass
+
+                def stop(self):
+                    pass
+
+            _mod.DotOcrWorker = _FakeWorker
+            _sv_confirm = _mod.MISS_CONFIRM_S
+            _mod.MISS_CONFIRM_S = 0.0     # 探针不等 5s 确认窗
+            _seq3 = [_mk(0, 800)] * 6      # 6 帧战斗，sm=0（Lua 认为都在位）
+            _st['i'] = -1
+
+            def _d3(img):
+                return dict(_seq3[min(_st['i'], len(_seq3) - 1)]), ''
+            _mod.decode_screen = _d3
+            (_probe_dir / 'probe3.log').unlink(missing_ok=True)
+            run_auto(interval=0.01, frames=len(_seq3) + 1, dry=False,
+                     log=str(_probe_dir / 'probe3.log'))
+            _log3 = (_probe_dir / 'probe3.log').read_text(encoding='utf-8')
+            assert 'DoT OCR' in _log3, 'OCR 快照未进入日志'
+            assert '已按 5' in _log3, 'DoT 缺位未补（OCR 决策断）'
+            assert '已按 7' not in _log3, '条上有秒数却重按了 7'
+            _mod.DotOcrWorker = _sv_worker
+            _mod.MISS_CONFIRM_S = _sv_confirm
             _mod.decode_screen = _old_d
         finally:
             if _saved_wow is not None:
