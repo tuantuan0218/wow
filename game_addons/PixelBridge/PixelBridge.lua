@@ -1321,7 +1321,34 @@ local function pb_skill_index()
     if n == nil then return "--" end
     local idx = PB_SKILL_MAP[n]
     if idx then return tostring(idx) end
-    if n == 0 then return "0" end
+    if n == 0 then
+      -- 2026-11-17 用户定案：脱战 buff「缺即补」（秒补，不等 120s 盲窗）。
+      -- 脱战光环 API 明文（ShouldAurasBeSecret=false 实证，oocVerify 同源）；
+      -- 机密/未知 → 0（不猜）。值域扩展 5/6/7，与 Python HINT_KEYS 同步：
+      --   5=缺心灵之火(键/) 6=缺真言术：韧(键.) 7=缺神圣之灵(键,)
+      local sec = nil
+      if type(C_Secrets) == "table"
+          and type(C_Secrets.ShouldAurasBeSecret) == "function" then
+        local okS, s = pcall(C_Secrets.ShouldAurasBeSecret)
+        sec = okS and s or nil
+      end
+      if sec ~= false then return "0" end
+      -- 节流：全阶 ID 遍历 ~50 次 pcall，每帧跑会拖慢渲染
+      local now = GetTime()
+      local bc = _G.PBRBuffCheck
+      if type(bc) ~= "table" or now - (bc.t or 0) >= 0.25 then
+        local ifp, pf, ds = has_inner_fire(), has_pf(), has_ds()
+        local v = "0"
+        if ifp ~= nil and pf ~= nil and ds ~= nil then
+          if not ifp then v = "5"
+          elseif not pf then v = "6"
+          elseif not ds then v = "7" end
+        end
+        bc = { t = now, v = v }
+        _G.PBRBuffCheck = bc
+      end
+      return bc.v
+    end
     return "--"
   end)
   return ok and out or "--"

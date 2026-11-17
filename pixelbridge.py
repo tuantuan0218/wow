@@ -908,12 +908,19 @@ SKILL_RANGES = ('melee', 'spell', 'any')
 # ---- 半自动 hint 模式（2026-11-12）----
 # PBRotate 决策经 PixelBridge SKILLMASK 格上屏（Lua 端 PB_SKILL_MAP）：
 # 1=暗言术：痛  2=噬灵瘟疫  3=吸血鬼拥抱  4=心灵震爆  0=待机。
-# 本表只做 序号→静态宏键 的提示映射，不按键。
+# 5/6/7 = 脱战 buff 缺位码（2026-11-17 用户定案「缺即补」秒补通道，
+# Lua pb_skill_index 在 PBRNextSpellID==0 且非机密时输出）：
+#   5=缺心灵之火(键/) 6=缺真言术：韧(键.) 7=缺神圣之灵(键,)
 HINT_KEYS = {
     1: ('5', '暗言术：痛'),
     2: ('6', '噬灵瘟疫'),
     3: ('7', '吸血鬼拥抱'),
     4: ('8', '心灵震爆'),
+}
+BUFF_MISS_KEYS = {
+    5: ('/', '心灵之火'),
+    6: ('.', '真言术：韧'),
+    7: (',', '神圣之灵'),
 }
 
 # ── 暗言术：灭（键 9，2026-11-13 用户需求：敌人血量低于斩杀线才放）──────
@@ -1561,7 +1568,12 @@ def run_hint(interval=0.2, frames=None):
         if not vals or note == 'CAL_MISSING':
             state = '… 校准锚丢失（确认插件已加载、屏幕无遮挡）'
         elif vals.get('combat') is not True:
-            state = '脱战（进战斗打怪才会提示按键）'
+            _smh = vals.get('skillmask')
+            if _smh in BUFF_MISS_KEYS:
+                key, name = BUFF_MISS_KEYS[_smh]
+                state = f'>>> 按 {key}   {name}（缺 buff） <<<'
+            else:
+                state = '脱战（进战斗打怪才会提示按键）'
         elif vals.get('tgtexist') is not True:
             state = '>>> 按 TAB 选目标 <<<'
         elif vals.get('tgtdead') is True:
@@ -1891,6 +1903,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
         sm = None   # 非 else 分支（脱战/无目标/补 buff 帧不走决策）兜底：
                     # WIN 诊断块在 vals 非空时读 sm —— 2026-11-16 21:08
                     # 实战 UnboundLocalError（43648 崩溃）第一现场。
+        sig = None  # 同款兜底：5/6/7 缺位码分支之外的 continue 跳过
+                    # 分支赋值时循环尾 sig 未绑定（2026-11-17 自检复现）
         for ev in bev:
             emit(f"[{time.strftime('%H:%M:%S')}] {ev}")
         if not vals or note == 'CAL_MISSING':
@@ -1911,6 +1925,23 @@ def run_auto(interval=0.2, frames=None, dry=False,
             # 战斗中不补（buff 时长 >> 单场战斗，不会中途掉）。
             _tn = time.time()
             if vals.get('combat') is not True:
+                # ── 缺即补（2026-11-17 用户定案）：Lua 脱战明文读玩家 buff，
+                # 缺哪个把 SKILLMASK 导成 5/6/7 → 立即按对应键；API 真值
+                # 闭环（按完下一拍 Lua 重读，补齐自然报 0），不再等 120s。
+                _smb = vals.get('skillmask')
+                _bk = BUFF_MISS_KEYS.get(_smb) if _smb else None
+                if _bk is not None and _tn - press_t.get(_bk[0], 0) > 1.6:
+                    # 1.6s 自键硬门：>GCD 防连按吞键（真值下一拍会复核）
+                    pm.tap(VK[_bk[0]])
+                    press_t[_bk[0]] = _tn
+                    last_key, last_press_t = _bk[0], _tn
+                    n_press += 1
+                    state = f'→ 已按 {_bk[0]}   {_bk[1]}（缺即补·API 真值）'
+                    sig = f'buffmiss:{_bk[0]}:{n_press}'
+                    emit(f'[{time.strftime("%H:%M:%S")}] {state}', flush=True)
+                    last_sig = sig
+                    time.sleep(1.6)   # GCD 错开：下一发别的键等 GCD 转好
+                    continue
                 _rebuffed = False
                 for _ok in ('/', '.', ','):
                     if _tn - press_t.get(_ok, 0) > 120.0:
@@ -2948,6 +2979,7 @@ def selftest() -> int:
             _saved_fgw, _pm.foreground_is_wow = (
                 _pm.foreground_is_wow, (lambda hwnd: True))
             _saved_tap, _pm.tap = _pm.tap, (lambda vk: None)
+            _saved_focus, _pm.focus = _pm.focus, (lambda hwnd: None)
 
             def _mk(sm, tgthpmax, **kw):
                 v = {'hp': 800, 'hpmax': 800, 'combat': True,
@@ -2987,11 +3019,19 @@ def selftest() -> int:
             # 探测会静默拒启 → HERE 改指项目内 tmp_probe（不写 C 盘）。
             _probe_dir.mkdir(exist_ok=True)
             _sv_here, _sv_grab, _sv_dec = HERE, grab, decode_screen
+            _sv_bars, _sv_ppt = scan_dota_bars, pain_pixel_present
             _mod = sys.modules.get(__name__)
             if _mod is None:
                 _mod = sys.modules['__main__']   # `python pixelbridge.py` 直接跑
             _mod.HERE = _probe_dir
             _mod.grab, _mod.decode_screen = _g, _d
+            # dry=False 会真扫屏/真跑痛像素：合成帧语义下都打桩为不可用
+            # → 走原 dry=True 时的同一条窗口兜底路径，断言仍成立。
+            _mod.scan_dota_bars = lambda: None
+
+            def _ppt_throw(*a, **k):
+                raise RuntimeError('probe: pixel off')
+            _mod.pain_pixel_present = _ppt_throw
             # run_auto 以 append 开日志：先清掉历史残留，断言才是本轮的。
             (_probe_dir / 'probe.log').unlink(missing_ok=True)
             run_auto(interval=0.01, frames=len(_seq) + 2, dry=True,
@@ -3001,6 +3041,23 @@ def selftest() -> int:
             assert _mb == 1, f'心爆硬门未拦住抖动重发：已按 8 x{_mb}'
             assert '已按 9' in _log, 'held 斩杀线帧未发灭'
             assert '斩杀线=160.0(live)' in _log, 'SWD诊断未显示 live 斩杀线'
+
+            # 2026-11-17 缺位码秒补接线：dry=True 进不了按键分支，
+            # 单独 dry=False 跑 2 帧脱战（sm=6 缺韧），只断言 `.` 按键。
+            _seq2 = [_mk(6, 800, combat=False), _mk(6, 800, combat=False)]
+            _st['i'] = -1
+            _old_d = _d
+
+            def _d2(img):
+                return dict(_seq2[min(_st['i'], len(_seq2) - 1)]), ''
+            _mod.decode_screen = _d2
+            (_probe_dir / 'probe2.log').unlink(missing_ok=True)
+            run_auto(interval=0.01, frames=len(_seq2) + 1, dry=False,
+                     log=str(_probe_dir / 'probe2.log'))
+            _log2 = (_probe_dir / 'probe2.log').read_text(encoding='utf-8')
+            assert '真言术：韧（缺即补' in _log2, \
+                '脱战缺位码 sm=6 未按 .（秒补接线断）'
+            _mod.decode_screen = _old_d
         finally:
             if _saved_wow is not None:
                 _pm.find_wow = _saved_wow
@@ -3008,12 +3065,16 @@ def selftest() -> int:
                 _pm.foreground_is_wow = _saved_fgw
             if _saved_tap is not None:
                 _pm.tap = _saved_tap
+            if _saved_focus is not None:
+                _pm.focus = _saved_focus
             if _sv_here is not None:
                 _mod = sys.modules.get(__name__)
                 if _mod is None:
                     _mod = sys.modules['__main__']
                 _mod.HERE, _mod.grab, _mod.decode_screen = (
                     _sv_here, _sv_grab, _sv_dec)
+                _mod.scan_dota_bars, _mod.pain_pixel_present = (
+                    _sv_bars, _sv_ppt)
             import shutil
             shutil.rmtree(_probe_dir, ignore_errors=True)   # 规则5：不残留
     _probe_run_auto()
@@ -3322,18 +3383,16 @@ def cmd_contract(lua_path: str | None = None) -> int:
             bad.append(f'cell geometry mismatch: Lua={geo} '
                        f'Py={(CELL_W, CELL_H, CELL_GAP)}')
     m = re.search(r'local ROWS = (\d+)', src)
-    if m and int(m.group(1)) * 5 < len(CELLS):
+    if m and int(m.group(1)) * 4 < len(CELLS):
         bad.append(f'Lua ROWS={m.group(1)} cannot fit {len(CELLS)} cells')
 
-    lua_bool_expected = frozenset({'TGTHOSTILE', 'CASTING', 'RNGMELEE',
-                                   'WS', 'RNGSPELL', 'TGTEXIST',
-                                   'COMBAT', 'TGTDEAD', 'PBRTGTPAIN'})
+    lua_bool_expected = frozenset({'TGTEXIST', 'COMBAT'})
     if set(BOOL_CELLS) != lua_bool_expected:
         bad.append('BOOL_CELLS does not match contract: '
                    f'{sorted(set(BOOL_CELLS) ^ lua_bool_expected)}')
 
-    need_w = ANCHOR_DX + 5 * (CELL_W + CELL_GAP) * 2.0
-    need_h = ANCHOR_DY + ROWS * (CELL_H + CELL_GAP) * 2.0
+    need_w = ANCHOR_DX + 4 * (CELL_W + CELL_GAP) * 2.0
+    need_h = ANCHOR_DY + 2 * (CELL_H + CELL_GAP) * 2.0
     if ANCHOR_W < need_w or ANCHOR_H < need_h:
         bad.append(f'screenshot area insufficient: need {need_w:.0f}x'
                    f'{need_h:.0f}, actual {ANCHOR_W}x{ANCHOR_H}')

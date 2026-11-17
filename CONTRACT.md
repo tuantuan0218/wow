@@ -42,15 +42,14 @@ Lua 的 `local` 只在其后的作用域生效。把 `local _diagAcc = 0` 写在
 | 量 | 值 |
 |---|---|
 | `CW, CH, GAP` | `64, 22, 4` |
-| `COLS, ROWS` | `5, 6` |
-| host 尺寸 | `344 × 160` |
-| host 锚点 | `TOPLEFT, UIParent, TOPLEFT, 16, -16` |
-| 第 i 格 | `row=(i-1)//5, col=(i-1)%5` |
+| `COLS, ROWS` | `4, 2`（2026-11-17 用户定案：2 行 × 4 列，替代单行 8 格）|
+| 第 i 格 | `row=(i-1)//4, col=(i-1)%4` |
 | 字号 | 数据格 15pt / CAL 9pt，无 OUTLINE |
 
-Python 截屏区：`ANCHOR_DX=24, ANCHOR_DY=24, ANCHOR_W=760, ANCHOR_H=336`。
+Python 截屏区：`ANCHOR_DX=24, ANCHOR_DY=24`，阵列 4 格 × 68 − 4 = 268 逻辑 px
+宽、2 行 × 26 − 4 = 48 高；`ANCHOR_W=760, ANCHOR_H=336`。
 
-## 2. 格位表（28 格）
+## 2. 格位表（CAL + 7 数据格 = 8 格）
 
 | # | id | bg RGB | 类型 | 输出 |
 |---|---|---|---|---|
@@ -58,47 +57,34 @@ Python 截屏区：`ANCHOR_DX=24, ANCHOR_DY=24, ANCHOR_W=760, ANCHOR_H=336`。
 | 2 | `HP` | 200,30,30 | 数值 | 整数 / `--`（玩家血量，明文透传）|
 | 3 | `HPMAX` | 30,200,30 | 数值 | 整数 / `--`（明文透传）|
 | 4 | `COMBAT` | 25,25,25 | 布尔 | `1/0/--` |
-| 5 | `CASTING` | 90,0,90 | 布尔 | `1/0/--` |
-| 6 | `CASTLEFT` | 120,20,60 | 数值 | 整数秒 / `--` |
-| 7 | `BUFFMISS` | 0,160,160 | 数值 | 位码 `0..31` / `--`：1=缺韧 2=缺火 4=骑乘 8=喝水 16=缺神圣之灵；机密态=未知 |
-| 8 | `WS` | 200,120,0 | 布尔 | `1/0/--`（虚弱灵魂，CLEU 事件维护）|
-| 9 | `PWFDUR` | 180,90,0 | 数值 | 韧剩余整数秒 / `0`=缺 / `--` |
-| 10 | `IFDUR` | 90,180,0 | 数值 | 心灵之火剩余整数秒 / `0`=缺 / `--` |
-| 11 | `TGTEXIST` | 60,190,60 | 布尔 | `1/0/--` |
-| 12 | `SKILLMASK` | 40,120,200 | 数值 | PBRotate 决策序号：1=痛 2=瘟疫 3=拥抱 4=震爆 `0`=待机 `--`=未导出 |
-| 13 | `TGTDOT` | 190,60,60 | 数值 | `0..7` / `0` / `--`（见 §3）|
-| 14 | `TGTHPMAX` | 60,60,190 | 数值 | UnitHealthMax("target") 透传 / `--` |
-| 15 | `TGTDEAD` | 40,40,80 | 布尔 | `1/0/--` |
-| 16 | `TGTHOSTILE` | 190,120,60 | 布尔 | `1/0/--`（UnitCanAttack，明文）|
-| 17 | `RNGMELEE` | 90,90,90 | 布尔 | `1/0/--`（无近战探针技能，暂缺）|
-| 18 | `RNGSPELL` | 120,60,120 | 布尔 | `1/0/--`（589 距离探针）|
-| 19 | `DOTCD` | 120,200,40 | 数值 | 三 DoT 最小剩余冷却整秒 / `--` |
-| 20 | `PWRMAX` | 40,200,120 | 数值 | 整数 / `--`（明文）|
-| 21 | `GCDLEFT` | 200,200,40 | 数值 | `0..99` |
-| 22 | `FAILCODE` | 220,80,80 | 数值 | `0..9`（见 §4；3s 无新失败自动回落 0）|
-| 23 | `FAILSEQ` | 80,220,80 | 数值 | 单调递增 |
-| 24 | `DMGSEQ` | 80,80,220 | 数值 | 单调递增 |
-| 25 | `KILLSEQ` | 220,220,80 | 数值 | 单调递增 |
-| 26 | `TGTSEQ` | 220,80,220 | 数值 | 单调递增 |
-| 27 | `TGTHP` | 160,40,220 | 数值 | `UnitHealth("target")` 机密值 SetText 透传上屏；斩杀灭（键9）判定数据源 |
-| 28 | `PBRTGTPAIN` | 40,160,220 | 布尔 | PBRotate v7 原生容器痛旗标（`_G.PBRPainSeen`）：`1`=目标身上有痛 `0`=缺（含被驱散） `--`=容器不可用；Musca Auras 同款 `AuraContainer`+`includeSpellIDs` 配方，按钮 `IsShown` 轮询，零机密运算。瘟疫/拥抱不进容器（有 CD 兜着，用户 2026-11-13 定案） |
+| 5 | `TGTEXIST` | 60,190,60 | 布尔 | `1/0/--` |
+| 6 | `SKILLMASK` | 40,120,200 | 数值 | PBRotate 决策序号：1=痛 2=瘟疫 3=拥抱 4=震爆 `0`=待机 `--`=未导出；脱战扩展 5=缺心火 6=缺韧 7=缺神圣（缺即补）|
+| 7 | `TGTHPMAX` | 60,60,190 | 数值 | UnitHealthMax("target") 透传 / `--` |
+| 8 | `TGTHP` | 160,40,220 | 数值 | `UnitHealth("target")` 机密值 SetText 透传上屏；斩杀灭（键9）判定数据源 |
 
-布尔格：`COMBAT, CASTING, WS, TGTEXIST, TGTDEAD, TGTHOSTILE, RNGMELEE, RNGSPELL, PBRTGTPAIN`
+2026-11-17 用户定案退役：`CASTING/CASTLEFT`（读条保护失效，空按由 GCD 锁
+兜底）、`BUFFMISS/WS/PWFDUR/IFDUR`（脱战补 buff 改走 SKILLMASK 缺位码 +
+120s 定时兜底）、`TGTDOT/TGTDEAD/TGTHOSTILE/RNG*/DOTCD/PWRMAX/GCDLEFT/
+FAIL*/SEQ*/PBRTGTPAIN`（死代码消费或探针遗留）。回滚 = 恢复 `CELLS` 三格
++ 本表对应行 + selftest 段（见 `git log` 中「2行x4列」前一版）。
 
-`SKILLMASK` 编码（2026-11-12 半自动 / 2026-11-13 全自动）：PBRotate 每
-0.25s 导出 `_G.PBRNextSpellID`，PixelBridge 映射成序号上屏
-（`PB_SKILL_MAP`）。全自动走 `python pixelbridge.py auto`（run_auto：
-SKILLMASK 等值匹配 → keybd_event 发键，通道选型沿用 press_macro.py v2
-实证，PostMessage 对本 DX 游戏无效）；半自动走 `hint`（只打印）。
-旧 `run --attack` brain 对本格的位2/4 解释与 `mbcd` 格依赖**已废弃**，
-勿再用 `run --attack` 驱动本循环。PBRotate 侧配套：决策不预写 DoT 计时
-（施法回执才写）、换目标清计时、cooldownState 把 ≤2s 的 GCD 视为 ready
-（施法容限，提前按键由服务器排队）。
+`SKILLMASK` 编码（2026-11-12 半自动 / 2026-11-13 全自动 / 2026-11-17 扩
+buff 缺位码）：PBRotate 每 0.25s 导出 `_G.PBRNextSpellID`，PixelBridge
+映射成序号上屏（`PB_SKILL_MAP`）。`PBRNextSpellID==0` 且
+`C_Secrets.ShouldAurasBeSecret()==false` 时，`pb_skill_index` 再按
+`has_inner_fire/has_pf/has_ds`（脱战明文，0.25s 节流缓存）输出缺位码
+5/6/7；机密/未知一律 `0`（不猜）。全自动走 `python pixelbridge.py auto`
+（run_auto：SKILLMASK 等值匹配 → keybd_event 发键，通道选型沿用
+press_macro.py v2 实证，PostMessage 对本 DX 游戏无效）；半自动走 `hint`
+（只打印）。旧 `run --attack` brain 对本格的位2/4 解释与 `mbcd` 格依赖
+**已废弃**，勿再用 `run --attack` 驱动本循环。PBRotate 侧配套：决策不预写
+DoT 计时（施法回执才写）、换目标清计时、cooldownState 把 ≤2s 的 GCD 视为
+ready（施法容限，提前按键由服务器排队）。
 
 **CELLS fn 书写约束**：`cmd_contract` 用正则解析 Lua 的 CELLS 表，
 跨不了嵌套 `{}`。fn 体内需要表/字符串常量时（如光环名兜底表），
 必须提为 CELLS 之前的 `local`（例：`PB_PF_NAMES` / `PB_IF_NAMES`）。
-改完跑 `python pixelbridge.py contract`，解析数必须 = 28。
+改完跑 `python pixelbridge.py contract`。
 
 ## 3. `TGTDOT` 的双通道语义
 
