@@ -1931,24 +1931,40 @@ def run_auto(interval=0.2, frames=None, dry=False,
                 # 闭环（按完下一拍 Lua 重读，补齐自然报 0），不再等 120s。
                 _smb = vals.get('skillmask')
                 _bk = BUFF_MISS_KEYS.get(_smb) if _smb else None
-                if _bk is not None and _tn - press_t.get(_bk[0], 0) > 1.6:
-                    # 1.6s 自键硬门：>GCD 防连按吞键（真值下一拍会复核）
-                    pm.tap(VK[_bk[0]])
-                    press_t[_bk[0]] = _tn
-                    last_key, last_press_t = _bk[0], _tn
-                    n_press += 1
-                    state = f'→ 已按 {_bk[0]}   {_bk[1]}（缺即补·API 真值）'
-                    sig = f'buffmiss:{_bk[0]}:{n_press}'
-                    emit(f'[{time.strftime("%H:%M:%S")}] {state}', flush=True)
-                    last_sig = sig
-                    time.sleep(1.6)   # GCD 错开：下一发别的键等 GCD 转好
-                    continue
+                if _bk is not None:
+                    _key = _bk[0]
+                    _since = _tn - press_t.get(_key, 0)
+                    # 2026-11-17 用户定案：同键 60s 冷却 —— 一分钟内最多补一次。
+                    # 例外：上一发落下后 2.5~6s 仍缺 = 被 GCD 吞，允许一次
+                    # 快速重试（否则一次吞键要空窗 60s）。
+                    _allow = _since > 60.0
+                    if not _allow and 2.5 < _since <= 6.0 \
+                            and not bf.setdefault('retry', {}).get(_key):
+                        _allow = True
+                        bf['retry'][_key] = True
+                    if _allow:
+                        pm.tap(VK[_key])
+                        press_t[_key] = _tn
+                        last_key, last_press_t = _key, _tn
+                        n_press += 1
+                        state = f'→ 已按 {_key}   {_bk[1]}（缺即补·API 真值）'
+                        sig = f'buffmiss:{_key}:{n_press}'
+                        emit(f'[{time.strftime("%H:%M:%S")}] {state}', flush=True)
+                        last_sig = sig
+                        time.sleep(1.6)   # GCD 错开：下一发别的键等 GCD 转好
+                        continue
                 # 2026-11-17 用户定案：移除 120s 盲定时重挂。缺位码是真值
                 # （脱战明文光环），在位时任何按键都是空按白占 GCD。
                 # 通道失效判定必须「持续」，单帧解码失败（CAL 抖动/抓帧
                 # 过渡态）不是通道失效 —— 靠下一帧自然恢复。
                 if _smb in (0, 5, 6, 7):
                     bf['bad_t'] = None
+                    # 2026-11-17：全在位(0)清空；报缺的键保留标记（冷却中），
+                    # 只清"已不再报缺"的键 —— 它们确已补上，下次可再快重试。
+                    _rt = bf.setdefault('retry', {})
+                    for _k in list(_rt):
+                        if _smb == 0 or BUFF_MISS_KEYS.get(_smb, ('', ''))[0] != _k:
+                            _rt.pop(_k, None)
                 elif _smb is None or _smb == '--':
                     if bf['bad_t'] is None:
                         bf['bad_t'] = _tn
