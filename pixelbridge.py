@@ -556,6 +556,82 @@ DOTSCAN_X0, DOTSCAN_X1 = 40, 420
 DOTSCAN_Y0, DOTSCAN_Y1 = 145, 390
 DOTSCAN_MIN_RUN = 80
 
+# ── DoT 条 OCR（2026-11-18 定案：比色块宽度换算可靠一个量级）──────────
+# DoTimer 每条 = [图标][技能名][剩余秒]，实测一次全图识别 ~1.4s。
+# 因此**按需触发**：只在按下 5/6/7 后 1~3s 识别一次，验证该 DoT 是否
+# 真的挂上并读出剩余秒；其余帧复用上次结果。
+DOT_OCR_NAMES = {
+    '暗言术：痛': '5', '暗言术:痛': '5', '痛': '5',
+    '噬灵瘟疫': '6', '吸血鬼的拥抱': '7', '吸血鬼拥抱': '7',
+}
+DOT_OCR_X1 = 460      # 数字列更靠右（实测到 x≈341+宽度），420 会截掉
+_OCR_ENGINE = None
+
+
+def _match_dot_name(t):
+    """中文技能名容错匹配：OCR 常错一两个字（如「暗音术：端」）。"""
+    k = DOT_OCR_NAMES.get(t)
+    if k:
+        return k
+    for pat, key in (('暗言', '5'), ('痛', '5'), ('瘟疫', '6'),
+                     ('拥抱', '7'), ('吸血', '7')):
+        if pat in t:
+            return key
+    return None
+
+
+def _ocr_engine():
+    global _OCR_ENGINE
+    if _OCR_ENGINE is None:
+        from rapidocr_onnxruntime import RapidOCR
+        _OCR_ENGINE = RapidOCR()
+    return _OCR_ENGINE
+
+
+def ocr_dot_bars(img=None):
+    """OCR 读 DoTimer 条：[{'key','name','secs','y'}]；失败返回 None。
+
+    img=None 时自己抓一帧。只认 DOT_OCR_NAMES 里的 DoT 名；同一条的
+    名称与秒数按 y 邻近（±12px）配对。
+    """
+    try:
+        if img is None:
+            img = grab_full()
+        crop = img[DOTSCAN_Y0:DOTSCAN_Y1, DOTSCAN_X0:DOT_OCR_X1]
+        if crop.size == 0:
+            return None
+        res, _ = _ocr_engine()(crop, use_cls=False)
+        if not res:
+            return None
+        names, nums = [], []
+        for box, txt, score in res:
+            t = str(txt).strip()
+            if float(score) < 0.5:
+                continue
+            y = (box[0][1] + box[2][1]) / 2
+            if t.isdigit():
+                nums.append((y, int(t)))
+            elif t:
+                key = _match_dot_name(t)
+                if key:
+                    names.append((y, key, t))
+        out = []
+        for ny, key, name in names:
+            best, bestd = None, 1e9
+            for sy, secs in nums:
+                d = abs(sy - ny)
+                if d < bestd:
+                    best, bestd = secs, d
+            if bestd <= 12:
+                out.append({'key': key, 'name': name, 'secs': best, 'y': ny})
+            else:
+                # 只有名字没有秒数：DoTimer 对该条不显示倒计时
+                # = 该 DoT 不在目标身上（典型：已消失/未挂上）
+                out.append({'key': key, 'name': name, 'secs': None, 'y': ny})
+        return out
+    except Exception:
+        return None
+
 
 def scan_dota_bars():
     """动态扫描 DoT 倒计时条。返回 [(y中心, 宽度)] 按 y 排序；异常 None。"""
@@ -1809,7 +1885,10 @@ def run_auto(interval=0.2, frames=None, dry=False,
     dotfull = {}         # '5'/'6'/'7' → 见过的最大条宽（= 满宽基准）
     dotleft = {}         # '5'/'6'/'7' → 剩余秒（条宽/满宽 × 基值时长）
     bscan = {'t': 0.0, 'last': None}   # 条扫描降频：上次时刻 + 上次结果
-    prev_bars_map = []   # 上一帧 [(y, 宽)]，身份学习按 y 近似比对跳变
+    # DoT OCR 真值（2026-11-18）：bars=上次识别结果, press_t=上次触发时刻,
+    # miss=连续缺位计数（防单次 OCR 漏检误补）, left=剩余秒缓存
+    dok = {'bars': None, 'press_t': -1e9, 't': 0.0, 'miss': {}, 'left': {}}
+    prev_bars_map = []   # 旧色块路径遗留（未启用）
     if_last_t = 0.0      # 战斗中心火盲补计时
     _SM2WIN = {1: 'pain', 2: 'dp', 3: 've'}
     _ARMED.clear()
@@ -2045,73 +2124,49 @@ def run_auto(interval=0.2, frames=None, dry=False,
             #   · 条在位但 Lua 判缺（回执账滞后）→ 信条 → 待机
             #   · 条读不到 → 退回旧窗口轮转逻辑
             _now = time.time()
-            # 2026-11-18 降频：条扫描要多抓一次屏（~19ms），而条宽每 0.6s
-            # 更新一次已足够（剩余秒按比例算，误差 <3%）。战斗掉帧时优先
-            # 减抓屏次数 —— 上次扫描结果的差值仍可用于身份学习。
-            bars = None
-            if not dry and _now - bscan.get('t', 0) >= 0.6:
-                bscan['t'] = _now
-                bars = scan_dota_bars()
-                bscan['last'] = bars
-            else:
-                bars = bscan.get('last')
-            if bars is not None:
-                # 2026-11-18：外来条哨兵 —— 无目标/脱战时仍存在的已学行
-                # 必然是别的 UI 条（DoTimer 还追踪 8 个法术 + 伤害条），
-                # 直接丢弃重学，避免 latch 到错的 y 上全线误判。
-                if (vals.get('tgtexist') is not True
-                        and vals.get('combat') is not True):
-                    _gone = [k for k, ly in dotrow.items()
-                             if any(abs(by - ly) <= 12 for by, _ in bars)]
-                    for k in _gone:
-                        dotrow.pop(k, None)
-                        dotfull.pop(k, None)
-                        dotleft.pop(k, None)
-                        emit(f'[*] DoT条身份作废: 键{k}（无目标时该行仍在）',
-                             flush=True)
-                if (last_key in ('5', '6', '7')
-                        and 0 < _now - last_press_t < 3.0
-                        and dotrow.get(last_key) is None
-                        and prev_bars_map):
-                    _ly = learn_dot_bar(bars, prev_bars_map)
-                    if _ly is not None:
-                        dotrow[last_key] = _ly
-                        emit(f'[*] DoT条学习: 键{last_key} → y{_ly:.0f}',
-                             flush=True)
-                prev_bars_map = list(bars)
-            if bars is not None and len(dotrow) == 3:
-                # 每条只认最近的那条（±12px），避免相邻条串味
-                missing = []
-                for k in ('5', '6', '7'):
-                    ly = dotrow[k]
-                    w_k = 0
-                    for by, bw in bars:
-                        if abs(by - ly) <= 12:
-                            w_k = max(w_k, bw)
-                    if w_k < 15:
-                        missing.append(k)
-                    else:
-                        _fw = dotfull.get(k, 0)
-                        if w_k > _fw:
-                            dotfull[k] = w_k
-                            _fw = w_k
-                        if _fw > 0:
-                            dotleft[k] = round(DOT_DUR[k] * w_k / _fw, 1)
-                if missing:
-                    sm = {'5': 1, '6': 2, '7': 3}[missing[0]]
-                elif sm == 4 and _now < win['mb']:
-                    sm = 0   # skip8：心爆施法窗口内不发键
-                elif sm in (1, 2, 3):
-                    sm = 0   # Lua 判缺但条在位：信条 → 待机
+            # ── DoT 真值：OCI 读 DoTimer 条（2026-11-18 定案）─────────
+            # 条上直接写着「技能名 + 剩余秒」，比色块宽度换算可靠一个量级。
+            # 单次 OCR ≈1.4s，故按需触发：按下 5/6/7 后 1~3s 识别一次，
+            # 其余帧复用上次结果。名字在但无数字 = 该 DoT 不在位（已用
+            # 放大图核实：条填充 0%、右侧无数字）。
+            if not dry and 1.0 <= _now - dok['press_t'] <= 3.0:
+                _ocr = ocr_dot_bars()
+                if _ocr is not None:
+                    dok['bars'] = _ocr
+                    dok['press_t'] = -1e9        # 每次按键只识别一次
+                    dok['t'] = _now
+                    _txt = ' '.join(
+                        f"{b['name']}={b['secs'] if b['secs'] is not None else '缺'}"
+                        for b in _ocr)
+                    emit(f'[*] DoT OCR: {_txt or "无"}', flush=True)
+            _obars = dok.get('bars')
+            if _obars:
+                # 连续 2 次确认缺位才补（防 OCR 漏检导致误补）
+                _miss = [b['key'] for b in _obars if b['secs'] is None]
+                for k in _miss:
+                    dok['miss'][k] = dok['miss'].get(k, 0) + 1
+                for b in _obars:
+                    if b['secs'] is not None:
+                        dok['miss'][b['key']] = 0
+                        dok['left'][b['key']] = b['secs']
+                for b in _obars:
+                    if b['secs'] is None and dok['miss'].get(b['key'], 0) >= 2:
+                        sm = {'5': 1, '6': 2, '7': 3}[b['key']]
+                        break
                 else:
-                    # 2026-11-18 预刷新：剩余 < REFRESH_LEAD 秒就提前补，
-                    # 不等条消失（掉 DoT 的窗口期 dps 最贵）。
-                    for k in ('5', '6', '7'):
-                        if 0 < dotleft.get(k, 999) <= REFRESH_LEAD:
-                            sm = {'5': 1, '6': 2, '7': 3}[k]
-                            break
+                    if sm == 4 and _now < win['mb']:
+                        sm = 0
+                    elif sm in (1, 2, 3):
+                        sm = 0       # Lua 判缺但条上有秒数：信条
+                    else:
+                        # 剩余 <= REFRESH_LEAD 提前补（不等条走空）
+                        for b in _obars:
+                            _l = b['secs']
+                            if _l is not None and 0 < _l <= REFRESH_LEAD:
+                                sm = {'5': 1, '6': 2, '7': 3}[b['key']]
+                                break
             elif True:
-                # 条读不到/未学全：退回旧窗口轮转逻辑
+                # 还没做过 OCR：退回旧窗口轮转逻辑
                 if sm in (1, 2, 3) and _now < win[_SM2WIN[sm]]:
                     for _c in (sm % 3 + 1, (sm + 1) % 3 + 1):
                         if _now >= win[_SM2WIN[_c]]:
@@ -2156,6 +2211,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
                 elif due and gcd_ok:
                     if not dry:
                         pm.tap(pm.VK[key])
+                    if key in ('5', '6', '7'):
+                        dok['press_t'] = now   # 1~3s 后 OCR 验证是否落地
                     if key == '5':
                         win['pain'] = now + PAIN_WIN_PY   # 记在位窗口
                     elif key == '6':

@@ -35,3 +35,8 @@ _validate_*.py
 _watch_*.py
 _hpbar_val.txt
 _bottom.png
+
+# 一次性诊断产物（下划线前缀即临时，2026-11-18 定案）
+_*.png
+_*.py
+_*.txt
