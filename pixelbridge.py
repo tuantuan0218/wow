@@ -936,14 +936,9 @@ SWD_CD = 10.0           # 灭冷却（秒，用户 2026-11-14 实测定案）：
                         # 发出后 CD 转好前不发 9；同目标 CD 好了可再补
 SWD_CONFIRM_FRAMES = 2   # 连续 2 帧低于阈值才按（防单帧冻结/瞬变误读）
 
-# ── 痛图标像素判定（2026-11-13：同名怪名字键失效 → 读屏真值）──────────
-# 战斗中光环 API 全被 Secret Values 加密（痛全 rank 保密级=2，Forever 官方
-# WeakAuras 移植亦止步于此），唯一加密不了的是客户端渲染出来的像素——
-# 目标框 debuff 区的痛图标。首次按 5 �后自动差分标定（无需人工配合），
-# 之后每帧模板匹配，用像素真值重映射 skillmask：
-#   像素=在位 → 插件的补痛(1)改打心爆(4)；像素=缺 → 待机/心爆(0/4)补痛(1)
-PAIN_TPL_FILE = Path(__file__).with_name('pain_template.npz')
-PAIN_MATCH_TH = 0.72       # TM_CCOEFF_NORMED 阈值：高=宁可误判缺（多重按一次5）
+# 2026-11-18：痛图标像素判定（PAIN_TPL_FILE/PAIN_MATCH_TH/_purple_mask_bgr）
+# 全删 —— 该路径每帧白抓一次全屏跑 matchTemplate（~84ms + CPU），而
+# PBRTGTPAIN 格已随协议退役、模板从未标定成功。DoT 真值改由 DoTimer 条提供。
 # ── Python 回执窗口（2026-11-16 部分回退 7ea2a8d，兜底判据）──────────
 # 2026-11-16 实况更正：夜战 0 回执不是通道失效——04:13-05:56 客户端
 # 实际跑的是 v9.9g-ooc（04:04 部署的 v10-dsm 直到 05:56 /reload 才真正
@@ -1015,101 +1010,6 @@ def grab_full():
         return cv2.cvtColor(
             np.array(Image.frombytes('RGB', shot.size, shot.rgb)),
             cv2.COLOR_RGB2BGR)
-
-
-def _purple_mask_bgr(img):
-    b = img[:, :, 0].astype(np.int16)
-    g = img[:, :, 1].astype(np.int16)
-    r = img[:, :, 2].astype(np.int16)
-    return (b > 100) & (b > r + 20) & (r > g + 20) & (g < 120)
-
-
-def calibrate_pain_icon(pre, post, grid_rect=None):
-    """施法前后差分 → 新出现的紫色方块 = 痛图标。
-
-    grid_rect：PixelBridge 解码网格在 grab_full 帧里的 (x0,y0,x1,y1)。
-    v9.9f（2026-11-16 实战抓虫）：必须排除！网格第 5 行的 TGTHP/
-    PBRTGTPAIN 格子是紫底白字，血量数字每帧变化 → 差分命中 →
-    首次标定曾把网格血量格当成痛图标（模板 16 色、min=(160,40,220)
-    = TGTHP 背景色，实锤），匹配永远失败。
-    另加约束：痛图标在**目标框**（屏幕上中），不在屏幕边缘 —— 候选块
-    中心必须落在 x 带 20%~80%、y 带 8%~80%（目标框在屏幕顶部，y 下限
-    放低到 8% 才能纳入）。
-
-    返回 (模板图, 搜索区(x0,y0,x1,y1)) 或 None（没找到合格图块）。
-    """
-    if pre is None or post is None or pre.shape != post.shape:
-        return None
-    diff = np.abs(post.astype(np.int16) - pre.astype(np.int16)).sum(axis=2)
-    pm = _purple_mask_bgr(post) & (diff > 90)
-    if grid_rect is not None:
-        gx0, gy0, gx1, gy1 = grid_rect
-        pm[max(0, gy0):gy1, max(0, gx0):gx1] = False
-    if pm.sum() < 60:
-        return None
-    ys, xs = np.where(pm)
-    # 逐连通块判定（简单按行带聚类），选第一个尺寸合格的块
-    order = np.argsort(ys)
-    ys, xs = ys[order], xs[order]
-    H, W = post.shape[:2]
-    cand = None
-    used = np.zeros(len(ys), dtype=bool)
-    for i in range(len(ys)):
-        if used[i]:
-            continue
-        cy, cx = ys[i], xs[i]
-        sel = (np.abs(ys - cy) <= 40) & (np.abs(xs - cx) <= 40) & ~used
-        if not sel.any():
-            used[i] = True
-            continue
-        by, bx = ys[sel], xs[sel]
-        used |= sel
-        y0, y1 = int(by.min()), int(by.max())
-        x0, x1 = int(bx.min()), int(bx.max())
-        h, w = y1 - y0 + 1, x1 - x0 + 1
-        # 图标必须是 12~80px 的近方形（目标框 debuff 图标）
-        if w < 12 or h < 12 or w > 80 or h > 80 or abs(w - h) > max(w, h) // 2:
-            continue
-        ccx, ccy = (x0 + x1) / 2, (y0 + y1) / 2
-        if not (W * 0.2 < ccx < W * 0.8 and H * 0.08 < ccy < H * 0.8):
-            continue   # 屏幕边缘的紫色多为 UI，不是目标框图标
-        cand = (y0, y1, x0, x1)
-        break
-    if cand is None:
-        return None
-    y0, y1, x0, x1 = cand
-    tpl = post[y0:y1 + 1, x0:x1 + 1].copy()
-    # 搜索区：图标左右各放宽 2 倍宽（debuff 增减时图标位置会平移）
-    rx0 = max(0, x0 - (x1 - x0 + 1) * 2)
-    ry0 = max(0, y0 - 12)
-    rx1 = min(post.shape[1], x1 + 1 + (x1 - x0 + 1) * 2)
-    ry1 = min(post.shape[0], y1 + 1 + 12)
-    return tpl, (rx0, ry0, rx1, ry1)
-
-
-def load_pain_tpl():
-    try:
-        d = np.load(PAIN_TPL_FILE)
-        return {'tpl': d['tpl'], 'region': tuple(int(v) for v in d['region'])}
-    except Exception:
-        return None
-
-
-def save_pain_tpl(tpl, region):
-    try:
-        np.savez(PAIN_TPL_FILE, tpl=tpl, region=np.array(region))
-        return True
-    except Exception:
-        return False
-
-
-def pain_pixel_present(tpl, region, img):
-    x0, y0, x1, y1 = region
-    crop = img[y0:y1, x0:x1]
-    if (crop.shape[0] < tpl.shape[0] or crop.shape[1] < tpl.shape[1]):
-        return False
-    res = cv2.matchTemplate(crop, tpl, cv2.TM_CCOEFF_NORMED)
-    return float(res.max()) >= PAIN_MATCH_TH
 
 
 def _norm_skill(raw, idx: int = 0):
@@ -1856,7 +1756,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
     bf = {'bad_t': None}   # 缺位码通道持续失效起点（None=正常）
     swd = {'ks': None, 'ts': None, 'streak': 0, 'armed': True,
            't': -1e18, 'hpmax': None}   # hpmax=斩杀线沿用值（swd_kill_line）
-    pix = {'tpl': load_pain_tpl(), 'pre': None, 'cal_t': 0.0, 'err': 0}
+    # 2026-11-18：痛像素模板/标定状态全删（路径已废，每帧白抓一次全屏）。
     # Python 回执窗口（部分回退 7ea2a8d，见 PAIN_WIN_PY 上方注释）：
     # DoT 缺口位 → 按键后记的过期时刻；_SM2WIN 供轮转重映射查表。
     win = {'pain': 0.0, 'dp': 0.0, 've': 0.0, 'mb': 0.0}
@@ -1870,6 +1770,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
     dotrow = {}          # '5'/'6'/'7' → 行号 0/1/2（按键后跳满行为学习）
     dotfull = {}         # '5'/'6'/'7' → 见过的最大条宽（= 满宽基准）
     dotleft = {}         # '5'/'6'/'7' → 剩余秒（条宽/满宽 × 基值时长）
+    bscan = {'t': 0.0, 'last': None}   # 条扫描降频：上次时刻 + 上次结果
     prev_bars = None
     if_last_t = 0.0      # 战斗中心火盲补计时
     _SM2WIN = {1: 'pain', 2: 'dp', 3: 've'}
@@ -1886,22 +1787,6 @@ def run_auto(interval=0.2, frames=None, dry=False,
             emit('[*] 检测到 End 键，紧急停止')
             _rm_lock()
             break
-        # 痛图标自动标定：按过 5 且满 1.5s → 前后差分找新图标
-        if not dry and pix['cal_t'] > 0 and time.time() - pix['cal_t'] >= 1.5:
-            pre, pix['pre'] = pix['pre'], None
-            pix['cal_t'] = 0.0
-            got = None
-            try:
-                got = calibrate_pain_icon(pre, grab_full(),
-                                          grid_rect=(ANCHOR_DX, ANCHOR_DY,
-                                                     ANCHOR_DX + ANCHOR_W,
-                                                     ANCHOR_DY + ANCHOR_H))
-            except Exception:
-                got = None
-            if got is not None:
-                save_pain_tpl(*got)
-                pix['tpl'] = {'tpl': got[0], 'region': got[1]}
-                emit('[*] 痛图标模板已标定（像素判定激活）')
         try:
             vals, note = decode_screen(grab())
         except Exception as e:
@@ -2111,30 +1996,9 @@ def run_auto(interval=0.2, frames=None, dry=False,
             # from code tainted by an AddOn"），它也不会被绘制到可观察位置。
             # 全屏搜青色只找到 (957,1064) 处 97x95 的无关 UI 元素。
             # 保留 v7 旗标格（PBRTGTPAIN）与 v6 像素模板两条老路。
-            cpain = vals.get('pbrtgtpain')
-            if cpain in (True, False) and sm in (0, 1, 4):
-                if cpain and sm == 1:
-                    sm = 4
-                elif not cpain and sm in (0, 4):
-                    sm = 1
-            elif pix['tpl'] is not None and not dry and sm in (0, 1, 4):
-                # 痛图标像素判定：读目标框真实渲染的 debuff 图标（同名怪
-                # 无法用名字区分，见 PAIN_MATCH_TH 上方注释）。真值重映射：
-                # 在位→补痛改打心爆；缺→待机/心爆改补痛。异常 10 次弃用。
-                try:
-                    _pp = pain_pixel_present(pix['tpl']['tpl'],
-                                             pix['tpl']['region'],
-                                             grab_full())
-                    if _pp and sm == 1:
-                        sm = 4
-                    elif not _pp and sm in (0, 4):
-                        sm = 1
-                except Exception:
-                    pix['err'] += 1
-                    if pix['err'] >= 10:
-                        pix['tpl'] = None
-                        emit('[*] 痛像素判定连续失败，退回插件决策',
-                                   flush=True)
+            # 2026-11-18：痛像素模板路径删除（每帧一次全屏 grab + 
+            # matchTemplate ≈ 84ms + CPU），改由 DoTimer 条提供真值。
+            # cpain 通道来自 PBRTGTPAIN 格，该格已随协议退役，恒 None。
             # ── 3dot 优先（2026-11-17 用户定案）：官方倒计时条 = DoT 真值 ──
             # 动态扫描粉紫条（位置随 buff 行数漂移，不依赖固定行）；
             # 行身份行为学习：按键后某条跳满 = 那个 DoT 的条。
@@ -2143,7 +2007,16 @@ def run_auto(interval=0.2, frames=None, dry=False,
             #   · 条在位但 Lua 判缺（回执账滞后）→ 信条 → 待机
             #   · 条读不到 → 退回旧窗口轮转逻辑
             _now = time.time()
-            bars = None if dry else scan_dota_bars()
+            # 2026-11-18 降频：条扫描要多抓一次屏（~19ms），而条宽每 0.6s
+            # 更新一次已足够（剩余秒按比例算，误差 <3%）。战斗掉帧时优先
+            # 减抓屏次数 —— 上次扫描结果的差值仍可用于身份学习。
+            bars = None
+            if not dry and _now - bscan.get('t', 0) >= 0.6:
+                bscan['t'] = _now
+                bars = scan_dota_bars()
+                bscan['last'] = bars
+            else:
+                bars = bscan.get('last')
             if bars is not None:
                 if (prev_bars is not None and last_key in ('5', '6', '7')
                         and 0 < _now - last_press_t < 3.0
@@ -2234,17 +2107,6 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
                     sig = 'nofocus' if nofocus_n % 15 else f'nofocus:{nofocus_n}'
                 elif due and gcd_ok:
-                    if (key == '5' and not dry
-                            and pix['tpl'] is None
-                            and pix['cal_t'] == 0.0):
-                        # 标定：按 5 前抓一帧，1.5s 后与施法后差分
-                        try:
-                            pix['pre'] = grab_full()
-                            pix['cal_t'] = -1.0
-                        except Exception:
-                            pass
-                    if pix['cal_t'] == -1.0:
-                        pix['cal_t'] = time.time()   # 施法已发，1.5s 后差分
                     if not dry:
                         pm.tap(pm.VK[key])
                     if key == '5':
@@ -3062,7 +2924,7 @@ def selftest() -> int:
             # 探测会静默拒启 → HERE 改指项目内 tmp_probe（不写 C 盘）。
             _probe_dir.mkdir(exist_ok=True)
             _sv_here, _sv_grab, _sv_dec = HERE, grab, decode_screen
-            _sv_bars, _sv_ppt = scan_dota_bars, pain_pixel_present
+            _sv_bars = scan_dota_bars
             _mod = sys.modules.get(__name__)
             if _mod is None:
                 _mod = sys.modules['__main__']   # `python pixelbridge.py` 直接跑
@@ -3071,10 +2933,6 @@ def selftest() -> int:
             # dry=False 会真扫屏/真跑痛像素：合成帧语义下都打桩为不可用
             # → 走原 dry=True 时的同一条窗口兜底路径，断言仍成立。
             _mod.scan_dota_bars = lambda: None
-
-            def _ppt_throw(*a, **k):
-                raise RuntimeError('probe: pixel off')
-            _mod.pain_pixel_present = _ppt_throw
             # run_auto 以 append 开日志：先清掉历史残留，断言才是本轮的。
             (_probe_dir / 'probe.log').unlink(missing_ok=True)
             run_auto(interval=0.01, frames=len(_seq) + 2, dry=True,
@@ -3116,8 +2974,7 @@ def selftest() -> int:
                     _mod = sys.modules['__main__']
                 _mod.HERE, _mod.grab, _mod.decode_screen = (
                     _sv_here, _sv_grab, _sv_dec)
-                _mod.scan_dota_bars, _mod.pain_pixel_present = (
-                    _sv_bars, _sv_ppt)
+                _mod.scan_dota_bars = _sv_bars
             import shutil
             shutil.rmtree(_probe_dir, ignore_errors=True)   # 规则5：不残留
     _probe_run_auto()
