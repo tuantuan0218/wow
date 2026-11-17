@@ -1648,6 +1648,30 @@ def auto_buff_tick(vals, note, now, st, can_press=True):
     return None, None, events
 
 
+def learn_dot_bar(bars, prev_map, min_jump=40.0):
+    """按键后挑「宽度跳变最大」的条作为该 DoT 的身份行。
+
+    bars     : [(y, 宽)] 当前帧
+    prev_map : [(y, 宽)] 上一帧（按 y 近似匹配，容忍 ±6px）
+    返回 y 或 None（跳变不足 = 本条不是这次施法产生的）。
+
+    2026-11-18：旧版按 list 索引对齐 prev_bars，条一增删就错位
+    ——实测扫到 5 条（混入非 DoT 条）时只学到 1 条身份。改按 y 匹配。
+    """
+    best, best_y = 0.0, None
+    prev = prev_map or []
+    for by, bw in bars:
+        pw = 0
+        for py, pwid in prev:
+            if abs(py - by) <= 6:
+                pw = max(pw, pwid)
+                break
+        jump = bw - pw
+        if jump > best:
+            best, best_y = jump, by
+    return best_y if best > min_jump else None
+
+
 def run_auto(interval=0.2, frames=None, dry=False,
              retry_gap=AUTO_RETRY_GAP, log=None):
     """全自动循环：SKILLMASK 决策 → keybd_event 发键。决策=PBRotate。
@@ -1771,7 +1795,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
     dotfull = {}         # '5'/'6'/'7' → 见过的最大条宽（= 满宽基准）
     dotleft = {}         # '5'/'6'/'7' → 剩余秒（条宽/满宽 × 基值时长）
     bscan = {'t': 0.0, 'last': None}   # 条扫描降频：上次时刻 + 上次结果
-    prev_bars = None
+    prev_bars_map = []   # 上一帧 [(y, 宽)]，身份学习按 y 近似比对跳变
     if_last_t = 0.0      # 战斗中心火盲补计时
     _SM2WIN = {1: 'pain', 2: 'dp', 3: 've'}
     _ARMED.clear()
@@ -2018,38 +2042,38 @@ def run_auto(interval=0.2, frames=None, dry=False,
             else:
                 bars = bscan.get('last')
             if bars is not None:
-                if (prev_bars is not None and last_key in ('5', '6', '7')
+                # 2026-11-18 重写身份学习：旧版按索引对齐 prev_bars，
+                # 条增删即错位（实测 5 条混入、只学到 1 条）。
+                # 新法：按键后 3s 内，挑「宽度跳变最大」的条认作该键的条；
+                # 按 y 距离做兜底匹配（容忍 ±6px）
+                if (last_key in ('5', '6', '7')
                         and 0 < _now - last_press_t < 3.0
-                        and dotrow.get(last_key) is None):
-                    for _bi, (by, bw) in enumerate(bars):
-                        if bw - prev_bars[_bi] > 60 if _bi < len(prev_bars) else bw > 200:
-                            dotrow[last_key] = by
-                            emit(f'[*] DoT条学习: 键{last_key} → y{by:.0f}'
-                                 f'（宽{bw}px）', flush=True)
-                            break
-                prev_bars = [w for _, w in bars]
+                        and dotrow.get(last_key) is None
+                        and prev_bars_map):
+                    _ly = learn_dot_bar(bars, prev_bars_map)
+                    if _ly is not None:
+                        dotrow[last_key] = _ly
+                        emit(f'[*] DoT条学习: 键{last_key} → y{_ly:.0f}',
+                             flush=True)
+                prev_bars_map = list(bars)
             if bars is not None and len(dotrow) == 3:
-                # 按 y 容差找每个已学 DoT 的条；找不到/太窄 = 缺失
+                # 每条只认最近的那条（±12px），避免相邻条串味
                 missing = []
                 for k in ('5', '6', '7'):
                     ly = dotrow[k]
                     w_k = 0
                     for by, bw in bars:
-                        if abs(by - ly) <= 25:
+                        if abs(by - ly) <= 12:
                             w_k = max(w_k, bw)
                     if w_k < 15:
                         missing.append(k)
                     else:
-                        # 2026-11-18：条宽 → 剩余秒（DoTimer 条 = 满宽走到底）。
-                        # 满宽取历史最大值（按键后条跳满那一刻学到）；剩余秒
-                        # = 宽/满宽 × 基值时长。用于到期前预刷新与日志真值。
                         _fw = dotfull.get(k, 0)
                         if w_k > _fw:
                             dotfull[k] = w_k
                             _fw = w_k
                         if _fw > 0:
-                            _dur = DOT_DUR[k]
-                            dotleft[k] = round(_dur * w_k / _fw, 1)
+                            dotleft[k] = round(DOT_DUR[k] * w_k / _fw, 1)
                 if missing:
                     sm = {'5': 1, '6': 2, '7': 3}[missing[0]]
                 elif sm == 4 and _now < win['mb']:
@@ -2692,6 +2716,19 @@ def selftest() -> int:
     for t in (0.0, 2.0, 4.0, 6.0, 9.0, 12.0):
         b.tick(dict(AK, dmgseq=0), t)
     assert b.stats['stall'] == 0,         f'damage counter completely unusable yet judged stall {b.stats["stall"]} times'
+
+    # DoT 条身份学习（2026-11-18 重写：按 y 匹配跳变，不再按索引）
+    assert learn_dot_bar([(100.0, 240), (150.0, 120), (200.0, 90)],
+                         [(100.0, 60), (150.0, 118), (200.0, 88)]) == 100.0, \
+        'learning must pick the bar whose width jumped (y=100)'
+    # 条增删导致索引错位时，仍按 y 正确匹配（新出现的 y=50 条跳变最大）
+    assert learn_dot_bar([(50.0, 200), (100.0, 250), (150.0, 100)],
+                         [(100.0, 80), (150.0, 99)]) == 50.0, \
+        'learning must survive bars appearing/disappearing'
+    # 无显著跳变 → 不学（防把静态 UI 条认成 DoT）
+    assert learn_dot_bar([(100.0, 100), (150.0, 100)],
+                         [(100.0, 99), (150.0, 99)]) is None, \
+        'no significant jump must not learn an identity'
 
     # DoT priority queue
     assert first_key({'tgtdot': 0}) == '5', 'should press 5 when SW:P missing'
