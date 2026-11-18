@@ -1,389 +1,437 @@
--- PBProbeCD — Phase 1 探针 v0.2（2026-11-19 goal）
--- 目的：
---   1) 动作条槽位 1-132 的 CD 读取明文性实证（GetActionCooldown /
---      C_ActionBar.GetActionCooldown / C_Spell.GetSpellCooldown /
---      C_Spell.GetSpellCooldownDuration duration 对象 / 机密谓词）
---   2) UnitName("target") 机密值 SetText 透传渲染实证（大字号上屏，
---      capture_wow.py 截图判真伪）
--- 纪律（v13 冻结教训 + SV 膨胀教训）：
---   - 一切读值 pcall 包裹，任何机密值只判 issecretvalue 后丢弃，绝不入 DB
---     （SV 序列化遇机密值可能抛错，毁掉整个 /reload 落盘）
---   - 快照按战斗状态分桶：slotsC/spellsC/nameC（战斗内）与 slotsP/spellsP/
---     nameP（脱战）各留最后一份到落盘 —— 战斗内机密证据不被自动扫描冲掉
---   - 自动扫描只对「相对同桶上次的变化」打 delta 日志；日志环形上限 200 条
---   - 手动 /pbcd：无条件全量记录
--- 数据消费：/reload 落盘 → archive/probes/pbcd_parse.py 判读
+-- PBProbeCD v1.1 — 全动作条 CD + 目标名字 双探针（2026-11-20 goal Phase 1）
+--
+-- 探什么：
+--   A. 动作条槽位 1-120 的 CD 可读性（login/战斗开始/战斗中/战斗后四段采样）
+--      · GetActionCooldown(slot) 与 C_ActionBar.GetActionCooldown(slot)（如有）
+--      · C_Secrets.ShouldActionCooldownBeSecret(slot) 谓词
+--      · spell 槽：C_Spell.GetSpellCooldown(spellID) 逐字段
+--      · duration 对象方法电池：GetRemainingDuration（Musca 实证主通道，
+--        SecretRestrictions.lua:117）+ IsZero/HasExpired/GetSeconds/
+--        GetMilliseconds/.seconds/Copy —— 旧探针只试过后三个，全部补齐
+--   B. 目标名字：UnitName("target") 机密态记录 + SetText 透传渲染
+--   C. follow 行（v1.1 新增）：灭(1309595) 槽的 CD 原始值三路透传渲染
+--      （GetActionCooldown.duration / duration对象.GetRemainingDuration /
+--      GetSpellCooldown.duration），不判密、不比较，截图判读是
+--      「引擎遮罩 vs 渲染真值」的唯一可靠答案
+--
+-- 防炸铁律（README 事故五/七 + v13 冻结 + 2026-11-20 复盘）：
+--   · 机密检测只用 issecretvalue；对可能机密的值绝不 type()/比较/运算/
+--     真值测试（if v then 也算测试）——旧 CD 通道 left<=0.01 就是这么死的
+--   · 证实非机密后才可以 type()/比较
+--   · 落盘前全部过 tag() 转纯文本，防 /reload 序列化崩溃
+--   · 本探针独立帧/事件驱动，绝不碰 PBRotate/PixelBridge 的任何路径
+--
+-- 用法：
+--   /pbcd scan    立即全量扫描 120 槽
+--   /pbcd name    立即采样目标名字
+--   /pbcd wipe    清空 DB（下次落盘生效）
+--   登录 5s 后自动扫描一次；进战/脱战自动扫描；战斗中每 3s 滚动采样
+--   （只记活 CD 槽 + 灭/GCD 见证，上限 30 份）
+--
+-- 取证：/reload 后读 SavedVariables\PBProbeCDDB.lua；
+--       名字/follow 渲染需在 /reload 前截屏（渲染不落盘）。
 
-local SCAN_MAX = 132          -- 10 杆 ×12 + 荣誉/姿态容差
-local LOG_CAP = 200
-local AUTO_EVERY = 3.0        -- 自动扫描间隔（秒）
+local VERSION = "v1.1"
+local isv = issecretvalue
+local FOLLOW_SPELL = 1309595     -- 灭（本服自定义 ID，v13 冻结事故主角）
 
-local f = CreateFrame("Frame", "PBProbeCDFrame", UIParent)
-
-PBProbeCDDB = PBProbeCDDB or {}
-local DB = PBProbeCDDB
-DB.meta = DB.meta or {}
-DB.log = DB.log or {}
-DB.slotsC, DB.slotsP = DB.slotsC or {}, DB.slotsP or {}
-DB.spellsC, DB.spellsP = DB.spellsC or {}, DB.spellsP or {}
-DB.nameC, DB.nameP = DB.nameC or {}, DB.nameP or {}
-DB.perf = DB.perf or {}
-
--- issecretvalue 全局可用性快照（缺失时 iss() 恒 false，须防误读）
-DB.meta.issGlobal = type(issecretvalue)
-DB.meta.build = DB.meta.build or {}
-table.insert(DB.meta.build, string.format("%s|iss=%s", date("%m-%d %H:%M:%S"), DB.meta.issGlobal))
-if #DB.meta.build > 10 then table.remove(DB.meta.build, 1) end
-
-local iss = function(v)
-  if type(issecretvalue) ~= "function" then return false end
-  local ok, r = pcall(issecretvalue, v)
-  return (ok and r == true) or false
+-- ── tag(): 任意值 → 纯文本描述（绝不返回 secret 本体） ──────────────
+local function tag(v)
+  local ok, r = pcall(function()
+    if isv and isv(v) then return "SEC" end
+    local t = type(v)
+    if t == "nil" then return "nil" end
+    if t == "boolean" then return "b:" .. tostring(v) end
+    if t == "number" then return "n:" .. tostring(v) end
+    if t == "string" then return "s:" .. v end
+    if t == "table" then return "tbl" end
+    if t == "userdata" then return "ud" end
+    return t
+  end)
+  if ok then return r end
+  return "THROW"
 end
 
--- 可读值序列化：机密/失败一律 nil（不写 SV）
-local function R(v)
-  if v == nil or iss(v) then return nil end
-  if type(v) == "number" then
-    local ok, s = pcall(function() return math.floor(v * 100 + 0.5) / 100 end)
-    return ok and s or nil
+-- 永不抛的调用 → 各返回值的 tag 串表
+local function call(fn, ...)
+  local ok, a, b, c, d, e = pcall(fn, ...)
+  if not ok then return { "THROW:" .. tag(a) } end
+  return { tag(a), tag(b), tag(c), tag(d), tag(e) }
+end
+
+-- ── duration 对象方法电池（全 pcall；对象判据 dur ~= nil，不是 table） ─
+local function probe_dobj(sid, row, prefix)
+  if not (C_Spell and C_Spell.GetSpellCooldownDuration) then return end
+  local ok, dur = pcall(C_Spell.GetSpellCooldownDuration, sid, true)
+  if not ok then
+    row[prefix .. "_dobj"] = "THROW"
+    return
   end
-  if type(v) == "boolean" then return v end
-  if type(v) == "string" then
-    if #v > 64 then return nil end
-    return v
+  if dur == nil then
+    row[prefix .. "_dobj"] = "nil"
+    return
+  end
+  row[prefix .. "_dobj"] = tag(dur)
+  -- 主通道：GetRemainingDuration（Musca IsDurationObject 实证方法名）
+  local okR, rem = pcall(dur.GetRemainingDuration, dur)
+  row[prefix .. "_rem"] = okR and tag(rem) or "THROW"
+  -- 其余方法电池
+  local okZ, z = pcall(dur.IsZero, dur)
+  row[prefix .. "_dz"] = okZ and tag(z) or "THROW"
+  local okE, ex = pcall(dur.HasExpired, dur)
+  row[prefix .. "_dex"] = okE and tag(ex) or "THROW"
+  if dur.GetSeconds then
+    local okS, s = pcall(dur.GetSeconds, dur)
+    row[prefix .. "_dgs"] = okS and tag(s) or "THROW"
+  end
+  if dur.GetMilliseconds then
+    local okM, m = pcall(dur.GetMilliseconds, dur)
+    row[prefix .. "_dgm"] = okM and tag(m) or "THROW"
+  end
+  local okSec, sec = pcall(function() return dur.seconds end)
+  row[prefix .. "_dsf"] = okSec and tag(sec) or "THROW"
+end
+
+local function probe_spell(sid, row, prefix)
+  row[prefix .. "_cd"] = call(C_Spell.GetSpellCooldown, sid)
+  if C_Secrets and C_Secrets.ShouldSpellCooldownBeSecret then
+    row[prefix .. "_cdSecret"] = call(C_Secrets.ShouldSpellCooldownBeSecret, sid)
+  end
+  probe_dobj(sid, row, prefix)
+end
+
+-- ── 特定 ID 探测 ─────────────────────────────────────────────────────
+local SPECIAL_IDS = {
+  FOLLOW_SPELL, -- 灭（本服自定义 ID）
+  32379,        -- 灭 retail ID（对照）
+  589,          -- 痛（GCD 见证：无真 CD，CD 表项只反映 GCD）
+  2944,         -- 噬灵瘟疫
+  15286,        -- 吸血鬼拥抱
+  8092,         -- 心灵震爆
+  17,           -- 真言术：盾
+  7128, 602,    -- 心灵之火
+  2791,         -- 韧（+2791 自定义 rank）
+  14752,        -- 神圣之灵
+}
+
+local function special_probe()
+  local out = {}
+  for i, sid in ipairs(SPECIAL_IDS) do
+    local row = { id = sid }
+    if C_Spell then probe_spell(sid, row, "p") end
+    if C_Spell and C_Spell.IsSpellInSpellBook then
+      row.inBook = call(C_Spell.IsSpellInSpellBook, sid)
+    end
+    if C_Spell and C_Spell.IsSpellKnown then
+      row.known = call(C_Spell.IsSpellKnown, sid)
+    end
+    out[i] = row
+  end
+  return out
+end
+
+-- ── 单槽 CD 探测 ─────────────────────────────────────────────────────
+local function probe_slot(slot)
+  local row = { slot = slot }
+  local okH, has = pcall(HasAction, slot)
+  row.has = okH and tag(has) or "THROW"
+  if not (okH and has == true) then return row end   -- has 已证实非机密布尔
+
+  row.acd = call(GetActionCooldown, slot)
+  row.acdSecret = (C_Secrets and C_Secrets.ShouldActionCooldownBeSecret)
+    and call(C_Secrets.ShouldActionCooldownBeSecret, slot) or nil
+  if C_ActionBar and C_ActionBar.GetActionCooldown then
+    row.acd2 = call(C_ActionBar.GetActionCooldown, slot)
+  end
+
+  local okI, atype, aid = pcall(GetActionInfo, slot)
+  if not okI then row.info = "THROW" return row end
+  row.info = tag(atype) .. ":" .. tag(aid)
+  -- 机密则置 nil（比较前先判密，绝不拿机密值做 ==）
+  local at = (isv and isv(atype)) and nil or atype
+  local sid
+  if at == "spell" then
+    sid = aid
+  elseif at == "macro" and type(GetMacroSpell) == "function" then
+    local okM, mspell = pcall(GetMacroSpell, aid)
+    if okM and type(mspell) == "number" then sid = mspell end
+  end
+  if sid and C_Spell then probe_spell(sid, row, "sp") end
+  return row
+end
+
+-- ── 灭槽位发现（follow 渲染用；证实非机密才比较） ────────────────────
+local followSlot = nil
+local function find_follow_slot()
+  for slot = 1, 120 do
+    local okH, has = pcall(HasAction, slot)
+    if okH and has == true then
+      local okI, atype, aid = pcall(GetActionInfo, slot)
+      if okI and not (isv and isv(atype)) and not (isv and isv(aid)) then
+        if atype == "spell" and aid == FOLLOW_SPELL then
+          followSlot = slot
+          return slot
+        end
+        if atype == "macro" and type(GetMacroSpell) == "function" then
+          local okM, mspell = pcall(GetMacroSpell, aid)
+          if okM and type(mspell) == "number" and mspell == FOLLOW_SPELL then
+            followSlot = slot
+            return slot
+          end
+        end
+      end
+    end
+  end
+  followSlot = nil
+  return nil
+end
+
+-- ── 扫描落盘 ─────────────────────────────────────────────────────────
+local function record(rows, extra)
+  local DB = PBProbeCDDB
+  DB.scans = DB.scans or {}
+  local n = #DB.scans + 1
+  DB.scans[n] = extra
+  DB.scans[n].rows = rows
+  if n > 12 then table.remove(DB.scans, 1) end   -- 上限防膨胀
+end
+
+local function full_scan(tagName)
+  local rows = {}
+  local t0 = debugprofilestop and debugprofilestop() or 0
+  local swdSlot = find_follow_slot()
+  for slot = 1, 120 do
+    rows[slot] = probe_slot(slot)
+  end
+  local ms = debugprofilestop and (debugprofilestop() - t0) or -1
+  local DB = PBProbeCDDB
+  DB.follow = { slot = swdSlot or "nil", spell = FOLLOW_SPELL }
+  record(rows, {
+    tag = tagName, ms = string.format("%.1f", ms),
+    gcdSecret = (C_Secrets and C_Secrets.ShouldCooldownsBeSecret)
+      and tag(C_Secrets.ShouldCooldownsBeSecret()) or "n/a",
+    swdSlot = swdSlot or "nil",
+    special = special_probe(),
+  })
+  print(("[PBProbeCD] 扫描已记录: %s（耗时 %.1fms，灭槽=%s）")
+    :format(tagName, ms, tostring(swdSlot)))
+end
+
+-- ── 战斗中滚动采样（每槽独立 pcall；isv 先行，绝不 type/比较机密） ────
+local MID_MAX = 30
+
+local function mid_sample()
+  local DB = PBProbeCDDB
+  DB.mid = DB.mid or {}
+  local snap = { t = string.format("%.0f", GetTime() or -1) }
+  local active = {}
+  for slot = 1, 120 do
+    local okH, has = pcall(HasAction, slot)
+    if okH and has == true then
+      local okA, s, d = pcall(GetActionCooldown, slot)
+      -- isv 先行；证实非机密才 type/比较
+      if okA and not (isv and isv(d)) and type(d) == "number" and d > 3 then
+        active[#active + 1] = slot .. "=" .. string.format("%.0f", d)
+      end
+    end
+  end
+  snap.actives = #active
+  snap.slots = active
+  -- 灭 CD 逐帧观察（冻结检测核心：值应随时间递减）
+  local okS, info = pcall(C_Spell.GetSpellCooldown, FOLLOW_SPELL)
+  if okS and info ~= nil then
+    local okD, du = pcall(function() return info.duration end)
+    local okT, st = pcall(function() return info.startTime end)
+    local okA, ac = pcall(function() return info.isActive end)
+    snap.swd = (okD and tag(du) or "THROW") .. "/"
+    .. (okT and tag(st) or "THROW") .. "/"
+    .. (okA and tag(ac) or "THROW")
+  else
+    snap.swd = okS and "notbl" or "THROW"
+  end
+  -- GCD 见证：duration 对象 GetRemainingDuration(589)
+  local okG, gdur = pcall(C_Spell.GetSpellCooldownDuration, 589, true)
+  if okG and gdur ~= nil then
+    local okR, rem = pcall(gdur.GetRemainingDuration, gdur)
+    snap.gcd589 = okR and tag(rem) or "THROW"
+  else
+    snap.gcd589 = okG and "noobj" or "THROW"
+  end
+  DB.mid[#DB.mid + 1] = snap
+  if #DB.mid > MID_MAX then table.remove(DB.mid, 1) end
+end
+
+-- ── 渲染 UI（名字 2 行 + follow 3 行，全部原样 SetText 不判密） ──────
+local nameFS, nameFS2, acdFS, dobjFS, swdFS, hdrFS
+
+local function pick_font()
+  local candidates = {}
+  if GetLocale() == "zhCN" then candidates[#candidates + 1] = "ARHei.ttf" end
+  for _, name in ipairs({ "ARKai_T.ttf", "ARHei.ttf", "FRIZQT__.CJX" }) do
+    candidates[#candidates + 1] = name
+  end
+  local probe = UIParent:CreateFontString(nil, "BACKGROUND")
+  for _, name in ipairs(candidates) do
+    local ok = pcall(probe.SetFont, probe, "Fonts\\" .. name, 26, "OUTLINE")
+    if ok and probe:GetFont() then return "Fonts\\" .. name end
   end
   return nil
 end
 
-local function inCombat()
-  local ok, c = pcall(UnitAffectingCombat, "player")
-  return (ok and c) and 1 or 0
-end
-
--- 按战斗状态取桶（slots/spells/name 通用）
-local function bucket(prefix, combat)
-  local key = prefix .. ((combat == 1) and "C" or "P")
-  DB[key] = DB[key] or {}
-  return DB[key], key
-end
-
--- 环形日志：tag + 关键载荷（全部可读值）
-local function log(tag, payload)
-  payload = payload or {}
-  payload.tag = tag
-  payload.t = date("%H:%M:%S")
-  payload.c = inCombat()
-  DB.log[#DB.log + 1] = payload
-  while #DB.log > LOG_CAP do table.remove(DB.log, 1) end
-end
-
--- 条目签名（浅层确定性序列化，用于变化检测；不写入 DB）
--- 探针条目只含可读值/旗标，无机密值，ser 安全
-local function ser(v, depth)
-  depth = (depth or 0) + 1
-  if depth > 4 then return "#" end
-  local t = type(v)
-  if t == "table" then
-    local parts = {}
-    for k, val in pairs(v) do
-      parts[#parts + 1] = tostring(k) .. "=" .. ser(val, depth)
-    end
-    table.sort(parts)
-    return "{" .. table.concat(parts, ",") .. "}"
+local function name_sample()
+  local DB = PBProbeCDDB
+  DB.names = DB.names or {}
+  local entry = { t = string.format("%.0f", GetTime() or -1) }
+  entry.exists = tag(UnitExists("target"))
+  local okN, name = pcall(UnitName, "target")
+  entry.name = okN and tag(name) or "THROW"
+  local okG, gname = pcall(GetUnitName, "target", true)
+  entry.gname = okG and tag(gname) or "THROW"
+  if C_Secrets and C_Secrets.ShouldUnitIdentityBeSecret then
+    entry.idSecret = call(C_Secrets.ShouldUnitIdentityBeSecret, "target")
   end
-  if t == "number" or t == "boolean" or t == "string" then
-    return tostring(R(v))
-  end
-  return "n"
+  DB.names[#DB.names + 1] = entry
+  if #DB.names > 20 then table.remove(DB.names, 1) end
+
+  -- 渲染：原样 SetText，无真值测试/比较（Musca Text.lua:236-240 同款）。
+  -- SetText(nil) = 清空，安全。机密值走透传，屏幕渲染真伪由截图判读。
+  pcall(nameFS.SetText, nameFS, name)
+  pcall(nameFS2.SetText, nameFS2, gname)
+  hdrFS:SetText("PBProbeCD " .. VERSION .. "  name=" .. entry.name
+    .. "  idSecret=" .. (entry.idSecret and tag(entry.idSecret) or "n/a"))
+  return entry
 end
 
--- ══ 特殊 spellID 深查 ═══════════════════════════════════════════════
--- 痛 589 / 心爆 8092 / 瘟疫 2944 / 拥抱 15286 / SWD 服别名 1309595（v13 冻结嫌疑）/ SWD 常规阶
-local SPECIAL_IDS = { 589, 8092, 2944, 15286, 1309595, 32379, 32996, 48158, 48159 }
-
-local function probeSpellCooldown(sid)
-  local e = {}
-  -- C_Spell.GetSpellCooldown（表返回，现代客户端）
-  if type(C_Spell) == "table" and type(C_Spell.GetSpellCooldown) == "function" then
-    local ok, info = pcall(C_Spell.GetSpellCooldown, sid)
-    if ok and type(info) == "table" then
-      e.cd = {
-        st = R(info.startTime), du = R(info.duration),
-        stSec = iss(info.startTime) and 1 or nil,
-        duSec = iss(info.duration) and 1 or nil,
-        act = R(info.isActive), en = R(info.isEnabled),
-      }
-    elseif not ok then
-      e.cd = { err = R(info) }
-    end
+-- follow 行：灭槽 CD 三路原始值透传（0.2s 节流，绝不判密/比较）
+local function follow_tick()
+  if followSlot then
+    local okA, s, d = pcall(GetActionCooldown, followSlot)
+    if okA then pcall(acdFS.SetText, acdFS, d) end
+  else
+    acdFS:SetText("-")
   end
-  -- duration 对象（Musca 配方：GetRemainingDuration 可读 = 不碰机密数字段）
-  if type(C_Spell) == "table" and type(C_Spell.GetSpellCooldownDuration) == "function" then
-    local okD, dur = pcall(C_Spell.GetSpellCooldownDuration, sid, true)
-    if okD and type(dur) == "userdata" then
-      local d = { obj = 1 }
+  if C_Spell and C_Spell.GetSpellCooldownDuration then
+    local ok, dur = pcall(C_Spell.GetSpellCooldownDuration, FOLLOW_SPELL, true)
+    if ok and dur ~= nil then
       local okR, rem = pcall(dur.GetRemainingDuration, dur)
-      d.rem = R(rem); if okR and rem ~= nil and iss(rem) then d.remSec = 1 end
-      local okZ, zero = pcall(dur.IsZero, dur)
-      d.zero = R(zero)
-      local okE, exp = pcall(dur.HasExpired, dur)
-      d.expired = R(exp)
-      if not (okR or okZ or okE) then d.objErr = 1 end
-      e.dur = d
-    elseif okD then
-      e.dur = { obj = 0, typ = R(type(dur)) }
+      if okR then pcall(dobjFS.SetText, dobjFS, rem) end
     else
-      e.dur = { err = R(dur) }
+      dobjFS:SetText(ok and "noobj" or "ERR")
     end
-  end
-  -- 旧全局 GetSpellCooldown（多值返回）
-  if type(GetSpellCooldown) == "function" then
-    local okG, g1, g2 = pcall(GetSpellCooldown, sid)
-    if okG then e.gcd = { v1 = R(g1), v2 = R(g2) } end
-  end
-  return e
-end
-
-local function probeSpecial(tag)
-  local combat = inCombat()
-  local tgt, key = bucket("spells", combat)
-  for _, sid in ipairs(SPECIAL_IDS) do
-    local e = probeSpellCooldown(sid)
-    e.combat = combat
-    e.at = date("%H:%M:%S")
-    tgt[tostring(sid)] = e
-  end
-  log(tag or "special", { k = key, n = #SPECIAL_IDS })
-end
-
--- ══ 动作条全槽扫描 ═══════════════════════════════════════════════════
-local function probeSlot(slot)
-  local e = {}
-  -- 有无动作
-  if type(HasAction) == "function" then
-    local okH, has = pcall(HasAction, slot)
-    e.has = okH and (has and 1 or 0) or -1
   else
-    e.has = -2
+    dobjFS:SetText("n/a")
   end
-  if e.has == 0 then return e end
-  if e.has == -1 then e.has = nil end   -- API 缺失时照扫（HasAction 可能不可用）
-
-  -- 槽位内容
-  if type(C_ActionBar) == "table" and type(C_ActionBar.GetActionInfo) == "function" then
-    local okI, info = pcall(C_ActionBar.GetActionInfo, slot)
-    if okI and type(info) == "table" then
-      e.typ = R(info.type); e.id = R(info.id); e.sub = R(info.subType)
-      if e.typ == nil and info.type ~= nil then e.typSec = 1 end
-      if e.id == nil and info.id ~= nil then e.idSec = 1 end
-    elseif not okI then
-      e.infoErr = R(info)
-    end
-  elseif type(GetActionInfo) == "function" then
-    local okI, t1, id1, sub1 = pcall(GetActionInfo, slot)
-    if okI then e.typ = R(t1); e.id = R(id1); e.sub = R(sub1) end
-  end
-
-  -- CD（经典全局，多值返回）
-  if type(GetActionCooldown) == "function" then
-    local okC, st, du, en, mr = pcall(GetActionCooldown, slot)
-    if okC then
-      e.st = R(st); e.du = R(du); e.en = R(en); e.mr = R(mr)
-      if st ~= nil and e.st == nil then e.stSec = 1 end
-      if du ~= nil and e.du == nil then e.duSec = 1 end
-    else
-      e.cdErr = R(st)
-    end
-  end
-  -- CD（C_ActionBar）
-  if type(C_ActionBar) == "table" and type(C_ActionBar.GetActionCooldown) == "function" then
-    local okC2, info2 = pcall(C_ActionBar.GetActionCooldown, slot)
-    if okC2 and type(info2) == "table" then
-      e.cst = R(info2.startTime); e.cdu = R(info2.duration)
-      if info2.startTime ~= nil and e.cst == nil then e.cstSec = 1 end
-    end
-  end
-  -- 机密谓词
-  if type(C_Secrets) == "table" and type(C_Secrets.ShouldActionCooldownBeSecret) == "function" then
-    local okP, s = pcall(C_Secrets.ShouldActionCooldownBeSecret, slot)
-    e.p = okP and (s and 1 or 0) or -1
-  end
-
-  -- 底层法术 CD + duration 对象（spell 槽）
-  if e.typ == "spell" and type(e.id) == "number" then
-    e.sp = probeSpellCooldown(e.id)
-  end
-  -- 宏槽：GetMacroSpell 参数是「宏索引」（GetActionInfo 宏条目的 id），
-  -- 不是动作条槽位 —— 2026-11-19 修 bug（旧版传 slot 读到无关宏）
-  if e.typ == "macro" and type(e.id) == "number" then
-    if type(GetMacroSpell) == "function" then
-      local okM, msp = pcall(GetMacroSpell, e.id)
-      if okM and msp ~= nil then
-        if iss(msp) then e.mspSec = 1
-        elseif type(msp) == "number" then e.msp = msp; e.sp2 = probeSpellCooldown(msp) end
-      end
-    end
-  end
-  return e
-end
-
-local scansDone = {}   -- 每战斗状态的会话首扫标记（仅内存，/reload 重置）
-local function scanAll(tag, force)
-  local combat = inCombat()
-  local tgt, key = bucket("slots", combat)
-  local t0 = debugprofilestop()
-  local changed = 0
-  for slot = 1, SCAN_MAX do
-    local e = probeSlot(slot)
-    local old = tgt[slot]
-    local sigNew = (e.has == 0) and "empty" or ser(e)
-    local sigOld = (old == nil or old.has == 0) and "empty" or ser(old)
-    if sigNew ~= sigOld then changed = changed + 1 end
-    if e.has == 0 then
-      tgt[slot] = nil
-    else
-      tgt[slot] = e
-    end
-  end
-  local ms = debugprofilestop() - t0
-  if not scansDone[key] or force then
-    scansDone[key] = true
-    log(tag or "full", { k = key, ms = R(ms), changed = changed })
-  elseif changed > 0 then
-    log(tag or "delta", { k = key, changed = changed })
-  end
-  DB.perf[key] = { ms = R(ms), at = date("%H:%M:%S"), combat = combat }
-  DB.perf.maxMs = math.max(DB.perf.maxMs or 0, ms)
-end
-
--- ══ 名字探针（SetText 透传渲染）═══════════════════════════════════════
-local nf = CreateFrame("Frame", "PBProbeCDName", UIParent)
-nf:SetFrameStrata("TOOLTIP")
-nf:SetIgnoreParentScale(true)
-nf:ClearAllPoints()
-nf:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 24, -96)
-nf:SetSize(560, 120)
-local bg = nf:CreateTexture(nil, "BACKGROUND")
-bg:SetAllPoints()
-bg:SetColorTexture(0, 0, 0, 0.85)
-local line1 = nf:CreateFontString(nil, "OVERLAY")   -- UnitName 原样（可能机密）
-line1:SetPoint("TOPLEFT", 6, -6)
-local line2 = nf:CreateFontString(nil, "OVERLAY")   -- 旗标（人看）
-line2:SetPoint("TOPLEFT", 6, -44)
-local line3 = nf:CreateFontString(nil, "OVERLAY")   -- GetUnitName 变体
-line3:SetPoint("TOPLEFT", 6, -74)
-
-local FONT_CANDIDATES = { "Fonts\\ARKai_T.ttf", "Fonts\\ARHei.ttf",
-                          "Fonts\\ARKai_C.ttf", "Fonts\\FRIZQT__.ttf" }
-local font = "Fonts\\FRIZQT__.ttf"
-for _, p in ipairs(FONT_CANDIDATES) do
-  local ok = pcall(line1.SetFont, line1, p, 13, "OUTLINE")
-  if ok and line1:GetFont() then font = p; break end
-end
-line1:SetFont(font, 30, "OUTLINE")
-line1:SetTextColor(1, 0.9, 0.2)
-line2:SetFont(font, 12, "OUTLINE")
-line2:SetTextColor(0.6, 0.9, 1)
-line3:SetFont(font, 18, "OUTLINE")
-line3:SetTextColor(0.4, 1, 0.5)
-
-local function probeName(tag)
-  local combat = inCombat()
-  -- 旗标先查（全部 pcall，只存可读布尔）
-  local flags = {}
-  if type(C_Secrets) == "table" and type(C_Secrets.ShouldUnitIdentityBeSecret) == "function" then
-    local okP, s = pcall(C_Secrets.ShouldUnitIdentityBeSecret, "target")
-    flags.idP = okP and (s and 1 or 0) or -1
-  end
-  local okU, name = pcall(UnitName, "target")
-  local isSec = iss(name)
-  flags.unitName = okU and (isSec and "secret" or (name ~= nil and "plain" or "nil")) or "throw"
-  local okG, gname = pcall(GetUnitName, "target", false)
-  flags.getUnitName = okG and (iss(gname) and "secret" or (gname ~= nil and "plain" or "nil")) or "throw"
-
-  -- 渲染：line1 直接 SetText（机密值也照喂 —— 这就是要实证的通道）
-  if okU and name ~= nil then
-    pcall(line1.SetText, line1, name)
+  local okS, info = pcall(C_Spell.GetSpellCooldown, FOLLOW_SPELL)
+  if okS and info ~= nil then
+    local okD, d = pcall(function() return info.duration end)
+    if okD then pcall(swdFS.SetText, swdFS, d) end
   else
-    line1:SetText("<no UnitName>")
+    swdFS:SetText(okS and "notbl" or "ERR")
   end
-  line2:SetText(string.format(
-    "UnitName=%s GetUnitName=%s idP=%s combat=%d %s",
-    flags.unitName, flags.getUnitName, tostring(flags.idP), combat,
-    date("%H:%M:%S")))
-  if okG and gname ~= nil and not iss(gname) then
-    line3:SetText(gname)
-  else
-    line3:SetText("<secret or nil>")
-  end
-
-  -- DB 按战斗状态分桶，只存旗标与可读名字（机密字符串绝不入 DB）
-  local tgt, key = bucket("name", combat)
-  if okU and type(name) == "string" and not isSec then
-    tgt.text = name
-  else
-    tgt.text = nil
-  end
-  tgt.flags = flags
-  tgt.combat = combat
-  tgt.at = date("%H:%M:%S")
-  log(tag or "name", { k = key, u = flags.unitName, g = flags.getUnitName })
 end
 
--- ══ 调度 ═════════════════════════════════════════════════════════════
-local sinceAuto = 999
-f:SetScript("OnUpdate", function(_, el)
-  sinceAuto = sinceAuto + el
-  if sinceAuto < AUTO_EVERY then return end
-  sinceAuto = 0
-  local ok, err = pcall(function()
-    scanAll("auto")
-    probeName("auto")
-  end)
-  if not ok then log("tickErr", { e = R(tostring(err)) }) end
-end)
+-- ── 框架接线 ──────────────────────────────────────────────────────────
+local f = CreateFrame("Frame")
+local since_mid, since_follow = 0, 0
 
-f:RegisterEvent("PLAYER_REGEN_DISABLED")   -- 进战斗
-f:RegisterEvent("PLAYER_TARGET_CHANGED")
 f:RegisterEvent("PLAYER_LOGIN")
-f:SetScript("OnEvent", function(_, ev)
-  local ok, err = pcall(function()
-    if ev == "PLAYER_LOGIN" then
-      probeSpecial("login")
-      scanAll("loginFull", true)
-      probeName("login")
-    elseif ev == "PLAYER_REGEN_DISABLED" then
-      probeSpecial("combatStart")     -- 战斗打响瞬间深查（机密窗口关键样本）
-      scanAll("combatFull", true)
-      probeName("combatStart")
-    elseif ev == "PLAYER_TARGET_CHANGED" then
-      probeName("tgt")
+f:RegisterEvent("PLAYER_TARGET_CHANGED")
+f:RegisterEvent("PLAYER_REGEN_DISABLED")
+f:RegisterEvent("PLAYER_REGEN_ENABLED")
+f:SetScript("OnEvent", function(_, event)
+  pcall(function()
+    if event == "PLAYER_LOGIN" then
+      C_Timer.After(5, function()
+        pcall(full_scan, "login")
+        pcall(name_sample)
+      end)
+    elseif event == "PLAYER_TARGET_CHANGED" then
+      pcall(name_sample)
+    elseif event == "PLAYER_REGEN_DISABLED" then
+      pcall(full_scan, "combat_start")
+    elseif event == "PLAYER_REGEN_ENABLED" then
+      pcall(full_scan, "combat_end")
     end
   end)
-  if not ok then log("evErr", { ev = ev, e = R(tostring(err)) }) end
 end)
 
--- ══ 手动命令 ═════════════════════════════════════════════════════════
-SLASH_PBPROBECD1 = "/pbcd"
-SlashCmdList.PBPROBECD = function(msg)
+f:SetScript("OnUpdate", function(_, elapsed)
+  pcall(function()
+    elapsed = elapsed or 0
+    -- follow 行：任何时刻都刷（含脱战），0.2s 节流
+    since_follow = since_follow + elapsed
+    if since_follow >= 0.2 then
+      since_follow = 0
+      follow_tick()
+    end
+    -- 战斗中滚动采样：3s 节流
+    local okC, inCombat = pcall(UnitAffectingCombat, "player")
+    if okC and inCombat == true then
+      since_mid = since_mid + elapsed
+      if since_mid >= 3 then
+        since_mid = 0
+        mid_sample()
+      end
+    else
+      since_mid = 0
+    end
+  end)
+end)
+
+-- ── UI 创建 ───────────────────────────────────────────────────────────
+do
+  local anchor = CreateFrame("Frame", "PBProbeCDHost", UIParent)
+  anchor:SetSize(700, 190)
+  anchor:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 240)
+  anchor:SetFrameStrata("TOOLTIP")
+  local path = pick_font()
+  local function mk(size, r, g, b)
+    local fs = anchor:CreateFontString(nil, "OVERLAY")
+    if path then fs:SetFont(path, size, "OUTLINE") end
+    fs:SetTextColor(r or 1, g or 1, b or 1, 1)
+    return fs
+  end
+  hdrFS = mk(12, 0.8, 0.8, 0.8);  hdrFS:SetPoint("TOP", anchor, "TOP", 0, 0)
+  nameFS = mk(26);                nameFS:SetPoint("TOP", anchor, "TOP", 0, -14)
+  nameFS2 = mk(26, 1, 0.82, 0);   nameFS2:SetPoint("TOP", anchor, "TOP", 0, -46)
+  -- follow 三行：左标签（静态纯文本）+ 右值（原样透传）
+  local function labeled(labelText, y)
+    local lab = mk(18, 0.6, 0.9, 1)
+    lab:SetPoint("TOP", anchor, "TOP", -280, y)
+    lab:SetText(labelText)
+    local val = mk(18, 1, 1, 1)
+    val:SetPoint("TOP", anchor, "TOP", 0, y)
+    return val
+  end
+  acdFS = labeled("ACD", -78)
+  dobjFS = labeled("DOBJ", -106)
+  swdFS = labeled("SWDCD", -134)
+  hdrFS:SetText("PBProbeCD " .. VERSION .. " 初始化…")
+  nameFS:SetText("")
+  nameFS2:SetText("")
+  acdFS:SetText("-")
+  dobjFS:SetText("-")
+  swdFS:SetText("-")
+end
+
+-- ── 命令 ──────────────────────────────────────────────────────────────
+SLASH_PBCD1 = "/pbcd"
+SlashCmdList["PBCD"] = function(msg)
   msg = (msg or ""):lower()
-  if msg:find("name") then
-    probeName("manual")
-    print("[PBProbeCD] 名字探针已刷新")
-  elseif msg:find("sp") then
-    probeSpecial("manual")
-    print("[PBProbeCD] 特殊法术深查完成（/reload 后解析）")
+  if msg == "scan" then
+    pcall(full_scan, "manual")
+  elseif msg == "name" then
+    local e = name_sample()
+    print("[PBProbeCD] name=" .. e.name .. " idSecret=" .. tag(e.idSecret))
+  elseif msg == "wipe" then
+    PBProbeCDDB = { wiped = string.format("%.0f", GetTime() or -1) }
+    print("[PBProbeCD] DB 已清空")
   else
-    scanAll("manual", true)
-    probeSpecial("manual")
-    probeName("manual")
-    local n = 0
-    for _ in pairs(DB.slotsC) do n = n + 1 end
-    for _ in pairs(DB.slotsP) do n = n + 1 end
-    print(string.format("[PBProbeCD] 全槽扫描完成 %d 槽（C+P）ms=%s（/reload 落盘后解析）",
-      n, tostring(DB.perf.maxMs)))
+    print("[PBProbeCD] 用法: scan | name | wipe")
   end
 end
 
-print("|cff00ff00[PBProbeCD 0.2]|r 载入：/pbcd 全量扫描 · /pbcd name 名字探针 · /pbcd sp 法术深查")
+-- SavedVariables 载入后初始化
+PBProbeCDDB = PBProbeCDDB or {}
+PBProbeCDDB.build = VERSION
+PBProbeCDDB.buildAt = date and date("%Y-%m-%d %H:%M:%S") or "?"
