@@ -75,8 +75,12 @@ end
 -- 心灵之火全阶 ID（588 只是 1 阶；本服实际施法挂的是高阶光环，单查 588 恒 nil
 -- → BUFFMISS 恒报缺火 → Python 每 8s 重按烧蓝。实证：buffs=2/auraok=2 仍 bm=2，
 -- 施法成功 mp-64 后 bm 不清）。判据：任一阶 ID 命中 或 光环名 == "心灵之火"。
-local INNER_FIRE_IDS = { 588, 1004, 1005, 1006, 10892, 10893, 10894, 10895,
-    10896, 10897, 10898, 17081, 17082, 17083, 252862, 252863, 252864 }
+-- 2026-11-19 SV 扫描表实锤：本服心灵之火 Aura ID = 7128 / 602（自定义
+-- rank），标准阶表全漏 → has_inner_fire 恒 false → 缺位码恒 5 无限重按。
+-- 经验：本服技能 ID 全以 SV 扫描表为准，标准 rank ID 只当兜底。
+local INNER_FIRE_IDS = { 7128, 602, 588, 1004, 1005, 1006, 10892, 10893,
+    10894, 10895, 10896, 10897, 10898, 17081, 17082, 17083,
+    252862, 252863, 252864 }
 local function has_inner_fire()
   if type(C_UnitAuras) ~= "table"
       or type(C_UnitAuras.GetPlayerAuraBySpellID) ~= "function" then
@@ -100,7 +104,9 @@ end
 
 -- 真言术：韧全阶 ID（1244 只是 2 阶；高阶挂在身上时单查 1244 恒 nil
 -- → bm 恒报缺韧 → Python 缺补规则 + 插件 keeper 无限补 → GCD 卡死，2026-11-10 实锤）
-local PF_IDS = { 1243, 1244, 1245, 1246, 10937, 10938, 48161, 48162, 253892, 253893 }
+-- 2026-11-19 SV 扫描表：本服韧 Aura ID 含 2791（自定义 rank，补收）。
+local PF_IDS = { 1243, 1244, 1245, 1246, 2791, 10937, 10938, 48161, 48162,
+    253892, 253893 }
 local function has_pf()
   if type(C_UnitAuras) ~= "table"
       or type(C_UnitAuras.GetPlayerAuraBySpellID) ~= "function" then
@@ -215,9 +221,10 @@ local P = {
 }
 local PB_SHIELD_IDS = { [17]=true,[592]=true,[600]=true,[3747]=true,[6065]=true,
   [10901]=true,[10902]=true,[11427]=true,[11428]=true }
-local PB_IF_IDS = { [588]=true,[1004]=true,[1005]=true,[1006]=true,[10892]=true,
-  [10893]=true,[10894]=true,[10895]=true,[10896]=true,[10897]=true,
-  [10898]=true,[17081]=true,[17082]=true,[17083]=true }
+local PB_IF_IDS = { [7128]=true,[602]=true,[588]=true,[1004]=true,
+  [1005]=true,[1006]=true,[10892]=true,[10893]=true,[10894]=true,
+  [10895]=true,[10896]=true,[10897]=true,[10898]=true,[17081]=true,
+  [17082]=true,[17083]=true }
 local PB_PWS_CD = 30
 
 -- ═══ v2 攻击层：施法失败归因 + 战斗计数 ═══════════════════════════════
