@@ -2252,14 +2252,22 @@ def run_auto(interval=0.2, frames=None, dry=False,
             # 却全键让路 → P6 连 20s 零按键，玩家 39%→6% 差点灭队。
             # 血比留 1 HP 容差：整数格解码血比恰 0.50 时旧 > 判死
             # （今晚 P6 首行诊断实锤），灭全程哑火。
+            # 2026-11-19 用户定案触发条件（原「敌<20% 斩杀」单条件扩为
+            # 双条件）：敌<20%（斩杀，可能放空）或 我>80%（反噬吃得住，
+            # CD 好就打）。下方 50% 血比门保留作反噬兜底（>80% 自然满足）。
+            _execute = (kill_line[0] is not None and isinstance(hp, int)
+                        and 0 < hp < kill_line[0])
+            _healthy = (isinstance(vals.get('hp'), int)
+                        and isinstance(vals.get('hpmax'), int)
+                        and vals['hpmax'] > 0
+                        and vals['hp'] > 0.8 * vals['hpmax'])
             swd_can_fire = (
                 swd['armed'] and _swd_cd_ok
                 and vals.get('casting') is not True
-                and kill_line[0] is not None and isinstance(hp, int)
-                and 0 < hp < kill_line[0]
                 and isinstance(vals.get('hp'), int)
                 and isinstance(vals.get('hpmax'), int)
-                and vals['hp'] > 0.5 * vals['hpmax'] - 1.0)
+                and vals['hp'] > 0.5 * vals['hpmax'] - 1.0
+                and (_execute or _healthy))
             if swd_can_fire:
                 swd['streak'] += 1
             else:
