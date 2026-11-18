@@ -15,6 +15,8 @@ import time
 
 PY = r'I:\Python314\python.exe'
 CMD = [PY, '-X', 'utf8', 'pixelbridge.py', 'once']
+sys.path.insert(0, r'D:\tdsh\wow')
+from pixelbridge import parse_dotsecs   # 复用解码逻辑（防两处漂移）
 
 
 def sample():
@@ -37,9 +39,8 @@ def main():
             print('[..] CAL_MISSING（reload 间隙/遮挡）')
         else:
             ds = v.get('dotsecs')
-            if isinstance(ds, int):
-                s = str(ds).zfill(6)
-                trio = [int(s[0:2]), int(s[2:4]), int(s[4:6])]
+            trio = parse_dotsecs(ds)
+            if trio is not None:
                 seen.append((time.time(), trio))
                 print(f'[{time.strftime("%H:%M:%S")}] 痛={trio[0]} '
                       f'瘟={trio[1]} 拥={trio[2]} sm={v.get("skillmask")} '
@@ -47,21 +48,32 @@ def main():
             else:
                 print(f'[..] dotsecs={ds!r}')
         time.sleep(2)
+    if not seen:
+        print('\n[FAIL] 采样期内无可解码帧（游戏未开/遮挡/reload 间隙）')
+        return 1
     nz = [t for _, t in seen if any(x > 0 for x in t)]
     if not nz:
         print('\n[FAIL] 采样期内 dotsecs 恒 0（无 DoT 记账/通道死）')
         return 1
-    # 递减检查：同一 DoT 的相邻非零样本应该不增（补挂跳变除外）
-    dec_ok = 0
+    # 严格递减：2s 采样下 floor 值应持续下降；b<=a 会把冻结通道
+    # （恒同值，今晚实证过）误判通过 → 严格 b<a 计通过，b==a 单独可疑。
+    strict_dec, frozen = 0, 0
     for i in range(1, len(seen)):
         for k in range(3):
             a, b = seen[i - 1][1][k], seen[i][1][k]
-            if a > 0 and b > 0 and b <= a:
-                dec_ok += 1
-    print(f'\n[INFO] 非零帧 {len(nz)}/{len(seen)}，递减一致 {dec_ok} 次')
-    if len(nz) >= 2 and dec_ok > 0:
-        print('[PASS] DoT 非视觉通道活（记账+递减正常）')
+            if a > 0 and b > 0:
+                if b < a:
+                    strict_dec += 1
+                elif b == a:
+                    frozen += 1
+    print(f'\n[INFO] 非零帧 {len(nz)}/{len(seen)}，严格递减 {strict_dec} 次，'
+          f'可疑冻结 {frozen} 次')
+    if len(nz) >= 2 and strict_dec > 0:
+        print('[PASS] DoT 非视觉通道活（记账+严格递减正常）')
         return 0
+    if strict_dec == 0 and frozen > 0:
+        print('[FAIL] 值在但恒不递减（通道冻结）')
+        return 1
     print('[WARN] 非零帧不足，延长采样或先挂 DoT 再测')
     return 1
 
