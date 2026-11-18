@@ -160,6 +160,9 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
   -- 决策归因兜底（非视觉路线）：spellID 匹配全失败时，拿最近 2.5s 内的
   -- DoT 决策当真值记账。GCD 冻结期间 decide 返回 nil（决策保持），归因
   -- 窗安全；明文场景不会走到这（主路径已 return）。一次归因只用一次。
+  -- 已知边角（可接受，recAttr 计数供事后审计）：灭/心爆的施法若落在某
+  -- DoT 决策后 2.5s 内（用户在痛页没按 R 反手打了灭），会误记成该 DoT
+  -- 在位 18-30s——战斗中要等账过期才纠，最多漏补一轮；比永不记账强。
   if lastDotDecision and (GetTime() - lastDotT) <= 2.5 then
     local sp = lastDotDecision
     lastDotDecision = nil
