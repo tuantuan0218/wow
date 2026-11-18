@@ -19,21 +19,28 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / 'tools'))
 from probe_cd_parse import Parser   # 对方会话的真 Lua 解析器（只读复用）
 
-SV = Path(r"D:\World of Warcraft\_forever_\WTF\Account\155878451#2"
-          r"\SavedVariables\PBProbeCD.lua")   # SV 文件名跟插件文件夹名走
+# 探针已改名 PBProbeGoal（SV: PBProbeGoal.lua）；PBProbeCD.lua 为历史混合数据回落
+SV_CANDIDATES = [
+    Path(r"D:\World of Warcraft\_forever_\WTF\Account\155878451#2"
+         r"\SavedVariables\PBProbeGoal.lua"),
+    Path(r"D:\World of Warcraft\_forever_\WTF\Account\155878451#2"
+         r"\SavedVariables\PBProbeCD.lua"),
+]
+ACCEPT_BUILDS = {"v1.1", "v1.2"}
 FOLLOW = "1309595"
 
 
 def load():
-    if not SV.exists():
-        print(f"[FAIL] SV 不存在：{SV}")
-        return None
-    text = SV.read_text(encoding="utf-8", errors="replace")
-    try:
-        return Parser(text).parse()
-    except Exception as e:
-        print(f"[FAIL] SV 解析失败：{e}")
-        return None
+    for sv in SV_CANDIDATES:
+        if sv.exists():
+            try:
+                return Parser(sv.read_text(encoding="utf-8",
+                                           errors="replace")).parse()
+            except Exception as e:
+                print(f"[FAIL] {sv.name} 解析失败：{e}")
+                return None
+    print(f"[FAIL] SV 均不存在：{[s.name for s in SV_CANDIDATES]}")
+    return None
 
 
 def nval(tagged):
@@ -51,11 +58,11 @@ def main():
     if db is None:
         return 2
 
-    # 0. 版本标记（防止拿 v0.2 旧数据/错版本数据当 v1.1 结论）
+    # 0. 版本标记（防 v0.2 旧数据；PBProbeCD.lua 混合数据无 build 键 → 也拦）
     build = db.get("build")
-    if build != "v1.1":
-        print(f"[FAIL] SV build={build!r} ≠ v1.1 —— 先 /reload 装载 v1.1 再采数"
-              f"（屏幕 overlay 应显示 'PBProbeCD v1.1'）")
+    if build not in ACCEPT_BUILDS:
+        print(f"[FAIL] SV build={build!r} ∉ {sorted(ACCEPT_BUILDS)} ——"
+              f" 先 /reload 装载 v1.1/v1.2 探针再采数")
         return 2
     print(f"\n[0] 版本标记 build={build} ✓")
 

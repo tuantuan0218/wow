@@ -18,19 +18,27 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / 'tools'))
 from probe_cd_parse import Parser
 
-SV = Path(r"D:\World of Warcraft\_forever_\WTF\Account\155878451#2"
-          r"\SavedVariables\PBProbeCD.lua")   # SV 文件名跟插件文件夹名走
+# 探针已改名 PBProbeGoal（SV: PBProbeGoal.lua）；PBProbeCD.lua 为历史混合数据回落
+SV_CANDIDATES = [
+    Path(r"D:\World of Warcraft\_forever_\WTF\Account\155878451#2"
+         r"\SavedVariables\PBProbeGoal.lua"),
+    Path(r"D:\World of Warcraft\_forever_\WTF\Account\155878451#2"
+         r"\SavedVariables\PBProbeCD.lua"),
+]
+ACCEPT_BUILDS = {"v1.1", "v1.2"}
 
 
 def load():
-    if not SV.exists():
-        print(f"[FAIL] SV 不存在：{SV}")
-        return None
-    try:
-        return Parser(SV.read_text(encoding="utf-8", errors="replace")).parse()
-    except Exception as e:
-        print(f"[FAIL] SV 解析失败：{e}")
-        return None
+    for sv in SV_CANDIDATES:
+        if sv.exists():
+            try:
+                return Parser(sv.read_text(encoding="utf-8",
+                                           errors="replace")).parse()
+            except Exception as e:
+                print(f"[FAIL] {sv.name} 解析失败：{e}")
+                return None
+    print(f"[FAIL] SV 均不存在：{[s.name for s in SV_CANDIDATES]}")
+    return None
 
 
 def as_list(v):
@@ -49,8 +57,9 @@ def main():
     print("=" * 64)
 
     build = db.get("build")
-    if build != "v1.1":
-        print(f"[FAIL] SV build={build!r} ≠ v1.1 —— 先 /reload 装载 v1.1")
+    if build not in ACCEPT_BUILDS:
+        print(f"[FAIL] SV build={build!r} ∉ {sorted(ACCEPT_BUILDS)} ——"
+              f" 先 /reload 装载 v1.1/v1.2 探针")
         return 2
     print(f"\n[0] 版本标记 build={build} ✓")
 
@@ -89,7 +98,7 @@ def main():
             img = Image.open(shot)
             w, h = img.size
             l, r = max(0, w // 2 - 350), min(w, w // 2 + 350)
-            t, b = max(0, h - 430), min(h, h - 240)
+            t, b = max(0, h - 700), min(h, h - 230)   # 覆盖新 overlay 位 +460 与旧位 +240
             out = shot.with_name("tgtname_crop.png")
             img.crop((l, t, r, b)).save(out)
             print(f"\n[3] overlay 已裁切 → {out.name}")
