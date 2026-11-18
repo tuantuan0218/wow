@@ -38,6 +38,8 @@
 
 | 11 | PBProbeCD 已停用（toc → .toc.disabled，游戏目录+仓库同步）：内存里 06:56:50 加载的会话 B v1.2 会在用户下次 /reload 时把混合数据（v0.2 键 + scans/names/mid）落盘一次，之后该 SV 冻结；PBProbeGoal 从下轮重载起独立采样。PBProbeCD 文件夹留给并行会话重新部署 v1.1（改名回 .toc 即可） | AddOns\\PBProbeCD\\PBProbeCD.toc.disabled | 11-19 07:25 |
 
+| 12 | **07:35:41 用户 reload 落盘（混合 SV 已解析，归档 probe_mixed_2026-11-19-07-43-50.json）**：① 名字采样 5 条：两个 NPC 目标（瑟迪克·普罗斯、戈罗林·钢眉）**脱战明文** s:前缀，idSecret=b:false；无敌对/战斗样本。② special 探针：1309595/589/2944/15286/8092/17/7128/602/2791/14752 全部 cd=tbl + dobj=ud + rem 可读（脱战）；32379 返回 nil（本服灭确为 1309595）。③ **0 槽异常实锤：login 扫描 120 槽活槽=0**（HasAction 全 false，swdSlot=nil）——动作条枚举源对本角色不可用，Phase 2 枚举源需改技能书/白名单，或确认动作条是否被隐藏/未配置。④ build=None：06:56:50 加载的是点号 bug 版 v1.2（do 块崩，SLASH/build 未执行，但 OnEvent/OnUpdate 已挂故数据照采）；渲染无输出。⑤ PBProbeGoal SV 未生成（下次 unload 才落），推测已加载 | SV 解析 | 11-19 07:45 |
+
 ## 验收脚本
 
 - `verify_cd.py` —— CD 通道（探针数据版；含 build=v1.1 版本门）
