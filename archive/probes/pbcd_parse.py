@@ -3,8 +3,11 @@
 流程（游戏内）：
   1. 登录后选中一只怪（任意），截屏：python capture_wow.py probe_name.bmp
      （名字探针渲染在屏幕左上角 24,96 起的 560x120 黑底框）
-  2. 打一场小战斗（或对怪 /pbcd），再脱战对怪 /pbcd，然后 /reload 落盘
-  3. 判读：python archive/probes/pbcd_parse.py [probe_name.bmp]
+  2. 战斗中选中怪再截一张：python capture_wow.py probe_name_c.bmp
+     —— N1 的关键样本：脱战名多半明文，证明不了机密透传；
+     只有战斗内截图能实证 secret string 的 SetText 渲染真伪
+  3. 打一场小战斗（或对怪 /pbcd），再脱战对怪 /pbcd，然后 /reload 落盘
+  4. 判读：python archive/probes/pbcd_parse.py [probe_name.bmp] [probe_name_c.bmp]
 
 输出判定：
   N1 名字通道   —— UnitName 战斗中 secret？SetText 是否渲染（截图人工+像素辅助）
@@ -24,6 +27,7 @@ SV = Path(os.environ.get(
     r"D:\World of Warcraft\_forever_\WTF\Account\155878451#2"
     r"\SavedVariables\PBProbeCD.lua"))
 SHOT = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+SHOT_C = Path(sys.argv[2]) if len(sys.argv) > 2 else None   # 战斗内截图
 CROP = (24, 96, 584, 216)   # 名字探针区（物理像素，TOPLEFT）
 
 
@@ -83,17 +87,20 @@ def main():
         print(f"    身份谓词    = {m_idp.group(1) if m_idp else '?'}")
         if n_text:
             print(f"    可读名      = {n_text.group(1)!r}")
-    if SHOT and SHOT.exists():
-        try:
-            from PIL import Image
-            img = Image.open(SHOT)
-            l, t, r, b = CROP
-            img.crop((l, t, min(r, img.width), min(b, img.height))).save(
-                SHOT.with_name("probe_name_crop.png"))
-            print(f"\n    截图已裁切 → {SHOT.with_name('probe_name_crop.png').name}"
-                  f"（人工看渲染的是真名还是乱码/遮罩）")
-        except ImportError:
-            print("\n    [!] 无 PIL，跳过裁切，直接人工看整图")
+    try:
+        from PIL import Image
+    except ImportError:
+        Image = None
+        print("\n    [!] 无 PIL，跳过裁切，直接人工看整图")
+    for shot, suffix, tagline in ((SHOT, "_p", "脱战"), (SHOT_C, "_c", "战斗内")):
+        if Image is None or not (shot and shot.exists()):
+            continue
+        img = Image.open(shot)
+        l, t, r, b = CROP
+        out = shot.with_name(f"probe_name_crop{suffix}.png")
+        img.crop((l, t, min(r, img.width), min(b, img.height))).save(out)
+        print(f"\n    [{tagline}]截图已裁切 → {out.name}"
+              f"（人工看渲染的是真名还是乱码/遮罩）")
 
     # ── C1 槽位 CD ──
     for state, label in (("slotsC", "战斗内"), ("slotsP", "脱战")):
