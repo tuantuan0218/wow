@@ -1750,24 +1750,17 @@ def run_hint(interval=0.2, frames=None):
 AUTO_RETRY_GAP = 0.35
 
 
-PRESS_PAGE_DELAY_S = 0.5   # 翻页→按 R 的间隔：changeactionbar 走服务
-# 器往返，0.2s 实测不够（R 误放上一页技能：04:02 拥抱账 8s 就是这么
-# 来的——按 5 翻痛页 R 却放了旧页拥抱）
-
-
 def tap_skill(key: str, dry: bool = False) -> None:
-    """技能发键（2026-11-19 用户定案）：技能键 5/6/7/8/9 是纯翻页宏
-    （只有 changeactionbar），施法键是 R（主动作条槽随页变化）。
-    序列：翻页 → PRESS_PAGE_DELAY_S 让客户端换页 → 按 R 放出当前页技能。
-    buff 键（. / ,）是直接施法宏，不走本函数（防把当前页技能乱放出去）。
+    """技能发键（2026-11-19 用户定案终版）：技能键 5/6/7/8/9 是纯翻页宏
+    （只有 changeactionbar），auto 只负责翻到正确技能页；施法键 R 由用户
+    自己按（「r不用管了 我自己按」）——auto 的 R 实证从未生效，有效施法
+    全是用户手动 R 放的。buff 键（. / ,）是直接施法宏，不走本函数。
     """
     if dry:
         return
     import press_macro as pm   # 函数内局部导入（同 run_auto/main 既有模式，
                                # 防 test/contract 无游戏环境启动时加载 user32）
     pm.tap(pm.VK[key])
-    time.sleep(PRESS_PAGE_DELAY_S)
-    pm.tap(pm.VK['r'])
 
 
 def auto_key_due(key: str, now: float, press_t: dict, retry_gap: float,
