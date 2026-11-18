@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: PBProbeCD
+## Notes: 全动作条 CD + 目标名字 双探针（goal 2026-11-20，验收后停用）
+## Author: local
+## Version: 1.0
+## SavedVariables: PBProbeCDDB
+PBProbeCD.lua
