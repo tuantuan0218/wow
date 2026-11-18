@@ -431,13 +431,22 @@ def grab() -> np.ndarray:
     global _dyn_anchor
     if _dyn_anchor is None:
         # 首帧/丢锚：全屏搜品红锚一次，锁定用户拖拽后的位置
-        full = np.asarray(_MSS.grab(_MSS.monitors[2]))[:, :, :3]
+        # 2026-11-18：原写死 monitors[2]（扩展屏在、WoW 在主屏时的下标），
+        # 副屏掉线后 monitors 只剩 [0=合成屏, 1=主屏] → IndexError、
+        # 全链路抓帧失败。改为选带 is_primary 的屏，兜底最后一项。
+        _mons = _MSS.monitors
+        _pri = next((m for m in _mons[1:] if m.get('is_primary')),
+                    _mons[-1])
+        full = np.asarray(_MSS.grab(_pri))[:, :, :3]
         b, g, r = (full[:, :, j].astype(np.int16) for j in range(3))
         mag = (r > 200) & (b > 200) & (g < 80)
         ys, xs = np.where(mag)
         # 取品红像素最多的 y 带作为锚（排除零星 UI 红色干扰）
         import collections
         rows = collections.Counter(ys // 30 * 30)
+        if not rows:
+            return full[:, :, ::-1].copy()   # 主屏上没有锚（游戏可能在
+                                             # 掉线的副屏上/最小化）
         by = rows.most_common(1)[0][0]
         sel = (ys >= by) & (ys < by + 40)
         if sel.sum() > 200:
