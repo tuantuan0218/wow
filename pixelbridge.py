@@ -2141,10 +2141,17 @@ def run_auto(interval=0.2, frames=None, dry=False,
                 if _bk is not None and fg_ok:
                     _key = _bk[0]
                     _since = _tn - press_t.get(_key, 0)
-                    # 按下后 2.5s 内结果未定不重按；过后仍缺 = 被 GCD 吞
-                    if _since > 2.5 or _key not in press_t:
+                    # 2026-11-19 止血：检测 API 坏（自定义 rank ID 查不到）
+                    # 时缺位码恒 5/6/7，原 2.5s 恒定重按 = 无限烧蓝（心火
+                    # 在身仍连按 6+ 次实证）。按 BACKOFF_STEPS 递增退避，
+                    # 封顶 60s；缺位码变化（补齐/切换）时清零。
+                    _bfails = bf.setdefault('fails', {})
+                    _gap = max(2.5, BACKOFF_STEPS[min(
+                        _bfails.get(_key, 0), len(BACKOFF_STEPS) - 1)])
+                    if _since > _gap or _key not in press_t:
                         pm.tap(VK[_key])
                         press_t[_key] = _tn
+                        _bfails[_key] = _bfails.get(_key, 0) + 1
                         last_key, last_press_t = _key, _tn
                         n_press += 1
                         state = (f'→ 已按 {_key}   {_bk[1]}'
@@ -2155,6 +2162,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         last_sig = sig
                         time.sleep(1.6)
                         continue
+                elif bf.get('fails'):
+                    bf['fails'].clear()   # 缺位码消失（补齐/切走）→ 复位
                 # 通道失效判定必须「持续」：单帧解码失败（CAL 抖动/抓帧
                 # 过渡态）不算失效，连续 30s 读不到才退回盲补。
                 if _smb in (0, 5, 6, 7):
