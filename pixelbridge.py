@@ -1750,6 +1750,11 @@ def run_hint(interval=0.2, frames=None):
 AUTO_RETRY_GAP = 0.35
 
 
+PAGE_LOCK_S = 2.0   # 翻页锁：翻页后 N 秒内不翻别的页（用户按 R 的窗口）
+# 2026-11-19 实证：04:48:34 翻 5（痛页）04:48:35 翻 9（灭页），用户 R
+# 按下时页已被翻走，痛永远轮不到放。
+
+
 def tap_skill(key: str, dry: bool = False) -> None:
     """技能发键（2026-11-19 用户定案终版）：技能键 5/6/7/8/9 是纯翻页宏
     （只有 changeactionbar），auto 只负责翻到正确技能页；施法键 R 由用户
@@ -2050,6 +2055,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
         time.sleep(3.0)
     last_sig = None
     last_key, last_press_t = None, 0.0
+    last_page_t = 0.0   # 最近一次翻页时刻（翻页锁，见 PAGE_LOCK_S）
     next_gap = retry_gap
     n_press = 0
     nofocus_n = 0
@@ -2312,13 +2318,21 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     state = (f'灭待发（GCD 中），目标 {hp} < '
                              f'斩杀线 {kill_line[0]:.0f}')
                     sig = f'swdgcd:{hp}'
+                elif time.time() - last_page_t < PAGE_LOCK_S:
+                    # 翻页锁：刚翻过页（用户 R 还没按），灭排队
+                    state = (f'灭待发（翻页锁 {time.time() - last_page_t:.1f}/'
+                             f'{PAGE_LOCK_S:.1f}s），目标 {hp} < '
+                             f'斩杀线 {kill_line[0]:.0f}')
+                    sig = f'swdpagelock:{hp}'
                 elif not dry and not pm.foreground_is_wow(hwnd):
                     nofocus_n += 1
                     state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
                     sig = 'nofocus' if nofocus_n % 15 else f'nofocus:{nofocus_n}'
                 else:
-                    tap_skill('9', dry)   # 翻页到灭页 + R 施放（2026-11-19）
+                    tap_skill('9', dry)   # 翻页到灭页（R 用户自己按）
                     n_press += 1
+                    last_page_t = time.time()   # 翻页锁登记（痛/瘟/拥/心爆
+                                                # 2s 内不抢页，用户按 R）
                     # 灭也占 GCD：登记进全局锁，防灭后 1.5s 内技能键照发
                     last_key, last_press_t = '9', time.time()
                     swd['streak'] = 0
@@ -2439,10 +2453,17 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     min_gap = MB_WIN_PY_MIN_GAP
                 else:
                     min_gap = retry_gap * 0.7
-                # 双门：单键年龄（auto_key_due）+ 全局 GCD 锁
-                # （auto_gcd_free，跨键挤兑 2026-11-17 00:56 实证根治）
+                # 三门：单键年龄（auto_key_due）+ 全局 GCD 锁
+                # （auto_gcd_free）+ 翻页锁（PAGE_LOCK_S：翻页后给用户
+                # 按 R 的窗口，防灭/心爆抢页把痛翻走 2026-11-19 实证）
                 due = auto_key_due(key, now, press_t, retry_gap,
                                    fails=dok['fails'])
+                page_ok = now - last_page_t >= PAGE_LOCK_S
+                if due and not page_ok:
+                    state = (f'{key} {name} 翻页锁 hold '
+                             f'{now - last_page_t:.1f}/{PAGE_LOCK_S:.1f}s')
+                    sig = f'pagelock:{key}'
+                    due = False
                 gcd_ok = auto_gcd_free(now, last_press_t)
                 if due and not gcd_ok:
                     # 单键年龄已到但撞全局锁：实话实说，别伪装成重按冷却
@@ -2455,7 +2476,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     sig = 'nofocus' if nofocus_n % 15 else f'nofocus:{nofocus_n}'
                 elif due and gcd_ok:
                     if key in ('5', '6', '7', '8', '9'):
-                        tap_skill(key, dry)   # 翻页 + R（buff 键直放不走这）
+                        tap_skill(key, dry)   # 翻页（R 用户自己按）
+                        last_page_t = now   # 翻页锁登记（2s 内不许抢页）
                     elif not dry:
                         pm.tap(pm.VK[key])
                     if key in ('5', '6', '7'):
@@ -3271,7 +3293,10 @@ def selftest() -> int:
             _saved_focus, _pm.focus = _pm.focus, (lambda hwnd: None)
 
             def _mk(sm, tgthpmax, **kw):
-                v = {'hp': 800, 'hpmax': 800, 'combat': True,
+                # hp=500/800=62.5%（2026-11-19 灭双条件规则：>80% 会触发
+                # _healthy 灭让路、心爆不按 → 探针断言全挂；62.5% 不触发
+                # 灭、过 50% 血比门，语义与旧规则探针一致）
+                v = {'hp': 500, 'hpmax': 800, 'combat': True,
                         'casting': False, 'castleft': 0, 'buffmiss': 0,
                         'ws': False, 'pwfdur': 600, 'ifdur': 600,
                         'tgtexist': True, 'skillmask': sm, 'tgtdot': 0,
@@ -3317,6 +3342,11 @@ def selftest() -> int:
             # dry=False 会真扫屏/真跑痛像素：合成帧语义下都打桩为不可用
             # → 走原 dry=True 时的同一条窗口兜底路径，断言仍成立。
             _mod.scan_dota_bars = lambda: None
+            # 翻页锁（PAGE_LOCK_S=2s）是真机节奏门：探针 0.01s/帧的压缩时序
+            # 下会把灭/心爆全挡住（2026-11-19 selftest 挂）。探针测决策链
+            # 不测节奏 → 置 0；语义由真机 PAGE_LOCK_S=2 承接。
+            _sv_pagelock = _mod.PAGE_LOCK_S
+            _mod.PAGE_LOCK_S = 0
             # run_auto 以 append 开日志：先清掉历史残留，断言才是本轮的。
             (_probe_dir / 'probe.log').unlink(missing_ok=True)
             run_auto(interval=0.01, frames=len(_seq) + 2, dry=True,
@@ -3398,6 +3428,7 @@ def selftest() -> int:
                 _mod.HERE, _mod.grab, _mod.decode_screen = (
                     _sv_here, _sv_grab, _sv_dec)
                 _mod.scan_dota_bars = _sv_bars
+                _mod.PAGE_LOCK_S = _sv_pagelock   # 恢复翻页锁（探针置 0）
             import shutil
             shutil.rmtree(_probe_dir, ignore_errors=True)   # 规则5：不残留
     _probe_run_auto()

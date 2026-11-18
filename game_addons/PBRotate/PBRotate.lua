@@ -143,6 +143,16 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
       return
     end
   end
+  -- 2026-11-19 诊断（记账断嫌疑）：SUCCEEDED 的 spellID 在本服可能是
+  -- secret —— pcall 比较静默失败 → 永不记账且无任何痕迹。recSkip 只计
+  -- 「确认是 secret」的（心爆/鞭笞等非 DoT 技能不匹配不算 skip）。
+  -- 下一场 SV 读 recSkip：>0 = secret 实锤 → 改听 CLEU SPELL_CAST_SUCCESS。
+  local okS, sec = pcall(function()
+    return isSecret and isSecret(spellID)
+  end)
+  if okS and sec then
+    stats.recSkip = (stats.recSkip or 0) + 1
+  end
 end
 
 -- ═ 一键宏导入 ═════════════════════════════════════════════════════════
