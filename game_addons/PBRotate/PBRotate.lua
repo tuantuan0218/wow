@@ -734,21 +734,10 @@ local function tickFunc()
       end
       parts[#parts + 1] = string.format("%02d", left)
     end
-    -- v13（2026-11-19）：灭 CD 真值第 4 段。灭有真 CD（SWD_CD=10s，
-    -- Python 本地记忆），CD 明文实证 → spellCdLeft 复用（du>REAL_CD_MIN
-    -- 滤 GCD）。只留 1309595（SV 实证 ID）：自定义服会重映射标准 rank
-    -- ID，32379/32996 兜底实测 alias 到恒定 88s 的假 CD（三次采样不动，
-    -- 真 CD 应递减）。读不到 → 00（Python 退回本地记忆）。
-    local swdLeft = 0
-    if spellCdLeft then
-      local okS, sl = pcall(spellCdLeft, { 1309595 })
-      if okS and type(sl) == "number" then
-        swdLeft = math.floor(sl + 0.5)
-        if swdLeft > 99 then swdLeft = 99 end
-        if swdLeft < 0 then swdLeft = 0 end
-      end
-    end
-    parts[#parts + 1] = string.format("%02d", swdLeft)
+    -- v13 已回滚（2026-11-19 实证：灭段接入后 PBRDotSecs 冻结恒 888，
+    -- 拥抱 8s 跨越战斗/脱战静止 20 分钟 —— spellCdLeft 对 1309595 的
+    -- 调用进了关键路径即冻结 tickFunc 导出块）。灭 CD 改由 PixelBridge
+    -- 格 fn 自己拼第 4 段（DOTSECS 仍是 8 位，前 6 位来自本导出）。
     _G.PBRDotSecs = table.concat(parts)
   end
 

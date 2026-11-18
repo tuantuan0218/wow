@@ -1750,7 +1750,9 @@ def run_hint(interval=0.2, frames=None):
 AUTO_RETRY_GAP = 0.35
 
 
-PRESS_PAGE_DELAY_S = 0.2   # 翻页→按 R 的间隔（客户端换页延迟）
+PRESS_PAGE_DELAY_S = 0.5   # 翻页→按 R 的间隔：changeactionbar 走服务
+# 器往返，0.2s 实测不够（R 误放上一页技能：04:02 拥抱账 8s 就是这么
+# 来的——按 5 翻痛页 R 却放了旧页拥抱）
 
 
 def tap_skill(key: str, dry: bool = False) -> None:
@@ -2356,7 +2358,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         dok['fails'].pop(_vk, None)
                     else:
                         dok['fails'][_vk] = dok['fails'].get(_vk, 0) + 1
-                        emit(f'[*] {_vk} 补发未生效（{_vk} {_l}）'
+                        emit(f'[*] {_vk} 补发未生效（账={_dleft.get(_vk)}）'
                              f'退避={BACKOFF_STEPS[min(dok["fails"][_vk], 5)]:.0f}s',
                              flush=True)
                     dok['verify'] = None
