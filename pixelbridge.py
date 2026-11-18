@@ -2055,8 +2055,10 @@ def run_auto(interval=0.2, frames=None, dry=False,
     dotleft = {}         # '5'/'6'/'7' → 剩余秒（条宽/满宽 × 基值时长）
     bscan = {'t': 0.0, 'last': None}   # 条扫描降频：上次时刻 + 上次结果
     # DoT 真值（2026-11-19 定案）：DOTSECS 格（PBRotate 回执账透传）。
-    # miss=缺位首见时刻（防账本抖动误补）, left=剩余秒缓存, raw=上次解码值
-    dok = {'bars': None, 'press_t': -1e9, 't': 0.0, 'miss': {}, 'left': {}}
+    # miss=缺位首见时刻（防账本抖动误补）, left=剩余秒缓存, raw=上次解码值,
+    # fails=连续补发未生效次数（退避）, verify=待验证的发键（2.5s 后看账）
+    dok = {'bars': None, 'press_t': -1e9, 't': 0.0, 'miss': {}, 'left': {},
+           'fails': {}, 'verify': None}
     # 后台 DoTimer OCR 线程已停用（糊名误补根因，见 parse_dotsecs）；
     # DotOcrWorker 类保留作回滚（翻回：取消下两行注释 + 恢复 _obars 块）。
     dokw = DotOcrWorker(period=1.0)
@@ -2306,6 +2308,21 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     for k, n in (('5', '痛'), ('6', '瘟疫'), ('7', '拥抱'))),
                     flush=True)
             if _dleft is not None:
+                # 补发验证：按 5/6/7 后 2.5s 看账 —— 到账=生效（退避清零），
+                # 没到账=失败（fails+1 → 重按间隔按 BACKOFF_STEPS 递增）。
+                # 根治 2026-11-19 03:31 事故：miss 补痛连发 7 次没挂上仍
+                # 恒 3s 重发（README 事故三同款：补了没生效仍高频重发）。
+                _vf = dok.get('verify')
+                if _vf is not None and _now - _vf['at'] >= 2.5:
+                    _vk = _vf['key']
+                    if _dleft.get(_vk, 0) > 0:
+                        dok['fails'].pop(_vk, None)
+                    else:
+                        dok['fails'][_vk] = dok['fails'].get(_vk, 0) + 1
+                        emit(f'[*] {_vk} 补发未生效（{_vk} {_l}）'
+                             f'退避={BACKOFF_STEPS[min(dok["fails"][_vk], 5)]:.0f}s',
+                             flush=True)
+                    dok['verify'] = None
                 for k in ('5', '6', '7'):
                     _l = _dleft[k]
                     if _l > 0:
@@ -2366,7 +2383,9 @@ def run_auto(interval=0.2, frames=None, dry=False,
                 # 否则快照还没刷新就重按，每发都在剪刚落地的 DoT、白占 GCD
                 # （实测 04:30 痛连按 8 次）。8 用 GCD 硬门，其余保持原节奏。
                 if key in ('5', '6', '7'):
-                    min_gap = DOT_KEY_GAP_S
+                    # 失败退避：连续补了没生效，重按间隔 3→6→12→24→60 递增
+                    min_gap = max(DOT_KEY_GAP_S, BACKOFF_STEPS[min(
+                        dok['fails'].get(key, 0), len(BACKOFF_STEPS) - 1)])
                 elif key == '8':
                     min_gap = MB_WIN_PY_MIN_GAP
                 else:
@@ -2388,7 +2407,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     if not dry:
                         pm.tap(pm.VK[key])
                     if key in ('5', '6', '7'):
-                        dok['press_t'] = now   # 1~3s 后 OCR 验证是否落地
+                        dok['press_t'] = now
+                        dok['verify'] = {'key': key, 'at': now}  # 2.5s 后看账
                     if key == '5':
                         win['pain'] = now + PAIN_WIN_PY   # 记在位窗口
                     elif key == '6':
