@@ -42,14 +42,14 @@ Lua 的 `local` 只在其后的作用域生效。把 `local _diagAcc = 0` 写在
 | 量 | 值 |
 |---|---|
 | `CW, CH, GAP` | `64, 22, 4` |
-| `COLS, ROWS` | `4, 2`（2026-11-17 用户定案：2 行 × 4 列，替代单行 8 格）|
+| `COLS, ROWS` | `4, 3`（2026-11-19：+DOTSECS 格，9 格 3 行；第 3 行只有 1 格）|
 | 第 i 格 | `row=(i-1)//4, col=(i-1)%4` |
 | 字号 | 数据格 15pt / CAL 9pt，无 OUTLINE |
 
 Python 截屏区：`ANCHOR_DX=24, ANCHOR_DY=24`，阵列 4 格 × 68 − 4 = 268 逻辑 px
-宽、2 行 × 26 − 4 = 48 高；`ANCHOR_W=760, ANCHOR_H=336`。
+宽、3 行 × 26 − 4 = 74 高；`ANCHOR_W=580, ANCHOR_H=200`（覆盖 scale 1.0~2.0）。
 
-## 2. 格位表（CAL + 7 数据格 = 8 格）
+## 2. 格位表（CAL + 8 数据格 = 9 格）
 
 | # | id | bg RGB | 类型 | 输出 |
 |---|---|---|---|---|
@@ -61,6 +61,7 @@ Python 截屏区：`ANCHOR_DX=24, ANCHOR_DY=24`，阵列 4 格 × 68 − 4 = 268
 | 6 | `SKILLMASK` | 40,120,200 | 数值 | PBRotate 决策序号：1=痛 2=瘟疫 3=拥抱 4=震爆 `0`=待机 `--`=未导出；脱战扩展 5=缺心火 6=缺韧 7=缺神圣（缺即补，**2026-11-18 用户定案关闭**：AUTO_BUFF=false 时 Lua 恒导 0，Python 缺即补/盲补/keeper 全关）|
 | 7 | `TGTHPMAX` | 60,60,190 | 数值 | UnitHealthMax("target") 透传 / `--` |
 | 8 | `TGTHP` | 160,40,220 | 数值 | `UnitHealth("target")` 机密值 SetText 透传上屏；斩杀灭（键9）判定数据源 |
+| 9 | `DOTSECS` | 190,120,30 | 数值 | `"PPLLDD"` 6 位纯数字：痛/瘟疫/拥抱各 2 位剩余秒（00-99，前导零在 int() 后由 Python zfill(6) 补回）。源 = PBRotate `_G.PBRDotSecs`（dotState 回执账 `exp-GetTime`；痛无真 CD 故不走 GetSpellCooldown；脱战 oocVerify 清账→全 00）。`--` = PBRotate 未运行。取代 DoTimer 截图 OCR（2026-11-19 用户定案，OCR 糊名误补根因见 git log） |
 
 2026-11-17 用户定案退役：`CASTING/CASTLEFT`（读条保护失效，空按由 GCD 锁
 兜底）、`BUFFMISS/WS/PWFDUR/IFDUR`（脱战补 buff 改走 SKILLMASK 缺位码 +

@@ -2054,12 +2054,13 @@ def run_auto(interval=0.2, frames=None, dry=False,
     dotfull = {}         # '5'/'6'/'7' → 见过的最大条宽（= 满宽基准）
     dotleft = {}         # '5'/'6'/'7' → 剩余秒（条宽/满宽 × 基值时长）
     bscan = {'t': 0.0, 'last': None}   # 条扫描降频：上次时刻 + 上次结果
-    # DoT OCR 真值（2026-11-18）：bars=上次识别结果, press_t=上次触发时刻,
-    # miss=连续缺位计数（防单次 OCR 漏检误补）, left=剩余秒缓存
+    # DoT 真值（2026-11-19 定案）：DOTSECS 格（PBRotate 回执账透传）。
+    # miss=缺位首见时刻（防账本抖动误补）, left=剩余秒缓存, raw=上次解码值
     dok = {'bars': None, 'press_t': -1e9, 't': 0.0, 'miss': {}, 'left': {}}
-    # 后台 OCR：每 2.5s 读一次 DoTimer 条（主循环零阻塞）
+    # 后台 DoTimer OCR 线程已停用（糊名误补根因，见 parse_dotsecs）；
+    # DotOcrWorker 类保留作回滚（翻回：取消下两行注释 + 恢复 _obars 块）。
     dokw = DotOcrWorker(period=1.0)
-    if not dry:
+    if False and not dry:
         dokw.start()   # dry/探针不启动：真实抓图+推理会与假快照赛跑
     prev_bars_map = []   # 旧色块路径遗留（未启用）
     _SM2WIN = {1: 'pain', 2: 'dp', 3: 've'}
@@ -2157,14 +2158,15 @@ def run_auto(interval=0.2, frames=None, dry=False,
                             last_sig = sig
                             time.sleep(1.6)
                             continue
-            # 脱战也把 DoT OCR 快照刷进日志（战斗中才据此决策），
-            # 便于非战斗时核对条真值。
-            _ob = dokw.bars
-            if _ob is not None and dokw.t != dok.get('t'):
-                dok['t'] = dokw.t
-                emit('[*] DoT OCR: ' + ' '.join(
-                    f"{b['name']}={b['secs'] if b['secs'] is not None else '缺'}"
-                    for b in _ob), flush=True)
+            # 脱战也把 DoT 真值刷进日志（战斗中才据此决策），
+            # 便于非战斗时核对 DOTSECS 格透传。
+            _ob = dotsecs_left(vals)
+            if _ob is not None and vals.get('dotsecs') != dok.get('raw'):
+                dok['raw'] = vals.get('dotsecs')
+                emit('[*] DoT真值: ' + ' '.join(
+                    f"{n}={'缺' if _ob[k] <= 0 else str(_ob[k]) + 's'}"
+                    for k, n in (('5', '痛'), ('6', '瘟疫'), ('7', '拥抱'))),
+                    flush=True)
             if fg_ok:
                 state, sig = '脱战（待机中）', 'peace'
             else:
@@ -2291,38 +2293,26 @@ def run_auto(interval=0.2, frames=None, dry=False,
             #   · 条在位但 Lua 判缺（回执账滞后）→ 信条 → 待机
             #   · 条读不到 → 退回旧窗口轮转逻辑
             _now = time.time()
-            # ── DoT 真值：后台 OCR 线程读 DoTimer 条（2026-11-18 定案）──
-            # 条上直接写着「技能名 + 剩余秒」。后台每 2.5s 刷一次快照，
-            # 主循环零阻塞读取 —— 两次按键之间到期/被驱散也能及时发现。
-            # 名字在但无数字 = 该 DoT 不在位（放大图核实：条填充 0%）。
-            _obars = dokw.bars
-            if _obars is not None and dokw.t != dok.get('t'):
-                dok['t'] = dokw.t
-                _txt = ' '.join(
-                    f"{b['name']}={b['secs'] if b['secs'] is not None else '缺'}"
-                    for b in _obars)
-                emit(f'[*] DoT OCR: {_txt or "无"}', flush=True)
-            if _obars is not None and _now - dokw.t > 8.0:
-                _obars = None       # 快照过期（OCR 线程卡住/抓图失败）→ 兜底
-            if _obars:
-                # 连续 2 次确认缺位才补（防 OCR 漏检导致误补）
-                for b in _obars:
-                    k = b['key']
-                    if b['secs'] is not None:
+            # ── DoT 真值：DOTSECS 格（2026-11-19 定案，取代 DoTimer OCR）──
+            # PBRotate dotState 回执账经色块透传（"PPLLDD" 6 位数字）。
+            # 同一账本就是 Lua decide() 的判据，两源天然一致；0 = 无记录/
+            # 已到期/脱战清账。解码失败 → 退回旧窗口轮转，绝不猜。
+            # （回滚：2026-11-18 OCR 路线见 git log a85064a 前一版 _obars 块）
+            _dleft = dotsecs_left(vals)
+            if _dleft is not None and vals.get('dotsecs') != dok.get('raw'):
+                dok['raw'] = vals.get('dotsecs')
+                emit('[*] DoT真值: ' + ' '.join(
+                    f"{n}={'缺' if _dleft[k] <= 0 else str(_dleft[k]) + 's'}"
+                    for k, n in (('5', '痛'), ('6', '瘟疫'), ('7', '拥抱'))),
+                    flush=True)
+            if _dleft is not None:
+                for k in ('5', '6', '7'):
+                    _l = _dleft[k]
+                    if _l > 0:
                         dok['miss'].pop(k, None)
-                        dok['left'][k] = b['secs']
+                        dok['left'][k] = _l
                     elif k not in dok['miss']:
                         dok['miss'][k] = _now
-                # 条整行消失（DoTimer 直接移除该行）也等于缺位：
-                # 用「期望键 - 实际出现的键」补齐，否则永远检测不到。
-                _present = {b['key'] for b in _obars}
-                for k in ('5', '6', '7'):
-                    if k not in _present and k not in dok['miss']:
-                        dok['miss'][k] = _now
-                    elif k in _present and k in dok['miss'] and any(
-                            b['key'] == k and b['secs'] is not None
-                            for b in _obars):
-                        dok['miss'].pop(k, None)
                 for k in ('5', '6', '7'):
                     if (k in dok['miss']
                             and _now - dok['miss'][k] >= MISS_CONFIRM_S):
@@ -2331,16 +2321,20 @@ def run_auto(interval=0.2, frames=None, dry=False,
                 else:
                     if sm == 4 and _now < win['mb']:
                         sm = 0
+                    # 注：不再「信账」压 skillmask（2026-11-19 live 实证删除）。
+                    # dotsecs 与 skillmask 同源（同一 dotState），账上有秒数而
+                    # sk 说缺的唯一场景是「账本盲但光环在（含被驱散）」——
+                    # 信账会压掉本该补的痛，最长压 18s。
                     elif sm in (1, 2, 3):
-                        sm = 0       # Lua 判缺但条上有秒数：信条
+                        pass         # 信 Lua 决策（账本盲≠光环不在）
                     else:
-                        # 剩余 <= REFRESH_LEAD 提前补（不等条走空）
-                        for b in _obars:
-                            _l = b['secs']
-                            if _l is not None and 0 < _l <= REFRESH_LEAD:
-                                sm = {'5': 1, '6': 2, '7': 3}[b['key']]
+                        # 剩余 <= REFRESH_LEAD 提前补（不等账走空）
+                        for k in ('5', '6', '7'):
+                            _l = _dleft[k]
+                            if 0 < _l <= REFRESH_LEAD:
+                                sm = {'5': 1, '6': 2, '7': 3}[k]
                                 break
-            elif True:
+            else:
                 # 还没做过 OCR：退回旧窗口轮转逻辑
                 if sm in (1, 2, 3) and _now < win[_SM2WIN[sm]]:
                     for _c in (sm % 3 + 1, (sm + 1) % 3 + 1):
@@ -3294,29 +3288,14 @@ def selftest() -> int:
             _mod.AUTO_BUFF = _sv_ab
             _mod.decode_screen = _old_d
 
-            # 2026-11-18 DoT OCR 决策：注入假快照（痛缺位、拥抱 20s），
-            # 连续两拍后应补 5；拥抱有秒数则不得重按 7。
-            _sv_worker = DotOcrWorker
-
-            class _FakeWorker:
-                def __init__(self, period=2.5):
-                    self.bars = [{'key': '5', 'name': '暗言术：痛',
-                                  'secs': None, 'y': 10.0},
-                                 {'key': '7', 'name': '吸血鬼的拥抱',
-                                  'secs': 20, 'y': 55.0}]
-                    self.t = 1e18      # 恒新鲜（真实实现写 time.time()）
-                    self.err = 0
-
-                def start(self):
-                    pass
-
-                def stop(self):
-                    pass
-
-            _mod.DotOcrWorker = _FakeWorker
+            # 2026-11-19 DoT 真值（DOTSECS 格）：注入假账（痛缺=0、拥抱
+            # 20s），确认窗后应补 5；拥抱有秒数则不得重按 7。
             _sv_confirm = _mod.MISS_CONFIRM_S
             _mod.MISS_CONFIRM_S = 0.0     # 探针不等 5s 确认窗
-            _seq3 = [_mk(0, 800)] * 6      # 6 帧战斗，sm=0（Lua 认为都在位）
+            _seq3 = [_mk(0, 800, dotsecs=724)] * 6
+            # 724 = zfill(6) 后 000724：痛 0s（缺）瘟疫 0s 拥抱 24s？
+            # 不对 —— 7→000724 拆为 00/07/24（痛 0 瘟 7 拥 24）。
+            # 用意：痛缺应补 5，瘟疫 7s>REFRESH_LEAD 不补，拥抱 24s 不补。
             _st['i'] = -1
 
             def _d3(img):
@@ -3326,10 +3305,9 @@ def selftest() -> int:
             run_auto(interval=0.01, frames=len(_seq3) + 1, dry=False,
                      log=str(_probe_dir / 'probe3.log'))
             _log3 = (_probe_dir / 'probe3.log').read_text(encoding='utf-8')
-            assert 'DoT OCR' in _log3, 'OCR 快照未进入日志'
-            assert '已按 5' in _log3, 'DoT 缺位未补（OCR 决策断）'
-            assert '已按 7' not in _log3, '条上有秒数却重按了 7'
-            _mod.DotOcrWorker = _sv_worker
+            assert 'DoT真值' in _log3, 'DOTSECS 快照未进入日志'
+            assert '已按 5' in _log3, 'DoT 缺位未补（DOTSECS 决策断）'
+            assert '已按 7' not in _log3, '账上有秒数却重按了 7'
             _mod.MISS_CONFIRM_S = _sv_confirm
             _mod.decode_screen = _old_d
         finally:
