@@ -51,6 +51,11 @@ local painT = 0         -- 前向声明：痛在位窗口截止（v5），注释
 local PAIN_WINDOW = 16.0 -- 同上
 local painMem = {}      -- 痛窗口按目标记忆：名字 → painT（v5.1，切回不重补；
                         -- 名字战斗中若也机密则退化为单槽 v5。同名怪共用槽）
+-- 决策归因（2026-11-19 用户定案非视觉路线）：SUCCEEDED 的 spellID 若是
+-- secret（pcall 比较静默失败 → 永不记账），改用「最近 2.5s 内的 DoT 决策」
+-- 归因记账——decide 返回 DOTS 成员时记录，GCD 冻结期间决策保持，归因窗
+-- 安全。明文场景不受影响（归因只在 spellID 匹配全失败时启用）。
+local lastDotDecision, lastDotT = nil, 0
 -- v7 痛真值：暴雪原生 AuraContainer（Musca Auras 同款配方，GPL-2.0 实证
 -- 在本服战斗中可用）。容器绑 "target"，candidateFilters.includeSpellIDs
 -- 只放痛 12 阶；匹配到光环 → 按钮分配 → 按钮出现 = 痛在位。旗标是普通
@@ -146,12 +151,23 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
   -- 2026-11-19 诊断（记账断嫌疑）：SUCCEEDED 的 spellID 在本服可能是
   -- secret —— pcall 比较静默失败 → 永不记账且无任何痕迹。recSkip 只计
   -- 「确认是 secret」的（心爆/鞭笞等非 DoT 技能不匹配不算 skip）。
-  -- 下一场 SV 读 recSkip：>0 = secret 实锤 → 改听 CLEU SPELL_CAST_SUCCESS。
   local okS, sec = pcall(function()
     return isSecret and isSecret(spellID)
   end)
   if okS and sec then
     stats.recSkip = (stats.recSkip or 0) + 1
+  end
+  -- 决策归因兜底（非视觉路线）：spellID 匹配全失败时，拿最近 2.5s 内的
+  -- DoT 决策当真值记账。GCD 冻结期间 decide 返回 nil（决策保持），归因
+  -- 窗安全；明文场景不会走到这（主路径已 return）。一次归因只用一次。
+  if lastDotDecision and (GetTime() - lastDotT) <= 2.5 then
+    local sp = lastDotDecision
+    lastDotDecision = nil
+    stats.recAttr = (stats.recAttr or 0) + 1
+    if ResolveDotDuration then
+      local dur = ResolveDotDuration(sp.ids[1], sp)
+      dotState.dots[sp.ids[1]] = { exp = GetTime() + dur, duration = dur }
+    end
   end
 end
 
@@ -723,6 +739,13 @@ local function tickFunc()
     if okD then
       _G.PBRNextSpellID = sp and sp.ids[1] or 0
       if sp then
+        -- 决策归因记录（只记 DoT 族，MB 不记；SUCCEEDED 兜底用）
+        for _, dsp in ipairs(DOTS) do
+          if sp == dsp then
+            lastDotDecision, lastDotT = dsp, now
+            break
+          end
+        end
         lastDecision = sp.label .. "→宏"
         -- v10：决策变化才记 hist，防每拍刷；v11 起含「心爆 CD 待机」项
         if sp.label ~= lastHistLabel then
