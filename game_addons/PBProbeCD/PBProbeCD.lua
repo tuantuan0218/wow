@@ -1,4 +1,4 @@
--- PBProbeCD v1.1 — 全动作条 CD + 目标名字 双探针（2026-11-20 goal Phase 1）
+-- PBProbeCD v1.2 — 全动作条 CD + 目标名字 双探针（2026-11-20 goal Phase 1）
 --
 -- 探什么：
 --   A. 动作条槽位 1-120 的 CD 可读性（login/战斗开始/战斗中/战斗后四段采样）
@@ -7,17 +7,19 @@
 --      · spell 槽：C_Spell.GetSpellCooldown(spellID) 逐字段
 --      · duration 对象方法电池：GetRemainingDuration（Musca 实证主通道，
 --        SecretRestrictions.lua:117）+ IsZero/HasExpired/GetSeconds/
---        GetMilliseconds/.seconds/Copy —— 旧探针只试过后三个，全部补齐
+--        GetMilliseconds/.seconds —— 旧探针只试过后三个，全部补齐
 --   B. 目标名字：UnitName("target") 机密态记录 + SetText 透传渲染
---   C. follow 行（v1.1 新增）：灭(1309595) 槽的 CD 原始值三路透传渲染
+--   C. follow 行：灭(1309595) 槽的 CD 原始值三路透传渲染
 --      （GetActionCooldown.duration / duration对象.GetRemainingDuration /
 --      GetSpellCooldown.duration），不判密、不比较，截图判读是
 --      「引擎遮罩 vs 渲染真值」的唯一可靠答案
 --
--- 防炸铁律（README 事故五/七 + v13 冻结 + 2026-11-20 复盘）：
+-- 防炸铁律（README 事故五/七 + v13 冻结 + 2026-11-20 复盘，v1.2 全量收紧）：
 --   · 机密检测只用 issecretvalue；对可能机密的值绝不 type()/比较/运算/
 --     真值测试（if v then 也算测试）——旧 CD 通道 left<=0.01 就是这么死的
---   · 证实非机密后才可以 type()/比较
+--   · 判别一律 tag() 先行（全 pcall）：机密/明文/nil/userdata 只看返回串
+--   · 对象字段索引也算触碰：dur.GetSeconds 必须包 pcall
+--     （Musca SecretRestrictions.lua:117 同款）
 --   · 落盘前全部过 tag() 转纯文本，防 /reload 序列化崩溃
 --   · 本探针独立帧/事件驱动，绝不碰 PBRotate/PixelBridge 的任何路径
 --
@@ -31,11 +33,11 @@
 -- 取证：/reload 后读 SavedVariables\PBProbeCDDB.lua；
 --       名字/follow 渲染需在 /reload 前截屏（渲染不落盘）。
 
-local VERSION = "v1.1"
+local VERSION = "v1.2"
 local isv = issecretvalue
 local FOLLOW_SPELL = 1309595     -- 灭（本服自定义 ID，v13 冻结事故主角）
 
--- ── tag(): 任意值 → 纯文本描述（绝不返回 secret 本体） ──────────────
+-- ── tag(): 任意值 → 纯文本描述（唯一安全判别器，绝不返回 secret 本体） ─
 local function tag(v)
   local ok, r = pcall(function()
     if isv and isv(v) then return "SEC" end
@@ -59,7 +61,30 @@ local function call(fn, ...)
   return { tag(a), tag(b), tag(c), tag(d), tag(e) }
 end
 
--- ── duration 对象方法电池（全 pcall；对象判据 dur ~= nil，不是 table） ─
+-- ── duration 对象方法电池（tag 先行；索引也包 pcall） ─────────────────
+-- 方法索引/字段索引都可能抛（forbidden object），一律 pcall（Musca :117 同款）。
+local DOBJ_METHODS = {
+  { name = "GetRemainingDuration", key = "rem" },   -- Musca 实证主通道
+  { name = "IsZero",                key = "dz" },
+  { name = "HasExpired",            key = "dex" },
+  { name = "GetSeconds",            key = "dgs" },
+  { name = "GetMilliseconds",       key = "dgm" },
+}
+
+local function probe_methods(dur, row, prefix)
+  for _, m in ipairs(DOBJ_METHODS) do
+    local okI, meth = pcall(function() return dur[m.name] end)
+    if okI and meth ~= nil then
+      local okC, r = pcall(meth, dur)
+      row[prefix .. "_" .. m.key] = okC and tag(r) or "THROW"
+    else
+      row[prefix .. "_" .. m.key] = okI and "nomethod" or "THROW"
+    end
+  end
+  local okSec, sec = pcall(function() return dur.seconds end)
+  row[prefix .. "_dsf"] = okSec and tag(sec) or "THROW"
+end
+
 local function probe_dobj(sid, row, prefix)
   if not (C_Spell and C_Spell.GetSpellCooldownDuration) then return end
   local ok, dur = pcall(C_Spell.GetSpellCooldownDuration, sid, true)
@@ -67,29 +92,10 @@ local function probe_dobj(sid, row, prefix)
     row[prefix .. "_dobj"] = "THROW"
     return
   end
-  if dur == nil then
-    row[prefix .. "_dobj"] = "nil"
-    return
-  end
-  row[prefix .. "_dobj"] = tag(dur)
-  -- 主通道：GetRemainingDuration（Musca IsDurationObject 实证方法名）
-  local okR, rem = pcall(dur.GetRemainingDuration, dur)
-  row[prefix .. "_rem"] = okR and tag(rem) or "THROW"
-  -- 其余方法电池
-  local okZ, z = pcall(dur.IsZero, dur)
-  row[prefix .. "_dz"] = okZ and tag(z) or "THROW"
-  local okE, ex = pcall(dur.HasExpired, dur)
-  row[prefix .. "_dex"] = okE and tag(ex) or "THROW"
-  if dur.GetSeconds then
-    local okS, s = pcall(dur.GetSeconds, dur)
-    row[prefix .. "_dgs"] = okS and tag(s) or "THROW"
-  end
-  if dur.GetMilliseconds then
-    local okM, m = pcall(dur.GetMilliseconds, dur)
-    row[prefix .. "_dgm"] = okM and tag(m) or "THROW"
-  end
-  local okSec, sec = pcall(function() return dur.seconds end)
-  row[prefix .. "_dsf"] = okSec and tag(sec) or "THROW"
+  local t = tag(dur)             -- 机密/nil/userdata 只看 tag 串
+  row[prefix .. "_dobj"] = t
+  if t ~= "ud" then return end   -- nil/SEC/THROW/其他：不进方法电池
+  probe_methods(dur, row, prefix)
 end
 
 local function probe_spell(sid, row, prefix)
@@ -135,7 +141,7 @@ local function probe_slot(slot)
   local row = { slot = slot }
   local okH, has = pcall(HasAction, slot)
   row.has = okH and tag(has) or "THROW"
-  if not (okH and has == true) then return row end   -- has 已证实非机密布尔
+  if not (okH and row.has == "b:1") then return row end
 
   row.acd = call(GetActionCooldown, slot)
   row.acdSecret = (C_Secrets and C_Secrets.ShouldActionCooldownBeSecret)
@@ -151,38 +157,43 @@ local function probe_slot(slot)
   local at = (isv and isv(atype)) and nil or atype
   local sid
   if at == "spell" then
-    sid = aid
+    if not (isv and isv(aid)) then sid = aid end
   elseif at == "macro" and type(GetMacroSpell) == "function" then
     local okM, mspell = pcall(GetMacroSpell, aid)
-    if okM and type(mspell) == "number" then sid = mspell end
+    if okM and not (isv and isv(mspell))
+        and type(mspell) == "number" then
+      sid = mspell
+    end
   end
-  if sid and C_Spell then probe_spell(sid, row, "sp") end
+  -- sid 只在证实非机密时被赋值，~= nil 安全
+  if sid ~= nil and C_Spell then probe_spell(sid, row, "sp") end
   return row
 end
 
--- ── 灭槽位发现（follow 渲染用；证实非机密才比较） ────────────────────
+-- ── 灭槽位发现（follow 渲染用；判密后才比较） ────────────────────────
 local followSlot = nil
 local function find_follow_slot()
+  followSlot = nil
   for slot = 1, 120 do
     local okH, has = pcall(HasAction, slot)
-    if okH and has == true then
+    if okH and tag(has) == "b:1" then
       local okI, atype, aid = pcall(GetActionInfo, slot)
-      if okI and not (isv and isv(atype)) and not (isv and isv(aid)) then
-        if atype == "spell" and aid == FOLLOW_SPELL then
+      local at = (not okI) and nil or ((isv and isv(atype)) and nil or atype)
+      if at == "spell" then
+        if not (isv and isv(aid)) and aid == FOLLOW_SPELL then
           followSlot = slot
           return slot
         end
-        if atype == "macro" and type(GetMacroSpell) == "function" then
-          local okM, mspell = pcall(GetMacroSpell, aid)
-          if okM and type(mspell) == "number" and mspell == FOLLOW_SPELL then
-            followSlot = slot
-            return slot
-          end
+      elseif at == "macro" and type(GetMacroSpell) == "function" then
+        local okM, mspell = pcall(GetMacroSpell, aid)
+        if okM and not (isv and isv(mspell))
+            and type(mspell) == "number" and mspell == FOLLOW_SPELL then
+          followSlot = slot
+          return slot
         end
       end
     end
   end
-  followSlot = nil
   return nil
 end
 
@@ -217,7 +228,7 @@ local function full_scan(tagName)
     :format(tagName, ms, tostring(swdSlot)))
 end
 
--- ── 战斗中滚动采样（每槽独立 pcall；isv 先行，绝不 type/比较机密） ────
+-- ── 战斗中滚动采样（每槽独立 pcall；tag 先行，绝不比较机密） ──────────
 local MID_MAX = 30
 
 local function mid_sample()
@@ -227,35 +238,51 @@ local function mid_sample()
   local active = {}
   for slot = 1, 120 do
     local okH, has = pcall(HasAction, slot)
-    if okH and has == true then
+    if okH and tag(has) == "b:1" then
       local okA, s, d = pcall(GetActionCooldown, slot)
-      -- isv 先行；证实非机密才 type/比较
-      if okA and not (isv and isv(d)) and type(d) == "number" and d > 3 then
-        active[#active + 1] = slot .. "=" .. string.format("%.0f", d)
+      -- tag 先行判密；证实非机密才数值化比较
+      local td = okA and tag(d) or "THROW"
+      if td:sub(1, 2) == "n:" then
+        local num = tonumber(td:sub(3))
+        if num and num > 3 then
+          active[#active + 1] = slot .. "=" .. string.format("%.0f", num)
+        end
       end
     end
   end
+
   snap.actives = #active
   snap.slots = active
   -- 灭 CD 逐帧观察（冻结检测核心：值应随时间递减）
   local okS, info = pcall(C_Spell.GetSpellCooldown, FOLLOW_SPELL)
-  if okS and info ~= nil then
-    local okD, du = pcall(function() return info.duration end)
-    local okT, st = pcall(function() return info.startTime end)
-    local okA, ac = pcall(function() return info.isActive end)
-    snap.swd = (okD and tag(du) or "THROW") .. "/"
-    .. (okT and tag(st) or "THROW") .. "/"
-    .. (okA and tag(ac) or "THROW")
+  if okS then
+    local ti = tag(info)
+    if ti == "tbl" or ti == "ud" then
+      local okD, du = pcall(function() return info.duration end)
+      local okT, st = pcall(function() return info.startTime end)
+      local okA, ac = pcall(function() return info.isActive end)
+      snap.swd = (okD and tag(du) or "THROW") .. "/"
+      .. (okT and tag(st) or "THROW") .. "/"
+      .. (okA and tag(ac) or "THROW")
+    else
+      snap.swd = ti
+    end
   else
-    snap.swd = okS and "notbl" or "THROW"
+    snap.swd = "THROW"
   end
-  -- GCD 见证：duration 对象 GetRemainingDuration(589)
+  -- GCD 见证：589 的 duration 对象 GetRemainingDuration
   local okG, gdur = pcall(C_Spell.GetSpellCooldownDuration, 589, true)
-  if okG and gdur ~= nil then
-    local okR, rem = pcall(gdur.GetRemainingDuration, gdur)
-    snap.gcd589 = okR and tag(rem) or "THROW"
+  if okG then
+    local t = tag(gdur)
+    if t == "ud" then
+      local gr = {}
+      probe_methods(gdur, gr, "g")
+      snap.gcd589 = gr["g_rem"] or "nil"
+    else
+      snap.gcd589 = t
+    end
   else
-    snap.gcd589 = okG and "noobj" or "THROW"
+    snap.gcd589 = "THROW"
   end
   DB.mid[#DB.mid + 1] = snap
   if #DB.mid > MID_MAX then table.remove(DB.mid, 1) end
@@ -304,29 +331,51 @@ end
 
 -- follow 行：灭槽 CD 三路原始值透传（0.2s 节流，绝不判密/比较）
 local function follow_tick()
+  -- ACD：GetActionCooldown(灭槽).duration 原样
   if followSlot then
     local okA, s, d = pcall(GetActionCooldown, followSlot)
     if okA then pcall(acdFS.SetText, acdFS, d) end
   else
-    acdFS:SetText("-")
+    acdFS.SetText("-")
   end
+  -- DOBJ：GetRemainingDuration 返回值原样（机密数字就在这里透传）
   if C_Spell and C_Spell.GetSpellCooldownDuration then
     local ok, dur = pcall(C_Spell.GetSpellCooldownDuration, FOLLOW_SPELL, true)
-    if ok and dur ~= nil then
-      local okR, rem = pcall(dur.GetRemainingDuration, dur)
-      if okR then pcall(dobjFS.SetText, dobjFS, rem) end
+    if ok then
+      local t = tag(dur)
+      if t == "ud" then
+        local okI, meth = pcall(function() return dur.GetRemainingDuration end)
+        if okI and meth ~= nil then
+          local okR, rem = pcall(meth, dur)
+          if okR then
+            pcall(dobjFS.SetText, dobjFS, rem)
+          else
+            dobjFS.SetText("ERR")
+          end
+        else
+          dobjFS.SetText(okI and "nomethod" or "ERR")
+        end
+      else
+        dobjFS.SetText(t)
+      end
     else
-      dobjFS:SetText(ok and "noobj" or "ERR")
+      dobjFS.SetText("ERR")
     end
   else
-    dobjFS:SetText("n/a")
+    dobjFS.SetText("n/a")
   end
+  -- SWDCD：C_Spell.GetSpellCooldown(1309595).duration 原样
   local okS, info = pcall(C_Spell.GetSpellCooldown, FOLLOW_SPELL)
-  if okS and info ~= nil then
-    local okD, d = pcall(function() return info.duration end)
-    if okD then pcall(swdFS.SetText, swdFS, d) end
+  if okS then
+    local ti = tag(info)
+    if ti == "tbl" or ti == "ud" then
+      local okD, d = pcall(function() return info.duration end)
+      if okD then pcall(swdFS.SetText, swdFS, d) end
+    else
+      swdFS.SetText(ti)
+    end
   else
-    swdFS:SetText(okS and "notbl" or "ERR")
+    swdFS.SetText("ERR")
   end
 end
 
@@ -366,7 +415,7 @@ f:SetScript("OnUpdate", function(_, elapsed)
     end
     -- 战斗中滚动采样：3s 节流
     local okC, inCombat = pcall(UnitAffectingCombat, "player")
-    if okC and inCombat == true then
+    if okC and tag(inCombat) == "b:1" then
       since_mid = since_mid + elapsed
       if since_mid >= 3 then
         since_mid = 0
@@ -410,8 +459,8 @@ do
   nameFS:SetText("")
   nameFS2:SetText("")
   acdFS:SetText("-")
-  dobjFS:SetText("-")
-  swdFS:SetText("-")
+  dobjFS.SetText("-")
+  swdFS.SetText("-")
 end
 
 -- ── 命令 ──────────────────────────────────────────────────────────────
