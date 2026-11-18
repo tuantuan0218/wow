@@ -3284,6 +3284,8 @@ def selftest() -> int:
         _saved_wow = _saved_fgw = _saved_tap = None
         _probe_dir = HERE / 'tmp_probe'
         _sv_here = _sv_grab = _sv_dec = None
+        _sv_pagelock = None   # try 前初始化：防 finally 里 NameError 吃掉
+                              # 原始报错（2026-11-19 advisory）
         try:
             import press_macro as _pm
             _saved_wow, _pm.find_wow = _pm.find_wow, (lambda: 12345)
@@ -3428,7 +3430,8 @@ def selftest() -> int:
                 _mod.HERE, _mod.grab, _mod.decode_screen = (
                     _sv_here, _sv_grab, _sv_dec)
                 _mod.scan_dota_bars = _sv_bars
-                _mod.PAGE_LOCK_S = _sv_pagelock   # 恢复翻页锁（探针置 0）
+                if _sv_pagelock is not None:
+                    _mod.PAGE_LOCK_S = _sv_pagelock   # 恢复翻页锁（探针置 0）
             import shutil
             shutil.rmtree(_probe_dir, ignore_errors=True)   # 规则5：不残留
     _probe_run_auto()
