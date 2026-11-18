@@ -61,7 +61,7 @@ Python 截屏区：`ANCHOR_DX=24, ANCHOR_DY=24`，阵列 4 格 × 68 − 4 = 268
 | 6 | `SKILLMASK` | 40,120,200 | 数值 | PBRotate 决策序号：1=痛 2=瘟疫 3=拥抱 4=震爆 `0`=待机 `--`=未导出；脱战扩展 5=缺心火 6=缺韧 7=缺神圣（缺即补，**2026-11-18 用户定案关闭**：AUTO_BUFF=false 时 Lua 恒导 0，Python 缺即补/盲补/keeper 全关）|
 | 7 | `TGTHPMAX` | 60,60,190 | 数值 | UnitHealthMax("target") 透传 / `--` |
 | 8 | `TGTHP` | 160,40,220 | 数值 | `UnitHealth("target")` 机密值 SetText 透传上屏；斩杀灭（键9）判定数据源 |
-| 9 | `DOTSECS` | 190,120,30 | 数值 | `"PPLLDD"` 6 位纯数字：痛/瘟疫/拥抱各 2 位剩余秒（00-99，前导零在 int() 后由 Python zfill(6) 补回）。源 = PBRotate `_G.PBRDotSecs`（dotState 回执账 `exp-GetTime`；痛无真 CD 故不走 GetSpellCooldown；脱战 oocVerify 清账→全 00）。`--` = PBRotate 未运行。取代 DoTimer 截图 OCR（2026-11-19 用户定案，OCR 糊名误补根因见 git log） |
+| 9 | `DOTSECS` | 190,120,30 | 数值 | `"PPLLDDSW"` 8 位纯数字：痛/瘟疫/拥抱/灭各 2 位剩余秒（00-99，前导零在 int() 后由 Python zfill(8) 补回）。前三段源 = PBRotate `_G.PBRDotSecs` dotState 回执账（`exp-GetTime`；痛无真 CD 故不走 GetSpellCooldown；脱战 oocVerify 清账→全 00）；第 4 段灭 = `spellCdLeft({1309595,32379,32996})` CD 真值（v13 2026-11-19，Python SWD 用它覆盖本地 SWD_CD 记忆）。`--` = PBRotate 未运行。取代 DoTimer 截图 OCR（2026-11-19 用户定案，OCR 糊名误补根因见 git log） |
 
 2026-11-17 用户定案退役：`CASTING/CASTLEFT`（读条保护失效，空按由 GCD 锁
 兜底）、`BUFFMISS/WS/PWFDUR/IFDUR`（脱战补 buff 改走 SKILLMASK 缺位码 +

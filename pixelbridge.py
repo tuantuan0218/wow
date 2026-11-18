@@ -361,28 +361,29 @@ def _row_baselines(img: np.ndarray, x0: int, y0: int, cw: int, ch: int,
 
 
 def parse_dotsecs(raw):
-    """DOTSECS 格解码值 → [痛秒, 瘟疫秒, 拥抱秒]；不可读返回 None。
+    """DOTSECS 格解码值 → [痛秒, 瘟疫秒, 拥抱秒, 灭秒]；不可读返回 None。
 
-    插件输出 "PPLLDD" 6 位纯数字（痛/瘟疫/拥抱各 2 位，如 "180024"）。
-    走 _decode_crop 数值管线时前导零会被 int() 吃掉（180024 → 180024
-    无恙，但 000018 → 18），所以这里 zfill(6) 补回再拆。位数不足 6、
-    非 int、或 DASH（--）一律 None —— 让上层退回 Lua 决策，绝不把垃圾
-    当真值（2026-11-19 误补根因）。
+    插件输出 "PPLLDDSW" 8 位纯数字（痛/瘟疫/拥抱/灭各 2 位，如
+    "18002400"）。走 _decode_crop 数值管线时前导零会被 int() 吃掉
+    （18002400 无恙，但 00001800 → 1800），所以这里 zfill(8) 补回再拆。
+    位数不足 8、非 int、或 DASH（--）一律 None —— 让上层退回 Lua 决策，
+    绝不把垃圾当真值（2026-11-19 误补根因）。灭段 = GetSpellCooldown
+    真值（v13），Python 端 SWD 决策用它覆盖本地 SWD_CD 记忆。
     """
     if not isinstance(raw, int):
         return None
-    s = str(raw).zfill(6)
-    if len(s) != 6:
+    s = str(raw).zfill(8)
+    if len(s) != 8:
         return None
-    return [int(s[0:2]), int(s[2:4]), int(s[4:6])]
+    return [int(s[0:2]), int(s[2:4]), int(s[4:6]), int(s[6:8])]
 
 
 def dotsecs_left(vals):
-    """解码值 → {'5': 痛秒, '6': 瘟疫秒, '7': 拥抱秒}；不可读→None。"""
+    """解码值 → {'5': 痛秒, '6': 瘟疫秒, '7': 拥抱秒, '9': 灭秒}；None=不可读。"""
     lst = parse_dotsecs(vals.get('dotsecs'))
     if lst is None:
         return None
-    return {'5': lst[0], '6': lst[1], '7': lst[2]}
+    return {'5': lst[0], '6': lst[1], '7': lst[2], '9': lst[3]}
 
 
 def decode_screen(img: np.ndarray):
@@ -1749,7 +1750,29 @@ def run_hint(interval=0.2, frames=None):
 AUTO_RETRY_GAP = 0.35
 
 
-def auto_key_due(key: str, now: float, press_t: dict, retry_gap: float) -> bool:
+PRESS_PAGE_DELAY_S = 0.2   # 翻页→按 R 的间隔（客户端换页延迟）
+_PM_LAZY = None
+
+
+def tap_skill(key: str, dry: bool = False) -> None:
+    """技能发键（2026-11-19 用户定案）：技能键 5/6/7/8/9 是纯翻页宏
+    （只有 changeactionbar），施法键是 R（主动作条槽随页变化）。
+    序列：翻页 → PRESS_PAGE_DELAY_S 让客户端换页 → 按 R 放出当前页技能。
+    buff 键（. / ,）是直接施法宏，不走本函数（防把当前页技能乱放出去）。
+    """
+    if dry:
+        return
+    global _PM_LAZY
+    if _PM_LAZY is None:
+        import press_macro as _m
+        _PM_LAZY = _m
+    _PM_LAZY.tap(_PM_LAZY.VK[key])
+    time.sleep(PRESS_PAGE_DELAY_S)
+    _PM_LAZY.tap(_PM_LAZY.VK['r'])
+
+
+def auto_key_due(key: str, now: float, press_t: dict, retry_gap: float,
+                 fails: dict | None = None) -> bool:
     """auto 侧按键硬门：按该键自身年龄判定，键变化不绕开冷却。
 
     2026-11-16 08:04 实证：sm 在 4↔0 抖动时 `key != last_key` 每跳
@@ -1763,6 +1786,12 @@ def auto_key_due(key: str, now: float, press_t: dict, retry_gap: float) -> bool:
     # 连按 5 次）。此前只改了局部 min_gap 变量，真正的门在这里。
     if key in ('5', '6', '7'):
         gap = DOT_KEY_GAP_S
+        # 2026-11-19 事故：退避只改了 min_gap 局部变量，本函数不看它 ——
+        # 结果退避=60s 时实际仍 3s 一发（连发 7 次痛没挂上）。fails 传进来
+        # 后这里才是真正的门（4374adb 同坑二次踩，这次把注释写死在门上）。
+        if fails:
+            gap = max(gap, BACKOFF_STEPS[min(
+                fails.get(key, 0), len(BACKOFF_STEPS) - 1)])
     elif key == '8':
         gap = MB_WIN_PY_MIN_GAP
     else:
@@ -2205,7 +2234,14 @@ def run_auto(interval=0.2, frames=None, dry=False,
             kl_src = kill_line[1]
             if kl_src == 'live':
                 swd['hpmax'] = hpmax   # 记住本次已知值，供 None 帧沿用
-            if not swd['armed'] and time.time() - swd['t'] >= SWD_CD:
+            # 灭 CD 真值（2026-11-19，DOTSECS 第 4 段）：real>0 → CD 中
+            # 禁发；real==0 → 覆盖本地 SWD_CD 记忆放行；None（格读不到）
+            # 维持本地记忆。auto_gcd_free 1.5s 锁继续兜住双按。
+            _dsl9 = dotsecs_left(vals)
+            _swd_real = _dsl9['9'] if _dsl9 else None
+            _swd_cd_ok = (time.time() - swd['t'] >= SWD_CD
+                          if _swd_real is None else _swd_real <= 0)
+            if not swd['armed'] and _swd_cd_ok:
                 swd['armed'] = True   # CD 转好，同目标允许再补一发
             # 灭可发判定只算一次（streak 门与让路门共用，防再漂移）。
             # 2026-11-16 修对称：旧 swd_hot 漏血比 → 我方残血时灭发不出
@@ -2213,7 +2249,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
             # 血比留 1 HP 容差：整数格解码血比恰 0.50 时旧 > 判死
             # （今晚 P6 首行诊断实锤），灭全程哑火。
             swd_can_fire = (
-                swd['armed'] and time.time() - swd['t'] >= SWD_CD
+                swd['armed'] and _swd_cd_ok
                 and vals.get('casting') is not True
                 and kill_line[0] is not None and isinstance(hp, int)
                 and 0 < hp < kill_line[0]
@@ -2267,8 +2303,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
                     sig = 'nofocus' if nofocus_n % 15 else f'nofocus:{nofocus_n}'
                 else:
-                    if not dry:
-                        pm.tap(VK['9'])
+                    tap_skill('9', dry)   # 翻页到灭页 + R 施放（2026-11-19）
                     n_press += 1
                     # 灭也占 GCD：登记进全局锁，防灭后 1.5s 内技能键照发
                     last_key, last_press_t = '9', time.time()
@@ -2392,7 +2427,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     min_gap = retry_gap * 0.7
                 # 双门：单键年龄（auto_key_due）+ 全局 GCD 锁
                 # （auto_gcd_free，跨键挤兑 2026-11-17 00:56 实证根治）
-                due = auto_key_due(key, now, press_t, retry_gap)
+                due = auto_key_due(key, now, press_t, retry_gap,
+                                   fails=dok['fails'])
                 gcd_ok = auto_gcd_free(now, last_press_t)
                 if due and not gcd_ok:
                     # 单键年龄已到但撞全局锁：实话实说，别伪装成重按冷却
@@ -2404,7 +2440,9 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
                     sig = 'nofocus' if nofocus_n % 15 else f'nofocus:{nofocus_n}'
                 elif due and gcd_ok:
-                    if not dry:
+                    if key in ('5', '6', '7', '8', '9'):
+                        tap_skill(key, dry)   # 翻页 + R（buff 键直放不走这）
+                    elif not dry:
                         pm.tap(pm.VK[key])
                     if key in ('5', '6', '7'):
                         dok['press_t'] = now
@@ -2705,7 +2743,7 @@ def synth_image(truth_override: dict | None = None):
     truth = {'hp': 287, 'hpmax': 327, 'combat': False,
              'tgtexist': False, 'skillmask': 0,
              'tgthpmax': 0,
-             'tgthp': 0, 'dotsecs': 180024}
+             'tgthp': 0, 'dotsecs': 18002400}
     texts = {'HP': '287', 'HPMAX': '327', 'COMBAT': '0',
              'CASTING': '0', 'CASTLEFT': '0', 'BUFFMISS': '0',
              'WS': '0', 'PWFDUR': '0', 'IFDUR': '0',
@@ -2716,7 +2754,7 @@ def synth_image(truth_override: dict | None = None):
              'PWRMAX': '0', 'GCDLEFT': '0',
              'FAILCODE': '0', 'FAILSEQ': '0', 'DMGSEQ': '0',
              'KILLSEQ': '0', 'TGTSEQ': '0', 'TGTHP': '0',
-             'PBRTGTPAIN': '0', 'DOTSECS': '180024'}
+             'PBRTGTPAIN': '0', 'DOTSECS': '18002400'}
     if truth_override:
         truth.update(truth_override)
         for k, v in truth_override.items():
