@@ -336,7 +336,7 @@ local function follow_tick()
     local okA, s, d = pcall(GetActionCooldown, followSlot)
     if okA then pcall(acdFS.SetText, acdFS, d) end
   else
-    acdFS.SetText("-")
+    acdFS:SetText("-")
   end
   -- DOBJ：GetRemainingDuration 返回值原样（机密数字就在这里透传）
   if C_Spell and C_Spell.GetSpellCooldownDuration then
@@ -350,19 +350,19 @@ local function follow_tick()
           if okR then
             pcall(dobjFS.SetText, dobjFS, rem)
           else
-            dobjFS.SetText("ERR")
+            dobjFS:SetText("ERR")
           end
         else
-          dobjFS.SetText(okI and "nomethod" or "ERR")
+          dobjFS:SetText(okI and "nomethod" or "ERR")
         end
       else
-        dobjFS.SetText(t)
+        dobjFS:SetText(t)
       end
     else
-      dobjFS.SetText("ERR")
+      dobjFS:SetText("ERR")
     end
   else
-    dobjFS.SetText("n/a")
+    dobjFS:SetText("n/a")
   end
   -- SWDCD：C_Spell.GetSpellCooldown(1309595).duration 原样
   local okS, info = pcall(C_Spell.GetSpellCooldown, FOLLOW_SPELL)
@@ -372,10 +372,10 @@ local function follow_tick()
       local okD, d = pcall(function() return info.duration end)
       if okD then pcall(swdFS.SetText, swdFS, d) end
     else
-      swdFS.SetText(ti)
+      swdFS:SetText(ti)
     end
   else
-    swdFS.SetText("ERR")
+    swdFS:SetText("ERR")
   end
 end
 
@@ -459,8 +459,8 @@ do
   nameFS:SetText("")
   nameFS2:SetText("")
   acdFS:SetText("-")
-  dobjFS.SetText("-")
-  swdFS.SetText("-")
+  dobjFS:SetText("-")
+  swdFS:SetText("-")
 end
 
 -- ── 命令 ──────────────────────────────────────────────────────────────
