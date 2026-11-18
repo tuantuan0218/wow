@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 SV = Path(r"D:\World of Warcraft\_forever_\WTF\Account\155878451#2"
-          r"\SavedVariables\PBProbeCDDB.lua")
+          r"\SavedVariables\PBProbeCD.lua")   # SV 文件名 = 插件名（内存全局是 PBProbeCDDB）
 ARCHIVE = Path(r"D:\tdsh\wow\archive\probes")
 
 
