@@ -736,11 +736,12 @@ local function tickFunc()
     end
     -- v13（2026-11-19）：灭 CD 真值第 4 段。灭有真 CD（SWD_CD=10s，
     -- Python 本地记忆），CD 明文实证 → spellCdLeft 复用（du>REAL_CD_MIN
-    -- 滤 GCD）。1309595=暗言术：灭（PixelBridge SV 探测实证）；32379/
-    -- 32996 是标准 rank 兜底。读不到 → 00（Python 退回本地记忆）。
+    -- 滤 GCD）。只留 1309595（SV 实证 ID）：自定义服会重映射标准 rank
+    -- ID，32379/32996 兜底实测 alias 到恒定 88s 的假 CD（三次采样不动，
+    -- 真 CD 应递减）。读不到 → 00（Python 退回本地记忆）。
     local swdLeft = 0
     if spellCdLeft then
-      local okS, sl = pcall(spellCdLeft, { 1309595, 32379, 32996 })
+      local okS, sl = pcall(spellCdLeft, { 1309595 })
       if okS and type(sl) == "number" then
         swdLeft = math.floor(sl + 0.5)
         if swdLeft > 99 then swdLeft = 99 end

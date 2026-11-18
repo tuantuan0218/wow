@@ -2236,6 +2236,11 @@ def run_auto(interval=0.2, frames=None, dry=False,
             # 维持本地记忆。auto_gcd_free 1.5s 锁继续兜住双按。
             _dsl9 = dotsecs_left(vals)
             _swd_real = _dsl9['9'] if _dsl9 else None
+            # 假 CD 防护（2026-11-19）：灭段恒定 88s 不动（自定义服 ID
+            # alias，真 CD 应递减）。灭 CD 只有 10s，>2 倍即不可信 →
+            # 退回本地记忆，不让假值把灭憋死。
+            if _swd_real is not None and _swd_real > SWD_CD * 2:
+                _swd_real = None
             _swd_cd_ok = (time.time() - swd['t'] >= SWD_CD
                           if _swd_real is None else _swd_real <= 0)
             if not swd['armed'] and _swd_cd_ok:
