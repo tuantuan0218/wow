@@ -653,12 +653,25 @@ end
 -- 切回不重补）；瘟疫/拥抱 CD 是玩家全局（cdUntil）。
 
 -- ═ 主循环 ═════════════════════════════════════════════════════════════
+local lastEnsureRegsT = 0   -- 回执注册自愈节流（tickFunc 内 5s 一校验）
 local function tickFunc()
   if not ENABLED then
     _G.PBRDotSecs = nil   -- 禁用不留陈旧秒数（消费端见 PixelBridge DOTSECS）
     return
   end
   local now = GetTime()
+
+  -- 回执注册自愈（2026-11-19 实证：reload 后 UNIT_SPELLCAST_SUCCEEDED
+  -- 断注 → 施法回执不记账 → dotState 恒空、DS=000000）。原补挂点只有
+  -- 登录与脱战（PLAYER_REGEN_ENABLED），regenEvents 自身也丢注册时
+  -- 永不触发。改为 tickFunc 内 5s 一校验：ensureEventRegs 是全局函数
+  -- （运行时调用无词法问题），IsEventRegistered 检查幂等。
+  if now - lastEnsureRegsT >= 5 then
+    lastEnsureRegsT = now
+    pcall(function()
+      if _G.ensureEventRegs then _G.ensureEventRegs() end
+    end)
+  end
 
   painContPoll()              -- v7：刷新原生容器痛旗标（painSeen）
   _G.PBRPainSeen = painSeen   -- 外显通道：PixelBridge 第 28 格读它
