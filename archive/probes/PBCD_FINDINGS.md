@@ -36,6 +36,8 @@
 | 9 | 会话 B 已把探针改名 **PBProbeGoal**（SV: PBProbeGoalDB，/pbgoal）并行部署，避免再与 PBProbeCD 文件夹互覆；两个探针可同时运行（各 ~10ms/轮） | AddOns\\PBProbeGoal\\ 已部署 | 11-19 07:15 |
 | 10 | v0.2 SV log 的 82 次 nameP 采样全部 u=nil combat=0（无目标）；名字机密性战斗中证据仍为零 | tmp_scan_names2.py 扫描 | 11-19 07:18 |
 
+| 11 | PBProbeCD 已停用（toc → .toc.disabled，游戏目录+仓库同步）：内存里 06:56:50 加载的会话 B v1.2 会在用户下次 /reload 时把混合数据（v0.2 键 + scans/names/mid）落盘一次，之后该 SV 冻结；PBProbeGoal 从下轮重载起独立采样。PBProbeCD 文件夹留给并行会话重新部署 v1.1（改名回 .toc 即可） | AddOns\\PBProbeCD\\PBProbeCD.toc.disabled | 11-19 07:25 |
+
 ## 验收脚本
 
 - `verify_cd.py` —— CD 通道（探针数据版；含 build=v1.1 版本门）
