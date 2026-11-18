@@ -7,7 +7,7 @@
 --   本插件只做 SetText 透传，零机密值运算。
 
 local CW, CH, GAP = 64, 22, 4
-local ROWS = 2      -- 2026-11-17 用户定案：2行×4列（CAL+7 数据格），替代单行 8 格（太长）
+local ROWS = 3      -- 2026-11-19：+DOTSECS 格（9 格 = 3 行；第 3 行只有 1 格）
 local COLS = 4
 
 -- 调试：每个 key 只打一次错误到聊天框（外部 OCR 定位根因用）
@@ -1446,6 +1446,22 @@ end
 local PB_PF_NAMES = { "真言术：韧", "真言术:韧" }
 local PB_IF_NAMES = { "心灵之火" }
 
+-- ═══ DoT 剩余秒（2026-11-19 用户定案）═══════════════════════════
+-- 数据源 = PBRotate 的 _G.PBRDotSecs（dotState 回执账：SUCCEEDED 记 exp，
+-- 纯减法零 API；痛本服无真 CD，GetSpellCooldown 给不出痛真值）。
+-- 编码：6 位数字 "PPLLDD"——痛/瘟疫/拥抱各 2 位（00-99 秒），如
+-- "180024" = 痛 18s 瘟疫 0s 拥抱 24s。纯数字 → Python 走现成数值解码
+-- 管线，不做字母 OCR（糊名事故的根因就是自由文本）。
+local function pb_dot_secs()
+  local ok, out = pcall(function()
+    local v = _G.PBRDotSecs
+    if type(v) ~= "string" then return "--" end
+    if v == "--" then return "--" end
+    return v          -- 6 位数字原样透传（PBRotate 已格式化）
+  end)
+  return ok and out or "--"
+end
+
 local CELLS = {
   -- 2026-11-17 用户定案：一行 7 格（与 pixelbridge.py CELLS 严格同步）。
   -- 退役格（CASTING/BUFFMISS/TGTDOT/SEQ 等）全部删除；
@@ -1474,6 +1490,11 @@ local CELLS = {
   -- 同款零运算）；Python 侧斩杀灭（键 9）的判定数据源，插件不做决策。
   { slot = 8,  id = "TGTHP",     label = "敌当前血", bg = {160,  40, 220},
     fn = function() return pb_health("target") end },
+  -- ── 2026-11-19 用户定案：DoT 剩余秒由 PBRotate 回执账算，色块透传 ──
+  -- 源 = _G.PBRDotSecs（"PPLLDD" 6 位数字，痛/瘟疫/拥抱各 2 位）。
+  -- 取代 DoTimer 截图 OCR（糊名 + 误补根因）。-- = PBRotate 未运行。
+  { slot = 9,  id = "DOTSECS",   label = "DoT剩余", bg = {190, 120,  30},
+    fn = function() return pb_dot_secs() end },
 }
 
 local host = CreateFrame("Frame", "PixelBridgeHost", UIParent)

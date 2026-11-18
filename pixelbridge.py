@@ -44,6 +44,10 @@ CELLS = [
     ("SKILLMASK", (40, 120, 200)),
     ("TGTHPMAX", (60, 60, 190)),
     ("TGTHP", (160, 40, 220)),
+    # 2026-11-19 用户定案：DoT 剩余秒由 PBRotate 回执账算（_G.PBRDotSecs），
+    # 编码 "PPLLDD" 6 位纯数字（痛/瘟疫/拥抱各 2 位）。取代 DoTimer 截图
+    # OCR（糊名+误补根因）。-- = PBRotate 未运行/未导出。
+    ("DOTSECS", (190, 120, 30)),
 ]
 BOOL_CELLS = {"COMBAT", "TGTEXIST"}   # 2026-11-17 一行7格：仅保留现役布尔格
 BG_TOL = 12          # 背景色容差
@@ -53,19 +57,19 @@ WHITE_MIN = 145      # 前景白像素阈值
 DASH = '-'           # 插件渲染 "--" 的哨兵值：值确认不可读（≠ None 解码失败）
 
 CELL_W, CELL_H, CELL_GAP = 64, 22, 4
-# 2026-11-17 用户定案：2 行 × 4 列（CAL+7 数据格），替代单行 8 格（太长）
+# 2026-11-19：9 格（CAL+8 数据）= 3 行 × 4 列（第 3 行只有 DOTSECS 1 格）
 SLOTS = {name: divmod(i, 4) for i, (name, _bg) in enumerate(CELLS) if i > 0}
 
 ANCHOR_DX, ANCHOR_DY = 24, 24    # 校准锚 → 数据区偏移
-# 2026-11-17 2行×4列：阵列宽 = 4格×68-4 = 268逻辑px，高 = 2行×26-4 = 48
-# UI scale 1.75 → 实际 ≈ 469×84px。截屏区相应缩小（抓得少=更快）。
-ANCHOR_W, ANCHOR_H = 580, 140    # 覆盖 scale 1.0~2.0（4列×2行）
+# 2026-11-19 3行×4列：阵列宽 = 4格×68-4 = 268逻辑px，高 = 3行×26-4 = 74
+# UI scale 1.75 → 实际 ≈ 469×130px。截屏区相应扩大（抓得少=更快）。
+ANCHOR_W, ANCHOR_H = 580, 200    # 覆盖 scale 1.0~2.0（4列×3行）
 
 # 2026-11-17 格子终位：一行 7 格放 UI 右侧（Lua host RIGHT -8,0），
 # 阵列 540×22 逻辑px × scale1.75 ≈ 945×40 实际px。grab() 从窗口右侧向左抓。
 PB_OFF_RIGHT = 500    # 距窗口右（469 阵列宽+余量）——默认位置
 PB_OFF_W = 500        # 抓屏宽（阵列+余量）
-PB_OFF_H = 104        # 抓屏高（阵列 84 + 余量）
+PB_OFF_H = 150        # 抓屏高（3 行阵列 130 + 余量，2026-11-19 加 DOTSECS 行）
 # 2026-11-17 用户定案：格子可拖拽（Lua host RegisterForDrag），位置不定 →
 # grab() 失败时全帧搜品红锚一次，把锚点绝对坐标缓存，后续按锚点定位抓区。
 _dyn_anchor = None    # 全帧坐标 (x, y) 品红锚左上角；None=未发现
@@ -229,6 +233,10 @@ def _split_wide(bmp: np.ndarray, depth: int = 0) -> list:
     return parts if len(parts) > 1 else [bmp]
 
 
+# （字母格零样本解码方案已删：DOTSECS 改纯数字编码 "PPLLDD"，
+
+
+
 def _is_dash(glyphs: list) -> bool:
     """字形段是否构成插件渲染的 "--"：≥2 段、每段都是扁的（高 ≤ 4px）。"""
     return len(glyphs) >= 2 and all(b.shape[0] <= 4 for _, _, b in glyphs)
@@ -350,6 +358,31 @@ def _row_baselines(img: np.ndarray, x0: int, y0: int, cw: int, ch: int,
                 out[r] = int(box[1]) - by0
                 break
     return out
+
+
+def parse_dotsecs(raw):
+    """DOTSECS 格解码值 → [痛秒, 瘟疫秒, 拥抱秒]；不可读返回 None。
+
+    插件输出 "PPLLDD" 6 位纯数字（痛/瘟疫/拥抱各 2 位，如 "180024"）。
+    走 _decode_crop 数值管线时前导零会被 int() 吃掉（180024 → 180024
+    无恙，但 000018 → 18），所以这里 zfill(6) 补回再拆。位数不足 6、
+    非 int、或 DASH（--）一律 None —— 让上层退回 Lua 决策，绝不把垃圾
+    当真值（2026-11-19 误补根因）。
+    """
+    if not isinstance(raw, int):
+        return None
+    s = str(raw).zfill(6)
+    if len(s) != 6:
+        return None
+    return [int(s[0:2]), int(s[2:4]), int(s[4:6])]
+
+
+def dotsecs_left(vals):
+    """解码值 → {'5': 痛秒, '6': 瘟疫秒, '7': 拥抱秒}；不可读→None。"""
+    lst = parse_dotsecs(vals.get('dotsecs'))
+    if lst is None:
+        return None
+    return {'5': lst[0], '6': lst[1], '7': lst[2]}
 
 
 def decode_screen(img: np.ndarray):
@@ -2653,15 +2686,12 @@ def synth_image(truth_override: dict | None = None):
     d = ImageDraw.Draw(img)
     font_v = _load_font(60)
     font_c = _load_font(32)
+    # truth 只收现役格（2026-11-17 退役格的键已删：decode_screen 永远
+    # 不会产出它们，留着只会让 cmd_test 恒红 —— 2026-11-19 清理）。
     truth = {'hp': 287, 'hpmax': 327, 'combat': False,
-             'casting': False, 'castleft': 0, 'buffmiss': 0,
-             'ws': 0, 'pwfdur': 0, 'ifdur': 0,
-             'tgtexist': False, 'skillmask': 0, 'tgtdot': 0,
-             'tgthpmax': 0, 'tgtdead': False, 'tgthostile': False,
-             'rngmelee': False, 'rngspell': False,
-             'dotcd': 0, 'pwrmax': 0, 'gcdleft': 0, 'failcode': 0,
-             'failseq': 0, 'dmgseq': 0, 'killseq': 0, 'tgtseq': 0,
-             'tgthp': 0, 'pbrtgtpain': False}
+             'tgtexist': False, 'skillmask': 0,
+             'tgthpmax': 0,
+             'tgthp': 0, 'dotsecs': 180024}
     texts = {'HP': '287', 'HPMAX': '327', 'COMBAT': '0',
              'CASTING': '0', 'CASTLEFT': '0', 'BUFFMISS': '0',
              'WS': '0', 'PWFDUR': '0', 'IFDUR': '0',
@@ -2672,7 +2702,7 @@ def synth_image(truth_override: dict | None = None):
              'PWRMAX': '0', 'GCDLEFT': '0',
              'FAILCODE': '0', 'FAILSEQ': '0', 'DMGSEQ': '0',
              'KILLSEQ': '0', 'TGTSEQ': '0', 'TGTHP': '0',
-             'PBRTGTPAIN': '0'}
+             'PBRTGTPAIN': '0', 'DOTSECS': '180024'}
     if truth_override:
         truth.update(truth_override)
         for k, v in truth_override.items():
@@ -2771,10 +2801,10 @@ def selftest() -> int:
     # _soon_ok、_backoff）保留，回滚格时断言从 git 历史恢复。
 
 
-    # -- screenshot area coverage (1.0 ~ 2.0 scaling，4 列 2 行) --
+    # -- screenshot area coverage (1.0 ~ 2.0 scaling，4 列 3 行) --
     for scale in (1.0, 1.25, 1.5, 1.75, 2.0):
         need_w = ANCHOR_DX + 4 * (CELL_W + CELL_GAP) * scale
-        need_h = ANCHOR_DY + 2 * (CELL_H + CELL_GAP) * scale
+        need_h = ANCHOR_DY + 3 * (CELL_H + CELL_GAP) * scale
         assert ANCHOR_W >= need_w and ANCHOR_H >= need_h, (
             f'ANCHOR insufficient to cover scale={scale}: need {need_w:.0f}x'
             f'{need_h:.0f}, actual {ANCHOR_W}x{ANCHOR_H}')
@@ -3635,7 +3665,7 @@ def cmd_contract(lua_path: str | None = None) -> int:
                    f'{sorted(set(BOOL_CELLS) ^ lua_bool_expected)}')
 
     need_w = ANCHOR_DX + 4 * (CELL_W + CELL_GAP) * 2.0
-    need_h = ANCHOR_DY + 2 * (CELL_H + CELL_GAP) * 2.0
+    need_h = ANCHOR_DY + 3 * (CELL_H + CELL_GAP) * 2.0
     if ANCHOR_W < need_w or ANCHOR_H < need_h:
         bad.append(f'screenshot area insufficient: need {need_w:.0f}x'
                    f'{need_h:.0f}, actual {ANCHOR_W}x{ANCHOR_H}')

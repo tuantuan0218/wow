@@ -534,10 +534,12 @@ local function spellCdLeft(ids)
       local okS, st = pcall(function() return tonumber(info.startTime) end)
       local okD, du = pcall(function() return tonumber(info.duration) end)
       local okA, act = pcall(function() return info.isActive == true end)
-      if okS and okD and okA and st and du and act
+      if okS and okD and okA and act
+          and type(st) == "number" and type(du) == "number"
           and du > REAL_CD_MIN then
-        local left = st + du - GetTime()
-        if left > 0 then return left end
+        -- 2026-11-19：算术包 pcall（同 gcdActive，机密值合取即抛）
+        local okL, left = pcall(function() return st + du - GetTime() end)
+        if okL and type(left) == "number" and left > 0 then return left end
       end
     end
   end
@@ -556,12 +558,20 @@ local function gcdActive()
   end
   local ok, info = pcall(C_Spell.GetSpellCooldown, 589)
   if ok and type(info) == "table" then
+    -- 2026-11-19 夜战实证（last_err :563 attempt to compa）：字段合取后
+    -- 直接算术，撞机密值把 decide 整个打断 → 决策卡死。逐字段 pcall，
+    -- 哪个字段机密就只丢哪个，算术也包 pcall。
     local okA, act = pcall(function() return info.isActive == true end)
-    local okS, st = pcall(function() return tonumber(info.startTime) end)
-    local okD, du = pcall(function() return tonumber(info.duration) end)
-    if okA and act and okS and okD and st and du
-        and du <= REAL_CD_MIN and st + du > GetTime() then
-      return true
+    if okA and act then
+      local okS, st = pcall(function() return tonumber(info.startTime) end)
+      local okD, du = pcall(function() return tonumber(info.duration) end)
+      if okS and okD and type(st) == "number" and type(du) == "number"
+          and du <= REAL_CD_MIN then
+        local okU, left = pcall(function() return st + du - GetTime() end)
+        if okU and type(left) == "number" and left > 0 then
+          return true
+        end
+      end
     end
   end
   return false
@@ -636,7 +646,10 @@ end
 
 -- ═ 主循环 ═════════════════════════════════════════════════════════════
 local function tickFunc()
-  if not ENABLED then return end
+  if not ENABLED then
+    _G.PBRDotSecs = nil   -- 禁用不留陈旧秒数（消费端见 PixelBridge DOTSECS）
+    return
+  end
   local now = GetTime()
 
   painContPoll()              -- v7：刷新原生容器痛旗标（painSeen）
@@ -699,6 +712,29 @@ local function tickFunc()
       lastErr = "decide:" .. tostring(sp):sub(1, 60)
       lastDecision = "E"
     end
+  end
+
+  -- v12（2026-11-19 用户定案）：DoT 剩余秒导出 → _G.PBRDotSecs，
+  -- PixelBridge DOTSECS 格 SetText 透传，Python 按 6 位数字拆 3 段。
+  -- 痛本服无真 CD（F_cd_589 dur=0 实证），GetSpellCooldown 对痛恒 0 ——
+  -- 三个 DoT 的剩余全部取自 dotState 回执账（SUCCEEDED 记 exp，纯减法
+  -- 零 API）。脱战 oocVerify 清账 → 自然归 0；无记录 = 00。
+  do
+    local nowD = GetTime()
+    local dts = dotState and dotState.dots or {}
+    local parts = {}
+    for _, base in ipairs({ 589, 2944, 15286 }) do
+      local rec = dts[base]
+      local left = 0
+      if rec and (rec.exp or 0) > nowD then
+        local okL, l = pcall(function() return math.floor(rec.exp - nowD) end)
+        left = (okL and type(l) == "number") and l or 0
+        if left > 99 then left = 99 end
+        if left < 0 then left = 0 end
+      end
+      parts[#parts + 1] = string.format("%02d", left)
+    end
+    _G.PBRDotSecs = table.concat(parts)
   end
 
   pcall(updateHUD, inCombat)
