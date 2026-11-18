@@ -1110,6 +1110,10 @@ BUFF_MISS_KEYS = {
     6: ('.', '真言术：韧'),
     7: (',', '神圣之灵'),
 }
+# 2026-11-18 用户定案：不自动补 buff（脱战缺即补/盲补/auto_buff_tick/
+# Lua keep_tick 全部关闭；Lua 侧同名开关同步）。历史上本功能反复开关
+# （11-14 关→11-15 恢复→11-18 再关），留常量一行翻回，勿删代码。
+AUTO_BUFF = False
 
 # ── 暗言术：灭（键 9，2026-11-13 用户需求：敌人血量低于斩杀线才放）──────
 # Forever 新技能，r1 32 级学（293-311 伤），r4 56 级（444-472 伤），
@@ -1147,9 +1151,6 @@ PAIN_WIN_PY = 18.0   # 痛在位窗口（2026-11-17 用户定案：痛时间有�
 DP_WIN_PY = 24.0     # 噬灵瘟疫 CD（Python 侧记忆，fe6d813 内联 24.0）
 VE_WIN_PY = 30.0     # 吸血鬼拥抱 CD（Python 侧记忆，fe6d813 内联 30.0）
 MB_WIN_PY = MB_CD_PY = 8.0   # 心爆施法窗口（旧名 MB_CD_PY，skip8 用）
-IF_COMBAT_PERIOD = 180.0    # 2026-11-17 战斗中心火定时盲补周期：战斗中 IF
-                            # 读取机密（恒--），唯时间兑底；仅在待机帧发，
-                            # 不抖 DoT 优先级
 MB_WIN_PY_MIN_GAP = 1.5   # 心爆两发之间的硬门（GCD 1.5s；无真 CD）
 
 # ── 全局 GCD 发键锁（2026-11-17 00:56 实证）──────────────────────────
@@ -2019,7 +2020,6 @@ def run_auto(interval=0.2, frames=None, dry=False,
     if not dry:
         dokw.start()   # dry/探针不启动：真实抓图+推理会与假快照赛跑
     prev_bars_map = []   # 旧色块路径遗留（未启用）
-    if_last_t = 0.0      # 战斗中心火盲补计时
     _SM2WIN = {1: 'pain', 2: 'dp', 3: 've'}
     _ARMED.clear()
     _DUR_BASE.clear()
@@ -2039,8 +2039,9 @@ def run_auto(interval=0.2, frames=None, dry=False,
         except Exception as e:
             vals, note = None, f'grab-error:{e}'
         fg_ok = dry or pm.foreground_is_wow(hwnd)
-        bkey, brule, bev = auto_buff_tick(vals, note, time.time(),
-                                          buff_st, can_press=fg_ok)
+        bkey, brule, bev = (auto_buff_tick(vals, note, time.time(),
+                                           buff_st, can_press=fg_ok)
+                            if AUTO_BUFF else (None, None, ()))
         sm = None   # 非 else 分支（脱战/无目标/补 buff 帧不走决策）兜底：
                     # WIN 诊断块在 vals 非空时读 sm —— 2026-11-16 21:08
                     # 实战 UnboundLocalError（43648 崩溃）第一现场。
@@ -2065,7 +2066,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
             # 只有一行 sm 赋值），战斗中从不按键 —— 即「Lua 决策 sm=1 却
             # 零按键」的根因，与前后台无关。现在所有帧都流到外层完整决策。
             _tn = time.time()
-            if not dry and vals is not None:
+            if AUTO_BUFF and not dry and vals is not None:
                 # ── 缺即补（2026-11-17 用户定案）：Lua 脱战明文读玩家
                 # buff，缺哪个把 SKILLMASK 导成 5/6/7 → 立即按对应键；
                 # API 真值闭环（按完下一拍重读，补齐自然报 0）。
@@ -2537,6 +2538,8 @@ def run_loop(dry, interval, frames=None, log=None, sim=False,
 
             if vals and not note.startswith('CAL') and not drinking                     and not user_casting and not dead:
                 for name, cond, key, cd in RULES:
+                    if name in BUFF_RULES and not AUTO_BUFF:
+                        continue   # 2026-11-18 用户定案：不自动补 buff
                     try:
                         hit = cond(vals)
                     except TypeError:
@@ -3221,6 +3224,7 @@ def selftest() -> int:
 
             # 2026-11-17 缺位码秒补接线：dry=True 进不了按键分支，
             # 单独 dry=False 跑 2 帧脱战（sm=6 缺韧），只断言 `.` 按键。
+            # 2026-11-18 AUTO_BUFF 门：关=不按，临时翻开=照按（接线仍活）。
             _seq2 = [_mk(6, 800, combat=False), _mk(6, 800, combat=False)]
             _st['i'] = -1
             _old_d = _d
@@ -3232,8 +3236,23 @@ def selftest() -> int:
             run_auto(interval=0.01, frames=len(_seq2) + 1, dry=False,
                      log=str(_probe_dir / 'probe2.log'))
             _log2 = (_probe_dir / 'probe2.log').read_text(encoding='utf-8')
-            assert '真言术：韧（缺即补' in _log2, \
-                '脱战缺位码 sm=6 未按 .（秒补接线断）'
+            if AUTO_BUFF:
+                assert '真言术：韧（缺即补' in _log2, \
+                    '脱战缺位码 sm=6 未按 .（秒补接线断）'
+            else:
+                assert '缺即补' not in _log2, \
+                    'AUTO_BUFF=False 却仍触发缺即补按键'
+            # 翻开开关重跑：接线必须仍然活着（开关翻回即恢复，勿回归成断线）
+            _sv_ab = AUTO_BUFF   # 先存原值：_mod.AUTO_BUFF 即全局，直接
+                                 # 赋 True 后 AUTO_BUFF 读取已变，无法恢复
+            _mod.AUTO_BUFF = True
+            (_probe_dir / 'probe2b.log').unlink(missing_ok=True)
+            run_auto(interval=0.01, frames=len(_seq2) + 1, dry=False,
+                     log=str(_probe_dir / 'probe2b.log'))
+            _log2b = (_probe_dir / 'probe2b.log').read_text(encoding='utf-8')
+            assert '真言术：韧（缺即补' in _log2b, \
+                'AUTO_BUFF=True 时缺位码 sm=6 未按 .（接线断）'
+            _mod.AUTO_BUFF = _sv_ab
             _mod.decode_screen = _old_d
 
             # 2026-11-18 DoT OCR 决策：注入假快照（痛缺位、拥抱 20s），

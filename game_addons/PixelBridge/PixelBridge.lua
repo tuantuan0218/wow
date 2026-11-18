@@ -1306,6 +1306,12 @@ end
 -- Python 端 hint 模式读 SKILLMASK → 提示对应静态宏键（5/6/7/8）。
 -- 注意：run --attack 旧 brain 把 skillmask 位2/4 当"瘟疫/拥抱在位"消费，
 -- 接全自动前 Python 端需同步换成本序号语义。
+-- 2026-11-18 用户定案「不补 buff」：false 时 keep_tick 直接返回、
+-- pb_skill_index 恒导 0（缺位码 5/6/7 不再上屏）。翻回改 true；
+-- Python 侧 pixelbridge.py AUTO_BUFF 需同步。
+-- 注意：Lua local 词法作用域只向后可见，必须放在 pb_skill_index
+-- 与 KEEP/keep_tick 两个使用点之前（放后面会变成全局引用恒 nil）。
+local AUTO_BUFF = false
 local PB_SKILL_MAP = {
   -- 2026-11-17 与 PBRotate DOTS/MB 全阶 ID 对齐（事故八：缺高阶 rank → 恒'--'）
   [589] = 1, [594] = 1, [970] = 1, [992] = 1,
@@ -1329,6 +1335,9 @@ local function pb_skill_index()
       -- 脱战光环 API 明文（ShouldAurasBeSecret=false 实证，oocVerify 同源）；
       -- 机密/未知 → 0（不猜）。值域扩展 5/6/7，与 Python HINT_KEYS 同步：
       --   5=缺心灵之火(键/) 6=缺真言术：韧(键.) 7=缺神圣之灵(键,)
+      -- 2026-11-18 用户定案「不补 buff」：AUTO_BUFF=false → 恒导 0，
+      -- Python 缺即补/盲补同关（pixelbridge.py AUTO_BUFF）。翻回改 true。
+      if not AUTO_BUFF then return "0" end
       local sec = "noc"
       if type(C_Secrets) == "table"
           and type(C_Secrets.ShouldAurasBeSecret) == "function" then
@@ -1573,6 +1582,7 @@ end
 
 -- 主循环：0.2s 一拍，全部 SetText 透传 + pcall 保护
 -- ── 自动保持 buff（全插件内闭环，零聊天命令，Python 只读屏幕）──────────
+-- 开关 AUTO_BUFF 见上方 PB_SKILL_MAP 前（~1314 行）：false = 不自动补 buff。
 local KEEP = {
   -- 2026-11-14 二次定案：恢复补心灵之火——/pbauto 原生自动施法在本服无效
   -- （探针 588="-|-"），插件内闭环继续负责 IF 的脱战补挂。
@@ -1606,6 +1616,7 @@ local function keep_note(txt, dur)
 end
 local keep_tick
 keep_tick = function(tick)
+  if not AUTO_BUFF then return end   -- 2026-11-18 用户定案：不自动补 buff
   -- 战斗/机密态 → 只记时间不动作（战斗态检测不可靠且施法易被吃）
   local secret = false
   if type(C_Secrets) == "table"
