@@ -534,9 +534,14 @@ local function spellCdLeft(ids)
       local okS, st = pcall(function() return tonumber(info.startTime) end)
       local okD, du = pcall(function() return tonumber(info.duration) end)
       local okA, act = pcall(function() return info.isActive == true end)
-      if okS and okD and okA and act
-          and type(st) == "number" and type(du) == "number"
-          and du > REAL_CD_MIN then
+      -- 2026-11-19 SV 实锤（last_err :569 attempt to compa）：tonumber(
+      -- secret) 不抛错、原样返回 secret number，type() 也报 "number"——
+      -- 两个检查都防不住，到比较才抛。比较本身也必须包 pcall。
+      local okC, isReal = pcall(function()
+        return type(st) == "number" and type(du) == "number"
+            and du > REAL_CD_MIN
+      end)
+      if okS and okD and okA and act and okC and isReal then
         -- 2026-11-19：算术包 pcall（同 gcdActive，机密值合取即抛）
         local okL, left = pcall(function() return st + du - GetTime() end)
         if okL and type(left) == "number" and left > 0 then return left end
@@ -565,8 +570,11 @@ local function gcdActive()
     if okA and act then
       local okS, st = pcall(function() return tonumber(info.startTime) end)
       local okD, du = pcall(function() return tonumber(info.duration) end)
-      if okS and okD and type(st) == "number" and type(du) == "number"
-          and du <= REAL_CD_MIN then
+      local okC2, isGcd = pcall(function()
+        return type(st) == "number" and type(du) == "number"
+            and du <= REAL_CD_MIN
+      end)
+      if okS and okD and okC2 and isGcd then
         local okU, left = pcall(function() return st + du - GetTime() end)
         if okU and type(left) == "number" and left > 0 then
           return true
