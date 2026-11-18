@@ -3642,6 +3642,30 @@ def cmd_contract(lua_path: str | None = None) -> int:
         bad.append('BOOL_CELLS does not match contract: '
                    f'{sorted(set(BOOL_CELLS) ^ lua_bool_expected)}')
 
+    # AUTO_BUFF 双开关一致性（2026-11-19 事故：只翻了 Python 侧，Lua 侧留
+    # false，缺位码通道静默死了一天 —— 用户手动点掉 buff 才暴露）。
+    # 两处 Lua 都查：游戏部署副本（本函数的 path）+ repo 副本（game_addons）。
+    ml = re.search(r'local AUTO_BUFF = (true|false)', src)
+    lua_ab = {'true': True, 'false': False}.get(ml.group(1)) if ml else None
+    if lua_ab is None:
+        bad.append('Lua missing local AUTO_BUFF')
+    elif lua_ab != AUTO_BUFF:
+        bad.append(f'AUTO_BUFF mismatch: Lua(deploy)={lua_ab} '
+                   f'Python={AUTO_BUFF}（两侧必须同翻，commit 前改两个文件）')
+    try:
+        repo_lua = (Path(__file__).parent / 'game_addons' / 'PixelBridge'
+                    / 'PixelBridge.lua').read_text(encoding='utf-8',
+                                                   errors='replace')
+        mr = re.search(r'local AUTO_BUFF = (true|false)', repo_lua)
+        repo_ab = {'true': True, 'false': False}.get(mr.group(1)) if mr else None
+        if repo_ab is None:
+            bad.append('repo Lua missing local AUTO_BUFF')
+        elif repo_ab != AUTO_BUFF:
+            bad.append(f'AUTO_BUFF mismatch: Lua(repo)={repo_ab} '
+                       f'Python={AUTO_BUFF}')
+    except OSError:
+        pass   # repo 副本不在旁边（独立部署场景）→ 跳过
+
     need_w = ANCHOR_DX + 4 * (CELL_W + CELL_GAP) * 2.0
     need_h = ANCHOR_DY + 3 * (CELL_H + CELL_GAP) * 2.0
     if ANCHOR_W < need_w or ANCHOR_H < need_h:

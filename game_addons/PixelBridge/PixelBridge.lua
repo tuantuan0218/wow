@@ -1311,7 +1311,7 @@ end
 -- Python 侧 pixelbridge.py AUTO_BUFF 需同步。
 -- 注意：Lua local 词法作用域只向后可见，必须放在 pb_skill_index
 -- 与 KEEP/keep_tick 两个使用点之前（放后面会变成全局引用恒 nil）。
-local AUTO_BUFF = false
+local AUTO_BUFF = true
 local PB_SKILL_MAP = {
   -- 2026-11-17 与 PBRotate DOTS/MB 全阶 ID 对齐（事故八：缺高阶 rank → 恒'--'）
   [589] = 1, [594] = 1, [970] = 1, [992] = 1,
@@ -3487,3 +3487,6 @@ SlashCmdList["PBAURA"] = function()
   PixelBridgeDB.auraProbe = d
   print("[PB|aura] 已写入（含独立帧诊断）")
 end
+
+
+
