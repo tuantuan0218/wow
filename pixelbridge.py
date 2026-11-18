@@ -1751,7 +1751,6 @@ AUTO_RETRY_GAP = 0.35
 
 
 PRESS_PAGE_DELAY_S = 0.2   # 翻页→按 R 的间隔（客户端换页延迟）
-_PM_LAZY = None
 
 
 def tap_skill(key: str, dry: bool = False) -> None:
@@ -1762,13 +1761,11 @@ def tap_skill(key: str, dry: bool = False) -> None:
     """
     if dry:
         return
-    global _PM_LAZY
-    if _PM_LAZY is None:
-        import press_macro as _m
-        _PM_LAZY = _m
-    _PM_LAZY.tap(_PM_LAZY.VK[key])
+    import press_macro as pm   # 函数内局部导入（同 run_auto/main 既有模式，
+                               # 防 test/contract 无游戏环境启动时加载 user32）
+    pm.tap(pm.VK[key])
     time.sleep(PRESS_PAGE_DELAY_S)
-    _PM_LAZY.tap(_PM_LAZY.VK['r'])
+    pm.tap(pm.VK['r'])
 
 
 def auto_key_due(key: str, now: float, press_t: dict, retry_gap: float,

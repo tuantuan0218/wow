@@ -715,7 +715,7 @@ local function tickFunc()
   end
 
   -- v12（2026-11-19 用户定案）：DoT 剩余秒导出 → _G.PBRDotSecs，
-  -- PixelBridge DOTSECS 格 SetText 透传，Python 按 6 位数字拆 3 段。
+  -- PixelBridge DOTSECS 格 SetText 透传，Python 按 8 位数字拆 4 段。
   -- 痛本服无真 CD（F_cd_589 dur=0 实证），GetSpellCooldown 对痛恒 0 ——
   -- 三个 DoT 的剩余全部取自 dotState 回执账（SUCCEEDED 记 exp，纯减法
   -- 零 API）。脱战 oocVerify 清账 → 自然归 0；无记录 = 00。
@@ -734,6 +734,20 @@ local function tickFunc()
       end
       parts[#parts + 1] = string.format("%02d", left)
     end
+    -- v13（2026-11-19）：灭 CD 真值第 4 段。灭有真 CD（SWD_CD=10s，
+    -- Python 本地记忆），CD 明文实证 → spellCdLeft 复用（du>REAL_CD_MIN
+    -- 滤 GCD）。1309595=暗言术：灭（PixelBridge SV 探测实证）；32379/
+    -- 32996 是标准 rank 兜底。读不到 → 00（Python 退回本地记忆）。
+    local swdLeft = 0
+    if spellCdLeft then
+      local okS, sl = pcall(spellCdLeft, { 1309595, 32379, 32996 })
+      if okS and type(sl) == "number" then
+        swdLeft = math.floor(sl + 0.5)
+        if swdLeft > 99 then swdLeft = 99 end
+        if swdLeft < 0 then swdLeft = 0 end
+      end
+    end
+    parts[#parts + 1] = string.format("%02d", swdLeft)
     _G.PBRDotSecs = table.concat(parts)
   end
 

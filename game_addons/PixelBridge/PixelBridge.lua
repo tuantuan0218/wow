@@ -1449,9 +1449,10 @@ local PB_IF_NAMES = { "心灵之火" }
 -- ═══ DoT 剩余秒（2026-11-19 用户定案）═══════════════════════════
 -- 数据源 = PBRotate 的 _G.PBRDotSecs（dotState 回执账：SUCCEEDED 记 exp，
 -- 纯减法零 API；痛本服无真 CD，GetSpellCooldown 给不出痛真值）。
--- 编码：6 位数字 "PPLLDD"——痛/瘟疫/拥抱各 2 位（00-99 秒），如
--- "180024" = 痛 18s 瘟疫 0s 拥抱 24s。纯数字 → Python 走现成数值解码
--- 管线，不做字母 OCR（糊名事故的根因就是自由文本）。
+-- 编码：8 位数字 "PPLLDDSW"——痛/瘟疫/拥抱/灭各 2 位（00-99 秒），如
+-- "18002400" = 痛 18s 瘟疫 0s 拥抱 24s 灭 0s（灭段 = GetSpellCooldown
+-- 真值，v13 2026-11-19）。纯数字 → Python 走现成数值解码管线，
+-- 不做字母 OCR（糊名事故的根因就是自由文本）。
 local function pb_dot_secs()
   local ok, out = pcall(function()
     local v = _G.PBRDotSecs
