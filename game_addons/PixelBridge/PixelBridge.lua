@@ -1458,27 +1458,7 @@ local function pb_dot_secs()
     local v = _G.PBRDotSecs
     if type(v) ~= "string" then return "--" end
     if v == "--" then return "--" end
-    -- 灭 CD 第 4 段（v13 修订 2026-11-19）：PBRotate 侧接入冻结了导出
-    -- 块（恒 888 实证），改由本格 fn 自己算——pb_skill_cd_left 同款
-    -- pcall 模式（CDREADY 格历史实证）。1309595=暗言术：灭（SV 实证，
-    -- 自定义服标准 rank ID 会 alias 假 CD，勿加兜底）。读不到 → 00
-    -- （Python 退回本地 SWD_CD 记忆）。
-    local swd = 0
-    local okC, info = pcall(C_Spell.GetSpellCooldown, 1309595)
-    if okC and type(info) == "table" then
-      local okS, st = pcall(function() return tonumber(info.startTime) end)
-      local okD, du = pcall(function() return tonumber(info.duration) end)
-      local okA, act = pcall(function() return info.isActive == true end)
-      if okS and okD and okA and act
-          and type(st) == "number" and type(du) == "number" and du > 3.0 then
-        local okL, left = pcall(function() return st + du - GetTime() end)
-        if okL and type(left) == "number" and left > 0 then
-          swd = math.floor(left + 0.5)
-          if swd > 99 then swd = 99 end
-        end
-      end
-    end
-    return v .. string.format("%02d", swd)   -- 6 位 + 灭段 = 8 位
+    return v          -- 6 位数字原样透传（PBRotate 已格式化）
   end)
   return ok and out or "--"
 end
@@ -1515,7 +1495,6 @@ local CELLS = {
   -- 源 = _G.PBRDotSecs（"PPLLDD" 6 位数字，痛/瘟疫/拥抱各 2 位）。
   -- 取代 DoTimer 截图 OCR（糊名 + 误补根因）。-- = PBRotate 未运行。
   { slot = 9,  id = "DOTSECS",   label = "DoT剩余", bg = {190, 120,  30},
-    small = true,   -- 8 位数字用 11pt（见下方字号行注释）
     fn = function() return pb_dot_secs() end },
 }
 
@@ -1600,9 +1579,9 @@ for i, c in ipairs(CELLS) do
   t:SetColorTexture(c.bg[1] / 255, c.bg[2] / 255, c.bg[3] / 255, 1)
 
   local fs = f:CreateFontString(nil, "OVERLAY")
-  -- 2026-11-19：DOTSECS 8 位数字 15pt 放不进 64px 格（8×9px≈72>64，
-  -- 裁切后 Python 解出 888 这类残值）。small 标记格用 11pt（8×6.5≈52px）。
-  local sz = c.cal and 9 or (c.small and 11 or 15)
+  local sz = c.cal and 9 or 15  -- 回归已验证几何：64×22 格 + 值 15pt/校准 9pt
+  -- 2026-11-19 教训：DOTSECS 试 11pt（8 位）→ 0 的横笔丢失、中空字形
+  -- 被列扫描切碎，"000000" 解成 12 个 "1"。协议回 6 位 + 15pt。
   -- 用户可读标签：2026-11-17 用户定案关闭（界面上"一堆框和绿红小字"
   -- 投诉，色块已够 Python 解码，标签只服务人眼调试）。需要时改回 true。
   if PB_SHOW_LABELS then

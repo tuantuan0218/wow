@@ -361,29 +361,29 @@ def _row_baselines(img: np.ndarray, x0: int, y0: int, cw: int, ch: int,
 
 
 def parse_dotsecs(raw):
-    """DOTSECS 格解码值 → [痛秒, 瘟疫秒, 拥抱秒, 灭秒]；不可读返回 None。
+    """DOTSECS 格解码值 → [痛秒, 瘟疫秒, 拥抱秒]；不可读返回 None。
 
-    插件输出 "PPLLDDSW" 8 位纯数字（痛/瘟疫/拥抱/灭各 2 位，如
-    "18002400"）。走 _decode_crop 数值管线时前导零会被 int() 吃掉
-    （18002400 无恙，但 00001800 → 1800），所以这里 zfill(8) 补回再拆。
-    位数不足 8、非 int、或 DASH（--）一律 None —— 让上层退回 Lua 决策，
-    绝不把垃圾当真值（2026-11-19 误补根因）。灭段 = GetSpellCooldown
-    真值（v13），Python 端 SWD 决策用它覆盖本地 SWD_CD 记忆。
+    插件输出 "PPLLDD" 6 位纯数字（痛/瘟疫/拥抱各 2 位，如 "180024"）。
+    走 _decode_crop 数值管线时前导零会被 int() 吃掉（180024 无恙，
+    000018 → 18），所以这里 zfill(6) 补回再拆。位数不足 6、非 int、
+    或 DASH（--）一律 None —— 让上层退回 Lua 决策，绝不把垃圾当真值。
+    2026-11-19 教训：试过 8 位（+灭段）配 11pt 小字，0 被列扫描切碎，
+    协议回 6 位 + 15pt；灭 CD 退回本地 SWD_CD 记忆（增强不是必需）。
     """
     if not isinstance(raw, int):
         return None
-    s = str(raw).zfill(8)
-    if len(s) != 8:
+    s = str(raw).zfill(6)
+    if len(s) != 6:
         return None
-    return [int(s[0:2]), int(s[2:4]), int(s[4:6]), int(s[6:8])]
+    return [int(s[0:2]), int(s[2:4]), int(s[4:6])]
 
 
 def dotsecs_left(vals):
-    """解码值 → {'5': 痛秒, '6': 瘟疫秒, '7': 拥抱秒, '9': 灭秒}；None=不可读。"""
+    """解码值 → {'5': 痛秒, '6': 瘟疫秒, '7': 拥抱秒}；None=不可读。"""
     lst = parse_dotsecs(vals.get('dotsecs'))
     if lst is None:
         return None
-    return {'5': lst[0], '6': lst[1], '7': lst[2], '9': lst[3]}
+    return {'5': lst[0], '6': lst[1], '7': lst[2]}
 
 
 def decode_screen(img: np.ndarray):
@@ -2237,7 +2237,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
             # 禁发；real==0 → 覆盖本地 SWD_CD 记忆放行；None（格读不到）
             # 维持本地记忆。auto_gcd_free 1.5s 锁继续兜住双按。
             _dsl9 = dotsecs_left(vals)
-            _swd_real = _dsl9['9'] if _dsl9 else None
+            _swd_real = _dsl9.get('9') if _dsl9 else None  # 6 位协议无灭段
             # 假 CD 防护（2026-11-19）：灭段恒定 88s 不动（自定义服 ID
             # alias，真 CD 应递减）。灭 CD 只有 10s，>2 倍即不可信 →
             # 退回本地记忆，不让假值把灭憋死。
@@ -2755,7 +2755,7 @@ def synth_image(truth_override: dict | None = None):
     truth = {'hp': 287, 'hpmax': 327, 'combat': False,
              'tgtexist': False, 'skillmask': 0,
              'tgthpmax': 0,
-             'tgthp': 0, 'dotsecs': 18002400}
+             'tgthp': 0, 'dotsecs': 180024}
     texts = {'HP': '287', 'HPMAX': '327', 'COMBAT': '0',
              'CASTING': '0', 'CASTLEFT': '0', 'BUFFMISS': '0',
              'WS': '0', 'PWFDUR': '0', 'IFDUR': '0',
@@ -2766,7 +2766,7 @@ def synth_image(truth_override: dict | None = None):
              'PWRMAX': '0', 'GCDLEFT': '0',
              'FAILCODE': '0', 'FAILSEQ': '0', 'DMGSEQ': '0',
              'KILLSEQ': '0', 'TGTSEQ': '0', 'TGTHP': '0',
-             'PBRTGTPAIN': '0', 'DOTSECS': '18002400'}
+             'PBRTGTPAIN': '0', 'DOTSECS': '180024'}
     if truth_override:
         truth.update(truth_override)
         for k, v in truth_override.items():
