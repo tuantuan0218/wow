@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: PBDirect
+## Notes: PoC v0.1 — 读 _G.PBRNextSpellID 直施闭环（/pbdirect on 启用，默认关）
+## Author: local
+## Version: 0.1
+## SavedVariables: PBDirectDB
+PBDirect.lua

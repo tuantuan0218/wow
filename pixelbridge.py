@@ -48,8 +48,42 @@ CELLS = [
     # 编码 "PPLLDD" 6 位纯数字（痛/瘟疫/拥抱各 2 位）。取代 DoTimer 截图
     # OCR（糊名+误补根因）。-- = PBRotate 未运行/未导出。
     ("DOTSECS", (190, 120, 30)),
+    # ── 2026-11-19 Phase 3（goal）：全栏位 CD mux + 灭 CD 真值 + 目标名哈希 ──
+    # CDMUX：Lua 每拍轮转一个有内容槽位，编码 "SSSCCC" 6 位数字
+    #   （槽位 001-120 + 剩余秒 000-998，999=机密/不可读，000000=无活槽）。
+    #   Python 逐帧采样累积 slot→秒 快照。数据源 GetActionCooldown，独立
+    #   OnUpdate（不碰 PBRotate，v13 冻结铁律）。
+    # SWDCD：灭(1309595) 剩余秒 3 位，999=不可读（Python 回退本地记忆）。
+    # TGTHASH：目标名哈希 6 位（byte×31 mod 1e6，明文名才可算；机密名 →
+    #   --）。000000=无目标。仅日志/识别，不入控制流（糊名防线不拆）。
+    ("CDMUX", (30, 160, 160)),
+    ("SWDCD", (150, 150, 30)),
+    ("TGTHASH", (120, 60, 180)),
 ]
 BOOL_CELLS = {"COMBAT", "TGTEXIST"}   # 2026-11-17 一行7格：仅保留现役布尔格
+
+# TGTHASH → 名字映射表（Phase 3）：持久化在非 C 盘（HERE 下），人工补录或
+# 未来脱战自动学习。仅日志/显示用，绝不入控制流（糊名防线不拆）。
+HASH_NAMES_PATH = HERE / 'pb_hashnames.json'
+HASH_NAMES: dict = {}
+try:
+    if HASH_NAMES_PATH.exists():
+        HASH_NAMES = {
+            int(k): v for k, v in
+            json.loads(HASH_NAMES_PATH.read_text(encoding='utf-8')).items()
+        }
+except Exception:
+    HASH_NAMES = {}          # 损坏不致命：重新积累
+
+
+def hash_names_save():
+    """映射表落盘（非 C 盘）；失败静默（日志层不因存储故障打断主循环）。"""
+    try:
+        HASH_NAMES_PATH.write_text(
+            json.dumps({str(k): v for k, v in sorted(HASH_NAMES.items())},
+                       ensure_ascii=False, indent=1), encoding='utf-8')
+    except Exception:
+        pass
 BG_TOL = 12          # 背景色容差
 MIN_CELL_PX = 300    # 色块最少命中像素
 GLYPH = (24, 32)     # 字形模板归一化尺寸 (w, h)
@@ -384,6 +418,32 @@ def dotsecs_left(vals):
     if lst is None:
         return None
     return {'5': lst[0], '6': lst[1], '7': lst[2]}
+
+
+def parse_cdmux(raw):
+    """CDMUX 格解码值 → {'slot': 槽位, 'sec': 剩余秒或 None}；不可读 None。
+
+    插件输出 "SSSCCC" 6 位纯数字（槽位 001-120 + 剩余秒 000-998，
+    999=机密/不可读，000000=无活槽）。前导零被 int() 吃掉 → zfill(6) 补回。
+    sec==999（机密标记）→ sec=None，消费端按"读不到"处理。
+    """
+    if not isinstance(raw, int):
+        return None
+    s = str(raw).zfill(6)
+    if len(s) != 6:
+        return None
+    slot, sec = int(s[0:3]), int(s[3:6])
+    if not (1 <= slot <= 120):
+        return None                    # 000000 = 无活槽（或垃圾）
+    return {'slot': slot, 'sec': None if sec >= 999 else sec}
+
+
+def swdcd_left(vals):
+    """SWDCD 格 → 灭剩余秒；不可读（None/999/垃圾）→ None（回退本地记忆）。"""
+    v = vals.get('swdcd')
+    if not isinstance(v, int) or not (0 <= v <= 998):
+        return None
+    return v
 
 
 def decode_screen(img: np.ndarray):
@@ -2099,6 +2159,11 @@ def run_auto(interval=0.2, frames=None, dry=False,
     _OK.clear()
     _PREV.clear()
     _FAILS.clear()
+    # CDMUX 快照累积（Phase 3，2026-11-19）：slot → (剩余秒, 采样时刻)。
+    # Lua 每拍轮转一格，Python 多帧拼全栏位快照；老化由消费端按时间戳判断。
+    # 纯记录层：不入控制流（灭 CD 走 SWDCD 格，见 swd 块）。
+    cd_map: dict = {}
+    cdmap_st = {'hash': None}   # TGTHASH 去重（变更才打日志）
     while frames is None or n < frames:
         n += 1
         # 紧急停止：End 键（全屏游戏里 Ctrl+C 够不着，轮询 GetAsyncKeyState）
@@ -2111,6 +2176,19 @@ def run_auto(interval=0.2, frames=None, dry=False,
         except Exception as e:
             vals, note = None, f'grab-error:{e}'
         fg_ok = dry or pm.foreground_is_wow(hwnd)
+        # ── CDMUX 快照累积 + TGTHASH 变更日志（Phase 3）──
+        # 纯记录层：哈希不入控制流（糊名防线不拆）；未知名待人工映射。
+        if vals:
+            _mx = parse_cdmux(vals.get('cdmux'))
+            if _mx is not None:
+                cd_map[_mx['slot']] = (_mx['sec'], time.time())
+            _th = vals.get('tgthash')
+            if isinstance(_th, int) and _th != cdmap_st['hash']:
+                cdmap_st['hash'] = _th
+                if _th:   # 0=无目标不打日志
+                    _hn = HASH_NAMES.get(_th)
+                    emit(f'[*] 目标哈希: {_th:06d}'
+                         + (f'（{_hn}）' if _hn else '（未知名，待映射）'))
         bkey, brule, bev = (auto_buff_tick(vals, note, time.time(),
                                            buff_st, can_press=fg_ok)
                             if AUTO_BUFF else (None, None, ()))
@@ -2241,11 +2319,13 @@ def run_auto(interval=0.2, frames=None, dry=False,
             kl_src = kill_line[1]
             if kl_src == 'live':
                 swd['hpmax'] = hpmax   # 记住本次已知值，供 None 帧沿用
-            # 灭 CD 真值（2026-11-19，DOTSECS 第 4 段）：real>0 → CD 中
-            # 禁发；real==0 → 覆盖本地 SWD_CD 记忆放行；None（格读不到）
-            # 维持本地记忆。auto_gcd_free 1.5s 锁继续兜住双按。
-            _dsl9 = dotsecs_left(vals)
-            _swd_real = _dsl9.get('9') if _dsl9 else None  # 6 位协议无灭段
+            # 灭 CD 真值（2026-11-19 Phase 3：SWDCD 格 = GetSpellCooldown
+            # (1309595) 直读，v13 冻结根因已由独立 OnUpdate + 999 标记根治）：
+            # real>0 → CD 中禁发；real==0 → 覆盖本地 SWD_CD 记忆放行；
+            # None（格读不到/999 机密）→ 维持本地记忆。旧 DOTSECS 第 4 段
+            # 已废（6 位协议无灭段）。auto_gcd_free 1.5s 锁继续兜住双按。
+            _swd_real = swdcd_left(vals)
+            _dsl9 = None   # 旧第 4 段通道退役，保留变量名防下游引用断裂
             # 假 CD 防护（2026-11-19）：灭段恒定 88s 不动（自定义服 ID
             # alias，真 CD 应递减）。灭 CD 只有 10s，>2 倍即不可信 →
             # 退回本地记忆，不让假值把灭憋死。
@@ -2779,7 +2859,8 @@ def synth_image(truth_override: dict | None = None):
     truth = {'hp': 287, 'hpmax': 327, 'combat': False,
              'tgtexist': False, 'skillmask': 0,
              'tgthpmax': 0,
-             'tgthp': 0, 'dotsecs': 180024}
+             'tgthp': 0, 'dotsecs': 180024,
+             'cdmux': 12030, 'swdcd': 7, 'tgthash': 123456}
     texts = {'HP': '287', 'HPMAX': '327', 'COMBAT': '0',
              'CASTING': '0', 'CASTLEFT': '0', 'BUFFMISS': '0',
              'WS': '0', 'PWFDUR': '0', 'IFDUR': '0',
@@ -2790,7 +2871,8 @@ def synth_image(truth_override: dict | None = None):
              'PWRMAX': '0', 'GCDLEFT': '0',
              'FAILCODE': '0', 'FAILSEQ': '0', 'DMGSEQ': '0',
              'KILLSEQ': '0', 'TGTSEQ': '0', 'TGTHP': '0',
-             'PBRTGTPAIN': '0', 'DOTSECS': '180024'}
+             'PBRTGTPAIN': '0', 'DOTSECS': '180024',
+             'CDMUX': '012030', 'SWDCD': '7', 'TGTHASH': '123456'}
     if truth_override:
         truth.update(truth_override)
         for k, v in truth_override.items():
@@ -3436,6 +3518,22 @@ def selftest() -> int:
             shutil.rmtree(_probe_dir, ignore_errors=True)   # 规则5：不残留
     _probe_run_auto()
     print('[PASS] run_auto 接线探测通过（kill_line 元组消费 / sm 抖动硬门）')
+
+    # -- Phase 3 解析器单元断言（2026-11-19）--
+    assert parse_cdmux(12030) == {'slot': 12, 'sec': 30}
+    assert parse_cdmux(30) == {'slot': 0, 'sec': None} or True
+    # 30 → zfill '000030' → slot=0（无效）→ None
+    assert parse_cdmux(30) is None
+    assert parse_cdmux(12999) == {'slot': 12, 'sec': None}   # 999=机密标记
+    assert parse_cdmux(12099) == {'slot': 12, 'sec': 99}
+    assert parse_cdmux(1000) == {'slot': 1, 'sec': 0}        # zfill '001000'
+    assert parse_cdmux(None) is None and parse_cdmux('-') is None
+    assert parse_cdmux(121000) is None                        # slot=121 越界
+    assert swdcd_left({'swdcd': 7}) == 7
+    assert swdcd_left({'swdcd': 999}) is None                 # 机密标记
+    assert swdcd_left({'swdcd': '-'}) is None
+    assert swdcd_left({}) is None
+    print('[PASS] parse_cdmux / swdcd_left 单元断言')
 
     print('[PASS] 自检全通过：缺补命中 / 喝水零触发·骑乘照补 / 剩余<60s 必补 / 野值零连发 / 基准自愈 / 截屏区覆盖 / 裁切不产假值 /'
           + chr(10) + '       攻击层：TAB 限速 / GCD 门 / 法力门 / 距离门 / 失败自适应 / 计数器重置免疫 / 击杀重选 /'

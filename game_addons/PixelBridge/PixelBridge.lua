@@ -24,8 +24,16 @@ end
 -- （CDREADY/CDLEFT 已移除：战斗中恒机密遮罩，由 PSPCCD/PCDUI 探针取代）
 
 -- 时长对象 → 秒（LuaDurationObject 成员未知，逐个探测）
+-- 2026-11-19：GetRemainingDuration 提到首位（Musca IsDurationObject 实证的
+-- 主通道，SecretRestrictions.lua:117；旧电池只有 GetSeconds/.seconds/
+-- GetMilliseconds 三个，漏了最关键的一个）。方法/字段索引全 pcall。
 local function duration_sec(d)
   if d == nil then return nil end
+  local okM, mRem = pcall(function() return d.GetRemainingDuration end)
+  if okM and mRem ~= nil then
+    local okR, r = pcall(mRem, d)
+    if okR and r ~= nil then return r end
+  end
   local ok, r = pcall(function() return d:GetSeconds() end)
   if ok and r ~= nil then return r end
   ok, r = pcall(function() return d.seconds end)
@@ -33,6 +41,93 @@ local function duration_sec(d)
   ok, r = pcall(function() return d:GetMilliseconds() end)
   if ok and r ~= nil then return r / 1000 end
   return nil
+end
+
+-- ═══ CDMUX / SWDCD / TGTHASH 三格导出（Phase 3，2026-11-19）═══════════
+-- 目标（goal）：全动作条 CD + 目标名字哈希的非视觉导出。
+-- 铁律：
+--   · 独立于 PBRotate：数据源 GetActionCooldown(槽位)/C_Spell，绝不碰
+--     decide()/tickFunc（v13 冻结教训：spellCdLeft 进关键路径即冻结）
+--   · 可能机密的值一律 pcall 包裹，绝不上抛；读不出 → "--"/999 标记
+--   · OnUpdate 里的 mux_step 单独 pcall，抛错只丢本拍不丢整帧
+--
+-- CDMUX 编码（6 位数字 "SSSCCC"）：
+--   SSS = 动作条槽位 001-120，每拍轮转一个有内容的槽（65 槽 ≈ 1.3s 一轮）
+--   CCC = 该槽剩余秒 000-998；999 = 机密/不可读
+--   000000 = 无任何有内容槽位
+--   Python 逐帧采样累积成 slot→剩余秒 快照（带时间戳老化）。
+-- SWDCD 编码（3 位数字）：灭(1309595) 剩余秒，999 = 不可读，-- = API 缺失。
+-- TGTHASH 编码（6 位数字）：目标名哈希（byte×31 累积 mod 1e6，明文名才
+--   算得动；机密名 → "--"）。000000 = 无目标。仅日志/识别，不入控制流。
+local MUX_SWD_SPELL = 1309595    -- 灭（本服自定义 ID，v13 冻结事故主角）
+local muxSlot = 0                -- CDMUX 游标（1-120）
+local muxOut = "000000"
+
+local function pb_cd_left_sec(st, du)
+  -- 明文数字对 → 剩余秒（floor）；任一环机密/异常 → nil（消费端打 999）
+  local ok, left = pcall(function()
+    if type(st) == "number" and type(du) == "number" and du > 0 then
+      local l = st + du - GetTime()
+      if l > 0 then return math.floor(l) end
+      return 0
+    end
+    return 0
+  end)
+  if ok then return left end
+  return nil
+end
+
+local function pb_cd_mux_step()
+  -- 每拍推进一个有内容槽位；120 次找不到（全空）→ 导出 000000
+  for _ = 1, 120 do
+    muxSlot = muxSlot % 120 + 1
+    local okH, has = pcall(HasAction, muxSlot)
+    if okH and has == true then        -- HasAction 布尔明文（探针 b:true 实证）
+      local okA, st, du = pcall(GetActionCooldown, muxSlot)
+      local sec = okA and pb_cd_left_sec(st, du) or nil
+      if sec == nil then sec = 999 end
+      muxOut = string.format("%03d%03d", muxSlot, sec)
+      return
+    end
+  end
+  muxOut = "000000"
+end
+
+local function pb_cd_mux()
+  return muxOut
+end
+
+local function pb_swd_cd()
+  if type(C_Spell) ~= "table"
+      or type(C_Spell.GetSpellCooldown) ~= "function" then
+    return "--"
+  end
+  local ok, info = pcall(C_Spell.GetSpellCooldown, MUX_SWD_SPELL)
+  if not ok or info == nil then return "--" end
+  -- info 是普通 table（探针实证 tbl）；字段可能机密 → 取数全 pcall
+  local okD, du = pcall(function() return info.duration end)
+  local okT, st = pcall(function() return info.startTime end)
+  if not (okD and okT) then return "999" end
+  local sec = pb_cd_left_sec(st, du)
+  if sec == nil then return "999" end
+  if sec > 998 then sec = 998 end
+  return string.format("%03d", sec)
+end
+
+local function pb_tgt_hash()
+  local ok, name = pcall(UnitName, "target")
+  if not ok then return "--" end
+  -- 明文名才算得动哈希；机密名任何 string 运算都抛 → pcall 兜住 → "--"
+  local okH, h = pcall(function()
+    if name == nil then return 0 end   -- 明文 nil = 无目标（机密时这行会抛）
+    local n = 0
+    for i = 1, #name do
+      n = (n * 31 + string.byte(name, i)) % 1000000
+    end
+    return n
+  end)
+  if not okH or h == nil then return "--" end
+  return string.format("%06d", h)
 end
 
 -- （cooldown_left_sec 已移除：唯一消费者 CDREADY/CDLEFT 已删，见上）
@@ -1503,6 +1598,14 @@ local CELLS = {
   -- 取代 DoTimer 截图 OCR（糊名 + 误补根因）。-- = PBRotate 未运行。
   { slot = 9,  id = "DOTSECS",   label = "DoT剩余", bg = {190, 120,  30},
     fn = function() return pb_dot_secs() end },
+  -- ── 2026-11-19 Phase 3（goal）：全栏位 CD mux + 灭 CD 真值 + 目标名哈希 ──
+  -- 数据源与铁律见文件头 CDMUX 块注释。Python 端 CELLS 同步新增。
+  { slot = 10, id = "CDMUX",     label = "栏CD",   bg = { 30, 160, 160},
+    fn = function() return pb_cd_mux() end },
+  { slot = 11, id = "SWDCD",     label = "灭CD",   bg = {150, 150,  30},
+    fn = function() return pb_swd_cd() end },
+  { slot = 12, id = "TGTHASH",   label = "名哈希", bg = {120,  60, 180},
+    fn = function() return pb_tgt_hash() end },
 }
 
 local host = CreateFrame("Frame", "PixelBridgeHost", UIParent)
@@ -2860,6 +2963,8 @@ host:SetScript("OnUpdate", function(_, dt)
   --  "错误过多，捕获已暂停片刻" 到聊天框）。所以整个 tick 体包一层 pcall，
   -- 出任何问题都只是本拍跳过，绝不污染聊天框。
   local okTick, errTick = pcall(function()
+  -- CDMUX 游标推进：独立 pcall，抛错只丢本拍不丢整帧渲染
+  pcall(pb_cd_mux_step)
   for _, c in ipairs(CELLS) do
     if not c.cal then
       -- 铁律：secret 值不可参与任何比较（连 `v ~= nil` 都抛错）。
