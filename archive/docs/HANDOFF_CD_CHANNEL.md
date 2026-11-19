@@ -54,8 +54,8 @@ SavedVariables = `D:\World of Warcraft\_forever_\WTF\Account\155878451#2\SavedVa
 | 版本基线 | commit **2f93ab6**；PixelBridge.lua MD5 **FCEE8F4D…**，repo ↔ 游戏目录一致 |
 | 部署状态 | ✅ 已部署到 `AddOns\PixelBridge\` ⚠️ **游戏内存未加载**（06:18 老会话，落后磁盘三个版本：08:15 三格 / 09:15 mux 修复 / 遥测版） |
 | 合成图验收 | ✅ `pixelbridge.py test` 11/11、`selftest` 全绿（含新单元断言）、`replay` 全过 |
-| 实机验收 | ❌ **未做**（等用户 reload）——CDMUX/SWDCD/TGTHASH 三格从未在游戏里实测 |
-| 战斗证据 | ❌ **零样本**（用户 11-19 明确"今天不方便"） |
+| 实机验收 | ✅ **PASS**（11-19 17:39 `--live 30`：CDMUX 11 槽轮转 + SWDCD 在界 + TGTHASH=274660） |
+| 战斗证据 | ⚠️ **部分**（18:33 落盘 mid=6 份，账本 #17）：CD 战斗中表现已实证（法术层 SEC/槽层明文）；名字战斗中未采，灭递减无法观测 |
 
 ## 判据规约（重要）
 
@@ -112,13 +112,12 @@ SavedVariables = `D:\World of Warcraft\_forever_\WTF\Account\155878451#2\SavedVa
 | NPC 目标名脱战明文 | 瑟迪克·普罗斯 / 戈罗林·钢眉（s: 前缀） |
 | `C_Secrets.ShouldCooldownsBeSecret()` = false | 扫描段 gcdSecret |
 
-## ⚠️ 未实证（不得写成结论）
+## ⚠️ 未实证（11-19 18:36 更新：前两项已结案）
 
-今天**零战斗样本**（`mid`/`spellsC`/`nameC` 全空）。以下全部待战斗采样：
-1. 战斗中 CD 是否仍明文（还是 SEC）
-2. `GetActionInfo` 战斗中是否仍可用（失效 → slot_spell=nil → mux 该槽退化 000 的**静默失效**路径）
-3. `UnitName("target")` 战斗中是否 SEC（README 记载倾向机密，未复检）
-4. 灭 CD 战斗中递减性（v13 冻结复检）
+1. ~~战斗中 CD 是否仍明文~~ → **已实证**（账本 #17）：法术层 `GetSpellCooldown` SEC/SEC（灭/589），槽层 acd 明文（GCD du=1.5、瘟疫 du=24）
+2. ~~`GetActionInfo` 战斗中是否仍可用~~ → **已实证可用**（info 全明文，slot_spell 无静默失效）
+3. `UnitName("target")` 战斗中是否 SEC：**本轮未采**（mid 无 name 字段）；HANDOFF_MAIN 已记载机密，仅未复检
+4. 灭 CD 战斗中递减性（v13）：du/st 均 SEC，**法术层无法观测递减**——战斗中 SWDCD 导 999 + 本地记忆兑底即设计终态，无需再采
 
 ## 今天踩过的四个坑（复现特征比结论更有价值）
 
@@ -141,11 +140,11 @@ SavedVariables = `D:\World of Warcraft\_forever_\WTF\Account\155878451#2\SavedVa
 
 ## 挂起清单（恢复按此执行，判据见账本）
 
-| # | 挂起项 | 用户动作 | 恢复后第一步 |
-|---|---|---|---|
-| **H1** | 新网格装载验证 | 置前游戏窗口说「好了」（或自己敲两次 `/reload`，间隔≥15s） | `python tools/two_reload.py`（两轮 `；`）→ 读 SV 五键（判据：`cells_n=12` 且 `host_visible=T`） |
-| **H2** | 生产通道实测 | 无（跟 H1） | `python verify_cd.py --live 30` |
-| **H3** | 战斗中证据 | 一场仗（用一次灭）+ `/reload` | `python tools/probe_goal_parse.py` + `python verify_cd.py` |
+| # | 挂起项 | 状态 |
+|---|---|---|
+| **H1** | 新网格装载验证 | ✅ 11-19 17:39：SV 五键全出（`cells_n=12`/`host_visible=T`）+ `--live` 解出 CDMUX |
+| **H2** | 生产通道实测 | ✅ 11-19 17:39：`--live 30` PASS（CDMUX 11 槽轮转 + SWDCD 在界 + TGTHASH） |
+| **H3** | 战斗中证据 | ⚠️ 部分完成（账本 #17，mid=6 份）：CD 侧已实证结案；**残留**：战斗中 UnitName SEC 复检（需给探针补 name 采样或 --live 抓战斗中 TGTHASH） |
 
 ## 停止条件（goal 原文约定）
 
