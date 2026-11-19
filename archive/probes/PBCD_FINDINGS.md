@@ -98,3 +98,10 @@
 
 注意：游戏会话 06:18 启动，内存版落后磁盘三个版本（08:15 三格/09:15 mux 修复/遥测版），
 任何 reload 前的游戏内观察都不可信；磁盘部署已全部到位（MD5 校验过）。
+
+## 版本基线（11-19 17:30）
+
+- 遥测版 PixelBridge.lua 已入库：commit e308cc7（host_visible/host_alpha/
+  host_point/cells_n/cell_ids 5 条 rec 在 pb_diag_collect）。
+- repo ↔ 游戏目录 MD5 一致：FCEE8F4D…（实测 True）。
+- gitignore 已补 tmp_*/ *.bmp——诊断二进制不再入库（5.7MB bmp 已 git rm --cached）。
