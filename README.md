@@ -175,7 +175,8 @@ auto 只负责把正确的技能页翻到位，施法由用户按 R（「R 不�
 决策规则（用户定案）：
 
 > **v11 起判据全部在 Lua `decide()`**（`dotState` 是唯一真源，Python 只发键）。
-> 服务器 CD 明文（`mbCdRaw` 实证 `durIsSecret=false`），`REAL_CD_MIN=3s` 把 1.5s
+> 服务器 CD 明文（`mbCdRaw` 实证 `durIsSecret=false`；**范围限定**：仅限零 CD 法术如心爆
+> 8092 —— 真实运行中 CD 战斗中三路全 SEC，账本 #18），`REAL_CD_MIN=3s` 把 1.5s
 > GCD 滤掉；GCD 期间 `decide` 返回 nil → 导出 0 → 一拍一法术。
 
 | 技能 | 判据（`PBRotate.lua` `decide`） |

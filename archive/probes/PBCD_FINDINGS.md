@@ -101,6 +101,8 @@
 
 | 17 | **战斗首批样本落地（18:33 reload 落盘，mid=6 份 t=43160-43175，用户放灭 1 次）**：① **战斗中法术层 `C_Spell.GetSpellCooldown(1309595)` 灭 = SEC/SEC**（st/du 双机密），isActive 布尔可读（b:0→b:1 @t=43163，与放灭时刻吻合）→ **SWDCD 格战斗中导 999**，Python 回退本地记忆 = 设计兜底路径确认；② gcd589=SEC（战斗中法术层 GCD 读数机密）；③ **槽层 acd 战斗中明文**（combat_start 全槽 GCD du=1.5 可读；combat_end 瘟疫槽19 du=24、sp_rem=7.134）；④ **GetActionInfo 战斗中可用**（info 全明文）→ slot_spell 缓存无静默失效；⑤ actives=0（光环不可读，与旧结论一致）；⑥ ⚠️ 与 mbCdRaw（11-16 #durIsSecret=false）矛盾——mbCdRaw 结论不能外推到本轮 API/法术；字段级分裂（布尔可读/数值 SEC）与 BEHAVIOR_MATRIX 一致；⑦ 名字战斗中 SEC 与否：**本轮未采**（mid 无 name 字段，SV 无 nameC 键），维持 HANDOFF_MAIN 记载（机密）+未复检；⑧ 灭 CD 递减复检（v13）：du/st 均 SEC，法术层无法观测递减，战斗中真值只能靠本地记忆 | SV 解析 + verify_cd --live PASS（17:39，CDMUX 11 槽轮转/SWDCD 在界/TGTHASH=274660） | 11-19 18:36 |
 
+| 18 | **更正 #17-③ + 坑#1 改判 + 停止条件触发（源码复盘）**：① actives 语义 = 槽层 acd du 为明文 n: 且 >3s 的槽数（PBProbeGoal.lua:241-254）；瘟疫 24s（43158.152-43182）与灭 10s（43163 起）两个 >3s CD 覆盖全部 6 份采样窗口却 actives=0、slots 全空 → **战斗中段槽层真实 CD 也不可读**；#17-③「槽层明文」只在 combat_start/end 事件边缘成立（combat_end t≈43175.02 由 sp_rem=7.134 反推）。**战斗中段三路全 SEC**：法术层表（swd=SEC/SEC）、duration 对象（gcd589=SEC）、槽层真实 CD（actives=0）。② **坑#1 改判**：OOC 槽层可映射真实 CD（combat_end 槽19 acd du=24 实锤）；原「法术 CD 不映射槽位层」误判根因 = OOC 永远放不出灭，观察不到运行中 CD，0/0 是 CD 未运行的自然结果。③ mbCdRaw(8092) 与今日矛盾 reconcile：**零 CD 法术豁免机密化**假设（du=0 恒 ready 无可藏值）；README:178「服务器 CD 明文」需加范围限定。④ **goal 停止条件「CD 全机密」触发**：战斗中通道导 999 + OOC 通道 PASS 为终态，按规约不再挖战斗中读 CD 路线。⑤ 名字战斗中 SEC 仍零样本 | mid slots 字段原始值（6 份全空）+ 探针源码 241-254 行 | 11-19 18:50 |
+
 ## 版本基线（11-19 17:30）
 
 - 遥测版 PixelBridge.lua 已入库：commit e308cc7（host_visible/host_alpha/

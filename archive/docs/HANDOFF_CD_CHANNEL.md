@@ -2,7 +2,7 @@
 
 > 与 HANDOFF_MAIN.md（打怪循环）、HANDOFF_BUFFS.md（脱战 buff）并列。
 > 本文只讲本轮 goal：**全动作条 CD 非视觉导出** + **目标名字非视觉识别**。
-> 共享事实账：`D:\tdsh\wow\archive\probes\PBCD_FINDINGS.md`（17 条，带时间戳）。
+> 共享事实账：`D:\tdsh\wow\archive\probes\PBCD_FINDINGS.md`（18 条，带时间戳）。
 >
 > ⚠️ **本文取代 HANDOFF_MAIN.md 中关于格位/协议的部分**（旧文写 28 格、
 > PBRotate v10.4；现状是 **12 格**、PBRotate **v11-gcd**）。旧文仅 v7 痛容器
@@ -55,7 +55,7 @@ SavedVariables = `D:\World of Warcraft\_forever_\WTF\Account\155878451#2\SavedVa
 | 部署状态 | ✅ 已部署到 `AddOns\PixelBridge\` ⚠️ **游戏内存未加载**（06:18 老会话，落后磁盘三个版本：08:15 三格 / 09:15 mux 修复 / 遥测版） |
 | 合成图验收 | ✅ `pixelbridge.py test` 11/11、`selftest` 全绿（含新单元断言）、`replay` 全过 |
 | 实机验收 | ✅ **PASS**（11-19 17:39 `--live 30`：CDMUX 11 槽轮转 + SWDCD 在界 + TGTHASH=274660） |
-| 战斗证据 | ⚠️ **部分**（18:33 落盘 mid=6 份，账本 #17）：CD 战斗中表现已实证（法术层 SEC/槽层明文）；名字战斗中未采，灭递减无法观测 |
+| 战斗证据 | ⚠️ **部分**（mid=6 份，账本 #17/#18）：战斗中 CD 三路全 SEC → **停止条件触发，通道判死**（999+本地记忆为终态）；名字战斗中零样本；GetActionInfo 仅边缘实证 |
 
 ## 判据规约（重要）
 
@@ -112,17 +112,20 @@ SavedVariables = `D:\World of Warcraft\_forever_\WTF\Account\155878451#2\SavedVa
 | NPC 目标名脱战明文 | 瑟迪克·普罗斯 / 戈罗林·钢眉（s: 前缀） |
 | `C_Secrets.ShouldCooldownsBeSecret()` = false | 扫描段 gcdSecret |
 
-## ⚠️ 未实证（11-19 18:36 更新：前两项已结案）
+## ⚠️ 未实证 / 已结案（11-19 18:50 账本 #18 更正后）
 
-1. ~~战斗中 CD 是否仍明文~~ → **已实证**（账本 #17）：法术层 `GetSpellCooldown` SEC/SEC（灭/589），槽层 acd 明文（GCD du=1.5、瘟疫 du=24）
-2. ~~`GetActionInfo` 战斗中是否仍可用~~ → **已实证可用**（info 全明文，slot_spell 无静默失效）
-3. `UnitName("target")` 战斗中是否 SEC：**本轮未采**（mid 无 name 字段）；HANDOFF_MAIN 已记载机密，仅未复检
-4. 灭 CD 战斗中递减性（v13）：du/st 均 SEC，**法术层无法观测递减**——战斗中 SWDCD 导 999 + 本地记忆兑底即设计终态，无需再采
+1. **战斗中 CD 可读性：已结案（通道判死）**——战斗中段三路全 SEC：法术层表（swd=SEC/SEC）、duration 对象（gcd589=SEC）、槽层真实 CD（actives=0，源码语义复盘账本 #18）。明文仅存在于 combat_start/end 事件边缘。**goal 停止条件「CD 全机密」触发**：战斗中导 999 + 本地记忆兑底为终态，不再挖战斗中读 CD 路线
+2. `GetActionInfo` 战斗中可用性：**仅边缘实证**（combat_start/end info 明文）；中段未采，若中段失效 → mux 退化 000，已被战斗中 999 判死盖过，无实际影响
+3. `UnitName("target")` 战斗中是否 SEC：**仍零样本**（mid 无 name 字段）；HANDOFF_MAIN 已记载机密，仅未复检
+4. 灭 CD 战斗中递减性（v13）：du/st 均 SEC，法术层无法观测递减——同 1，终态即 999 + 本地记忆
 
 ## 今天踩过的四个坑（复现特征比结论更有价值）
 
 1. **法术 CD 不映射到槽位层**：灭在槽 55，但 `GetActionCooldown(55)` 恒 `st=0/du=0`。
    纯槽层 mux 上线即全导 0（"有通道但没数据"）。→ 必须落法术层 duration 对象。
+   ⚠️ **已被账本 #18-② 改判**：真实运行中 CD 会映射槽层（combat_end 槽19 du=24 实锤），
+   误判根因 = OOC 永远放不出灭，0/0 只是 CD 未运行；但战斗中段槽层照样 SEC，
+   不影响「战斗中 999 + 本地记忆」终态。
 2. **tag 布尔格式漂移**：`tostring(true)` 产 `b:true`，消费端比较写死 `b:1`
    → `probe_slot` 提前返回，65 槽的 info/acd 全部丢失，且**看起来像"动作条全空"**。
    → 布尔统一归一 `b:1`/`b:0`。
@@ -144,7 +147,7 @@ SavedVariables = `D:\World of Warcraft\_forever_\WTF\Account\155878451#2\SavedVa
 |---|---|---|
 | **H1** | 新网格装载验证 | ✅ 11-19 17:39：SV 五键全出（`cells_n=12`/`host_visible=T`）+ `--live` 解出 CDMUX |
 | **H2** | 生产通道实测 | ✅ 11-19 17:39：`--live 30` PASS（CDMUX 11 槽轮转 + SWDCD 在界 + TGTHASH） |
-| **H3** | 战斗中证据 | ⚠️ 部分完成（账本 #17，mid=6 份）：CD 侧已实证结案；**残留**：战斗中 UnitName SEC 复检（需给探针补 name 采样或 --live 抓战斗中 TGTHASH） |
+| **H3** | 战斗中证据 | ⚠️ 部分完成（账本 #17/#18，mid=6 份）：CD 侧按停止条件判死结案；**残留**：战斗中 UnitName SEC 复检（需给探针补 name 采样或 --live 抓战斗中 TGTHASH） |
 
 ## 停止条件（goal 原文约定）
 
