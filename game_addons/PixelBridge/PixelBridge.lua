@@ -3482,6 +3482,22 @@ pb_diag_collect = function()
     return string.format("%s", UnitHealth("target")) end)
   rec("fmt_Power", function()
     return string.format("%s", UnitPower("player")) end)
+  -- 网格自证遥测（2026-11-19）：非视觉取证——reload 后读 SV 即知网格是否
+  -- 在跑、在哪个锚点、透明度多少、格数/格名单。不依赖任何人看屏幕。
+  -- 判据：cells_n=12 且 host_visible=T 且 host_alpha>0 才算新网格在跑。
+  rec("host_visible", function()
+    return (host and host:IsVisible()) and "T" or "F" end)
+  rec("host_alpha", function()
+    return host and host:GetAlpha() end)
+  rec("host_point", function()
+    local rf, rp, _, xo, yo = host:GetPoint(1)
+    return tostring(rf) .. "|" .. tostring(rp) .. "|"
+      .. tostring(math.floor(xo or 0)) .. "|" .. tostring(math.floor(yo or 0)) end)
+  rec("cells_n", function() return #CELLS end)
+  rec("cell_ids", function()
+    local t = {}
+    for i = 1, #CELLS do t[i] = CELLS[i].id end
+    return table.concat(t, ",") end)
   d._t = time()
   return d
 end
