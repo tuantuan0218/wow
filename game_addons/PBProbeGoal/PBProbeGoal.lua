@@ -414,10 +414,12 @@ f:SetScript("OnEvent", function(_, event)
     elseif event == "PLAYER_REGEN_ENABLED" then
       pcall(full_scan, "combat_end")
     elseif event == "PLAYER_LOGOUT" then
-      -- 落盘前强制重写版本标记（2026-11-20：只靠载入时赋值，重载后
-      -- 内存里残留旧 SV 恢复的 build，产主「新代码旧表头」混合体）
+      -- 落盘前尽力刷版本标记（2026-11-20 实证：SV 落盘值来自重载前旧内存，
+      -- 本事件在本服是否可靠触发未验证——版本判据看 SV 新字段，不依赖这里；
+      -- logoutAt 键有无 = 本事件触发与否的自证键）
       PBProbeGoalDB.build = VERSION
       PBProbeGoalDB.buildAt = date and date("%Y-%m-%d %H:%M:%S") or "?"
+      PBProbeGoalDB.logoutAt = date and date("%Y-%m-%d %H:%M:%S") or "?"
     end
   end)
 end)

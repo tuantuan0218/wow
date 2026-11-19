@@ -136,6 +136,11 @@ SavedVariables = `D:\World of Warcraft\_forever_\WTF\Account\155878451#2\SavedVa
    → 每次改完 MD5 比对；发现不一致先 diff 再覆盖（避免互相覆盖）。
 4. **CAL_MISSING 的第一反应**：查遮挡 / 最小化 / 分辨率变化，**不是**怀疑实现。
    `tools/cal_diag.py` 做三分判定（PrintWindow vs mss 双管线 + 逐格色普查）。
+5. **探针 build/buildAt 标记不可靠（11-20 实证）**：v1.3 实跑期间 SV 仍落
+   v1.2 / 旧日期；可确定的事实 = 落盘值来自重载前旧内存、标记不反映实跑
+   版本。成因未定位（候选：战斗中 reload 静默拦截 RegisterEvent / 落盘
+   时序，均未验证）。**「新版是否加载」唯一判据 = SV 出现新字段**
+   （v1.3 ⇔ mid 有 nm，已在 SV 实证），build 标记只作参考。
 
 ## 协作规约（双会话）
 
