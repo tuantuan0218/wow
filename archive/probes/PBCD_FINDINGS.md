@@ -111,3 +111,5 @@
   host_point/cells_n/cell_ids 5 条 rec 在 pb_diag_collect）。
 - repo ↔ 游戏目录 MD5 一致：FCEE8F4D…（实测 True）。
 - gitignore 已补 tmp_*/ *.bmp——诊断二进制不再入库（5.7MB bmp 已 git rm --cached）。
+
+| 20 | **新通道发现 + 写入时机定性（/combatlog 引擎日志）**：① **内容真值**：引擎写日志不遮 Secret——自己的 589/19277/15286/1309595 全是明文 spellId + 目标 GUID/真名（"本地词元每天"，Player-6746-071489C8）+ 施法失败原因（"没有目标"），Secret 只遮 addon API 不遮引擎日志（WoWCombatLog-112026_014548.txt）。与 #19 名字通道独立交叉验证。② **写入时机**：战斗中零 flush——延迟采样 120 拍 size 恒 790903（lag 3.7→30s 单调增），采样结束后 01:55:59-01:56:08 才批量落盘（mtime 01:56:09）；无轮转（Logs 下仅一份新文件）。③ **定位**：脱战对账真值源（DoT 在否/CD 真实起手/目标身份/施法失败原因），**不能**支撑战斗中秒级决策——战斗中不读屏仍无解（色块/999 兜底仍是唯一实时通道），与 #18 停止条件方向一致。延迟判定标准：增长拍 lag P95≤2s（实测未达，样本全为无增长拍）。 | _combatlog_lat.jsonl + WoWCombatLog-112026_014548.txt + _combatlog_lat_out.log | 11-20 02:00 |
