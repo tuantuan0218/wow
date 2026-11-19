@@ -42,6 +42,8 @@
 
 | 13 | **更正 #12-③："0 槽异常"是解析格式漂移不是事实**。login 扫描实际 has 分布 b:true×65 / b:false×55（用户确认技能都在）。根因：会话 B tag() 布尔产 `b:true`，而 probe_slot/mid/find_follow_slot 比较写死 `b:1` → 提前返回丢掉全部 info/acd，verify_tgtname 的 exists 判定同病（`b:True`）。已修：tag() 归一 `b:1`/`b:0`，PBProbeGoal v1.2.1 已部署，下次 /reload 生效后重采槽位表 | tmp_has_dist.py 实测分布 + 修复 diff | 11-19 07:55 |
 
+| 14 | git add -A 把并行会话的 game_addons/PBDirect/（直施闭环 PoC，默认关）一并提交进 185009e——非会话 B 意图合入，仅顺手入库，未部署游戏目录；如需回滚单独 revert 该路径 | git log 185009e | 11-19 08:16 |
+
 ## 验收脚本
 
 - `verify_cd.py` —— CD 通道（探针数据版；含 build=v1.1 版本门）
@@ -55,3 +57,15 @@
   CDMUX/SWDCD/TGTHASH，4×3 网格恰好 12 容量，几何零改动）+ 独立 OnUpdate
   mux 导出器（不碰 PBRotate）。改前已备份 archive\tmp_ref\PixelBridge.lua.bak-20261119-cdmux。
 - **并行会话请勿同时编辑 PixelBridge.lua / pixelbridge.py**，冲突请以账本协调。
+
+## 会话 B：Phase 3 完成登记（11-19 08:20）
+
+- PixelBridge.lua：CDMUX/SWDCD/TGTHASH 三格（slots 10-12）+ mux 导出器 +
+  duration_sec 电池补 GetRemainingDuration。已部署游戏目录（146458B @08:15）。
+- pixelbridge.py：CELLS 同步 + parse_cdmux/swdcd_left + selftest 单元断言 +
+  run_auto 帧循环 cd_map 累积 + TGTHASH 变更日志 + SWD 消费接 SWDCD 真值 +
+  HASH_NAMES 持久化（pb_hashnames.json，非 C 盘）。
+- verify_cd.py 追加 --live 模式（生产通道采样验收，无游戏时正确 FAIL）。
+- 回归：pixelbridge.py test 11/11 全绿，selftest 全绿。
+- 待用户：/reload 装载新格 → verify_cd.py --live 实测；战斗采样（今天不方便，
+  留待下次）。

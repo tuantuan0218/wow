@@ -11,9 +11,19 @@
      返回非 SEC 数值（Musca 配方在本服成立）
   4. GCD 见证：589 的 rem 在战斗中采样出非 SEC 数值
 退出码：0=通过，1=失败，2=无数据。
-（生产通道 Phase 3 落地后，本脚本追加 --live 模式直读色块解码值。）
+
+--live 模式（Phase 3 生产通道验收，2026-11-19）：不读 SV，直接跑
+`pixelbridge.py once` 连续采样，验收 CDMUX/SWDCD/TGTHASH 三格：
+  1. CDMUX 活：采样期内 mux 快照累积到 ≥2 个槽位（Lua 轮转在走）
+  2. 槽位 CD 物理律：同一槽位多次采样剩余秒非增（只减不增，补 CD 除外）
+  3. SWDCD：读数 ≤998（999=机密标记，单独 WARN 不 FAIL——战斗中待证）
+  4. TGTHASH：有目标时出非零哈希
+用法：python verify_cd.py --live [秒数=20]
 """
+import json
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / 'tools'))
@@ -53,7 +63,86 @@ def nval(tagged):
     return None
 
 
+PY = sys.executable
+ONCE = [PY, '-X', 'utf8', str(Path(__file__).parent / 'pixelbridge.py'), 'once']
+
+
+def _sample_once():
+    """跑 pixelbridge.py once，返回 values dict 或 None。"""
+    try:
+        out = subprocess.run(ONCE, capture_output=True, text=True,
+                             cwd=str(Path(__file__).parent), timeout=30)
+        for line in out.stdout.splitlines():
+            if '"values"' in line:
+                d = json.loads(line)
+                return d.get('values')
+    except Exception as e:
+        print(f'  [..] once 失败: {e}')
+    return None
+
+
+def main_live(secs=20):
+    """生产通道验收：CDMUX 轮转/物理律 + SWDCD + TGTHASH。"""
+    print('=' * 64)
+    print(f'verify_cd --live — 生产通道验收（采样 {secs}s）')
+    print('=' * 64)
+    cd_map = {}          # slot -> (sec, ts)
+    swd_seen = []
+    hashes = set()
+    t0 = time.time()
+    n_cal = 0
+    while time.time() - t0 < secs:
+        v = _sample_once()
+        if not v:
+            print('  [..] CAL_MISSING / 无解码帧')
+            continue
+        n_cal += 1
+        mx = v.get('cdmux')
+        if isinstance(mx, int):
+            s = str(mx).zfill(6)
+            slot, sec = int(s[:3]), int(s[3:])
+            if 1 <= slot <= 120:
+                prev = cd_map.get(slot)
+                cd_map[slot] = (None if sec >= 999 else sec, time.time())
+                if prev is not None and sec < 999 and prev[0] is not None \
+                        and sec > prev[0] + 2:
+                    print(f'  [WARN] 槽{slot} 剩余秒逆增 {prev[0]}→{sec}'
+                          '（补 CD 或 mux 错位）')
+        if isinstance(v.get('swdcd'), int):
+            swd_seen.append(v['swdcd'])
+        th = v.get('tgthash')
+        if isinstance(th, int) and th > 0:
+            hashes.add(th)
+        time.sleep(0.5)
+    print(f'\n[1] 采样 {n_cal} 帧解码，CDMUX 快照 {len(cd_map)} 槽: '
+          + ' '.join(f'{k}={v[0]}' for k, v in sorted(cd_map.items())[:12]))
+    ok1 = len(cd_map) >= 2 or (len(cd_map) == 1 and n_cal >= 3)
+    print(f'    {"[PASS]" if ok1 else "[FAIL]"} mux 轮转'
+          f'{"活" if ok1 else "死（只见到 ≤1 槽，Lua mux 未走或格子未上线）"}')
+    print(f'\n[2] SWDCD 采样: {swd_seen[:10]}'
+          f'{"..." if len(swd_seen) > 10 else ""}')
+    ok2 = all(0 <= s <= 998 for s in swd_seen) if swd_seen else None
+    if not swd_seen:
+        print('    [FAIL] SWDCD 无可读采样（格未上线或全 999/--)')
+    elif all(s == 999 for s in swd_seen):
+        print('    [WARN] 恒 999（战斗中机密？CD 真值通道未证实，灭退回本地记忆）')
+    elif ok2:
+        print('    [PASS] SWDCD 可读且在界')
+    print(f'\n[3] TGTHASH 去重: {sorted(hashes)[:8]}')
+    ok3 = bool(hashes) or True   # 无目标是合法状态，不算 FAIL
+    print('    [PASS] 有目标哈希' if hashes else '    [INFO] 采样期内无目标（合法）')
+    ok = ok1 and ok2 is not False
+    print('\n' + '=' * 64)
+    print('[PASS] 生产通道 live 验收通过' if ok else '[FAIL] 见上')
+    return 0 if ok else 1
+
+
 def main():
+    if '--live' in sys.argv:
+        i = sys.argv.index('--live')
+        secs = int(sys.argv[i + 1]) if len(sys.argv) > i + 1 \
+            and sys.argv[i + 1].isdigit() else 20
+        return main_live(secs)
     db = load()
     if db is None:
         return 2

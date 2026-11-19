@@ -5,6 +5,24 @@
 
 不读进程内存，`Secret` 机制免疫。
 
+## 色块协议（2026-11-19 起 12 格 = 4×3）
+
+| 格 | id | 编码 | 数据源 |
+|---|---|---|---|
+| 1 | CAL | 品红锚 "0123456789" | — |
+| 2-4 | HP/HPMAX/COMBAT | 数字 | UnitHealth 等明文 |
+| 5 | TGTEXIST | 0/1 | UnitExists |
+| 6 | SKILLMASK | PBRotate 决策 | _G（1痛 2瘟 3拥 4爆 0待机） |
+| 7-8 | TGTHPMAX/TGTHP | 数字 | 机密值 SetText 透传 |
+| 9 | DOTSECS | "PPLLDD" 6 位 | PBRotate dotState 回执账 |
+| 10 | CDMUX | "SSSCCC" 6 位 | GetActionCooldown 轮转 mux（每拍一槽，65 槽≈1.3s/轮；999=机密标记） |
+| 11 | SWDCD | 3 位 | GetSpellCooldown(1309595) 直读（灭 CD 真值，999=机密→Python 回退本地记忆） |
+| 12 | TGTHASH | 6 位 | UnitName("target") 明文名 byte×31 mod 1e6 哈希（机密名→--；仅日志/识别，不入控制流） |
+
+CDMUX/SWDCD/TGTHASH 的 Lua 侧全在独立 OnUpdate（不碰 PBRotate decide()，
+v13 冻结铁律）；机密值一律 pcall 包裹，读不出打 999/-- 标记。详见
+`CD_CHANNEL_SPEC.md` 与探针账本 `archive/probes/PBCD_FINDINGS.md`。
+
 ## 文件
 
 ```
