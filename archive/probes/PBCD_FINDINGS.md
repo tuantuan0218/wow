@@ -48,3 +48,10 @@
 - `verify_tgtname.py [截图]` —— 名字通道（同上 + overlay 裁切）
 - `tools/probe_cd_parse.py` —— 主解析器（真 Lua parser，SV 路径待修一行）
 - `archive/probes/pbcd_parse.py` —— v0.2 格式专用（v1.1 数据落地后可删）
+
+## 会话 B 编辑声明（11-19 08:00）
+
+- 会话 B 即将实施 Phase 3：PixelBridge.lua 新增 3 格（slots 10-12：
+  CDMUX/SWDCD/TGTHASH，4×3 网格恰好 12 容量，几何零改动）+ 独立 OnUpdate
+  mux 导出器（不碰 PBRotate）。改前已备份 archive\tmp_ref\PixelBridge.lua.bak-20261119-cdmux。
+- **并行会话请勿同时编辑 PixelBridge.lua / pixelbridge.py**，冲突请以账本协调。
