@@ -70,7 +70,8 @@ def main():
     readable = [e.get("name") for e in names
                 if isinstance(e.get("name"), str) and e["name"].startswith("s:")]
     secret = [e for e in names if e.get("name") == "SEC"]
-    exists = [e for e in names if e.get("exists") == "b:True"]
+    # tag() 布尔归一为 b:1/b:0（2026-11-19 格式漂移教训）
+    exists = [e for e in names if e.get("exists") in ("b:1", "b:True")]
     idsec = [e.get("idSecret") for e in names if isinstance(e.get("idSecret"), list)]
 
     print(f"\n[1] 名字采样 {len(names)} 条：有目标 {len(exists)}，"

@@ -43,7 +43,9 @@ local function tag(v)
     if isv and isv(v) then return "SEC" end
     local t = type(v)
     if t == "nil" then return "nil" end
-    if t == "boolean" then return "b:" .. tostring(v) end
+    -- 布尔归一为 b:1/b:0（2026-11-19 教训：tostring 产生 b:true，与消费端
+    -- 的 b:1 比较全部漂移，probe_slot 提前返回丢掉全部 info/acd）
+    if t == "boolean" then return v and "b:1" or "b:0" end
     if t == "number" then return "n:" .. tostring(v) end
     if t == "string" then return "s:" .. v end
     if t == "table" then return "tbl" end
