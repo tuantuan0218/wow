@@ -87,3 +87,14 @@
   CDMUX 格 6 位数字**。SV 里的 diag/时间戳不可作准：用户 09:31 前退出时内存
   跑的是 185009e 旧版，退出落盘会留下旧版痕迹（mux 不写 SV，故 CD 通道本身
   无污染，但 diag 类字段是旧版语义）。
+
+## 挂起清单（11-19 17:25，阻塞在用户操作——恢复时按此执行）
+
+| # | 挂起项 | 完成判据 | 恢复后第一步 |
+|---|---|---|---|
+| H1 | 新网格装载验证 | SV 出现 host_visible/cells_n/cell_ids 三键且 cells_n=12、host_visible=T | 用户置前游戏窗口 → 跑 tmp_two_reload.py（两轮 ；）→ python -X utf8 -c "parse PixelBridge SV 查五键" |
+| H2 | 生产通道实测 | verify_cd.py --live 30：CDMUX ≥2 槽轮转 + SWDCD 在界 + （若有战斗帧）战斗 mux 活性 PASS | H1 完成后直接跑 python verify_cd.py --live 30 |
+| H3 | 战斗中证据（用户说今天不方便） | 一场仗 + /reload 后：PBProbeGoal SV mid≥3 份、spellsC/nameC 非空 → CD 战斗中明文/机密、名字 SEC 与否、灭 CD 递减复检 | 打完仗 /reload 后跑 python tools/probe_goal_parse.py + python verify_cd.py |
+
+注意：游戏会话 06:18 启动，内存版落后磁盘三个版本（08:15 三格/09:15 mux 修复/遥测版），
+任何 reload 前的游戏内观察都不可信；磁盘部署已全部到位（MD5 校验过）。
