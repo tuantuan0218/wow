@@ -53,6 +53,8 @@
 - 战斗中：CDMUX/SWDCD 是否出 SEC/999；名字 SEC 与否
 - 战斗中：灭 CD 递减性（v13 复检）
 
+| 16 | **游戏目录 PixelBridge.lua 曾回退到 08:15 版**（09:15:50 写入，缺 cd_final_sec/slot_spell mux 修复；内容 = 185009e，非并行会话新改动，仅 2 行旧注释差异）。用户退出游戏后重新部署 ce2536a 最终版（MD5 校验一致，cd_final_sec 在位）。提醒：下轮登录前勿再从旧副本同步，以 repo 为准 | MD5 对比 + diff | 11-19 09:35 |
+
 ## 验收脚本
 
 - `verify_cd.py` —— CD 通道（探针数据版；含 build=v1.1 版本门）
@@ -78,3 +80,10 @@
 - 回归：pixelbridge.py test 11/11 全绿，selftest 全绿。
 - 待用户：/reload 装载新格 → verify_cd.py --live 实测；战斗采样（今天不方便，
   留待下次）。
+
+## 判据规约（11-19 09:40，会话 B）
+
+- 「新版 PixelBridge 是否真加载」唯一判据 = **下次登录后 verify_cd.py --live 能解出
+  CDMUX 格 6 位数字**。SV 里的 diag/时间戳不可作准：用户 09:31 前退出时内存
+  跑的是 185009e 旧版，退出落盘会留下旧版痕迹（mux 不写 SV，故 CD 通道本身
+  无污染，但 diag 类字段是旧版语义）。
