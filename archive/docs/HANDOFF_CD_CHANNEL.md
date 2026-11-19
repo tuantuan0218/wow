@@ -89,7 +89,7 @@ SavedVariables = `D:\World of Warcraft\_forever_\WTF\Account\155878451#2\SavedVa
 - `CELLS` 同步 +3；`parse_cdmux` / `swdcd_left` 解析器 + selftest 单元断言
 - `run_auto`：`cd_map` 快照累积（slot→剩余秒，纯记录层）+ TGTHASH 变更日志
 - SWD 消费改接 `SWDCD` 真值（999/None → 回退本地记忆）
-- `HASH_NAMES` 映射表持久化（`pb_hashnames.json`，非 C 盘）
+- `HASH_NAMES` 映射表持久化（`pb_hashnames.json`，非 C 盘；**运行时生成，不在仓库**）
 
 ### 4. 探针与验收脚本
 
