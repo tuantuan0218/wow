@@ -19,8 +19,11 @@ local function dbg(key, err)
   end
 end
 
--- 动作条槽位定位：本客户端没有 GetActionInfo（API 手册 0 命中），
--- 改用 HasAction 找第一个非空槽（冷却 API 对宏同样有效，无需区分）。
+-- 动作条槽位定位：GetActionInfo 长期被认为缺失（旧注释：API 手册 0 命中），
+-- 但 2026-11-19 PBProbeGoal 探针实证它可用（脱战 info=spell:n:... 全量返回）。
+-- 另一关键实证：本服法术 CD 不映射到槽位层（灭槽 55 GetActionCooldown 恒
+-- st=0/du=0）——槽层冷却只对物品/某些宏有效，法术 CD 必须走法术层
+-- duration 对象（见下方 CDMUX 块的 cd_final_sec）。
 -- （CDREADY/CDLEFT 已移除：战斗中恒机密遮罩，由 PSPCCD/PCDUI 探针取代）
 
 -- 时长对象 → 秒（LuaDurationObject 成员未知，逐个探测）

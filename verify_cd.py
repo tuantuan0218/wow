@@ -89,6 +89,8 @@ def main_live(secs=20):
     cd_map = {}          # slot -> (sec, ts)
     swd_seen = []
     hashes = set()
+    combat_frames = 0    # 战斗中帧数（mux 活性检查用，2026-11-19 账本待采）
+    combat_max_sec = 0   # 战斗中见过的最大剩余秒（恒 0 = 法术层回退静默失效）
     t0 = time.time()
     n_cal = 0
     while time.time() - t0 < secs:
@@ -97,11 +99,15 @@ def main_live(secs=20):
             print('  [..] CAL_MISSING / 无解码帧')
             continue
         n_cal += 1
+        if v.get('combat') is True:
+            combat_frames += 1
         mx = v.get('cdmux')
         if isinstance(mx, int):
             s = str(mx).zfill(6)
             slot, sec = int(s[:3]), int(s[3:])
             if 1 <= slot <= 120:
+                if v.get('combat') is True and sec < 999:
+                    combat_max_sec = max(combat_max_sec, sec)
                 prev = cd_map.get(slot)
                 cd_map[slot] = (None if sec >= 999 else sec, time.time())
                 if prev is not None and sec < 999 and prev[0] is not None \
@@ -132,6 +138,19 @@ def main_live(secs=20):
     ok3 = bool(hashes) or True   # 无目标是合法状态，不算 FAIL
     print('    [PASS] 有目标哈希' if hashes else '    [INFO] 采样期内无目标（合法）')
     ok = ok1 and ok2 is not False
+    # 战斗中 mux 活性（2026-11-19 账本待采）：GetActionInfo 战斗中若抛错/
+    # 机密，slot_spell→nil → cd_final_sec 全导 000，机制检查照样 PASS ——
+    # 必须单独看「战斗中是否出现过 sec>0」才能暴露这条静默失效。
+    if combat_frames >= 3:
+        if combat_max_sec > 0:
+            print(f'\n[4] 战斗中 mux 活性：{combat_frames} 帧，'
+                  f'最大剩余秒 {combat_max_sec} —— [PASS] 法术层回退在战斗中出数')
+        else:
+            print(f'\n[4] 战斗中 mux 活性：{combat_frames} 帧但剩余秒恒 0 ——'
+                  ' [WARN] 法术层回退疑似静默失效（GetActionInfo 战斗中不可读？'
+                  '留战斗采样核实）')
+    else:
+        print('\n[4] 战斗中 mux 活性：无战斗帧，跳过（打一场再测）')
     print('\n' + '=' * 64)
     print('[PASS] 生产通道 live 验收通过' if ok else '[FAIL] 见上')
     return 0 if ok else 1

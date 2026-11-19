@@ -44,6 +44,15 @@
 
 | 14 | git add -A 把并行会话的 game_addons/PBDirect/（直施闭环 PoC，默认关）一并提交进 185009e——非会话 B 意图合入，仅顺手入库，未部署游戏目录；如需回滚单独 revert 该路径 | git log 185009e | 11-19 08:16 |
 
+| 15 | **08:53 PBProbeGoal SV 落盘（v1.2.1，b:1 归一生效，解析 tools/probe_goal_parse.py）**：① 65 槽全量 info/acd/spell CD：灭=槽 55（spell 1309595）、拥抱=31/67（15286）、瘟疫阶=19（19277）、心爆=43（8105）、宏槽 18/54/66/78、物品/宠物槽若干；② **关键实锤：法术 CD 不映射槽位层**（灭槽 55 acd 恒 st=0/du=0）→ 纯槽层 mux 无效，已修：cd_final_sec 共用合并（法术层 duration 对象回退 + slot→spell 缓存 + uncertain→999），PixelBridge.lua 已部署；③ GetActionInfo **脱战**可用（info=spell:n:... 实证）；战斗中未知（唯一一条 OOC 证据，战斗扫描时看 info 是否变 THROW/SEC——已列待采）；④ OOC 全部 spell 层 rem 可读；⑤ mid=0 份（战斗采样仍缺，用户今天不方便）；⑥ login 扫描 2.5ms | SV 解析 | 11-19 09:10 |
+
+## 待采数据（更新 11-19 09:15）
+
+- 战斗中：GetActionInfo 是否仍明文（info 变 THROW/SEC = slot_spell 失效 →
+  mux 该槽退化为 000 的静默失效路径，--live 已加战斗中 mux 活性检查）
+- 战斗中：CDMUX/SWDCD 是否出 SEC/999；名字 SEC 与否
+- 战斗中：灭 CD 递减性（v13 复检）
+
 ## 验收脚本
 
 - `verify_cd.py` —— CD 通道（探针数据版；含 build=v1.1 版本门）
