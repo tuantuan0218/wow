@@ -1815,13 +1815,85 @@ PAGE_LOCK_S = 2.0   # 翻页锁：翻页后 N 秒内不翻别的页（用户按 
 # 按下时页已被翻走，痛永远轮不到放。
 
 
+class PostSender:
+    """后台发键（PostMessageW）—— 2026-11-20 账本 #22 实测成立的最小配方。
+
+    与旧 WoWKeys（本文件 :936）的两点关键差异，**不要合并复用**：
+      1. lParam **不传扫描码**：新写法 lParam=1 / (1<<30)|1；
+         旧写法 scan<<16|1。本客户端会按 lParam 里的扫描码做二次校验，
+         扫描码不匹配的消息直接被丢弃——这是历史上「PostMessage 对本
+         DX 游戏无效」（:1804）的根因，不是 PostMessage 本身不可行。
+      2. **不补投 WM_CHAR**（旧实现对数字/字母键多发一条 WM_CHAR）。
+
+    实测证据（账本 #22；日志逐次记录 [前台=bg:...]，均非游戏在前台）：
+      · 投 C → 角色面板弹出并关闭（普通按键绑定路径可达）
+      · 投 5 → 动作条翻页（宏 changeactionbar 路径可达）
+      · 不抢焦点（投递瞬间游戏未跳到前台）
+      · SendMessageW 无效（同步投递不被处理），仅 PostMessageW 有效
+
+    限制未变：读值侧仍靠 mss 截屏，游戏窗口必须可见且不被遮挡；
+    本通道的收益是「不占焦点/键盘」，而非「完全后台无人值守」。
+    """
+
+    def __init__(self, dry_run: bool = False):
+        self.dry_run = dry_run
+        self.sent = []
+
+    @staticmethod
+    def _resolve_hwnd():
+        """标题含「魔兽世界」的可见顶层窗口（账本 #22 实证句柄类型
+        waApplication Window）。不缓存：重登会换 HWND。"""
+        import ctypes
+        import ctypes.wintypes as wt
+        u = _user32
+        found = []
+
+        @ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+        def cb(hwnd, _):
+            n = u.GetWindowTextLengthW(hwnd)
+            if n:
+                buf = ctypes.create_unicode_buffer(n + 1)
+                u.GetWindowTextW(hwnd, buf, n + 1)
+                if '魔兽世界' in buf.value and u.IsWindowVisible(hwnd):
+                    found.append(hwnd)
+            return True
+
+        try:
+            u.EnumWindows(cb, 0)
+        except Exception:
+            return None
+        return found[0] if found else None
+
+    def tap(self, vk: int) -> bool:
+        """按一下：WM_KEYDOWN(lParam=1) → 60ms → WM_KEYUP(lParam=(1<<30)|1)。"""
+        if self.dry_run:
+            self.sent.append(vk)
+            return True
+        hwnd = self._resolve_hwnd()
+        if not hwnd:
+            return False
+        ok = bool(_user32.PostMessageW(hwnd, WM_KEYDOWN, vk, 1))
+        time.sleep(0.06)
+        _user32.PostMessageW(hwnd, WM_KEYUP, vk, (1 << 30) | 1)
+        return ok
+
+
+SEND_MODE = os.environ.get('PB_SEND_MODE', 'keybd')   # 'keybd'(默认) | 'post'
+
+
 def tap_skill(key: str, dry: bool = False) -> None:
     """技能发键（2026-11-19 用户定案终版）：技能键 5/6/7/8/9 是纯翻页宏
     （只有 changeactionbar），auto 只负责翻到正确技能页；施法键 R 由用户
     自己按（「r不用管了 我自己按」）——auto 的 R 实证从未生效，有效施法
     全是用户手动 R 放的。buff 键（. / ,）是直接施法宏，不走本函数。
+
+    发键通道（2026-11-20，账本 #22）：PB_SEND_MODE=post → 后台发键，
+    不占焦点（游戏可在后台）；默认 keybd 保持不变，回滚只需不设该变量。
     """
     if dry:
+        return
+    if SEND_MODE == 'post':
+        PostSender().tap(VK[key])
         return
     import press_macro as pm   # 函数内局部导入（同 run_auto/main 既有模式，
                                # 防 test/contract 无游戏环境启动时加载 user32）
@@ -2104,15 +2176,21 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     logf.close()
                 emit(f'[FAIL] auto.lock 残留且删不掉 (pid {pid})，手动删后重试')
                 return None
-    emit(f'[*] 全自动：决策=SKILLMASK 发键=keybd_event dry={dry} '
+    emit(f'[*] 全自动：决策=SKILLMASK 发键={SEND_MODE} dry={dry} '
          f'重按间隔={retry_gap}s')
     if not dry:
-        # 结构性修焦点陷阱：终端启动后焦点在终端，keybd_event 只进前台窗口。
-        # 启动即把游戏调到前台（press_macro.main 同款实证代码），发键不哑火。
-        pm.focus(hwnd)
-        emit('[*] 游戏已置前台。3 秒后开始发键（聊天输入框请先关掉；'
-                   'End=紧急停止）', flush=True)
-        time.sleep(3.0)
+        if SEND_MODE == 'post':
+            # post 模式（账本 #22）：不占焦点，不置前。
+            emit('[*] 后台模式（PB_SEND_MODE=post）：不抢焦点，游戏可在后台。'
+                 ' 3 秒后开始发键（End=紧急停止）', flush=True)
+            time.sleep(3.0)
+        else:
+            # 结构性修焦点陷阱：终端启动后焦点在终端，keybd_event 只进前台窗口。
+            # 启动即把游戏调到前台（press_macro.main 同款实证代码），发键不哑火。
+            pm.focus(hwnd)
+            emit('[*] 游戏已置前台。3 秒后开始发键（聊天输入框请先关掉；'
+                 'End=紧急停止）', flush=True)
+            time.sleep(3.0)
     last_sig = None
     last_key, last_press_t = None, 0.0
     last_page_t = 0.0   # 最近一次翻页时刻（翻页锁，见 PAGE_LOCK_S）
@@ -2175,7 +2253,9 @@ def run_auto(interval=0.2, frames=None, dry=False,
             vals, note = decode_screen(grab())
         except Exception as e:
             vals, note = None, f'grab-error:{e}'
-        fg_ok = dry or pm.foreground_is_wow(hwnd)
+        # post 模式（账本 #22）：游戏可在后台，前台门不适用；
+        # keybd 模式仍是硬件输入，必须游戏在前台（否则打进别的窗口）。
+        fg_ok = dry or SEND_MODE == 'post' or pm.foreground_is_wow(hwnd)
         # ── CDMUX 快照累积 + TGTHASH 变更日志（Phase 3）──
         # 纯记录层：哈希不入控制流（糊名防线不拆）；未知名待人工映射。
         if vals:
@@ -2404,7 +2484,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
                              f'{PAGE_LOCK_S:.1f}s），目标 {hp} < '
                              f'斩杀线 {kill_line[0]:.0f}')
                     sig = f'swdpagelock:{hp}'
-                elif not dry and not pm.foreground_is_wow(hwnd):
+                elif SEND_MODE != 'post' and not dry \
+                        and not pm.foreground_is_wow(hwnd):
                     nofocus_n += 1
                     state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
                     sig = 'nofocus' if nofocus_n % 15 else f'nofocus:{nofocus_n}'
@@ -2550,7 +2631,8 @@ def run_auto(interval=0.2, frames=None, dry=False,
                     state = (f'{key} {name} GCD 锁 hold '
                              f'{now - last_press_t:.2f}/{GCD_LOCK_S:.2f}s')
                     sig = f'gcdhold:{key}'
-                elif due and not dry and not pm.foreground_is_wow(hwnd):
+                elif due and SEND_MODE != 'post' and not dry \
+                        and not pm.foreground_is_wow(hwnd):
                     nofocus_n += 1
                     state = '前台不是游戏窗口，暂停发键 —— 点一下游戏窗口（End=紧急停止）'
                     sig = 'nofocus' if nofocus_n % 15 else f'nofocus:{nofocus_n}'
@@ -3496,6 +3578,40 @@ def selftest() -> int:
             assert '已按 7' not in _log3, '账上有秒数却重按了 7'
             _mod.MISS_CONFIRM_S = _sv_confirm
             _mod.decode_screen = _old_d
+
+            # ── 2026-11-20 账本 #22：post 模式前台门放宽断言 ────────
+            # 三处门（技能键/斩杀灭/启动置前）都加了 SEND_MODE 条件。
+            # 打桩 foreground_is_wow=False + SEND_MODE='post'，断言决策链
+            # 仍能按下键且不出 nofocus —— 防回归。
+            # 注意：tap_skill 被替后日志不再有「已按 X」，故只断言 _sv_taps。
+            _sv_mode = _mod.SEND_MODE
+            _sv_tap_skill = _mod.tap_skill      # 真实定义，必须原样恢复
+            _sv_fg_was = _pm.foreground_is_wow
+            _sv_tap_was = _pm.tap
+            _sv_taps = []
+            try:
+                _mod.SEND_MODE = 'post'
+                _pm.foreground_is_wow = lambda hwnd: False   # 永远不在前台
+                _mod.tap_skill = lambda key, dry=False: _sv_taps.append(key)
+                _st['i'] = -1
+                _mod.decode_screen = _d
+                (_probe_dir / 'probe4.log').unlink(missing_ok=True)
+                run_auto(interval=0.01, frames=len(_seq) + 2, dry=False,
+                         log=str(_probe_dir / 'probe4.log'))
+                _log4 = (_probe_dir / 'probe4.log').read_text(
+                    encoding='utf-8')
+                assert 'nofocus' not in _log4, \
+                    f'post 模式不应出 nofocus：{_log4.count("nofocus")} 次'
+                assert '8' in _sv_taps, \
+                    f'post 模式心爆未发（前台门错误拦截）taps={_sv_taps}'
+                assert '9' in _sv_taps, \
+                    f'post 模式斩杀灭未发（前台门错误拦截）taps={_sv_taps}'
+            finally:
+                _mod.SEND_MODE = _sv_mode
+                _mod.tap_skill = _sv_tap_skill
+                _pm.foreground_is_wow = _sv_fg_was
+                _pm.tap = _sv_tap_was
+                _mod.decode_screen = _old_d
         finally:
             if _saved_wow is not None:
                 _pm.find_wow = _saved_wow
