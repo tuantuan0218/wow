@@ -77,15 +77,92 @@ local function pb_cd_left_sec(st, du)
   return nil
 end
 
+-- 槽→法术缓存（2026-11-19 实证：本服法术 CD 不映射到槽位层——灭在槽 55
+-- 但 GetActionCooldown 恒 st=0/du=0，纯槽层 mux 会恒导 000）。法术层
+-- duration 对象 GetRemainingDuration 才是真值（探针 dobj=ud rem 可读）。
+-- GetActionInfo 探针实证可用（info=spell:n:...）；全 pcall，缓存 10s 重建。
+local slotSpell = {}
+local slotSpellAt = 0
+
+local function resolve_slot_spell(slot)
+  if type(GetActionInfo) ~= "function" then return nil end
+  local ok, atype, aid = pcall(GetActionInfo, slot)
+  if not ok then return nil end
+  local okS, isStr = pcall(function() return type(atype) == "string" end)
+  if not (okS and isStr) then return nil end
+  if atype == "spell" and type(aid) == "number" then return aid end
+  if atype == "macro" and type(GetMacroSpell) == "function"
+      and type(aid) == "number" then
+    local okM, mspell = pcall(GetMacroSpell, aid)
+    if okM and type(mspell) == "number" then return mspell end
+  end
+  return nil
+end
+
+local function slot_spell(slot)
+  local now = GetTime() or 0
+  if now - slotSpellAt > 10 then
+    slotSpellAt = now
+    for k in pairs(slotSpell) do slotSpell[k] = nil end
+  end
+  local v = slotSpell[slot]
+  if v == nil then
+    v = resolve_slot_spell(slot) or false
+    slotSpell[slot] = v
+  end
+  return v or nil
+end
+
+-- 法术层剩余秒 → (秒, uncertain)：duration 对象 GetRemainingDuration
+-- （Musca 主通道）。nil 返回时 uncertain=true 表示「对象在但读不出」
+-- （可能机密在 CD），false 表示「对象不存在/无从读」。rem 算术全 pcall
+-- （机密数字 floor 即抛，与 issecretvalue 判定等效且少一个全局依赖）。
+local function spell_rem_sec(sid)
+  if not (C_Spell and C_Spell.GetSpellCooldownDuration) then
+    return nil, false
+  end
+  local okO, dObj = pcall(C_Spell.GetSpellCooldownDuration, sid, true)
+  if not okO then return nil, false end
+  local okN, isNil = pcall(function() return dObj == nil end)
+  if okN and isNil then return nil, false end
+  local okI, meth = pcall(function() return dObj.GetRemainingDuration end)
+  if not (okI and meth ~= nil) then return nil, false end
+  local okR, rem = pcall(meth, dObj)
+  if not okR then return nil, true end
+  local okF, f = pcall(function() return math.floor(rem) end)
+  if okF and f ~= nil then return f, false end
+  return nil, true
+end
+
+-- 合并槽层/法术层读数（mux 与 SWDCD 共用，语义唯一）：法术层可读 → 真值
+-- 优先；对象在但读不出（uncertain）→ 999 机密标记；两层都无信息 → 0
+-- （v1 语义：视为 ready，README 已注明）。
+local function cd_final_sec(slot_sec, sid)
+  local sec = slot_sec
+  if sid then
+    local rem, uncertain = spell_rem_sec(sid)
+    if rem ~= nil then
+      sec = rem
+    elseif uncertain then
+      sec = 999
+    end
+  end
+  if sec == nil then sec = 0 end
+  if sec > 998 then sec = 998 end
+  return sec
+end
+
 local function pb_cd_mux_step()
   -- 每拍推进一个有内容槽位；120 次找不到（全空）→ 导出 000000
   for _ = 1, 120 do
     muxSlot = muxSlot % 120 + 1
     local okH, has = pcall(HasAction, muxSlot)
-    if okH and has == true then        -- HasAction 布尔明文（探针 b:true 实证）
+    if okH and has == true then        -- HasAction 布尔明文（探针 b:1 实证）
+      local sec                        -- nil=读不出；0=无 CD
       local okA, st, du = pcall(GetActionCooldown, muxSlot)
-      local sec = okA and pb_cd_left_sec(st, du) or nil
-      if sec == nil then sec = 999 end
+      if okA then sec = pb_cd_left_sec(st, du) end
+      -- 槽层读不出或 du=0（本服实证）→ cd_final_sec 内落法术层 duration 对象
+      sec = cd_final_sec(sec, slot_spell(muxSlot))
       muxOut = string.format("%03d%03d", muxSlot, sec)
       return
     end
@@ -107,10 +184,10 @@ local function pb_swd_cd()
   -- info 是普通 table（探针实证 tbl）；字段可能机密 → 取数全 pcall
   local okD, du = pcall(function() return info.duration end)
   local okT, st = pcall(function() return info.startTime end)
-  if not (okD and okT) then return "999" end
-  local sec = pb_cd_left_sec(st, du)
-  if sec == nil then return "999" end
-  if sec > 998 then sec = 998 end
+  local sec = nil
+  if okD and okT then sec = pb_cd_left_sec(st, du) end
+  -- 字段机密/读不出 → cd_final_sec 内落 duration 对象回退（共用合并语义）
+  sec = cd_final_sec(sec, MUX_SWD_SPELL)
   return string.format("%03d", sec)
 end
 
