@@ -14,7 +14,8 @@
 D:\tdsh\wow\
 ├─ game_addons\
 │   ├─ PixelBridge\        12 格渲染 + 网格自证遥测   （主力，已部署）
-│   ├─ PBProbeGoal\        CD/名字探针 v1.2.1（/pbgoal，SV=PBProbeGoalDB）
+│   ├─ PBProbeGoal\        CD/名字探针 v1.3（/pbgoal，SV=PBProbeGoalDB；
+│   │                       v1.3 新增 mid 名字采样，PLAYER_LOGOUT 刷写 build）
 │   ├─ PBProbeCD\          并行会话探针（.toc.disabled，已停用防 SV 冲突）
 │   ├─ PBRotate\           决策（v11-gcd，本次未动）
 │   └─ PBDirect\           并行会话直施 PoC（默认关，顺带入库）
@@ -93,8 +94,10 @@ SavedVariables = `D:\World of Warcraft\_forever_\WTF\Account\155878451#2\SavedVa
 
 ### 4. 探针与验收脚本
 
-- `game_addons/PBProbeGoal/`（v1.2.1，`/pbgoal`，SV=PBProbeGoalDB）——
-  独立部署避免与并行会话 PBProbeCD 的 SV 冲突
+- `game_addons/PBProbeGoal/`（v1.3，`/pbgoal`，SV=PBProbeGoalDB；
+  v1.3 新增：mid 名字采样 + PLAYER_LOGOUT 版本刷写）——
+  独立部署避免与并行会话 PBProbeCD 的内存全局变量名冲突
+  （SV 文件名本来就不同名，冲突风险在全局变量 PBProbeGoalDB/PBProbeCDDB）
 - `tools/probe_cd_parse.py`（真 Lua parser）、`tools/probe_goal_parse.py`、
   `tools/probe_cd_slots.py`、`tools/cal_diag.py`（CAL_MISSING 三分诊断）
 - `verify_cd.py`（探针数据版 + `--live` 生产版，含战斗中 mux 活性检查）
@@ -116,7 +119,7 @@ SavedVariables = `D:\World of Warcraft\_forever_\WTF\Account\155878451#2\SavedVa
 
 1. **战斗中 CD 可读性：已结案（通道判死）**——战斗中段三路全 SEC：法术层表（swd=SEC/SEC）、duration 对象（gcd589=SEC）、槽层真实 CD（actives=0，源码语义复盘账本 #18）。明文仅存在于 combat_start/end 事件边缘。**goal 停止条件「CD 全机密」触发**：战斗中导 999 + 本地记忆兑底为终态，不再挖战斗中读 CD 路线
 2. `GetActionInfo` 战斗中可用性：**仅边缘实证**（combat_start/end info 明文）；中段未采，若中段失效 → mux 退化 000，已被战斗中 999 判死盖过，无实际影响
-3. `UnitName("target")` 战斗中是否 SEC：**仍零样本**（mid 无 name 字段）；HANDOFF_MAIN 已记载机密，仅未复检
+3. `UnitName("target")` 战斗中是否 SEC：✅ **已复检改判（11-20 账本 #19）**——战斗中明文（15/16 份，探针 v1.3 mid.nm；范围限定：当前目标、插件 OnUpdate 调用；nmSec 只对名字字段负责，CD 字段仍 SEC）。HANDOFF_MAIN.md 旧判「机密」留痕不删
 4. 灭 CD 战斗中递减性（v13）：du/st 均 SEC，法术层无法观测递减——同 1，终态即 999 + 本地记忆
 
 ## 今天踩过的四个坑（复现特征比结论更有价值）
@@ -147,7 +150,7 @@ SavedVariables = `D:\World of Warcraft\_forever_\WTF\Account\155878451#2\SavedVa
 |---|---|---|
 | **H1** | 新网格装载验证 | ✅ 11-19 17:39：SV 五键全出（`cells_n=12`/`host_visible=T`）+ `--live` 解出 CDMUX |
 | **H2** | 生产通道实测 | ✅ 11-19 17:39：`--live 30` PASS（CDMUX 11 槽轮转 + SWDCD 在界 + TGTHASH） |
-| **H3** | 战斗中证据 | ⚠️ 部分完成（账本 #17/#18，mid=6 份）：CD 侧按停止条件判死结案；**残留**：战斗中 UnitName SEC 复检（需给探针补 name 采样或 --live 抓战斗中 TGTHASH） |
+| **H3** | 战斗中证据 | ✅ 11-20 结案：CD 侧按停止条件判死（#17/#18）；名字侧 **改判**——探针 v1.3 mid.nm 15/16 明文（1 份无目标空档，SEC 0，nmSec 全 b:0）→ **战斗中 UnitName 明文**（范围限定见账本 #19），TGTHASH 生产格战斗中出真名哈希（--live 43 帧反查=真实怪名，**仅旁证，口径缺陷见账本 #19**） |
 
 ## 停止条件（goal 原文约定）
 

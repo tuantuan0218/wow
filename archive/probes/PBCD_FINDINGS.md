@@ -103,6 +103,8 @@
 
 | 18 | **更正 #17-③ + 坑#1 改判 + 停止条件触发（源码复盘）**：① actives 语义 = 槽层 acd du 为明文 n: 且 >3s 的槽数（PBProbeGoal.lua:241-254）；瘟疫 24s（43158.152-43182）与灭 10s（43163 起）两个 >3s CD 覆盖全部 6 份采样窗口却 actives=0、slots 全空 → **战斗中段槽层真实 CD 也不可读**；#17-③「槽层明文」只在 combat_start/end 事件边缘成立（combat_end t≈43175.02 由 sp_rem=7.134 反推）。**战斗中段三路全 SEC**：法术层表（swd=SEC/SEC）、duration 对象（gcd589=SEC）、槽层真实 CD（actives=0）。② **坑#1 改判**：OOC 槽层可映射真实 CD（combat_end 槽19 acd du=24 实锤）；原「法术 CD 不映射槽位层」误判根因 = OOC 永远放不出灭，观察不到运行中 CD，0/0 是 CD 未运行的自然结果。③ mbCdRaw(8092) 与今日矛盾 reconcile：**零 CD 法术豁免机密化**假设（du=0 恒 ready 无可藏值）；README:178「服务器 CD 明文」需加范围限定。④ **goal 停止条件「CD 全机密」触发**：战斗中通道导 999 + OOC 通道 PASS 为终态，按规约不再挖战斗中读 CD 路线。⑤ 名字战斗中 SEC 仍零样本 | mid slots 字段原始值（6 份全空）+ 探针源码 241-254 行 | 11-19 18:50 |
 
+| 19 | **H3 结案：战斗中 UnitName 明文（改判 #17-⑦，范围限定）**：探针 v1.3（mid 补 name 字段，commit 1699474）11-20 01:16 落盘 16 份：**15 份明文**（平原狼蛛 t=68725-68743 / 枯木掷斧者 t=68794-68815，两场仗）+ 1 份无目标空档（t=68746 exists=b:0，切目标瞬间），SEC 0，nmSec（ShouldUnitIdentityBeSecret）全 b:0。**判定「战斗中」依据**：mid_sample 仅在 UnitAffectingCombat("player")=b:1 时触发（OnUpdate 门控+3s 节流），且同批 gcd589=SEC、actives=0 与 #18 中段特征一致——非边缘误采。**改判范围限定**：仅 UnitName/GetUnitName 对当前目标、插件 OnUpdate 调用（无 PBRotate taint）；未验证多目标/特殊字符名/重选时机。**生产格旁证**：verify_tgtname --live 600s 43 帧战斗哈希（478007=山地秃鹰幼崽 / 703624=高地阔步龙，byte×31 反查 SV 脱战名一致）→ TGTHASH 生产格战斗中出真名哈希；口径缺陷：当时 --live 无逐帧时间戳，边缘/中段不可切，不作主证据（脚本已补逐帧落盘）。**边界**：nmSec=b:0 只对名字字段负责，同批 CD 字段仍 SEC（字段级分裂与 #17-⑥ 一致），不得拿 nmSec 推 CD 机密性。SV build 暂记 v1.2（旧标记位残留，PLAYER_LOGOUT 修复后下次落盘自愈） | PBProbeGoal SV mid.nm 明细 + archive/probes/_h3_live.log + 哈希反查 | 11-20 01:40 |
+
 ## 版本基线（11-19 17:30）
 
 - 遥测版 PixelBridge.lua 已入库：commit e308cc7（host_visible/host_alpha/

@@ -14,6 +14,9 @@
 痛（暗言术：痛）的"在位"判定，此前全部失败：
 - 光环 API 战斗中全被 Secret Values 加密（痛 12 阶保密级=2 定案）
 - CLEU spellId 战斗中 secret；UnitGUID/UnitName 也机密 → 同名怪无法区分
+  （~~UnitName 战斗中机密~~ → **11-20 改判**：探针 v1.3 实证战斗中明文
+  （账本 #19，范围限定：当前目标、插件 OnUpdate 调用）；UnitGUID 未复检
+  仍按机密对待）
 - v2.5 试过原生 AuraSlot 但战斗中失效（当时以为原生路死了）
 
 本轮挖 Musca Auras（Forever 官方 WeakAuras 移植，GPL-2.0，
