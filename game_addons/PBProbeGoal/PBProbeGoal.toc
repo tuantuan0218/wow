@@ -2,6 +2,6 @@
 ## Title: PBProbeGoal
 ## Notes: 全动作条 CD + 目标名字 双探针（goal 2026-11-19，验收后停用；与 PBProbeCD 并行会话探针共存，改名防 SV 冲突）
 ## Author: local
-## Version: 1.2
+## Version: 1.3
 ## SavedVariables: PBProbeGoalDB
 PBProbeGoal.lua

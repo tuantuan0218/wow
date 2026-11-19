@@ -33,7 +33,7 @@
 -- 取证：/reload 后读 SavedVariables\PBProbeGoalDB.lua；
 --       名字/follow 渲染需在 /reload 前截屏（渲染不落盘）。
 
-local VERSION = "v1.2"
+local VERSION = "v1.3"
 local isv = issecretvalue
 local FOLLOW_SPELL = 1309595     -- 灭（本服自定义 ID，v13 冻结事故主角）
 
@@ -255,6 +255,16 @@ local function mid_sample()
 
   snap.actives = #active
   snap.slots = active
+  -- 名字（H3 复检 2026-11-20）：战斗中 UnitName 机密态，与 name_sample 同款 tag 先行
+  snap.nm_exists = tag(UnitExists("target"))
+  local okN, nm = pcall(UnitName, "target")
+  snap.nm = okN and tag(nm) or "THROW"
+  local okG2, gm = pcall(GetUnitName, "target", true)
+  snap.nm_g = okG2 and tag(gm) or "THROW"
+  if C_Secrets and C_Secrets.ShouldUnitIdentityBeSecret then
+    local okS2, sec = pcall(C_Secrets.ShouldUnitIdentityBeSecret, "target")
+    snap.nmSec = okS2 and tag(sec) or "THROW"
+  end
   -- 灭 CD 逐帧观察（冻结检测核心：值应随时间递减）
   local okS, info = pcall(C_Spell.GetSpellCooldown, FOLLOW_SPELL)
   if okS then
@@ -389,6 +399,7 @@ f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("PLAYER_TARGET_CHANGED")
 f:RegisterEvent("PLAYER_REGEN_DISABLED")
 f:RegisterEvent("PLAYER_REGEN_ENABLED")
+f:RegisterEvent("PLAYER_LOGOUT")
 f:SetScript("OnEvent", function(_, event)
   pcall(function()
     if event == "PLAYER_LOGIN" then
@@ -402,6 +413,11 @@ f:SetScript("OnEvent", function(_, event)
       pcall(full_scan, "combat_start")
     elseif event == "PLAYER_REGEN_ENABLED" then
       pcall(full_scan, "combat_end")
+    elseif event == "PLAYER_LOGOUT" then
+      -- 落盘前强制重写版本标记（2026-11-20：只靠载入时赋值，重载后
+      -- 内存里残留旧 SV 恢复的 build，产主「新代码旧表头」混合体）
+      PBProbeGoalDB.build = VERSION
+      PBProbeGoalDB.buildAt = date and date("%Y-%m-%d %H:%M:%S") or "?"
     end
   end)
 end)

@@ -36,7 +36,7 @@ SV_CANDIDATES = [
     Path(r"D:\World of Warcraft\_forever_\WTF\Account\155878451#2"
          r"\SavedVariables\PBProbeCD.lua"),
 ]
-ACCEPT_BUILDS = {"v1.1", "v1.2"}
+ACCEPT_BUILDS = {"v1.1", "v1.2", "v1.3"}
 FOLLOW = "1309595"
 
 
