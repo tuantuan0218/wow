@@ -25,7 +25,7 @@ D:\tdsh\wow\
 ├─ tools\probe_goal_parse.py 槽位表/名字/特定 ID 解析
 ├─ tools\probe_cd_slots.py   活槽快捷列表
 ├─ tools\cal_diag.py         CAL_MISSING 三分诊断（双管线 + 逐格色普查）
-├─ tmp_two_reload.py         两轮 ；reload + SV mtime 轮询（H1 用）
+├─ tools/two_reload.py         两轮 ；reload + SV mtime 轮询（H1 用）
 ├─ CD_CHANNEL_SPEC.md        协议设计稿
 ├─ README.md                 12 格协议表 + 事故史
 └─ archive\
@@ -143,7 +143,7 @@ SavedVariables = `D:\World of Warcraft\_forever_\WTF\Account\155878451#2\SavedVa
 
 | # | 挂起项 | 用户动作 | 恢复后第一步 |
 |---|---|---|---|
-| **H1** | 新网格装载验证 | 置前游戏窗口说「好了」（或自己敲两次 `/reload`，间隔≥15s） | `python tmp_two_reload.py`（两轮 `；`）→ 读 SV 五键（判据：`cells_n=12` 且 `host_visible=T`） |
+| **H1** | 新网格装载验证 | 置前游戏窗口说「好了」（或自己敲两次 `/reload`，间隔≥15s） | `python tools/two_reload.py`（两轮 `；`）→ 读 SV 五键（判据：`cells_n=12` 且 `host_visible=T`） |
 | **H2** | 生产通道实测 | 无（跟 H1） | `python verify_cd.py --live 30` |
 | **H3** | 战斗中证据 | 一场仗（用一次灭）+ `/reload` | `python tools/probe_goal_parse.py` + `python verify_cd.py` |
 
