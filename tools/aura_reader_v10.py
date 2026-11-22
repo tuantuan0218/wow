@@ -247,7 +247,8 @@ def main():
     failcnt = {}       # va -> 连续读失败/失效轮数
     epoch = {}         # sid -> 最近失去事件时刻的观测 max serial
     life_obs = {}      # sid -> [观察到的真实寿命 ms]（清零事件习得，保留最近 10 条）
-    pending_life = []  # 本轮失去事件候选，轮末确认 sid 真死亡（无合格持有者）才入库
+    pending_life = {}  # osid -> {'age','dur','t_clear','left'} 死亡观察待确认
+    LIFE_CONFIRM_ROUNDS = 12   # 清零后 6s 内重现且非新施放 → 记录搬迁，废弃观察
     present = {}       # sid -> bool（每轮重算）
     serial_win = deque(maxlen=SERIAL_WIN)
     last_ids = None
@@ -322,11 +323,15 @@ def main():
                 if rh and rh['cnt'] >= STABLE_ROUNDS:
                     # 稳定持有者清零/失效 = 失去事件 → 拨 epoch（缓存镜像全部失格）
                     osid = rh['sid']
-                    # 候选寿命观察（清零时刻-施放时刻）：槽位搬迁≠buff死亡，
-                    # 先挂起，本轮结束后确认该 sid 已无任何合格持有者才采信
+                    # 候选寿命观察（清零时刻-施放时刻）：挂起待确认——重现且
+                    # 带新施放=真死亡+补挂（采信）；旧施放重现=搬迁（废弃）
                     age = now_tick - rh.get('cast', 0)
                     if LIFE_MIN * 1000 <= age < rh.get('dur', 0):
-                        pending_life.append((osid, age, rh['dur']))
+                        e = pending_life.get(osid)
+                        if not e or age < e['age']:
+                            pending_life[osid] = {'age': age, 'dur': rh.get('dur', 0),
+                                                  't_clear': now_tick,
+                                                  'left': LIFE_CONFIRM_ROUNDS}
                     obs_max = max(serial_win) if serial_win else 0
                     if obs_max > epoch.get(osid, 0):
                         epoch[osid] = obs_max
@@ -341,15 +346,28 @@ def main():
             with REC_LOCK:
                 RECORDS[:] = [va for va in RECORDS if va not in set(drop)]
             print(f'[drop] 移除 {len(drop)} 条失效记录: {[hex(x) for x in drop]}', flush=True)
-        # 寿命学习：仅当该 sid 本轮已无任何合格持有者（真死亡）才采信；
-        # 槽位搬迁/镜像清零时同代镜像仍在场，不学（防假寿命污染）
-        for osid, age, odur in pending_life:
-            if not holders.get(osid):
-                lst = life_obs.setdefault(osid, [])
-                lst.append(age)
-                del lst[:-10]
-                print(f"[life] {KNOWN[osid]} 存活 {age/1000:.0f}s（标称 {odur/1000:.0f}s）→ 真死亡采信", flush=True)
-        pending_life = []
+        # 寿命学习确认：重现鉴别（新施放≈真死亡+补挂→采信；旧施放=搬迁→废弃）
+        # 或倒计时耗尽（真死亡且无人补挂）→ 采信
+        for osid in list(pending_life):
+            e = pending_life[osid]
+            if holders.get(osid):
+                casts = [hold[va]['cast'] for va in holders[osid] if va in hold and 'cast' in hold[va]]
+                if max(casts, default=0) >= e['t_clear'] - 15000:
+                    lst = life_obs.setdefault(osid, [])
+                    lst.append(e['age']); del lst[:-10]
+                    print(f"[life] {KNOWN[osid]} 存活 {e['age']/1000:.0f}s（标称 "
+                          f"{e['dur']/1000:.0f}s）→ 真死亡+重施采信", flush=True)
+                else:
+                    print(f"[life] {KNOWN[osid]} 观察废弃（旧施放重现=记录搬迁）", flush=True)
+                del pending_life[osid]
+            else:
+                e['left'] -= 1
+                if e['left'] <= 0:
+                    lst = life_obs.setdefault(osid, [])
+                    lst.append(e['age']); del lst[:-10]
+                    print(f"[life] {KNOWN[osid]} 存活 {e['age']/1000:.0f}s（标称 "
+                          f"{e['dur']/1000:.0f}s）→ 无重现采信", flush=True)
+                    del pending_life[osid]
         # 池邻接快扫：发现新 buff 槽位
         fresh = pool_walk(set(records))
         if fresh:
