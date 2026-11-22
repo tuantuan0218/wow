@@ -33,7 +33,8 @@
 | 23 | ✅✅✅ 解锁器核心打通（511+ 次零击杀） |
 | 24 | 「不补心灵之火」全案闭环 + buff 层三修 |
 | 25 | 缓存池污染悬案（用户否决保底方案） |
-| 26 ★ | **aura 四代收官 + v11 第一性原理重写——最新现状** |
+| 26 | aura 四代收官 + v11 第一性原理重写 |
+| 27 ★ | **认知成本 16 项 + 二类代码小改 4 项——最新现状** |
 
 ## 一、任务目标（用户原话）
 
@@ -462,3 +463,19 @@ HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝
 - 文档债极少的结论不变；活文档=README/CONTRACT/HANDOFF/lua_api_map。
 
 **今日提交**：06b5c7d → be15fbc 共 20 个。
+
+### 增量 27（2026-11-23，交接点）——认知成本 16 项 + 二类代码小改 4 项全部落地
+
+**待办第 3 项（16 项，commit 8edcbc5）**：aura_reader.py/v8/v9/v10 头横幅「已淘汰现役=v11」；lua_probe3/7/7b/9/10/19/20 错位头注释修正（19/20 原都写 lua_probe18.c）；START_HERE.md / tools/README.md / game_addons/README.md 三份新文档；PBFinal/PBDirect/PBProbeGoal 三实验插件 .toc.disabled 归位（repo+live 同步）；PBProbe2.lua 移 archive/probes/；HANDOFF 顶部增量索引（增量 3 乱序消解 + 一~八节过期警示）。
+
+**第 4 项（f711a46）**：keeper 熔断改全局失败预算——fail_streak≥6 全员 backoff 300s（原实现只设当前键，其余键各烧各的升级表）。
+
+**第 5 项（f711a46）**：账本 #24（archive/probes/PBCD_FINDINGS.md）：buff 真值走内存不走色块的决策记录（内存 end_tick 明文/色块 UnitAura secret 未实证/格子预算紧张/遮挡风险/授权链 #23），防未来重挖。
+
+**第 6 项（ab92732）**：pixelbridge.py 死代码删 284 行（OCR 全套 DotOcrWorker/scan_dota_bars/孤儿 grab_full+import cv2/只写不读的 dotrow·dotfull·dotleft·bscan），删前 contract+pytest+selftest 全绿。**评估修正**：8s 心爆窗（win['mb'] 现役分支在用）、win 轮转（DOTSECS 解码失败的文档化兜底）、GCD 锁（显式回滚开关+selftest 断言）经触达链核实为活代码未删。reviewer 复核揪出 dotimer_reader 引用已删 grab_full → _grab_bgr 本地实现修复（44fb445）。
+
+**第 7 项（44fb445）**：tools/keymux.py 跨进程发键协调——双方发键 stamp() 登记，keeper 发键前 free() 让路 1.4s（GCD）；pixelbridge 不让路（gcdleft 游戏真值门天然避让 keeper 的键），5 个发键收口点接入，契约门全绿。
+
+**遗留（reviewer 发现待拍板）**：live 目录 PBChan `.toc` 启用中（与镜像「停用历史」矛盾，且其 toc 引用 PBProbe2.lua）；PBSlot live 启用中但未入库镜像。
+
+**今日提交**：8edcbc5 → 44fb445 共 4 个。
