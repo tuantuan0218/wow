@@ -22,7 +22,6 @@ import sys
 import time
 from pathlib import Path
 
-import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
@@ -652,249 +651,6 @@ def check_buff_icons():
         return []
 
 
-# ── 官方 DoT 倒计时条：动态扫描（粉紫 dotColor，位置随 buff 行数漂）──
-# 颜色 dotColor RGB(148,130,201)；出现在目标框下方 y150-380 区，最多三条，
-# 行身份由 run_auto 行为学习（按键后跳满的那条 = 那个 DoT）。
-DOTSCAN_X0, DOTSCAN_X1 = 40, 420
-DOTSCAN_Y0, DOTSCAN_Y1 = 145, 390
-DOTSCAN_MIN_RUN = 80
-
-# ── DoT 条 OCR（2026-11-18 定案：比色块宽度换算可靠一个量级）──────────
-# DoTimer 每条 = [图标][技能名][剩余秒]，实测一次全图识别 ~1.4s。
-# 因此**按需触发**：只在按下 5/6/7 后 1~3s 识别一次，验证该 DoT 是否
-# 真的挂上并读出剩余秒；其余帧复用上次结果。
-DOT_OCR_NAMES = {
-    '暗言术：痛': '5', '暗言术:痛': '5', '痛': '5',
-    '噬灵瘟疫': '6', '吸血鬼的拥抱': '7', '吸血鬼拥抱': '7',
-}
-DOT_OCR_X1 = 460      # 数字列更靠右（实测到 x≈341+宽度），420 会截掉
-_OCR_ENGINE = None
-
-
-def _match_dot_name(t):
-    """中文技能名容错匹配：OCR 常错一两个字（如「暗音术：端」）。"""
-    k = DOT_OCR_NAMES.get(t)
-    if k:
-        return k
-    for pat, key in (('暗言', '5'), ('痛', '5'), ('瘟疫', '6'),
-                     ('拥抱', '7'), ('吸血', '7')):
-        if pat in t:
-            return key
-    return None
-
-
-def _ocr_engine():
-    global _OCR_ENGINE
-    if _OCR_ENGINE is None:
-        from rapidocr_onnxruntime import RapidOCR
-        _OCR_ENGINE = RapidOCR()
-    return _OCR_ENGINE
-
-
-def ocr_dot_digits(img=None):
-    """快速模式：只 OCR 右侧数字列（~1s，全宽要 1.4s+）。
-
-    行身份由 ocr_dot_bars 的全宽结果缓存（self 外由调用方维护）。
-    返回 [(y, secs)]；失败 None。
-    """
-    try:
-        if img is None:
-            img = grab_full()
-        crop = img[DOTSCAN_Y0:DOTSCAN_Y1, 280:DOT_OCR_X1]
-        if crop.size == 0:
-            return None
-        res, _ = _ocr_engine()(crop, use_cls=False)
-        out = []
-        for box, txt, score in res or []:
-            if float(score) < 0.5:
-                continue
-            t = str(txt).strip()
-            m = re.search(r'(\d+)\s*(?:/\s*(\d+))?\s*$', t)
-            if m:
-                y = (box[0][1] + box[2][1]) / 2
-                out.append((y, int(m.group(2) or m.group(1))))
-        return out
-    except Exception:
-        return None
-
-
-def ocr_dot_bars(img=None):
-    """OCR 读 DoTimer 条：[{'key','name','secs','y'}]；失败返回 None。
-
-    img=None 时自己抓一帧。只认 DOT_OCR_NAMES 里的 DoT 名；同一条的
-    名称与秒数按 y 邻近（±12px）配对。
-    """
-    try:
-        if img is None:
-            img = grab_full()
-        crop = img[DOTSCAN_Y0:DOTSCAN_Y1, DOTSCAN_X0:DOT_OCR_X1]
-        if crop.size == 0:
-            return None
-        res, _ = _ocr_engine()(crop, use_cls=False)
-        if not res:
-            return None
-        names, nums = [], []
-        for box, txt, score in res:
-            t = str(txt).strip()
-            if float(score) < 0.5:
-                continue
-            y = (box[0][1] + box[2][1]) / 2
-            if t.isdigit():
-                nums.append((y, int(t)))
-                continue
-            # OCR 常把名字与数字连读（实测「吸血鬼的拥抱5/15」），
-            # 先按名匹配，再从同一段文本尾部抠数字。
-            key = _match_dot_name(t)
-            if key:
-                names.append((y, key, t))
-            # 数字可能在独立段里，也可能与名字连读：
-            # 实测「吸血鬼的拥抱5/15」→ 末段才是剩余秒；「震/15」同理。
-            m = re.search(r'(\d+)\s*(?:/\s*(\d+))?\s*$', t)
-            if m:
-                num = int(m.group(2) or m.group(1))
-                nums.append((y, num))
-        out = []
-        for ny, key, name in names:
-            best, bestd = None, 1e9
-            for sy, secs in nums:
-                d = abs(sy - ny)
-                if d < bestd:
-                    best, bestd = secs, d
-            if bestd <= 12:
-                out.append({'key': key, 'name': name, 'secs': best, 'y': ny})
-            else:
-                # 只有名字没有秒数：DoTimer 对该条不显示倒计时
-                # = 该 DoT 不在目标身上（典型：已消失/未挂上）
-                out.append({'key': key, 'name': name, 'secs': None, 'y': ny})
-        return out
-    except Exception:
-        return None
-
-
-import threading
-
-
-class DotOcrWorker:
-    """后台 OCR：每 2.5s 读一次 DoTimer 条，主循环零阻塞取结果。
-
-    2026-11-18：OCR 单次 ~1.4s，塞进主循环会拖慢决策节奏；而只在按键后
-    触发又漏掉「两次按键之间到期/被驱散」。故独立线程轮询：
-      · 线程自己用 grab_full（每次新建 mss 实例，mss 不跨线程共用）
-      · 结果写 self.bars / self.t，主循环只读快照
-    """
-
-    def __init__(self, period=1.0):
-        self.period = period
-        self.bars = None
-        self.t = 0.0
-        self.err = 0
-        self.last_err = '-'
-        self._stop = threading.Event()
-        self._th = None
-
-    def start(self):
-        if self._th is not None:
-            return
-        self._th = threading.Thread(target=self._run, daemon=True,
-                                    name='dot-ocr')
-        self._th.start()
-
-    def stop(self):
-        self._stop.set()
-
-    def _run(self):
-        """两档：全宽 OCR 建行身份（慢，~1.5-4s），数字列 OCR 刷新秒数
-        （~1s）。行身份只在「条集合变化」或每 10 拍重建一次 —— 这样稳态
-        判定延迟压到 ~1s，满足「1 秒内判定」。"""
-        tick = 0
-        ident = {}          # y 舍入 → {'key','name'}
-        while not self._stop.is_set():
-            t0 = time.time()
-            try:
-                img = grab_full()
-                need_full = (tick % 10 == 0) or not ident
-                if need_full:
-                    r = ocr_dot_bars(img)
-                    if r is not None:
-                        ident = {round(b['y']): b for b in r}
-                        self.bars = r
-                        self.t = time.time()
-                if ident:
-                    dig = ocr_dot_digits(img)
-                    if dig is not None:
-                        out, seen = [], set()
-                        for y, secs in dig:
-                            # 数字行 y 与身份行 y 对齐（±12px）
-                            best, bd = None, 1e9
-                            for iy, b in ident.items():
-                                if abs(iy - y) < bd:
-                                    best, bd = b, abs(iy - y)
-                            if best is not None and bd <= 12:
-                                out.append(dict(best, secs=secs))
-                                seen.add(round(best['y']))
-                        # 有身份但没数字的行 = 无倒计时 = 不在位
-                        for iy, b in ident.items():
-                            if iy not in seen:
-                                out.append(dict(b, secs=None))
-                        if out:
-                            self.bars = out
-                            self.t = time.time()
-                tick += 1
-            except Exception as e:
-                self.err += 1
-                self.last_err = repr(e)[:200]
-            rest = self.period - (time.time() - t0)
-            if rest > 0:
-                self._stop.wait(rest)
-
-
-def scan_dota_bars():
-    """动态扫描 DoT 倒计时条。返回 [(y中心, 宽度)] 按 y 排序；异常 None。"""
-    global _MSS
-    try:
-        if _MSS is None:
-            import mss
-            _MSS = mss.mss()
-        rect = wow_window_rect()
-        if not rect:
-            return None
-        x0, y0 = rect[0], rect[1]
-        mon = {'left': x0 + DOTSCAN_X0, 'top': y0 + DOTSCAN_Y0,
-               'width': DOTSCAN_X1 - DOTSCAN_X0,
-               'height': DOTSCAN_Y1 - DOTSCAN_Y0}
-        raw = _MSS.grab(mon)
-        img = np.asarray(raw)[:, :, :3]
-        B, G, R = (img[:, :, j].astype(np.int16) for j in range(3))
-        # dotColor RGB(148,130,201)±容差；临期变色也认（红/橙系）
-        m = ((np.abs(R - 148) < 45) & (np.abs(G - 130) < 50)
-             & (np.abs(B - 201) < 50)) | \
-            ((R > 150) & (G < 130) & (B < 140))
-        out = []
-        y = 0
-        H = m.shape[0]
-        while y < H:
-            if m[y].sum() >= DOTSCAN_MIN_RUN:
-                y0b = y
-                while y < H and m[y].sum() >= 20:
-                    y += 1
-                y1b = y
-                h = y1b - y0b
-                if 5 <= h <= 24:
-                    band = m[y0b:y1b]
-                    xs = np.where(band.any(axis=0))[0]
-                    if len(xs):
-                        sp = np.split(xs, np.where(np.diff(xs) > 6)[0] + 1)
-                        s = max(sp, key=len)
-                        if len(s) >= DOTSCAN_MIN_RUN:
-                            out.append((y0b + h / 2 + DOTSCAN_Y0,
-                                        int(s[-1] - s[0] + 1)))
-            else:
-                y += 1
-        return out
-    except Exception:
-        return None
-
-
 WM_KEYDOWN = 256
 WM_KEYUP = 257
 WM_CHAR = 258
@@ -1288,26 +1044,6 @@ DOT_KEY_GAP_S = 3.0
 # 结论：本客户端插件无法读到 DoT 真值（与官方生态调研一致 —— Musca /
 # DandersFrames 等都只负责画给人看，读值一律在暴雪可信代码里）。
 
-
-def grab_full():
-    """整屏抓图（BGR，cv2 用）。抓 WoW 窗口区域（找不到窗口退主显示器）。
-
-    2026-11-15 修复：原来抓 monitors[1]（副屏 1280x1024），而 WoW 在
-    主屏（monitors[2]）——痛图标差分标定从没成过功就是这个原因。
-    """
-    import mss
-    with mss.mss() as s:
-        rect = wow_window_rect()
-        if rect:
-            x0, y0, x1, y1 = rect
-            mon = {'left': x0, 'top': y0,
-                   'width': x1 - x0, 'height': y1 - y0}
-        else:
-            mon = s.monitors[1]
-        shot = s.grab(mon)
-        return cv2.cvtColor(
-            np.array(Image.frombytes('RGB', shot.size, shot.rgb)),
-            cv2.COLOR_RGB2BGR)
 
 
 def _norm_skill(raw, idx: int = 0):
@@ -2214,21 +1950,11 @@ def run_auto(interval=0.2, frames=None, dry=False,
     press_t = {}
     # WIN 诊断去重状态（swd['dbg'] 同款：变化即打 + 至少 3s 一条）
     windiag = {'sig': None, 't': -1e18}
-    # 官方 DoT 倒计时条：行→DoT 身份学习 + 上一帧宽度缓存
-    dotrow = {}          # '5'/'6'/'7' → 行号 0/1/2（按键后跳满行为学习）
-    dotfull = {}         # '5'/'6'/'7' → 见过的最大条宽（= 满宽基准）
-    dotleft = {}         # '5'/'6'/'7' → 剩余秒（条宽/满宽 × 基值时长）
-    bscan = {'t': 0.0, 'last': None}   # 条扫描降频：上次时刻 + 上次结果
     # DoT 真值（2026-11-19 定案）：DOTSECS 格（PBRotate 回执账透传）。
     # miss=缺位首见时刻（防账本抖动误补）, left=剩余秒缓存, raw=上次解码值,
     # fails=连续补发未生效次数（退避）, verify=待验证的发键（2.5s 后看账）
     dok = {'bars': None, 'press_t': -1e9, 't': 0.0, 'miss': {}, 'left': {},
            'fails': {}, 'verify': None}
-    # 后台 DoTimer OCR 线程已停用（糊名误补根因，见 parse_dotsecs）；
-    # DotOcrWorker 类保留作回滚（翻回：取消下两行注释 + 恢复 _obars 块）。
-    dokw = DotOcrWorker(period=1.0)
-    if False and not dry:
-        dokw.start()   # dry/探针不启动：真实抓图+推理会与假快照赛跑
     prev_bars_map = []   # 旧色块路径遗留（未启用）
     _SM2WIN = {1: 'pain', 2: 'dp', 3: 've'}
     _ARMED.clear()
@@ -2685,18 +2411,14 @@ def run_auto(interval=0.2, frames=None, dry=False,
                    vals.get('skillmask'))
             if _wd != windiag['sig'] and time.time() - windiag['t'] >= 3.0:
                 windiag['sig'], windiag['t'] = _wd, time.time()
-                _dl = (' bar5=%.1f bar6=%.1f bar7=%.1f'
-                       % (dotleft.get('5', -1.0), dotleft.get('6', -1.0),
-                          dotleft.get('7', -1.0))) if dotleft else ''
                 emit(f'[*] WIN sm={sm} raw={_wd[5]!r} '
                      f'pain={_wd[1]}s dp={_wd[2]}s ve={_wd[3]}s '
-                     f'mb={_wd[4]}s last_key={last_key!r}{_dl}', flush=True)
+                     f'mb={_wd[4]}s last_key={last_key!r}', flush=True)
         if sig != last_sig:
             stamp = time.strftime('%H:%M:%S')
             emit(f'[{stamp}] {state}')
             last_sig = sig
         time.sleep(interval)
-    dokw.stop()   # 停后台 OCR 线程（daemon，但显式收干净）
     _rm_lock()   # 正常退出（含 End 紧停 break）：摘锁，别给下个实例留残骸
     emit(f'[*] 结束：共发键 {n_press} 次')
     return n_press
@@ -3499,15 +3221,11 @@ def selftest() -> int:
             # 探测会静默拒启 → HERE 改指项目内 tmp_probe（不写 C 盘）。
             _probe_dir.mkdir(exist_ok=True)
             _sv_here, _sv_grab, _sv_dec = HERE, grab, decode_screen
-            _sv_bars = scan_dota_bars
             _mod = sys.modules.get(__name__)
             if _mod is None:
                 _mod = sys.modules['__main__']   # `python pixelbridge.py` 直接跑
             _mod.HERE = _probe_dir
             _mod.grab, _mod.decode_screen = _g, _d
-            # dry=False 会真扫屏/真跑痛像素：合成帧语义下都打桩为不可用
-            # → 走原 dry=True 时的同一条窗口兜底路径，断言仍成立。
-            _mod.scan_dota_bars = lambda: None
             # 翻页锁（PAGE_LOCK_S=2s）是真机节奏门：探针 0.01s/帧的压缩时序
             # 下会把灭/心爆全挡住（2026-11-19 selftest 挂）。探针测决策链
             # 不测节奏 → 置 0；语义由真机 PAGE_LOCK_S=2 承接。
@@ -3627,7 +3345,6 @@ def selftest() -> int:
                     _mod = sys.modules['__main__']
                 _mod.HERE, _mod.grab, _mod.decode_screen = (
                     _sv_here, _sv_grab, _sv_dec)
-                _mod.scan_dota_bars = _sv_bars
                 if _sv_pagelock is not None:
                     _mod.PAGE_LOCK_S = _sv_pagelock   # 恢复翻页锁（探针置 0）
             import shutil
