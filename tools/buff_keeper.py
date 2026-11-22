@@ -221,6 +221,9 @@ def main():
             fail_streak += 1
             wait = min(30 * (2 ** (fail_streak - 1)), 600)
             backoff_until[target] = time.time() + wait
+            # 失败后 KEY_CD 不叠加：活跃操作中（GCD/施法）按键会被游戏丢弃，
+            # 属间歇性失败——退避节奏独自把关，拦截一解除 30~60s 内即重试
+            key_last[target] = time.time() + wait - KEY_CD
             log(f'✗ {name} 未确认（连续{fail_streak}次），退避 {wait}s（可能你在打字/按键失效）')
         time.sleep(GCD)
     log('buff_keeper exit')
