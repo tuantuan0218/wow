@@ -32,7 +32,9 @@ from collections import deque
 import numpy as np
 
 OUT = r"D:\tdsh\wow\tools\aura_data.json"
-RELOCATE_EVERY = 600.0
+# 2026-11-23 05:5x：新施法常落在陌生内存区（pool-walk ±8 槽够不着），
+# 600s 周期会让补挂成功的记录盲 10 分钟。120s 全扫 ~40s，代价可接受。
+RELOCATE_EVERY = 120.0
 STALE_AFTER = 5.0
 REC_LOCK = threading.Lock()
 RECORDS = []
