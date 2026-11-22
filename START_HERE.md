@@ -7,7 +7,7 @@
 
 | 组件 | 位置 | 作用 |
 |---|---|---|
-| pixelbridge.py | 根目录（4091 行） | 像素桥主程序：截屏→解码→规则→发键。`auto` 模式全自动 |
+| pixelbridge.py | 根目录（约 3800 行） | 像素桥主程序：截屏→解码→规则→发键。`auto` 模式全自动 |
 | PixelBridge 插件 | game_addons/PixelBridge/ | 游戏内色块渲染（机密值 SetText 到固定锚点） |
 | PBRotate 插件 | game_addons/PBRotate/ | 决策导出：算下一技能 → 写宏 PBRNEXT（当前 v11-gcd） |
 | aura_reader_v11.py | tools/ | 光环真值：直接读进程内存，10Hz 写 aura_data.json |

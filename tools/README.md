@@ -12,6 +12,10 @@
 | `hp_stream.py` | 血量数据层：10Hz 写 `pb_data.json` | `python hp_stream.py <pid> [duration_s]` |
 | `lua_probe20.c/.dll` | 现役进程内探针（校验器旁路 tap v3，解锁器链路） | 由注入器加载，非独立运行 |
 
+另有 `keymux.py`（库，非进程）：pixelbridge ↔ keeper 跨进程发键协调。
+双方发键后 `stamp()` 登记，keeper 发键前 `free()` 让路 1.4s（GCD），
+避免两个注入器互吞键。`keymux.json` 为运行时产物。
+
 注意事项：
 - **hp_stream 地址表硬编码**（2026-11-22 锁定），游戏重启后需 `hp_lock.py` 重锁。
 - **buff_keeper 四层机制**（键位 / 冷却 / 退避 / 熔断）的演进史见 HANDOFF 增量 24-26；

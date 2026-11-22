@@ -10,6 +10,7 @@
 #   ②删 Escape 前置键（聊天框没开时会打开游戏菜单，副作用大于收益）
 #   ③每次按键前校验窗口存活，游戏重启自动重探 hwnd/PID
 import ctypes, ctypes.wintypes as wt, json, time, sys, os
+import keymux   # 跨进程发键协调（pixelbridge 1.4s 内发过键则让路）
 
 def find_wow_pid():
     """自动探测 Wow.exe PID（游戏重启后免手改；2026-11-22 22312→25444 事故根治）"""
@@ -192,7 +193,13 @@ def main():
             time.sleep(5)
             continue
         ch, name = KEYMAP[target]
+        if not keymux.free():
+            log('让路 pixelbridge（1.4s 内有发键），稍后重试')
+            time.sleep(SCAN_INTERVAL)
+            continue
         sent = press_char(ch)
+        if sent:
+            keymux.stamp()   # 登记：pixelbridge 的 gcdleft 门由此知情
         key_last[target] = now
         last_press = now
         is_refresh = target not in missing_detect   # 例行刷新（buff 其实在身上）

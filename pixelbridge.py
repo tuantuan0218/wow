@@ -1617,6 +1617,19 @@ class PostSender:
 SEND_MODE = os.environ.get('PB_SEND_MODE', 'keybd')   # 'keybd'(默认) | 'post'
 
 
+def _stamp_press():
+    """发键时刻登记（keymux：buff_keeper 据此让路，见 tools/keymux.py）。
+
+    只登记不让路——本进程有 gcdleft 游戏真值门，keeper 的键造成的 GCD
+    格里如实可见；导入/写失败静默，协调层不许拖垮主流程。
+    """
+    try:
+        from tools.keymux import stamp
+        stamp()
+    except Exception:
+        pass
+
+
 def tap_skill(key: str, dry: bool = False) -> None:
     """技能发键（2026-11-19 用户定案终版）：技能键 5/6/7/8/9 是纯翻页宏
     （只有 changeactionbar），auto 只负责翻到正确技能页；施法键 R 由用户
@@ -1630,10 +1643,12 @@ def tap_skill(key: str, dry: bool = False) -> None:
         return
     if SEND_MODE == 'post':
         PostSender().tap(VK[key])
+        _stamp_press()
         return
     import press_macro as pm   # 函数内局部导入（同 run_auto/main 既有模式，
                                # 防 test/contract 无游戏环境启动时加载 user32）
     pm.tap(pm.VK[key])
+    _stamp_press()
 
 
 def auto_key_due(key: str, now: float, press_t: dict, retry_gap: float,
@@ -2010,6 +2025,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
         elif bkey is not None:
             if not dry:
                 pm.tap(VK[bkey])   # 本模块 VK 含 OEM 字符（'.'=190 '/'=191）
+                _stamp_press()
             n_press += 1
             # buff 键同样占 GCD：登记进全局锁，防脱战补 buff 后立刻开打
             # 的技能键撞进同一 GCD（SWD 的 _gcd_busy 兜底也消费 last_key）
@@ -2040,6 +2056,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         _bfails.get(_key, 0), len(BACKOFF_STEPS) - 1)])
                     if _since > _gap or _key not in press_t:
                         pm.tap(VK[_key])
+                        _stamp_press()
                         press_t[_key] = _tn
                         _bfails[_key] = _bfails.get(_key, 0) + 1
                         last_key, last_press_t = _key, _tn
@@ -2066,6 +2083,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         for _ok in ('/', '.', ','):
                             if _tn - press_t.get(_ok, 0) > 120.0:
                                 pm.tap(VK[_ok])
+                                _stamp_press()
                                 press_t[_ok] = _tn
                                 last_key, last_press_t = _ok, _tn
                                 n_press += 1
@@ -2368,6 +2386,7 @@ def run_auto(interval=0.2, frames=None, dry=False,
                         last_page_t = now   # 翻页锁登记（2s 内不许抢页）
                     elif not dry:
                         pm.tap(pm.VK[key])
+                        _stamp_press()
                     if key in ('5', '6', '7'):
                         dok['press_t'] = now
                         dok['verify'] = {'key': key, 'at': now}  # 2.5s 后看账

@@ -183,11 +183,26 @@ def pain_on_target(img_bgr, frame_rect=None):
 
 
 # ───────────────────────── 校准模式 ─────────────────────────
+def _grab_bgr():
+    """整窗抓帧（BGR）。原用 pixelbridge.grab_full()，该函数随死代码清理
+    删除（commit ab92732），本地实现同款（mss 抓 WoW 窗口，找不到退主屏）。"""
+    import mss
+    from PIL import Image
+    import pixelbridge
+    with mss.mss() as s:
+        rect = pixelbridge.wow_window_rect()
+        mon = ({'left': rect[0], 'top': rect[1],
+                'width': rect[2] - rect[0], 'height': rect[3] - rect[1]}
+               if rect else s.monitors[1])
+        shot = s.grab(mon)
+        return np.asarray(Image.frombytes('RGB', shot.size, shot.rgb))[:, :, ::-1]
+
+
 def _calibrate(x0, y0, x1, y1):
     import pixelbridge
-    img = pixelbridge.grab_full()
+    img = _grab_bgr()
     if img is None:
-        print("grab_full() 失败：WoW 窗口不在？")
+        print("_grab_bgr() 失败：WoW 窗口不在？")
         return 1
     crop = img[y0:y1, x0:x1]
     if crop.size == 0:

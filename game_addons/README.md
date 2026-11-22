@@ -37,3 +37,13 @@
 
 - `PBProbe2.lua`（曾误存于 PBChan/，无独立 toc）已移至 `../archive/probes/PBProbe2.lua`。
 - 各插件 SavedVariables 落盘于游戏目录 WTF 下，勿混入本镜像。
+
+## ⚠ 镜像与 live 目录已知漂移（2026-11-23 复核）
+
+live = `D:\World of Warcraft\_forever_\Interface\AddOns\`：
+
+| 项 | live 现状 | 说明 |
+|---|---|---|
+| PBChan | `.toc` **启用中** + `.toc.disabled` 并存，且仍有 `PBProbe2.lua` | 与本镜像（停用）矛盾——是否停用待用户拍板；其 toc 引用着 PBProbe2.lua，勿单独删 |
+| PBSlot | **启用中** | 本镜像无此插件（未入库），不在上表覆盖范围 |
+| PBRotate | 曾有 `.toc.disabled` 残留 | 2026-11-23 已清（`.toc` 启用中，无影响） |
