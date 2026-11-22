@@ -140,9 +140,10 @@ def locate_records():
                 off += n; continue
             cnt = len(data) // 32 * 32
             arr = np.frombuffer(data[:cnt], dtype='<u4').reshape(-1, 8)
-            m = ((arr[:, 5] == 1) & (arr[:, 6] >= SERIAL_MIN) & (arr[:, 6] <= SERIAL_MAX)
-                 & ((arr[:, 1] != 0) | (arr[:, 3] != 0)) & (arr[:, 0] != 0)
-                 & (arr[:, 3] <= 7200000))
+            known_ids = np.array(sorted(KNOWN.keys()), dtype='<u4')
+            m = np.isin(arr[:, 0], known_ids)
+            m &= (arr[:, 5] == 1) & (arr[:, 6] >= SERIAL_MIN) & (arr[:, 6] <= SERIAL_MAX)
+            m &= (arr[:, 3] <= 7200000)
             # dur==0 交给 serial 模型；dur>0 要求过期时刻落在 (now, now+dur+60s]
             m &= (arr[:, 3] == 0) | ((arr[:, 4] > now)
                                      & (arr[:, 4] <= now + arr[:, 3] + 60000))
@@ -165,7 +166,9 @@ def locate_records():
             if va + k * REC_STRIDE in cand or va - k * REC_STRIDE in cand:
                 linked = True; break
         if not linked:
-            linked = slot_empty(va + REC_STRIDE) and slot_empty(va - REC_STRIDE)
+            # 2026-11-23: 池中混有未知 sid 记录，邻接只认「空槽」会漏真身——
+            # 任一侧空即视为数组位（另一侧可能是未知 buff 记录）
+            linked = slot_empty(va + REC_STRIDE) or slot_empty(va - REC_STRIDE)
         if linked:
             ok.append(va)
     if len(ok) > 64:
