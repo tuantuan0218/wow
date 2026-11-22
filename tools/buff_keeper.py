@@ -179,7 +179,9 @@ def main():
         for sid in missing:
             if now < backoff_until[sid]:
                 continue                      # 该键在退避期，跳过（不阻塞其他键）
-            if now - key_last[sid] >= KEY_CD:
+            # 真缺失（玩家点掉/死亡清除）不受 KEY_CD 冷却约束——立刻补；
+            # 冷却只管例行刷新节奏（防 04:57 那种真缺失被例行冷却卡 47s）
+            if sid in missing_detect or now - key_last[sid] >= KEY_CD:
                 target = sid
                 break
         if target is None:
