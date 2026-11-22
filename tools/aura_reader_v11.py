@@ -74,10 +74,14 @@ def regions_all():
     return regions
 
 def rd(va, size):
-    buf = ctypes.create_string_buffer(size); got = ctypes.c_size_t(0)
-    if not h or not k32.ReadProcessMemory(h, ctypes.c_void_p(va), buf, size, ctypes.byref(got)):
+    # 2026-11-23 06:1x 关键修复：RPM 跨已提交/未提交边界时返回 False 但
+    # 部分数据已读到（实验：请求 2MB 实读 745KB）——以 got.value 为准，
+    # 丢弃部分读曾使热点窗口扫描全空、present 全瞎（v11 上线首日事故）
+    if not h:
         return b''
-    return buf.raw[:got.value]
+    buf = ctypes.create_string_buffer(size); got = ctypes.c_size_t(0)
+    k32.ReadProcessMemory(h, ctypes.c_void_p(va), buf, size, ctypes.byref(got))
+    return buf.raw[:got.value] if got.value else b''
 
 def scan_regions(regions):
     """扫描区域 → {sid: [record dict]}（活体形状 + 已知 sid + end 窗口）"""
