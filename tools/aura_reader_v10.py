@@ -299,7 +299,9 @@ def main():
                     if sid in LIFE_SEED:
                         life = min(life, LIFE_SEED[sid])
                     ages = life_obs.get(sid)
-                    if ages and len(ages) >= 2 and 0.8 * ages[-2] <= ages[-1] <= 1.25 * ages[-2]:
+                    # 一致性带 ±10%：记录搬迁会产生偏离真寿命的假观察
+                    # （04:12 心火 244s vs 真 300s，差 23%），太宽会误收敛
+                    if ages and len(ages) >= 2 and 0.9 * ages[-2] <= ages[-1] <= 1.11 * ages[-2]:
                         life = min(life, min(ages[-2:]))   # 最近两次观察一致才采信
                     end_eff = min(end_tick, rh['cast'] + life)
                     # 上界只用于排除 end 巨大的垃圾草稿，放宽到 dur+60s：
