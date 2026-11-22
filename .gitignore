@@ -46,3 +46,12 @@ tmp_*
 *.bmp
 
 !archive/probes/_h3_live.log
+
+# 外部参考/待消化区（2026-11-23 考古定案：不入库，上游可重取）
+deps/
+_incoming/
+CLAUDE.md
+
+# 运行时数据交接文件（reader→keeper，秒级重建）
+tools/aura_data*.json
+tools/last_pool.json*
