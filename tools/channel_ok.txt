@@ -1,0 +1,3 @@
+channel test: DLL runs inside game, thread alive
+channel test: DLL runs inside game, thread alive
+channel test: DLL runs inside game, thread alive

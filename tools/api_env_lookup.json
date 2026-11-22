@@ -1,0 +1,26 @@
+{
+ "UnitHealth": {
+  "node": "0x21910df3b50",
+  "closure": "0x218b5f3e730",
+  "cf": "0x7ff7c7a27b50",
+  "cf_rva": "0x1fa7b50"
+ },
+ "UnitHealthMax": {
+  "node": "0x21910e3a020",
+  "closure": "0x218b5f3e570",
+  "cf": "0x7ff7c7a25690",
+  "cf_rva": "0x1fa5690"
+ },
+ "CastSpellByID": {
+  "node": "0x21910ec2d60",
+  "closure": "0x218de0fbc50",
+  "cf": "0x7ff7c61165e0",
+  "cf_rva": "0x6965e0"
+ },
+ "RunScript": {
+  "node": "0x2191100c1c0",
+  "closure": "0x219be8ce6a0",
+  "cf": "0x7ff7c6e274f0",
+  "cf_rva": "0x13a74f0"
+ }
+}

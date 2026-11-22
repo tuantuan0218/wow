@@ -1,0 +1,10 @@
+{
+ "index2adr": [],
+ "lua_tolstring": [],
+ "lua_settop": [],
+ "lua_pushcclosure": [],
+ "lua_callk": [],
+ "f_call": [],
+ "luaD_call": [],
+ "luaF_newCclosure": []
+}

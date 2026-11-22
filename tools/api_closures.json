@@ -1,0 +1,14 @@
+{
+ "GetTime": {
+  "val": "0x403d000000000000",
+  "vtt": 0,
+  "cf": null,
+  "cf_rva": null
+ },
+ "print": {
+  "val": "0x3ff0000000000000",
+  "vtt": 0,
+  "cf": null,
+  "cf_rva": null
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "UnitHealth": {
+  "val": "0x2714b3e96c0",
+  "vtt": 6,
+  "cf": "0x7ff7ba727b50",
+  "cf_rva": "0x1fa7b50"
+ },
+ "UnitHealthMax": {
+  "val": "0x2714b3e9500",
+  "vtt": 6,
+  "cf": "0x7ff7ba725690",
+  "cf_rva": "0x1fa5690"
+ },
+ "UnitIsDead": {
+  "val": "0x2714b3ea290",
+  "vtt": 6,
+  "cf": "0x7ff7ba733ee0",
+  "cf_rva": "0x1fb3ee0"
+ },
+ "CastSpellByID": {
+  "val": "0x27029c17860",
+  "vtt": 6,
+  "cf": "0x7ff7b8e165e0",
+  "cf_rva": "0x6965e0"
+ },
+ "RunScript": {
+  "val": "0x271548c1670",
+  "vtt": 6,
+  "cf": "0x7ff7b9b274f0",
+  "cf_rva": "0x13a74f0"
+ },
+ "GetTime": {
+  "val": "0xef00000001",
+  "vtt": 1,
+  "cf": null,
+  "cf_rva": null
+ }
+}

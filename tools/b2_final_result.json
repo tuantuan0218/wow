@@ -1,0 +1,26 @@
+{
+ "pid": 6008,
+ "base": "0x7ff7c5a80000",
+ "strings": {
+  "Usage: CastSpellByID": [
+   "0x7ff7cb24e778"
+  ],
+  "CastSpellByID(spellID": [
+   "0x7ff7cb24e77f"
+  ],
+  "spellID[, target]": [
+   "0x7ff7cb24e78d"
+  ],
+  "Usage: RunScript": [
+   "0x7ff7cb1432e0"
+  ],
+  "Usage: CastSpellByName": [
+   "0x7ff7cb24e550"
+  ]
+ },
+ "refs": {
+  "Usage: RunScript": [
+   "0x13a7558"
+  ]
+ }
+}

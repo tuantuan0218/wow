@@ -1,0 +1,69 @@
+0x02cb7bf0: push       rbp
+0x02cb7bf2: push       rbx
+0x02cb7bf3: push       rdi
+0x02cb7bf4: push       r14
+0x02cb7bf6: lea        rbp, [rsp - 0xe8]
+0x02cb7bfe: sub        rsp, 0x1e8
+0x02cb7c05: mov        edi, 1
+0x02cb7c0a: mov        r14, rcx
+0x02cb7c0d: mov        edx, edi
+0x02cb7c0f: call       0x7ff7c9d40630
+0x02cb7c14: test       eax, eax
+0x02cb7c16: jne        0x7ff7c87382a5
+0x02cb7c1c: mov        r8, qword ptr [rbp + 0x108]
+0x02cb7c23: nop        dword ptr [rax]
+0x02cb7c27: nop        word ptr [rax + rax]
+0x02cb7c30: nop        
+0x02cb7c31: test       ecx, 0x3f99e36a
+0x02cb7c37: mov        ah, ah
+0x02cb7c39: jno        0x7ff7c8737c5c
+0x02cb7c3b: mov        bh, 0xb4
+0x02cb7c3e: add        eax, -0x42
+0x02cb7c41: push       -0x730c3e8d
+0x02cb7c46: mov        dh, 0xf7
+0x02cb7c49: push       0x70
+0x02cb7c4b: sub        esi, 0x3ade3a25
+0x02cb7c51: sub        ebx, 0xbd863f27
+0x02cb7c57: imul       ebx, dword ptr [rdx + 0x4cd00df2], -0x75
+0x02cb7c5e: or         eax, 0x28d8165
+0x02cb7c63: nop        dword ptr [rax]
+0x02cb7c67: nop        word ptr [rax + rax]
+0x02cb7c70: nop        
+0x02cb7c71: jge        0x7ff7c8737cd6
+0x02cb7c73: xchg       dl, dl
+0x02cb7c75: mov        al, al
+0x02cb7c77: jl         0x7ff7c8737cd6
+0x02cb7c79: mov        esi, 0xf407cebf
+0x02cb7c7f: call       0x7ff7c8751ad2
+0x02cb7c84: call       0x7ff7c875546f
+0x02cb7c89: mov        eax, 0x1ccc8156
+0x02cb7c8f: jo         0x7ff7c8737c36
+0x02cb7c91: push       0x33743c28
+0x02cb7c96: add        ch, 0x63
+0x02cb7c99: add        edi, 0x61b7637a
+0x02cb7c9f: rdtsc      
+0x02cb7ca1: jno        0x7ff7c8737c71
+0x02cb7ca3: ja         0x7ff7c873a7a8
+0x02cb7ca9: add        edx, -0x27
+0x02cb7cac: add        ch, 0xf8
+0x02cb7caf: neg        dl
+0x02cb7cb1: add        dl, 0xb
+0x02cb7cb4: push       rsi
+0x02cb7cb5: pop        rcx
+0x02cb7cb6: sub        bh, 0x3e
+0x02cb7cb9: jp         0x7ff7c8737cb6
+0x02cb7cbb: pop        rdx
+0x02cb7cbc: sub        bl, 0x58
+0x02cb7cbf: jnp        0x7ff7c8741601
+0x02cb7cc5: sub        dh, 0x84
+0x02cb7cc8: push       0x1d9d8d42
+0x02cb7ccd: jno        0x7ff7c8752068
+0x02cb7cd3: or         dh, byte ptr [rdi + rdi*8 - 0xcea74bc]
+0x02cb7cda: or         byte ptr [rbp + 0x4ddb3302], 3
+0x02cb7ce1: ror        dword ptr [rbp + 0x3b], 1
+0x02cb7ce4: ror        dword ptr [rdi], 0x82
+0x02cb7ce7: xor        dword ptr [rax + rax], eax
+0x02cb7cea: add        byte ptr [rbp + 0x3b], cl
+0x02cb7ced: ret        0x830f
+0x02cb7cf0: sub        byte ptr [rax + rax], al
+0x02cb7cf3: add        byte ptr [rdi], cl

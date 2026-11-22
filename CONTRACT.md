@@ -37,6 +37,34 @@ Lua 的 `local` 只在其后的作用域生效。把 `local _diagAcc = 0` 写在
 因此 OnUpdate / OnEvent 的**整个函数体**都包 `pcall`，异常只记到
 `PB_TICK_ERR` / `PB_EVT_ERR`，绝不外泄。
 
+### 铁律五：外部进程只读内存（2026-11-20 用户显式授权）
+
+**授权来源**：2026-11-20 用户原话「我允许 去读」。在此之前项目实践为
+「不注入 DLL / 不读进程内存」（仅 README:160 的「零注入」表述，无成文条款）。
+
+**允许范围（API 级、可机检）**：
+- ✅ **允许**：`OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, ...)`
+  + `ReadProcessMemory`（含 `VirtualQueryEx` 枚举区域）
+- ❌ **禁止**：`WriteProcessMemory` / `VirtualAllocEx` / `VirtualProtectEx`
+  / `CreateRemoteThread` / `SetWindowsHookEx` 注入 / DLL 注入 / 任何 API hook
+- ❌ 禁止修改游戏代码段、数据段、反作弊相关内存
+- ✗ **不越界读取**：只读客户端结构体中光环 / CD / 目标身份相关字段；
+  不遍历与决策无关的内存区域，不读账号/凭据/聊天内容
+
+**判定口径**：某段代码只要出现禁止清单里的任一 API 调用即为越界；
+「只读一个字节」也算读取，不需再区分「是否已修改」。
+
+**风险留档**（非「安全」，不得省略）：
+- 封号主因按同类项目定案为**服务端行为模式判定**，非内存扫描；
+  但本客户端句柄层**未拦截**（实测四种权限全成功，账本 #23）不等于无风险
+- 客户端更新后结构体偏移/地址会变，需重新定位（维护成本归本项目）
+- 用户承担全部账号风险
+
+**回退方式**：删除本条铁律 → 恢复原约束（不读进程内存）。
+实现侧对应：`tools/hp_stream.py`、`tools/aura_reader_v8.py`（仅
+`OpenProcess(VM_READ|QUERY)` + `ReadProcessMemory` 只读链，无写/注入 API）。
+（2026-11-22 勘误：原稿引用的 `pixelbridge.py PB_MEM_READ` 开关并不存在。）
+
 ## 1. 几何
 
 | 量 | 值 |

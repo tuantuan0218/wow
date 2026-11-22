@@ -193,6 +193,8 @@ def main():
                       'pid': PID, 'auras': auras,
                       'present': sorted(present)})
         n += 1
+        if n % 10 == 0:
+            print(f'[beat] round={n} hot={len(hot)}', flush=True)
         key = tuple(sorted(present))
         if key != last_present:
             print(f"[{time.strftime('%H:%M:%S')}] present: "

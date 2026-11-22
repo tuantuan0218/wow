@@ -4,8 +4,29 @@
 import ctypes, ctypes.wintypes as wt, struct, sys, json, time, threading
 import numpy as np
 
-PID = 22312
-BASE = 0x7ff7b8780000
+def find_wow_pid():
+    """自动探测 Wow.exe PID（游戏重启后免手改；2026-11-22 22312→25444 事故根治）"""
+    TH32CS_SNAPPROCESS = 0x2
+    class PE(ctypes.Structure):
+        _fields_ = [('dwSize', wt.DWORD), ('cntUsage', wt.DWORD),
+                    ('th32ProcessID', wt.DWORD), ('th32DefaultHeapID', ctypes.c_size_t),
+                    ('th32ModuleID', wt.DWORD), ('cntThreads', wt.DWORD),
+                    ('th32ParentProcessID', wt.DWORD), ('pcPriClassBase', ctypes.c_long),
+                    ('dwFlags', wt.DWORD), ('szExeFile', ctypes.c_char * 260)]
+    k = ctypes.WinDLL('kernel32')
+    snap = k.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+    pe = PE(); pe.dwSize = ctypes.sizeof(PE)
+    ok = k.Process32First(snap, ctypes.byref(pe))
+    while ok:
+        if pe.szExeFile.decode(errors='ignore').lower() == 'wow.exe':
+            k.CloseHandle(snap)
+            return pe.th32ProcessID
+        ok = k.Process32Next(snap, ctypes.byref(pe))
+    k.CloseHandle(snap)
+    return 0
+
+PID = find_wow_pid()
+BASE = 0x7ff7b8780000   # 未使用（池定位全堆扫，ASLR 安全）
 OUT = r"D:\tdsh\wow\tools\aura_data.json"
 POOLS_FILE = r"D:\tdsh\wow\tools\last_pool.json"
 EXPS_FILE = r"D:\tdsh\wow\tools\exp_addrs.json"
@@ -210,14 +231,23 @@ def write_atomic(obj):
 
 def main():
     dur = float(sys.argv[1]) if len(sys.argv) > 1 else 1e18
+    if not PID or not h:
+        print(f'Wow.exe not running (pid={PID}, h={h}), exit', flush=True)
+        return
     load_gt_epoch()
     pools = load_pool_list()
-    pool, nid = locate_pool()
-    if pool and nid >= 2 and pool not in pools:
-        pools.append(pool)
-    if not pools:
-        print('pool not found', flush=True)
-        return
+    t0p = time.time()
+    while True:                       # 游戏刚起/登录界面时池未生成：等待而非退出
+        pool, nid = locate_pool()
+        if pool and nid >= 2 and pool not in pools:
+            pools.append(pool)
+        if pools:
+            break
+        if time.time() - t0p > 3600:
+            print('pool not found (1h), exit', flush=True)
+            return
+        print(f'pool not found (pid={PID}), retry 30s — 进世界后自动接上', flush=True)
+        time.sleep(30)
     save_pool_list(pools)
     print(f'pools: {[hex(p) for p in pools]}', flush=True)
 

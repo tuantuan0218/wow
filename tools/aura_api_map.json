@@ -1,0 +1,14 @@
+{
+ "GetAuraDataByIndex": {
+  "tt": 6,
+  "closure": "0x2714b410310",
+  "cf": "0x7ff7ba7d6760",
+  "rva": "0x2056760"
+ },
+ "GetAuraDataBySlot": {
+  "tt": 6,
+  "closure": "0x270796b83f0",
+  "cf": "0x271765f84d0",
+  "rva": null
+ }
+}
