@@ -1,4 +1,4 @@
-// lua_probe2.c - spawn-time injected probe: waits for Lua VM init, finds L via in-process stack scan
+// lua_probe3.c - spawn-time injected probe: waits for Lua VM init, finds L via in-process stack scan
 #include <windows.h>
 #include <stdio.h>
 #include <tlhelp32.h>

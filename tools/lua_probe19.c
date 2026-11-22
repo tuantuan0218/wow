@@ -1,4 +1,6 @@
-// lua_probe18.c - 校验器旁路 tap v3：全寄存器 preserved 汇编跳板
+// lua_probe19.c - 校验器旁路 tap v3：全寄存器 preserved 汇编跳板
+// ⚠ 死路线：probe19 静默死亡（见 HANDOFF 增量 22 续）；现役探针 = lua_probe20.c。
+// （本文件头注释系复制 lua_probe18.c 改出，历史上错写为 "lua_probe18.c"，2026-11-23 已修正。）
 // 教训链（三次崩溃归一）：VM 调 c.f 时不只传 rcx=L（调度器调用记录 {ctx,fn,arg}
 // 三元组，rdx/r8 可能载 fn/arg）——任何在 orig 调用前碰寄存器的 C 逻辑都会毁参
 // → UnitHealth_C INT_DIVIDE_BY_ZERO @0x1fa81f9（增量 5/6 与本轮 gadget 三案同址）。

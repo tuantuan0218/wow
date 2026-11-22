@@ -1,4 +1,4 @@
-// lua_probe6.c - generic in-process memory command executor
+// lua_probe7b.c - generic in-process memory command executor
 // Shared memory protocol (Global\PBProbe6Shm, 0x2000 bytes):
 //   [0x00] magic 0x50524F36
 //   [0x08] heartbeat (u32, +1 per 10s)

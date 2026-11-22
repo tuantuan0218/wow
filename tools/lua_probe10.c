@@ -1,4 +1,4 @@
-// lua_probe8.c - in-process thread context + stack capturer
+// lua_probe10.c - in-process thread context + stack capturer
 // Shared memory protocol (Global\PBProbe10Shm, SHM_SIZE bytes):
 //   [0x00] magic 0x50524F3A
 //   [0x08] heartbeat (u32, +1 per 10s)

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# ⚠ 已淘汰——现役是 aura_reader_v11.py（无状态快照版），本文件勿跑勿改。
 # aura_reader_v10.py - 光环真值：serial 时代模型（2026-11-23）
 #
 # v9 事件模型的两个致命伤（aura_reader_v9.log 03:02-03:11 实锤）：

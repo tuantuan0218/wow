@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# ⚠ 已淘汰——现役是 aura_reader_v11.py（无状态快照版），本文件勿跑勿改。
 # aura_reader_v8.py - 光环 + 剩余时间：池合并 + expiration 地址表（后台线程重扫）
 # 输出 aura_data.json: {ts, pools, stale, auras:[{spellId,name,slot,addr,expires,remaining}]}
 import ctypes, ctypes.wintypes as wt, struct, sys, json, time, threading

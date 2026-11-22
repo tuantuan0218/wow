@@ -1,4 +1,8 @@
 # -*- coding: utf-8 -*-
+# ⚠ 已淘汰（初代）——现役是 aura_reader_v11.py，本文件勿跑勿改。
+# 头部 PID/BASE 硬编码已死（游戏重启即失效），照跑只会空转。
+# 演进史：本文件 → v8（自动探 PID）→ v9（事件模型）→ v10（serial 时代）→ v11（现役）。
+#
 # aura_reader.py - 玩家光环读取器：自动定位 aura 池 -> 10Hz 解析 (slot, spellId) -> aura_data.json
 # 用法: python aura_reader.py [duration_s]  (缺省长驻)
 # 池定位：全堆扫已知 spell ID 聚簇（>=3 个不同 ID 在 0x400 内），取最大簇的池头
