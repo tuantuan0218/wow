@@ -1,3 +1,5 @@
+> ⚠ **本文档已过时（2026-11-23 考古标注）**：描述的是早期 PBFinal + PBRotate v10.1 + press_macro 工作流，现行体系为 PBRotate v10.4 + pixelbridge.py auto 模式。仅作历史参考。
+
 # 无限私服 API 研究工具包
 
 ## 快速开始

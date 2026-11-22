@@ -406,3 +406,7 @@ HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝
   3. reader 的 GAIN 事件也会被缓存池触发（缓存槽易主时）——池标定后 GAIN/LOSS 都要限定活跃池。
 - **当前进程状态**（PID 28832）：aura_reader_v9（事件模型版）+ buff_keeper（含 REFRESH_AT 保底）在跑；keeper 视角 present=[1006,2791,14818]（心火为缓存假阳性）；心火实际状态以用户屏幕为准。game BASE=0x7ff6e6000000 不变，aura 记录地址随进程。
 - **文件**：buff_keeper.py（present 驱动 + REFRESH_AT）、aura_reader_v9.py（事件模型 + pool_walk + 后台重定位）、aura_data.json（新增 present 字段）、trap_scan.json（164 干净 API）、gadget_hits.json、HANDOFF 增量 22-25。
+
+---
+
+【2026-11-23 考古注记】HANDOFF_B.md（路 B 专项手册，任务已达成）移至 archive/docs/HANDOFF_B.md；tools/ 六大类历史探针归档至 archive/tools_probes/（L环境/b2/b4/GTC空转/CD通道/截图/旧dll）；HANDOFF 引用的工具（api_name_scan.py、clean_xrefs.py、lapi_map.json、pdata_funcs.json、anchors.json、b2_disasm_fn.py、b2_lea_live.py、b2_live_ptrhunt.py、lua_probe19/20）均保留在 tools/。

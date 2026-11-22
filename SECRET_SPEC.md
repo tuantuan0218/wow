@@ -235,4 +235,4 @@
 
 ---
 
-机器可校验：`python verify_api.py`（12 项断言）
+机器可校验：`python archive/probes/verify_api.py`（12 项断言；2026-11-23 修正路径）
