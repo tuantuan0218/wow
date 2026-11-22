@@ -39,7 +39,11 @@ RECORDS = []
 
 KNOWN = {1006: '心灵之火', 2791: '真言术：韧', 14818: '神圣之灵', 15473: '暗影形态',
          20762: '灵魂石复活', 429959: '精神饱满', 1248406: '进食充分',
-         589: '暗言术：痛', 2944: '瘟疫', 15286: '吸血鬼的拥抱'}
+         589: '暗言术：痛', 2944: '瘟疫', 15286: '吸血鬼的拥抱',
+         # 2026-11-23 05:4x 全堆扫实锤：用户键位 . 绑的是群体版韧（Prayer of
+         # Fortitude）——单体 2791 的记录根本不产生，v10 一直对真身失明
+         19852: '真言术：韧(群)'}
+ALIAS = {19852: 2791}   # 群体版在场 = 单体韧在场（keeper 按 2791 判缺失）
 ID_VALS = sorted(KNOWN.keys())
 SERIAL_MIN, SERIAL_MAX = 1000, 2**31 - 1
 REC_STRIDE = 0x128
@@ -121,7 +125,11 @@ def regions_all():
     return regions
 
 def locate_records():
-    """全堆扫 → 记录形状 + 数组邻接三层过滤（与 v9 相同）"""
+    """全堆扫 → 活体形状（任意 sid）+ 邻接过滤 → 保留 KNOWN sid
+    2026-11-23 05:4x 根因修复：池中有未知 sid 记录（群体版 buff 等），
+    旧邻接过滤只认 KNOWN 邻居/空槽 → 合法记录成孤岛被丢 → relocate 越找越少。
+    现改为活体形状收候选（垃圾 end/巨 dur 出局）→ 任意 sid 邻接 → 末端留 KNOWN。"""
+    now = k32.GetTickCount()
     hits = []
     for base, size in regions_all():
         off = 0
@@ -130,21 +138,17 @@ def locate_records():
             data = rd(base + off, n)
             if not data:
                 off += n; continue
-            cnt = max(0, (len(data) - 0x1C) // 4) * 4
-            arr = np.frombuffer(data[:cnt], dtype='<u4')
-            for sid in ID_VALS:
-                idx = np.nonzero(arr == sid)[0]
-                for k in idx:
-                    hits.append(base + off + int(k) * 4)
+            cnt = len(data) // 32 * 32
+            arr = np.frombuffer(data[:cnt], dtype='<u4').reshape(-1, 8)
+            m = ((arr[:, 5] == 1) & (arr[:, 6] >= SERIAL_MIN) & (arr[:, 6] <= SERIAL_MAX)
+                 & ((arr[:, 1] != 0) | (arr[:, 3] != 0)) & (arr[:, 0] != 0)
+                 & (arr[:, 3] <= 7200000))
+            # dur==0 交给 serial 模型；dur>0 要求过期时刻落在 (now, now+dur+60s]
+            m &= (arr[:, 3] == 0) | ((arr[:, 4] > now)
+                                     & (arr[:, 4] <= now + arr[:, 3] + 60000))
+            for i in np.nonzero(m)[0]:
+                hits.append(base + off + int(i) * 32)
             off += n
-
-    def rec_ok(va):
-        d = rd(va, 0x20)
-        if len(d) < 0x20:
-            return False
-        u = struct.unpack('<8I', d)
-        return (u[5] == 1 and SERIAL_MIN <= u[6] <= SERIAL_MAX
-                and (u[1] != 0 or u[3] != 0))
 
     def slot_empty(va):
         d = rd(va, 0x20)
@@ -153,7 +157,7 @@ def locate_records():
         u = struct.unpack('<8I', d)
         return u[0] == 0 and u[6] == 0
 
-    cand = [va for va in hits if rec_ok(va)]
+    cand = set(hits)
     ok = []
     for va in cand:
         linked = False
@@ -167,7 +171,9 @@ def locate_records():
     if len(ok) > 64:
         print(f'[locate] {len(ok)} records > cap 64, locate FAILED', flush=True)
         return []
-    return sorted(ok)
+    # 邻接池含任意 sid（群体版等未知 buff），最终只保留 KNOWN
+    return sorted(va for va in ok
+                  if struct.unpack('<I', rd(va, 4) or b'\0\0\0\0')[0] in KNOWN)
 
 def relocate_worker(t0, dur):
     last = time.time()
@@ -343,8 +349,11 @@ def main():
             print(f'[pool-walk] +{len(fresh)} 新槽: {[hex(x) for x in fresh]}', flush=True)
         if records and all(len(rd(va, 0x20)) == 0 for va in records):
             reopen()
-        # present = 每轮重算：存在合格持有者
+        # present = 每轮重算：存在合格持有者；群体版等价映射到单体
         new_present = {sid: bool(holders.get(sid)) for sid in KNOWN}
+        for src, dst in ALIAS.items():
+            if holders.get(src):
+                new_present[dst] = True
         changed = {sid for sid in KNOWN if new_present.get(sid) != present.get(sid)}
         present = new_present
         auras.sort(key=lambda e: e['spellId'])
