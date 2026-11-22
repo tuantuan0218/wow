@@ -410,3 +410,26 @@ HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝
 ---
 
 【2026-11-23 考古注记】HANDOFF_B.md（路 B 专项手册，任务已达成）移至 archive/docs/HANDOFF_B.md；tools/ 六大类历史探针归档至 archive/tools_probes/（L环境/b2/b4/GTC空转/CD通道/截图/旧dll）；HANDOFF 引用的工具（api_name_scan.py、clean_xrefs.py、lapi_map.json、pdata_funcs.json、anchors.json、b2_disasm_fn.py、b2_lea_live.py、b2_live_ptrhunt.py、lua_probe19/20）均保留在 tools/。
+
+### 增量 26（2026-11-23 06:30，交接点）——aura 真值四代更替收官 + v11 第一性原理重写 + 全库考古清理
+
+**aura/buff 链最终架构（v11 现役）**：
+- `tools/aura_reader_v11.py`：无状态快照。真值=「KNOWN sid + 活体形状 + end_tick∈(now, now+dur+60s]」，每轮扫热点窗口（±1MB，曾现真记录处）从零重算 present，后台 120s 全堆扫扩热点。**已删全部缓存层**（v8 地址表/v9 事件模型/v10 serial 时代/寿命学习器/邻接过滤/pool-walk）。
+- **关键数据语义**：记录 +0x10 = GetTickCount 同源绝对过期时刻（探针实证）；**心火 dur 虚标 600s 实活 ~300s**（由 keeper 例行刷新 300s 节奏覆盖，勿复活寿命学习器——用户定案「算数不如判断」）；**用户键位 . = 群体韧 19852**（KNOWN+ALIAS→2791），, = 单体灵 14818。
+- **rd() 部分读修复（1f8a34a）**：RPM 跨已提交边界返回 False 但部分数据已读（2MB 请求实读 745KB），必须以 got.value 为准。**修复后未经游戏实测**（游戏已关）——下次上线首验：看 aura_reader_v11.log 的 [beat]/present 是否随轮次更新。
+- `tools/buff_keeper.py` 现役机制：真缺失绕过 KEY_CD（b7f2646）、失败退避独自把关（8acfd38）、熔断=连续 6 次未确认转 5 分钟低频探测（1a28f34）、stderr 已捕获。
+- **客户端注入软拦截**：按量触发（PostMessage/keybd_event 全废、手动正常），**重登游戏复位**（05:17 实证）。v11 未修版曾致 present 全瞎→keeper 空转喂计数，已修勿复发。
+
+**TODO（按优先序）**：
+1. v11 部分读修复的上线实测（游戏一开即做）
+2. keeper 熔断改全局失败预算（现 per-sid×3 最坏 18 次注入）
+3. 账本补「buff 真值走内存不走色块」推理（色块需屏幕可见，用户常后台玩）
+4. 双注入器协调（pixelbridge 循环键 × keeper buff 键，复用 pixelbridge 前必做）
+5. **命令泵**（解锁器最后一块，增量 23 首选方案：hook_pre 检测 shm 命令→调调度器 0x42c36c0，先反汇编其头拿签名）
+
+**全库考古（今晚并行完成，reviewer 复核全过）**：
+- a28643b 全量快照 295 文件入库（lua_probe2-18、b2/b4、探针栈——**pyc 事故复利条件消灭**）；77c35eb 零风险清理（空壳/陈旧数据/b2_scored 6.5MB/bmp 7.5MB）；eb18ed3 主题归档 149 件入 archive/tools_probes/ 七子目录；09880d7 文档修债（QUICKSTART/色块对照表标过时、SECRET_SPEC 死引用）；be15fbc last_pool.json 解除跟踪。
+- HANDOFF 引用的全部工具核实保留在 tools/；v8/v9/v10 保留作回滚基线（v11 稳定一轮后再议归档）。
+- 文档债极少的结论不变；活文档=README/CONTRACT/HANDOFF/lua_api_map。
+
+**今日提交**：06b5c7d → be15fbc 共 20 个。
