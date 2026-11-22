@@ -204,7 +204,9 @@ def main():
             time.sleep(GCD)
             continue
         ok = False
-        for _ in range(8):
+        for _ in range(30):
+            # 2026-11-23：实测施法落地+reader 确认最慢 ~25s（PostMessage 延迟
+            # + 新记录 pool-walk 发现 + 4 轮稳定），原 4s 窗口必误判
             time.sleep(0.5)
             m2, _pe = read_state()
             if m2 is not None and target not in m2:
