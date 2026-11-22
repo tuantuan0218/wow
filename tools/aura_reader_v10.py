@@ -173,7 +173,10 @@ def relocate_worker(t0, dur):
     last = time.time()
     while time.time() - t0 < dur:
         time.sleep(5)
-        if time.time() - last < RELOCATE_EVERY:
+        # 记录池为空（冷启动/身上无 buff）时 60s 一试，定位成功后回到 600s 周期
+        with REC_LOCK:
+            empty = not RECORDS
+        if time.time() - last < (60.0 if empty else RELOCATE_EVERY):
             continue
         last = time.time()
         nr = locate_records()
@@ -235,8 +238,11 @@ def main():
         records = locate_records()
         if records:
             break
-        if time.time() - t0 > 3600:
-            print('no records (1h), exit', flush=True); return
+        # 10 分钟仍无记录（身上一个已知 buff 都没有）→ 盲启动：写空名单，
+        # keeper 按池空逻辑全缺补挂；定位由 relocate_worker 后台 60s 重试
+        if time.time() - t0 > 600:
+            print('locate empty 10min, enter pool-empty mode', flush=True)
+            break
         print(f'no aura records yet (pid={PID}), retry 30s', flush=True)
         time.sleep(30); reopen()
 
