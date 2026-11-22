@@ -222,15 +222,18 @@ def main():
         else:
             fail_streak += 1
             if fail_streak >= 6:
-                # 熔断：2026-11-23 05:0x 实测客户端会对合成按键做按量软拦截
-                # （PostMessage/keybd_event 全废、手动正常）——低频探测防喂计数
+                # 熔断 = 全局失败预算（2026-11-23 改）：连续 6 次未确认即判定客户端
+                # 在拦截合成按键，此时全部键一起转 5 分钟低频探测——
+                # 不再逐键各烧各的升级表（旧实现最坏 per-sid×3，18 次注入才全员停）
                 wait = 300
                 if fail_streak == 6:
                     log('⚠ 连续6次未确认，疑似客户端拦截合成按键——'
-                        '转低频探测（5分钟/次），重登游戏可复位')
+                        '全部键转低频探测（5分钟/次），重登游戏可复位')
+                for s in ORDER:
+                    backoff_until[s] = time.time() + wait
             else:
                 wait = min(30 * (2 ** (fail_streak - 1)), 600)
-            backoff_until[target] = time.time() + wait
+                backoff_until[target] = time.time() + wait
             # 失败后 KEY_CD 不叠加：退避节奏独自把关
             key_last[target] = time.time() + wait - KEY_CD
             log(f'✗ {name} 未确认（连续{fail_streak}次），退避 {wait}s（可能你在打字/按键失效）')
