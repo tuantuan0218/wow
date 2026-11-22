@@ -1,12 +1,38 @@
 # -*- coding: utf-8 -*-
 # buff_keeper.py - 自动补 buff（pixelbridge 复活版，独立轻量）
 # 检测：tools\aura_data.json（aura_reader 内存真值，10Hz）
-# 补挂：PostMessage WM_CHAR（绕 IME；参照 pixelbridge L980 WoWKeys）
+# 补挂：PostMessage WM_KEYDOWN/UP（虚拟键；B 键背包测试验证格式）
 # 键位（2026-11-17 用户定案）：/=心灵之火 ,=神圣之灵 .=真言术：韧（暗影形态用户自管）
-# 优先序：心火 > 神圣 > 韧；每键补挂冷却 10s，全局 GCD 2s；中文 IME 时跳过并提示
+# 优先序：心火 > 神圣 > 韧；单键冷却 180s；确认成功后按键独立长冷却
+# 2026-11-23 修复（reviewer 复核）：
+#   ①空读判定反转 bug：原 empty_streak 统计的是「三 buff 全在」却当「真空缺失」——
+#     改为跟踪 auras 列表本身为空（池漂移/真真空）
+#   ②删 Escape 前置键（聊天框没开时会打开游戏菜单，副作用大于收益）
+#   ③每次按键前校验窗口存活，游戏重启自动重探 hwnd/PID
 import ctypes, ctypes.wintypes as wt, json, time, sys, os
 
-PID = 22312
+def find_wow_pid():
+    """自动探测 Wow.exe PID（游戏重启后免手改；2026-11-22 22312→25444 事故根治）"""
+    TH32CS_SNAPPROCESS = 0x2
+    class PE(ctypes.Structure):
+        _fields_ = [('dwSize', wt.DWORD), ('cntUsage', wt.DWORD),
+                    ('th32ProcessID', wt.DWORD), ('th32DefaultHeapID', ctypes.c_size_t),
+                    ('th32ModuleID', wt.DWORD), ('cntThreads', wt.DWORD),
+                    ('th32ParentProcessID', wt.DWORD), ('pcPriClassBase', ctypes.c_long),
+                    ('dwFlags', wt.DWORD), ('szExeFile', ctypes.c_char * 260)]
+    k = ctypes.WinDLL('kernel32')
+    snap = k.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+    pe = PE(); pe.dwSize = ctypes.sizeof(PE)
+    ok = k.Process32First(snap, ctypes.byref(pe))
+    while ok:
+        if pe.szExeFile.decode(errors='ignore').lower() == 'wow.exe':
+            k.CloseHandle(snap)
+            return pe.th32ProcessID
+        ok = k.Process32Next(snap, ctypes.byref(pe))
+    k.CloseHandle(snap)
+    return 0
+
+PID = find_wow_pid()
 AURA = r"D:\tdsh\wow\tools\aura_data.json"
 LOG = r"D:\tdsh\wow\tools\buff_keeper.log"
 
@@ -17,10 +43,21 @@ KEYMAP = {
     2791: ('.', '真言术：韧'),
 }
 ORDER = [1006, 14818, 2791]          # 补挂优先序：心火 > 神圣 > 韧
-KEY_CD = 180.0                       # 单键补挂冷却 3 分钟（防无限补：误判最坏 3 分钟一次）
-KEY_CD_OK = 900.0                    # 确认成功后 15 分钟内不碰该键
+KEY_CD = 180.0                       # 单键补挂冷却 3 分钟（防无限补）
+KEY_CD_OK = {                        # 确认成功后冷却统一 60s（reader 稳定后不再需要长兜底；
+    1006: 60.0,                      #   防误按仍有 KEY_CD=180s 限速 + 池空 3 次确认 + 失败退避三层保险）
+    14818: 60.0,
+    2791: 60.0,
+}
 GCD = 2.0                            # 全局施法间隔
 SCAN_INTERVAL = 2.0                  # 检测周期
+# 例行刷新间隔（2026-11-23：缓存池永不清理导致在场判定被污染——改为定时无脑刷新保底，
+# 检测只当快速通道。心火 10min 时长 → 5min 刷一次永不掉；韧/神圣 1h → 25min）
+REFRESH_AT = {
+    1006: 300.0,
+    14818: 1500.0,
+    2791: 1500.0,
+}
 
 user32 = ctypes.WinDLL('user32')
 
@@ -41,35 +78,46 @@ def find_hwnd():
     user32.EnumWindows(_cb, 0)
     return hwnds[0] if hwnds else None
 
-def kb_layout_en():
-    """游戏快捷键走虚拟键，不吃 IME——恒返回可用"""
-    return True, 'n/a'
+def ensure_hwnd():
+    """按键前校验窗口；游戏重启（窗口失效/PID 变化）自动重探"""
+    global hwnd, PID
+    if hwnd and user32.IsWindow(hwnd):
+        pid = wt.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value == PID:
+            return True
+    PID = find_wow_pid()
+    if not PID:
+        return False
+    hwnd = find_hwnd()
+    return bool(hwnd)
 
 _VK = {'/': 0xBF, ',': 0xBC, '.': 0xBE}
 _SC = {'/': 0x35, ',': 0x33, '.': 0x34}   # 扫描码（OEM 键）
 
 def press_char(ch):
-    """PostMessage WM_KEYDOWN/UP 发虚拟键（B 键背包测试验证过的同款格式）"""
+    """PostMessage WM_KEYDOWN/UP 发虚拟键（B 键背包测试验证过的同款格式），返回是否投递成功"""
     vk = _VK[ch]
     sc = _SC[ch] << 16
-    user32.PostMessageW(hwnd, 0x0100, vk, 1 | sc | (1 << 30))          # KEYDOWN
+    r1 = user32.PostMessageW(hwnd, 0x0100, vk, 1 | sc | (1 << 30))          # KEYDOWN
     time.sleep(0.06)
-    user32.PostMessageW(hwnd, 0x0101, vk, 1 | sc | (1 << 30) | (1 << 31))  # KEYUP
+    r2 = user32.PostMessageW(hwnd, 0x0101, vk, 1 | sc | (1 << 30) | (1 << 31))  # KEYUP
+    return bool(r1 and r2)
 
-def read_missing():
-    """读 aura_data，返回缺失 buff 的 spellId 列表（按优先序）
-    返回 None = 数据不可信（陈旧/stale），不动作"""
+def read_state():
+    """读 aura_data → (missing 列表 或 None, 池是否为空)。None = 数据不可信（陈旧/stale）不动作
+    2026-11-23：缺失判定改用 reader 的 present 字段（事件驱动在场判定，
+    不受缓存镜像滞后影响——真身槽位清零即判不在，即时）"""
     try:
         d = json.load(open(AURA, encoding='utf-8'))
         if time.time() - d['ts'] > 5:
-            return None      # 数据陈旧（aura_reader 死了），不动作
+            return None, False      # 数据陈旧（aura_reader 死了），不动作
         if d.get('stale'):
-            return None      # reader 定位失败，数据不可信，不动作
-        # 空列表且 pool 刚被重定位过 → 也可能是漂移中；连续空 2 次以上才信
-        have = {a['spellId'] for a in d['auras']}
-        return [sid for sid in ORDER if sid not in have]
+            return None, False      # reader 定位失败，数据不可信，不动作
+        present = set(d.get('present') or [a['spellId'] for a in d['auras']])
+        return [sid for sid in ORDER if sid not in present], len(d['auras']) == 0
     except Exception:
-        return None
+        return None, False
 
 def log(msg):
     line = f"{time.strftime('%H:%M:%S')} {msg}"
@@ -82,69 +130,95 @@ def log(msg):
 
 def main():
     dur = float(sys.argv[1]) if len(sys.argv) > 1 else 1e18
-    global hwnd
-    hwnd = find_hwnd()
-    if not hwnd:
-        print('game window not found'); return
-    log(f'buff_keeper start hwnd={hwnd:#x}')
+    global hwnd, PID
+    hwnd = None
+    t0w = time.time()
+    while not ensure_hwnd():
+        if time.time() - t0w > 3600:
+            print('game window not found (1h), exit'); return
+        print(f'game window not found (pid={PID}), retry 10s...', flush=True)
+        time.sleep(10)
+    log(f'buff_keeper start hwnd={hwnd:#x} pid={PID}')
     key_last = {sid: 0.0 for sid in ORDER}
     last_press = 0.0
     t0 = time.time()
-    fail_streak = 0       # 连续确认失败计数（防死循环：2 次失败 → 指数退避）
-    backoff_until = 0.0
-    empty_streak = 0      # 连续空读计数（空可能=漂移中，≥3 次才信真空）
+    fail_streak = 0       # 连续确认失败计数（防死循环：失败 → 指数退避）
+    backoff_until = {sid: 0.0 for sid in ORDER}   # 退避按键独立（不冻结其他键）
+    empty_streak = 0      # 连续「池为空」计数（≥3 次才信真空，防池漂移误按）
+    ok_time = {sid: time.time() for sid in ORDER}   # 最近一次确认/刷新成功的时刻（例行刷新计时基准）
     while time.time() - t0 < dur:
-        missing = read_missing()
+        missing_detect, pool_empty = read_state()
+        missing = missing_detect
         now = time.time()
         if missing is None:
             empty_streak = 0
             time.sleep(SCAN_INTERVAL)
             continue
-        if not missing:
+        if pool_empty:
             empty_streak += 1
             if empty_streak < 3:
-                # 短暂空：可能是池漂移中，等下一次确认
+                # 池空可能是漂移中，等下一次确认
                 time.sleep(SCAN_INTERVAL)
                 continue
-            # 连续 3 次空 → 真空（用户 buff 真没了）→ 全部视为缺失
+            # 连续 3 次池空 → 真空（buff 真没了）→ 全部视为缺失
             missing = list(ORDER)
             fail_streak = 0
         else:
             empty_streak = 0
-        if now < backoff_until:
-            time.sleep(1)
-            continue
+        if not missing:
+            # 检测层面全在：仍检查例行刷新到点（缓存池污染免疫的保底层）
+            missing = [sid for sid in ORDER
+                       if now - ok_time.get(sid, 0) > REFRESH_AT[sid]]
+            if not missing:
+                time.sleep(SCAN_INTERVAL)
+                continue
         if now - last_press < GCD:
             time.sleep(0.2)
             continue
         target = None
         for sid in missing:
+            if now < backoff_until[sid]:
+                continue                      # 该键在退避期，跳过（不阻塞其他键）
             if now - key_last[sid] >= KEY_CD:
                 target = sid
                 break
         if target is None:
             time.sleep(SCAN_INTERVAL)
             continue
+        if not ensure_hwnd():
+            log('game window lost, re-probing...')
+            time.sleep(5)
+            continue
         ch, name = KEYMAP[target]
-        press_char(ch)
+        sent = press_char(ch)
         key_last[target] = now
         last_press = now
-        log(f'补 {name}（按 {ch}）→ 等待确认')
+        is_refresh = target not in missing_detect   # 例行刷新（buff 其实在身上）
+        log(f'补 {name}（按 {ch}{"，投递失败" if not sent else ""}）{"·例行刷新" if is_refresh else "→ 等待确认"}')
+        if is_refresh:
+            # 例行刷新：本来就在身上，重按只会刷新持续时间，无需确认
+            ok_time[target] = time.time()
+            key_last[target] = time.time() + KEY_CD_OK[target] - KEY_CD
+            log(f'✓ {name} 例行刷新完成')
+            fail_streak = 0
+            time.sleep(GCD)
+            continue
         ok = False
         for _ in range(8):
             time.sleep(0.5)
-            m2 = read_missing()
+            m2, _pe = read_state()
             if m2 is not None and target not in m2:
                 ok = True
                 break
         if ok:
-            log(f'✓ {name}（{KEY_CD_OK/60:.0f} 分钟内不再补）')
-            key_last[target] = time.time() + KEY_CD_OK - KEY_CD   # 成功后长冷却
+            log(f'✓ {name}（{KEY_CD_OK[target]/60:.0f} 分钟内不再补）')
+            ok_time[target] = time.time()
+            key_last[target] = time.time() + KEY_CD_OK[target] - KEY_CD   # 成功后长冷却
             fail_streak = 0
         else:
             fail_streak += 1
             wait = min(30 * (2 ** (fail_streak - 1)), 600)
-            backoff_until = time.time() + wait
+            backoff_until[target] = time.time() + wait
             log(f'✗ {name} 未确认（连续{fail_streak}次），退避 {wait}s（可能你在打字/按键失效）')
         time.sleep(GCD)
     log('buff_keeper exit')

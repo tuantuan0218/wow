@@ -333,3 +333,76 @@ HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝
 - **圣灵/精神饱满 exp 仍缺**：宽域内未命中（它们的 expiration 可能与 spellId 距离 >±0x100，需放宽邻域或它们走不同的存储）。
 - **教训链**：SendInput 无效 → PostMessage 有效；图像识别被弃 → 内存直读；单池锁定被弃 → 多池合并；10 秒差分/三连差分全被动画噪声欺骗 → GetTime 锚定+组合判据是唯一可靠法；标定 unix 链不可靠 → 每次标定必须用「用户报值+立刻读」或「界面值对拍」。
 - **进程**：hp_stream / aura_reader_v8(宽域版) / buff_keeper 三进程长驻，aura_data.json 实时（exp 值可信，remaining 绝对值待对拍）。
+
+### 增量 22（2026-11-23 凌晨）——校验器逆向突破 + gadget 旁路链路全通（差最后一步）
+- **buff_keeper 三修**（当晚「不补心灵之火」实案）：① keeper 进程死亡无 watchdog（重启解决）②成功冷却 15min > 心火 10min 时长 → 按键独立冷却表 KEY_CD_OK{1006:570,14818:900,2791:900} ③全局退避冻结高优先级 → 退避按键独立 backoff_until{sid}。23:32 实测三 buff 全补上。
+- **tap 直换 c.f 定死**（崩溃 #4 复现升级版）：probe16 tap 挂上后游戏 UI 正常流量即触发 #134（Invalid function pointer: DLL+0x16d0）——**校验器不只守调度器，OP_CALL 层每次 c.f 分发都验**。probe13-16 全系封死。
+- **校验器逆向完成**（tools\validator_disasm.py，活体反汇编 rva 0x4402f0）：核心仅 `mov eax,[rip→rva 0x558fdc0]; sub rdx,rcx; cmp; jbe 过`——**size_var = .text 段大小（0x44d52ec，与磁盘 PE .text vsize 精确一致）**，规则即「fn 必须落在 .text 内」。失败路径 mov ecx,0x85100086（正是 #134 错误码）+ 格式串 @0x558dea0。
+- **两墙**：size_var 在 .rdata（只读），WPM/VirtualProtectEx 全拒 err 998（.data 同测试全通——**内核页级防护，仅 .rdata/.text 受保护**）；即便可改，32 位上限 4GB 也够不着 22GB 外的 DLL。
+- **gadget 路线**（tools\gadget_hunt.py 扫 72MB .text）：找 `jmp qword [rip→.data]` 跳板——c.f 指 .text gadget 过检，跳板从**可写的 .data** 取真目标。命中 145 jmp / 3648 call，62 个单引用冷槽。
+- **三次崩溃归一**（重大教训）：①NULL 槽=惰性注册槽，种值后游戏代码调用拿到错目标崩 ②verify_L 用 G+0xb8 registry 链——**该锚本次启动失效**（find_vms 两轮 0 命中同因），VM 调用被误透传给槽原函数 ③INT_DIVIDE_BY_ZERO @rva **0x1fa81f9（UnitHealth 内部，与增量 5/6 直调崩溃同址！）**——**根因 = hook C 逻辑调 orig 前碰了 ReadProcessMemory，rdx/r8/r9 全毁；VM 调 c.f 传 {ctx,fn,arg} 三元组不只 rcx**。同时证明：**校验器放行→gadget→.data 槽→T0→verify_L→UnitHealth_C 全链已通，只差寄存器保全**。
+- **probe18**（tools\lua_probe18.c，magic 0x50524F42）：T0 = 裸 asm 全寄存器 preserved 跳板（存 rcx/rdx/r8/r9/r10/r11/rax/xmm0-5 → hook_pre 决策 → 全恢复 → 尾跳 orig → orig 返回到 .post 记账收割 → ret 回 VM）。verify_L 改 ci/func 链（top/base/ci/func TValue tt==6，不依赖 registry）。
+- **测试参数**（PID 14468 时代，BASE=0x7ff6e6000000 跨重启不变）：gadget 0x44d503d → .data 槽 0x5f7dbc0（单引用冷槽，现值 .text 运行时函数 0x7ff6e62dce00；同类 thunk 群 0x447-0x44c 区全指同一函数，疑异常/导入分发，游戏极少执行）。UnitHealth 闭包经全内存扫 c.f 值（BASE+0x1fa7b50）定位，**无需先找 L**（find_vms 失效也不影响）。
+- **工具**：gadget_arm2.py（一体化：BASE 探测→冷槽复核→c.f 扫闭包→内联注入→arm→c.f=gadget→观察 vm/tap 计数→还原）、gadget_hits.json（145 jmp+3648 call 命中）。
+- **下轮**：跑 gadget_arm2（probe18 版）看 vm 计数增长且不崩 → 通了则接 probe15 式命令泵（真帧调任意 API，含 CastSpellByID）= 解锁器核心达成。若仍崩 0x1fa81f9，则 diff 正常调用与 gadget 调用的寄存器/栈差异（如替换返回地址被检测）。
+
+### 增量 22 续（2026-11-23 01:15）——probe18/19 两轮静默死亡，链路 6 层全通、第 7 层墙现身
+- **trap 解码**（活体反汇编 0x1fa81f9）：`mov dword [rip+0x42f89f9], 0x154`（写 SECURITY-CODE 340）→ `mov rax, r11`（r11=r10^r9 校验值）→ `div rsi`（rsi=0 故意除零）。**该 div-trap 模式在 UnitHealth 内重复 ≥4 处**（0x1fa81fa/0x1fa892a/0x1fa90ea/0x1fa985a 同款 f7f64889）——每个 API 多重反篡改检查。
+- **probe18**（asm 全寄存器 preserved 跳板， Detours 式）：vm=1 证明 verify_L 通过、UnitHealth_C 被调——**0.4s 内静默死亡（无对话框无 dump）**。
+- **probe19**（=18 + 调 orig 前把闭包 c.f 现场恢复真身、返回后写回 gadget）：同样 vm=1 → **0.4s 静默死亡**。闭包 c.f 假说排除（至少不是唯一检查）。
+- **静默死亡定性**：死在 orig 调用进行中（hook_post 未记账）+ 无 SEH 对话框 + 无 dump = **反作弊层直接 TerminateProcess**，非游戏内 trap。与 #3 的 trap 对话框（probe17 无寄存器保全）不同层：probe17 死于同步 trap，probe18/19 过了同步检查、死于异步保护层。
+- **崩溃五案谱系**：#1/2（直调/换 c.f=T0）→ #134 校验器对话框；#3（gadget+probe17）→ 0x1fa81f9 除零 Security Crash 对话框；#4/5（probe18/19）→ 静默杀。**每修一层露出下一层**：校验器 → 函数内 trap → 进程外杀手。
+- **当前状态**：校验器旁路（gadget）✓、寄存器保全 ✓、闭包恢复 ✓、VM 识别 ✓（vm 计数器实锤）、调用到达 UnitHealth_C ✓——差「函数内/外的反篡改终检」未破。
+- **下轮候选**（按性价比）：
+  1. **静态流跟随反汇编** UnitHealth 入口→0x1fa8192 校验块，弄清 r8/r9/r10/rsi 四个输入分别是什么（返回地址？校验器标记？TValue？）——确定后 hook_pre 伪装。零崩溃成本。
+  2. 换**无陷阱 API** 测试：GetServerTime/GetGameTime 等简单函数可能没挂 trap——若通，数据收集立即解锁，再攻施法函数。
+  3. .data 槽隔离测试：只写 T#0 进 0x5f7dbc0、不动 c.f——若存活 10 分钟+.data 写被容忍（此前 0x90909090 测试已暗示），把死因范围缩到 c.f/VM 路径。
+  4. 兜底：施法维持 PostMessage 键位路线（buff_keeper 已证可行），攻击账本#21「战斗中技能键被拦」问题——与 VM 旁路独立的产线问题。
+- **本夜净结论**：校验器（0x4402f0）规则=fn∈.text（size_var=rva 0x558fdc0=.text 大小，.rdata 内核级只读）；.data 可写；gadget 链机械全通；反篡改分层纵深（同步 trap + 异步杀手）。
+
+### 增量 23（2026-11-23 02:00）——✅✅✅ 解锁器核心打通：gadget 旁路 511+ 次被钩调用零击杀
+- **trap 全量普查**（tools\trap_scan.json）：392 API 里 **164 个完全干净**（无 div-trap 无 0x154 标记）。核心 API 全挂陷阱（UnitHealth/GetGameTime/RunScript/CastSpellByID 主副本/CastSpellByName/RunMacro 各 2-4 处）；**CastSpell（rva 0x2cb1d00）是施法家族唯一干净函数**；strfind（0x4428b10，高频 Lua 库函数）干净。
+- **死因隔离实验**（零/低崩溃成本三连）：
+  - Phase A（isolate_test.py）：.data 槽写 T0（DLL 地址）挂 120s → **存活，未被清洗** → .data 函数指针表不监控
+  - Phase B：c.f=gadget 空闲挂 120s（槽种 strfind_C 保语义）→ **存活** → c.f 空闲态不监控
+  - 结论：杀手只盯**钩子执行路径**；#6（probe19）一次成功调用后 0.4s 死 = **.Lpost 外来返回地址被检**（orig 看到的 ret 在 probe DLL，不在 .text）
+- **probe20**（lua_probe20.c，magic 0x50524F44）：=19 去掉 .post，改**纯尾跳**——orig 带原始返回地址直接回 VM，全程零外来痕迹；记账前置（hook_pre 收割参数 base..top 的 TValue，返回值不再截获）。GetT0 导出（写 shm+0x20）供外部取 T0 地址。
+- **第七轮实测（里程碑）**：strfind 过 probe20 链 → **vm 计数 17 秒 131 次 → 累计 511+ 次，用户正常战斗数分钟，零崩溃零击杀**。参数收割正确（n=2，strfind 双参数 TValue 可读）。
+- **已验证完整链**：VM dispatch → 校验器放行（c.f=gadget ∈.text）→ gadget jmp [.data 槽] → T0（asm 全寄存器 preserved）→ hook_pre（verify_L ci/func 链判 VM + 参数收割）→ 恢复寄存器 → 尾跳 orig（strfind_C）→ 原始返回地址回 VM。
+- **本夜崩溃六案归档**：#1/2 换 c.f=T0/DLL 地址 → #134；#3 gadget+probe17 → 0x1fa81f9 trap 对话框（rdx 毁参）；#4/5 probe18/19 → .Lpost 外来 ret 被杀（静默）；#6 probe19 strfind → 同上；#7 probe20 → **通过**。
+- **下轮：命令泵（解锁器最后一块）**：
+  1. 首选：hook_pre 检测 shm 命令 → **调调度器 0x42c36c0**（增量 3：调用记录 {ctx,fn,arg}）合成真 VM 调用 RunScript/CastSpell 闭包（fn=真闭包 ∈.text 过校验器）→ 调度器自建帧 → 错误落游戏 pcall 链。需先反汇编 0x42c36c0 头拿签名。
+  2. 备选：改写当前帧 base[0] TValue=假 TString（tt@+0x10/len@+0x18/data@+0x20，增量 5 已验可用）+ 换 orig_vm=RunScript_C → 语义破坏型（调用方收错返回值 → addon 错误，ForeverHub 层可吞但每命令一错，丑）。
+  3. 施法目标 = **CastSpell(index, book)**（0x2cb1d00 干净）：spellbook 索引可由 GetSpellBookItemName 枚举；或 RunScript 里跑 CastSpellByID（注意 0x2cb7bf0 副本有 trap，0x6965e0 安全副本无 UI 流量）。
+- **工具现状**：gadget_arm2.py（第 3 参=目标 API c.f RVA）、isolate_test.py、probe20.dll+lua_probe20.c、trap_scan.json（164 干净 API 清单）、api_full_map.json（392 API→c.f RVA）。28832 进程 c.f/槽已还原，probe20 残留无害。
+
+### 增量 24（2026-11-23 02:25）——「不补心灵之火」全案闭环：三层真相 + buff 层三修
+- **用户实测破案**：keeper 连按 4 次「未确认」，用户手动点掉再补发现**心火其实一直在身上**——「未确认」全是假阴性。
+- **三层真相**（每层独立成案）：
+  1. **keeper 进程死亡无重启**（23:03 后静默退出）——最表层
+  2. **成功冷却 > 持续时长**（15min 冷却 vs 10min 心火）——设计层
+  3. **aura_reader 看不见新施放的 buff**（真凶）：心火落新槽位，reader 记录表只有启动时定位的旧槽 → 施法明明成功却报缺失 → keeper 无限重按 → 永远「未确认」。01:44-02:20 的全部 ✗ 均为此假阴性（期间 Escape 假说、按键通道失效假说均被证伪——用户手动按有效+我们的按键也有效）
+- **buff_keeper 重写**（reviewer 代理复核驱动）：
+  - **空读判定反转 bug 修复**：原 empty_streak 统计「missing 列表为空」（=三 buff 全在）却当「真空缺失」强按三键——改为跟踪 auras 池本身为空（≥3 次才信）
+  - 删 Escape 前置键（聊天框没开会弹游戏菜单，副作用>收益；且按键失效的真凶是 reader 假阴性）
+  - 每次按键前 ensure_hwnd()：IsWindow+PID 校验，游戏重启自动重探（旧版只启动时找一次）
+  - 退避按键独立 + PostMessageW 返回值检查
+- **aura_reader_v9 两修**：
+  - **重定位挪后台线程**：原 locate_records 全堆扫（分钟级）阻塞 2Hz 主循环 → 每 600s 断流一次 → keeper 因数据陈旧熄火（01:44/01:55 两次卡死真凶）。后台线程后主循环永不被阻塞
+  - **池邻接快扫 pool_walk**：新 buff 落新槽（±k×0x128 等距数组），毫秒级发现新槽（实测 [pool-walk] +2 新槽立现心火），无需等全堆扫
+- **现状**：reader 2Hz 全绿（1006/2791/14818 可见），keeper 视角一致待自愈，所有修复已验证。
+- **教训**：①「未确认」≠「没补上」——确认链（reader）与执行链（按键）要分开诊断，用户一秒的肉眼观察胜过十分钟日志推理 ②reviewer 代理值得常态化：空读反转 bug 是历史遗留，多次「修复」都没碰它。
+
+### 增量 25（2026-11-23 03:00，交接点）——★未竟：在场判定的缓存池污染，用户否决保底方案
+- **用户当前诉求**：buff 自动补挂必须**基于准确判断**，明确拒绝「定时无脑刷新」保底（REFRESH_AT 已写进 buff_keeper.py，可保留作二线但一线必须是真检测）。
+- **神圣之灵已闭环**：事件驱动 present 判定实测 3 秒闭环（用户点掉 → `[present] 神圣之灵 -` 0x218a411bf30 清零 → keeper 按 , → ✓）。
+- **心火未闭环（本增量核心悬案）**：用户点掉心火后 reader 仍报 present=True。全堆扫 sid=1006（6699 裸命中，过滤 instance=241117/dur=600000 后）**只剩 3 份真实记录，全在 0xda3 段**：0xda31cb5a20 / 0xda31cf7b78 / 0xda31cf8088（同 instance=241117，同 serial=2686991，f5=1）——buff 已被移除但这三份**永不清零** → 0xda3 段 = 缓存/历史池；**活跃槽已清零**（所以扫不到）。
+- **两池定性（已实证）**：
+  - **0x218a411xxxxx 段 = 活跃池**（神圣之灵的 LOSS/GAIN 事件与用户操作精确同步；槽位会复用）
+  - **0xda31cb5/cf8xxxxx 段 = 缓存/历史池**（移除后残留旧值；同一 serial=2686991 曾出现在不同 sid 的槽里——不是应用序列号，意义未明）
+- **下一步（新会话首选）**：
+  1. **活跃池自动标定**：reader 观察窗口内（如 10 分钟）记录每个池的槽位增/删/清零事件；用户配合点掉/补上一个 buff；「用户操作 1-2 秒内有槽位响应」的池 = 活跃池 → present 只读活跃池记录。工具化：把 records 按 1MB 段分组打池标签。
+  2. 心火活跃槽为何不在 records 列表：locate_records 的 rec_ok（u[5]==1+serial 域+u[1]/u[3] 非零）可能把活跃槽形状滤掉了——**下次 buff 刚补上时立刻全堆扫，对比活跃槽与缓存槽的 shape 差异**（本增量已扫到缓存槽 shape：u1=instance, u3=600000, f5=1, serial=2686991）。
+  3. reader 的 GAIN 事件也会被缓存池触发（缓存槽易主时）——池标定后 GAIN/LOSS 都要限定活跃池。
+- **当前进程状态**（PID 28832）：aura_reader_v9（事件模型版）+ buff_keeper（含 REFRESH_AT 保底）在跑；keeper 视角 present=[1006,2791,14818]（心火为缓存假阳性）；心火实际状态以用户屏幕为准。game BASE=0x7ff6e6000000 不变，aura 记录地址随进程。
+- **文件**：buff_keeper.py（present 驱动 + REFRESH_AT）、aura_reader_v9.py（事件模型 + pool_walk + 后台重定位）、aura_data.json（新增 present 字段）、trap_scan.json（164 干净 API）、gadget_hits.json、HANDOFF 增量 22-25。
