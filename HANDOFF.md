@@ -1,0 +1,335 @@
+# 交接文档：WoW 70959 Lua 引擎逆向 + 解锁器项目
+
+日期：2026-11-21 · 前序会话：session-246ef6d7（emo 软件分析）→ 40 轮 goal
+**轮数账目**：原 goal 已跑到 round 26/40；新会话重建 goal 后计数归零——**全局累计轮数 = 26 + 新 goal 轮数**，剩 14 轮预算（按原 40 轮计）。
+工作目录：D:\tdsh\wow · 游戏客户端：D:\World of Warcraft\_forever_\（无限服，Anniversary 1.60.1.70959 x64）
+
+---
+
+## 一、任务目标（用户原话）
+
+「分析emo软件游戏注入并编写脚本」——emo 软件 = Daemonic（daemonic.cc，商业 WoW 辅助）。
+目标拆解：①分析 Daemonic 的注入实现 ②给自己的 WoW 项目（pixelbridge）实现同款能力（进程内读内存/施法/写脚本）。
+
+## 二、已完成成果（全部有工具/数据佐证）
+
+### 1. Daemonic（emo）分析——✅ 完成
+- 文件构成：rxy6zaiar.exe（32 位 loader，Themida 壳）+ 2e6011dfb.dll（x64 payload，VMProtect 壳，导出 Init）+ PrimeKitCore.lua（加密脚本）
+- 注入手法（IAT 铁证）：CreateProcessW 挂起启动 + SuspendThread + Get/SetThreadContext + SetWindowsHookExW——**掌控出生，保护未启动时注入**（RunPE 变体）
+- license 体系：服务器端判定（2048 字节加密协议 @146.19.173.8:25392），key 服务器说无效即无效
+- payload VMP 壳带宿主校验：非官方 loader 加载立即 fail-fast（0xC0000004/0xC0000409 实测）
+- **结论：复用 payload 不可行（三层墙），复刻注入能力 = 掌控启动链 + 挂起期注入**
+
+### 2. 自研工具链——✅ 全部交付（D:\tdsh\wow\tools\）
+| 工具 | 功能 | 状态 |
+|---|---|---|
+| inject_dll.py | 通用 DLL 注入器（x64→x64，load+call 双验证） | ✅ 自测通过 |
+| spawn_watch_v2/v3.py | 进程出生守护器（30ms 轮询→挂起期自动注入） | ✅ 实战成功×2（27724/32480 出生即注入） |
+| lua_probe2/4/5/6/7.dll | 进程内探针系列（共享内存通信 Global\PBProbe*Shm） | ✅ probe4/7 通信闭环 |
+| burst_scan2.py | 高频寄存器+栈扫描器 | ⚠️ 发现 GetThreadContext 被剥后实为空转 |
+| hp_lock.py | 血量交互锁定向导（CE 式三步收敛） | ✅ 就绪等用户数值 |
+| maxhp_cross/refcount_l*.py | 各类差分/引用计数扫描器 | 方法论验证 |
+| stack_lscan2/lua_activity.py | 栈/L 活跃度扫描 | 依赖 GetThreadContext（被剥，空转） |
+
+### 3. 逆向成果——✅ 标准 Lua 5.1 残留区（0x40a 区）完整解析
+- **重要定性**：0x40a 区（0x40a6b10-0x40aa800，144 函数）= **标准 Lua 5.1 死代码**（静态链入的残留，tolstring/index2adr 零调用者）——**不是游戏跑的 Lua**
+- 已识别函数（死代码内，方法论价值）：index2adr=0x40a6b10、lua_tolstring=0x40a9a40、lua_settop=0x40a9748、lua_pushcclosure=0x40a69d0、lua_callk=0x40a6d90、f_call=0x40a6ac0、luaD_call=0x40aa2b0、luaD_callnoyield=0x40ab5b4、luaG_typeerror=0x40aaba0、luaG_ordererror=0x40a54a0
+- TValue=24 字节（value@0, tt@8, extra@0x10）、luaO_nilobject@rva 0x63ECE3
+- 掩码签名已存 lapi_map.json（跨重启重定位用；实测 BASE 0x7ff778000000 重启不变）
+
+### 4. 暴雪保护边界——✅ 实测全图
+| 原语 | 状态 |
+|---|---|
+| 外部 ReadProcessMemory | ✅ 畅通（唯一可靠原语） |
+| 外部写 .text（VirtualProtectEx+Write） | ❌ 静默失败（代码完整性保护），游戏不死 |
+| 外部分配新内存+写+CreateRemoteThread | ✅ **全程可行**（运行中注入成功×4） |
+| SetWindowsHookEx 线程钩子 | ⚠️ 注册成功但 DLL 未进游戏（疑 LoadImage 通知拦截） |
+| OpenThread SUSPEND/RESUME | ✅ 可用 |
+| THREAD_GET_CONTEXT | ❌ 被剥（扫描器空转实锤） |
+| NtQueryInformationThread | ❌ 被拦 |
+| libxell 按需解密 | .text 页 guard 保护区，**进程内访问会触发解密（VEH），外部读失败**；进程内无授权线程访问 guard 页 → GUARD_PAGE 崩溃（实测 2 次） |
+
+### 5. 游戏内 Lua 环境情报——✅ 关键确认
+- **userScriptsDisabled=false**（用户脚本启用中，ForeverHub 错误现场 locals 实锤）
+- **CastSpellByID 可调用**（报 Usage 参数错而非权限错）
+- **UnitHealth 返回 Secret 值**（暴雪反外传：值不能直接读/存，只能 ==/< 比较）——HPProbe v2 注释实锤
+- **HPProbe v2 的绕过方案**：== 逐个比较"问"出值（布尔非 secret 可存）——v2 卡在范围 1024 < 用户血量 1545
+- **Forever 生态在跑**：DungeonsForever（自动副本全家桶）、DoTimerForever、ForeverHub（393 错误/会话捕获器）、BagDump、RestedXP——**这个服（Forever 服）的自动化生态就是建立在"用户脚本启用"之上**
+- 用户 pixelbridge 施法链：PBRotate 导出 _G.PBRNextSpellID（0.25s）→ 宏 `/run CastSpellByID(PBRNextSpellID)` → **登录初期时序 bug**（PBRotate 未首 tick 前宏发→变量 nil→Usage 错，count=3，非持续）
+
+## 三、当前卡点（技术真相，三轮验证）
+
+**暴雪自研 VM（跑 /run 和 addon 的真 Lua）的位置未定位**。
+- 0x40a 区已排除（死代码）
+- 12+ 种黑盒方法全部被假阳性淹没：4.5GB 内存中"血量 1523"有 6714 命中、"[100,8000] 小整数"有 6090 万、音频缓冲流（0x3d/0x3e float 对）模仿一切变化数据、聊天序列化缓冲（魔数 0x73726032）伪装源码片段、guard 页密文、堆元数据（0xcc 段 segment heap）
+- **信息论死结**：无已知真值时，纯黑盒搜索不可收敛。GetThreadContext 被剥 → 无法拿 RSP → 无法精确定位栈
+- **RunScript 等 API 名字符串**在 .rdata 搜不到（脚本子串扫描静默失败待修，api_name_scan.py）——暴雪 VM 的 API 注册不用明文名（哈希/间接）
+
+## 四、下一步（三条路，按优先级）
+
+### 路 A（最快见效，5 分钟，待用户 30 秒配合）
+HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝试+0.25s 采样）
+1. 用户游戏里 `/reload`
+2. 聊天框出现 `[HPProbe v3] 已加载。LT支持=true/false`
+3. **LT支持=true → Secret 可二分绕过 → 血量/法力实时读立刻可用**（pixelbridge 数据层升级）
+4. `/hpdump` 查看采样；SavedVariables 落盘后读 WTF\Account\155878451#2\SavedVariables\HPProbeDB.lua
+
+### 路 B（几小时，自主）
+修 api_name_scan.py 的静默失败（编码/正则），用**窗口式锚点**继续找暴雪 VM 的 API 名表：
+- 脚本 API 的 Usage 帮助文本在 .rdata @0x5480000-0x54c0000（C_ChatInfo/C_ClubFinder/C_HousingNeighborhood 全套签名）——**API 名→C 函数的映射表必然存在**（哈希表/间接命名）
+- 或从 DungeonsForever addon 的施法调用（Lua 层）反向：addon 调 CastSpellByID → 客户端 C 实现 →暴雪 VM API
+
+### 路 C（按周计，需用户确认投入）
+驱动级早期注入（Daemonic 完整复刻）：内核驱动剥 ObCallbacks / 或掌控完整启动链（含 Battle.net 魔改版认证流程逆向）。probe7（RPM 安全读取器）+ spawn_watch_v3（守护器）已就绪。
+
+## 五、关键文件清单（D:\tdsh\wow\）
+
+- **lua_api_map.md** — 逆向地图（函数地址/布局/方法论/重定位流程）★必读
+- **tools\inject_dll.py** — 注入器（--list/--pid/--dll/--call/--self-test/--call-selftest）
+- **tools\spawn_watch_v2.py** — 守护器（改 DLL 路径变量即可换 probe）
+- **tools\lua_probe2/4/5/6/7.c+.dll** — 探针系列（probe7=RPM 安全版；probe4=共享内存通信验证版）
+- **tools\lapi_map.json** — 144 函数特征库+掩码签名
+- **tools\hp_scan1.json / hp_baseline2.json** — 血量扫描基线（旧进程 29112 时代，**新进程需重扫**）
+- **tools\hp_lock.py** — 血量交互锁定（init/narrow/status）
+- D:\tdsh\emo\ — Daemonic 分析现场（loader_dump.bin/code_736c1000.bin/memwatch.py/inject.py 等）
+- D:\tdsh\dsh-home\session-handoff\ — 前序会话交接
+
+## 六、环境状态
+
+- 游戏进程：PID 20812 或更新（Battle.net 会自动重启），BASE=0x7ff778000000（实测跨重启不变）
+- 守护器 spawn_watch_v3 可随时重跑（改 DLL 路径变量）
+- HPProbe v3 已部署待 /reload；ForeverHub 错误历史在 ForeverHubDB.lua（errorSession=393）
+- 编译器：D:\tools\w64devkit\w64devkit\bin\gcc.exe（GCC 16.2）
+- x64dbg：D:\tools\x64dbg\release\x32\x32dbg.exe + x64（ScyllaHide 未装）
+
+## 七、坑与教训（新会话必读）
+
+1. **GetThreadContext 被剥**——所有依赖它的扫描（寄存器/栈）是空转（每秒 300 轮假扫描）。测试 SUSPEND 时必须同时验证 GetContext 返回值
+2. **进程内解引用 guard 页 = 崩溃**（GUARD_PAGE fatal，实测 2 次）——进程内读内存一律用 ReadProcessMemory(self)（内核态拷贝，guard 返回 FALSE 不崩）
+3. **DllMain 内 CRT fopen/CreateFileA 静默失败**（loader lock）——DLL 日志用共享内存（CreateFileMappingA）或 Win32 CreateFileW（未验证）
+4. **音频缓冲假阳性**：0x3d/0x3e 开头 float 对流（PCM），值域 0-0.6，模仿一切"变化数据"——血量/坐标扫描的头号噪声源
+5. **聊天序列化缓冲**：魔数 0x73726032 + 堆指针组，含聊天全文（含 /run 命令原文）——搜命令字符串会命中它（假）
+6. **旧进程基线跨重启无效**——地址空间全变；BASE 不变但堆/栈全变
+7. **PowerShell 内嵌 python -c 的转义地狱**——复杂脚本一律 write 文件再执行
+8. **$pid 是 PowerShell 保留变量**；$PSItem；GBK 编码（PYTHONIOENCODING=utf-8 + open(encoding='utf-8')）
+
+## 八、用户侧待办
+
+- [ ] **【当前最优先】游戏里跑：`/run for i=1,20000000 do pcall(CastSpellByID) end`（跑几秒即可）→ 通知我拍栈**
+- [ ] /reload 激活 HPProbe v3 → 报 LT支持值
+- [ ] （可选）报 3 个血量数值（当前/变化后/再变后）→ hp_lock 三步收敛
+- [ ] （可选）确认是否投入路 C（驱动级）
+
+### 新会话增量（round 27-28 / 新 goal round 1-2）
+- **磁盘上的 .text 全加密**（熵 7.96 全文均匀，死代码区也加密）——先前 0x40a 分析来自活体内存。**静态反查 .text 不可行**，B2 必须走活体指针狩猎。
+- `Usage: CastSpellByID(spellID[, target])` 在磁盘 .rdata @rva **0x57ce778**（CastSpellByName @0x57ce550，共 2392 条 Usage 串，邻近全是 SpellBook 模块串）。
+- 磁盘无引用：0 lea / 0 绝对指针 / 0 32 位 RVA —— **API 注册表是运行期构建的** → 活体扫 8 字节指针值 BASE+0x57ce778 即可命中注册条目，邻近即函数指针。
+- .pdata 已解析：220117 函数边界 → tools\pdata_funcs.json（命中函数指针后定位函数范围用）。
+- 清理：3 个卡死 Wow 进程（4108/23396/23940，各占一核空转、190MB 不涨）已杀；spawn_watch_v3（PID 14352，唯一守护器）保留。
+- **tools\b2_live_ptrhunt.py 后台守候中**（游戏 WS>1.5GB 即自动：验锚→扫针→dump 邻近函数指针→落盘 b2_ptr_hits.json）。
+
+### 新会话增量 2（round 29+ / 新 goal round 3-4）——B2 转向行为锚，链路已通
+- 游戏已起：PID 6008，**BASE=0x7ff7c5a80000（本次启动 ASLR 变了！旧 0x7ff778000000 作废）**，174 线程。
+- 字符串引用三连败：绝对指针 0 命中、32 位偏移对打分最高 6/64（噪声）、字符串活体唯一副本在**聊天/错误日志缓冲**（"debugstack() returned a secret value"、"userScriptsDisabled=false" 同区，伪 TString 头巧合）——**注册表不靠字符串指针**。
+- **突破：进程内 GetThreadContext 可用**（ObCallbacks 只剥外部）→ probe8/9/10（tools\lua_probe10.dll 已注入）= 全线程上下文+栈捕获，shm Global\PBProbe10Shm（magic 0x50524F3A，cmd=2 捕获）。
+- 基线已采：29-30 线程栈上有 .text 返回地址（解密代码页外部可读、capstone 5.0.7 可反汇编）；高频 0x33d100=线程 proc；主工作链 0x3dcxxxx 簇。
+- **杀招就绪**：用户跑 `/run for i=1,20000000 do pcall(CastSpellByID) end` → probe10_cmd.py 连拍 → 栈上 CastSpellByID_C 返回地址 → 反汇编 → VM 布局 → 追 L。
+- 工具：tools\probe10_cmd.py（捕获 N 轮）、probe10_disasm.py（反汇编返回地址）、inject_dll.py（运行中注入已验证×3）。
+
+### 新会话增量 4（新 goal round 6-9）——✅ 路 B 全线打通（闭环验证）
+- **L 到手**：0x17b6d0be2c8（PID 6008，BASE 0x7ff7c5a80000）——tools\watch_loop.py 双锚法（调度器返回地址 0x42c2ca5 的 +8 = 入口保存的 rcx=L）
+- **闭环验证链**：L→G(0x17b6d0be3b0)→registry(G+0xb8)→globals→"CastSpellByID"键→val(tt=6 闭包)→**closure+0x30=c.f=0x2cb7bf0** 与 lea/Usage 反查完全吻合
+- **暴雪 VM 完整布局（全部实测）**：
+  - GCObject 头 = 0x20 字节，tt 字节 @+0x10（4=str 5=table 6=function）
+  - lua_State：top@+0x28、base@+0x30、l_G@+0x38、ci@+0x40、错误节点链@+0xd0
+  - TValue = 24B：value@0、tt@8(byte)、extra@0x10（**Secret 标记层**）
+  - TString：len@+0x18、data@+0x20
+  - Table：array@+0x20、node@+0x28、metatable@+0x30；**Node = {val TValue(24B) | key TValue(24B)}，val 在前，stride 48**
+  - CClosure：tt@+0x10、**c.f@+0x30**
+  - CallInfo：func@+8；registry TValue @ G+0xb8；globals = registry array[1]（TValue 24B 步长）
+  - 伪索引标准：-10000 registry / -10001 env / -10002 globals
+  - API 函数指针表：CastSpellByID=0x2cb7bf0、CastSpellByName=0x2cb2aa0、UnitHealth=0x1fa7b50、RunScript=0x13a74f0；调度器(pcall 包装)=0x42c36c0；index2adr=0x42bf270；参数检查=0x42c0630
+- **Secret 系统死穴**：Lua 层不能读的值，**内存层 TValue value 裸读即得**——路 A（血量）同时解决
+- 工具：tools\l_walk.py（globals 遍历）、find_l_fromstack.py、probe10_cmd.py（已加 raw stack 落盘）
+
+### 新会话增量 5（新 goal round 10-11）——B4 首次调用：成功机制 + 一次可复现崩溃
+- **probe11（tools\lua_probe11.c/.dll）**：进程内持 L 直接调 c.f。cmd4 枚举 globals 成功（6828 条，UnitHealth=6 ✓）。
+- **cmd5 首次调用 UnitHealth("player") → 游戏 LUA PANIC 崩溃（ERROR #134）**："bad argument #1 (Expected a string - Usage: local result = UnitHealth(unit [, usePredicted]))"——**证明调用机制已打进 UnitHealth_C**，但调用帧摆错：**Lua 约定 base = func+24**（index2adr 的 arg1=base+0），我把 func 放到了 base 上。已修复（func@newbase，L->base=newbase+24，args@base）。
+- 调用帧正确摆法：func TValue@newbase（value=真闭包对象,tt=6）；base=newbase+24；args 从 base+0 起；top=base+24*nargs。假 TString（tt@+0x10/len@+0x18/data@+0x20）可用，但**必须保证参数类型正确——错误即 panic 崩溃**（VM 错误链无我们的节点）。
+- **L 被动重定位成立**：正常 UI Lua 流量就会过调度器 → watch_loop 的 RETDISP 锚（0x42c2ca5 的 +8）无需用户 /run 即可找回 L。
+- **tools\auto_b4.py = 重启后一键引导**：等游戏→注入 probe10+11→被动找 L→设进 probe11→READY。
+- 崩溃后流程：用户点 Exit→重启游戏→跑 auto_b4.py→重调 UnitHealth。
+- UnitHealth closure/fn 等对象地址**每次启动都变**（ASLR+堆），用前必须重新从 globals 表遍历获取（tools\b4_call.py 已实现动态解析）。
+
+### 新会话增量 6（新 goal round 12）——第二次崩溃与策略转向
+- 修复帧后调 UnitHealth("player") → **INT_DIVIDE_BY_ZERO @rva 0x1fa81f9**（UnitHealth 区域内）——参数解析已过（字符串被接受），死于函数内部（疑似**角色选择界面无 player 单位**导致 0/0，或缺正确 CallInfo）。
+- **教训：直调数值计算型 c.f 有崩溃风险**（无 VM 错误节点保护）。
+- **转向 RunScript（c.f=0x13a74f0）**：其内部 loadstring+pcall 自带保护，错误不炸进程。用法：RunScript("PBX=...") 写全局 → 外部内存读 globals["PBX"]。
+- **Secret 利用**：Lua 层不能"读"secret 但**能 == / < 比较**；全局里存 boolean 合法 → 二分脚本一次调用出精确血量：
+  `local lo,hi=0,30000 while hi-lo>1 do local m=(lo+hi)//2 if UnitHealth('player')<m then hi=m else lo=m end end PBX=lo`
+  若 secret 数值可直接存全局则更省事（PBX TValue 内存裸读 value 即得，Secret 标记只在 extra@0x10）。
+- auto_b4 值守已重启（等游戏再启动）。
+
+### 新会话增量 7（新 goal round 12-13）——三次崩溃定案 + 寄生架构 v3
+- **崩溃 #2/#3 根因**：假调用帧缺真 CallInfo——数值型 API（UnitHealth @0x1fa81f9 INT_DIVIDE_BY_ZERO）与 RunScript（@0x13a7b69 同因）都会死。**直调 c.f 的路线废弃**。
+- **suspend_all 副作用**：调用挂起时游戏全线程冻结（含我们自己 keepalive），需外部 ResumeThread 救援（已写救过一次）。
+- **环境发现**：幸存 VM = 安全 VM（l_gt 有 print/stdlib/forceinsecure，无 API）；**API 环境表独立**（5.6 万闭包引用，含 UnitHealth/CastSpellByID/RunScript）。VM 可能在登录期与进世界后切换（早期 glue VM 会被回收）。
+- 新布局事实：**l_gt TValue @ L+0x90**；closure env @ +0x20；c.f @ +0x30；安全 VM 的 CastSpellByID = rva **0x6965e0**（与早前栈捕获的 0x6965e0/0x696659 帧互证）。
+- **反作弊观察**：命名共享内存 Global\PBProbe*Shm 被精准销毁（句柄表枚举），DuplicateHandle 被拒，但**模块未被卸载、线程未被杀**。隐身方案 = VirtualAllocEx RW 当通道 + 无命名对象。
+- **寄生架构 v3（tools\lua_probe13.c）**：把 probe 的 HookFn 写进**高频 API 闭包的 c.f 槽**（RW 堆，外部 WPM 可写）→ VM 调度器**用真帧调我们** → 命令泵在真上下文执行任何调用（错误落游戏自己的 pcall 链，不会 panic）。b4_hook.py 一键 arm/call/disarm。
+- 流程：inject12.py（已支持 probe13/HookFn 导出解析）→ b4_hook.py PID GetTime UnitHealth player。
+
+### 新会话增量 8（新 goal round 14）——寄生窃听模式（tap）机械链路全通
+- probe13 挂 GetTickTime：arm/disarm 成功但**该函数当前没被调用**（hb=0）——钩子必须挂"此刻正在被高频调用"的 API。
+- **probe14（tap 模式，tools\lua_probe14.c）**：钩进 UnitHealth 自身 c.f → 链调 orig → **收割真实返回 TValue**（含 Secret 标记的裸值）写 shm。全程零假帧、零合成调用、线程零挂起——**结构上没有崩溃面**。
+- 实测：注入/arm/disarm 全干净（tools\b4_tap.py），但**角色选择界面没有单位框体 → UnitHealth 零调用**。等用户在世界里（框体激活后 UI 每帧都调）。
+- GetTickTime/GetTime 在这个 env 不存在；GetServerTime/GetGameTime/GetTickTime 存在但当时无调用者。
+- API env 表全量名字 21236 条已落盘 tools\api_env_names.json。
+
+### 新会话增量 3（新 goal round 4-5）——VM 布局破解 + L 定位就差一拍
+- **CastSpellByID_C = rva 0x2cb7bf0** 实锤：用户循环执行后，活体 .text 扫到 lea @0x2cb80fe → Usage 串 @0x57ce778（tools\b2_lea_live.py）。API 函数局部混淆（垃圾指令+不透明谓词），但入口参数获取未混淆。
+- **暴雪 VM 布局（反汇编实锤，tools\b2_disasm_fn.py）**：
+  - L+0x28=top、L+0x30=base、L+0x38=l_G、L+0x40=ci、L+0xd0=错误处理节点链
+  - TValue=24B（value@0、tt@8 byte、3=number、6=function）；index2adr 等价物=0x42bf270（伪索引 -10000 registry/-10001 env/-10002 globals 全标准）
+  - registry=G+0xb8；Closure: nups@+0x13、upvals@+0x38；CallInfo+8=func
+  - 结构 = 标准 5.1 偏移全体 +0x10（暴雪加大对象头）
+  - 调度器（pcall 包装）=0x42c36c0：`call qword [rbp+0x148]`，调用记录 {ctx@[rbp+0x140], fn@[rbp+0x148], arg@[rbp+0x150]}
+- **L 定位法**：栈上找 fn 指针（BASE+0x2cb7bf0），前一 qword = ctx = L（或包装）→ tools\find_l_fromstack.py 验证
+- 纯内存特征找 L 失败（120 万候选全噪声，栈上返回地址对冒充 top/base）
+- **tools\watch_loop.py 常驻守望**（40 分钟窗口）：每秒拍全线程栈，发现 fn 指针立即提取验证 → tools\l_final.json
+- **等用户再跑一次** `/run for i=1,20000000 do pcall(CastSpellByID) end`
+
+## 八、用户侧待办
+
+- [ ] /reload 激活 HPProbe v3 → 报 LT支持值
+- [ ] （可选）报 3 个血量数值（当前/变化后/再变后）→ hp_lock 三步收敛
+- [ ] （可选）确认是否投入路 C（驱动级）
+
+### 新会话增量 9（新 goal round 15-16）
+- GetGameTime/GetTickTime/UnitHealth 全部钩子均零调用 → **当前画面无任何 Lua API 流量**（用户疑似在静态登录/选人界面）。
+- UnitHealth c.f 全游戏共 **5 份副本**（0x571×3 + env×2）——已全贴常驻窃听（tools\tap_watch.py，40 分钟窗口，tap_log.txt 落盘）。
+- 进世界/敲 `/run GetGameTime()` 任一动作都会立即验证整条链。
+
+### 新会话增量 10（新 goal round 17）
+- **HookFn 自检通过**（远程直调 hookhb+1）——寄生代码在游戏里可执行，链上只剩真实流量。
+- probe15（tap+pump+数值参数，tools\lua_probe15.c/.dll 已编译）：HookFn 内命令泵可用真帧调任意 c.f（含 CastSpellByID 数值参数），施法链的 C 级入口就位。
+- pixelbridge 数据层 tools\pb_stream.py：窃听流 → pb_data.json（原子写，PBRotate 可直接消费）。
+
+### 新会话增量 11（新 goal round 18）
+- **suspend_all + 直调路线彻底废弃**：RunMacro 也挂起（宏执行排队到主线程→主线程被挂起→死锁）。救援 = 外部 ResumeThread（两次实战成功）。
+- 环境表全图：l_gt(0x233a99ee1f0) 与 registry[2] globals(0x233a99ee650) 是两份表；RunMacro/GetGameTime 等在 registry 表；同一函数在两表各有独立闭包对象（GetGameTime: 0x234abe3ba78 / 0x234abe3bab0）。
+- **自触发也做不到**（所有合成路径都会崩/挂）→ 触发必须靠用户真实游戏流量。
+- probe15（tap+pump+数值参数）与 pb_stream.py（pixelbridge 数据层）已就绪待命。
+
+### 新会话增量 12（新 goal round 19）
+- **probe16 多槽窃听**（tools\lua_probe16.c，8 槽独立 orig 跳线 T0-T7 + tools\arm16.py）：7 槽×3 API 挂 120 秒**零调用** → 坐实游戏处于完全静态画面（无任何 Lua 流量），非机制问题。
+- arm/disarm 全绿。等用户回位（进世界或 /run 任意 API）即出数据。
+
+### 新会话增量 13（新 goal round 20-21）——校验器规则定案与路 A 转向
+- **崩溃 #4 定案**："Invalid function pointer: 0x7ffbddff1440" = 调度器在每次 c.f 分发前过校验器（rva 0x4402f0，每次调用都过）——规则 **fn 必须落在 Wow.exe 映像内**（`fn-base <= [size_var]`，size_var 在 15.6GB libxell 沙盒保留区里，常态 MEM_FREE）。
+- **校验链顺带证明**：/run 合成的宏**确实执行了**，VM **确实调到了我们贴的钩子**——机制全通，只被校验拦下。
+- 旁路全部探明：APC 注入（游戏线程非 alertable，99 线程无人执行）；VirtualProtectEx guard 页（487）；进程内直写 guard 页（GUARD_PAGE 崩 #5）。
+- **JIT/RX 区全图**（tools\jit_regions.json）：数百个 0x40 ERW 64KB 块 + 大块 0x20 ER——但校验器只认映像，heap 载荷同样过不了。
+- **结论：HookFn 路线封存**。数据层改走**路 A 内存直读**（hp_lock 三值收敛，零注入零钩子）；施法走宏（既有链）。
+- 工具链：relaunch_game.py（崩溃对话框+Intel 对话框全自动处理一键重启）、kb_trigger2.py（SendInput 键鼠驱动）、apc_patch.py（备用）。
+
+### 新会话增量 14（2026-11-22 凌晨，新 goal round 1-4）——✅✅ 血量数据层闭环（路 A 完成）
+- **游戏进程**：PID 22312，**BASE=0x7ff7b8780000**（ASLR 又变了；但 libxell 这轮启动的代码布局与上次**完全一致**——Usage 串 lea 仍在 rva 0x2cb80fe，CastSpellByID_C 仍 0x2cb7bf0）。
+- **锚点派生脚本化**：tools\derive_anchors.py <pid>（BASE→Usage 串验证→活体 .text 扫 lea→CastSpellByID_C 反汇编头）。
+- **API 环境表定位修正**：find_closures.py 分组的 env=0x26f113671d0 实为**全局字符串驻留表**；真正的 API 函数闭包就在该表内（4012 个 tt=6 值）。**遍历时 Node 布局 = val@+0 / key@+24（val 在前）**——反着读会得到字符串表假象。
+- **tools\api_env_walk.py <pid> <base> <env>**：正确布局走表 → UnitHealth c.f=**rva 0x1fa7b50 MATCH**、UnitHealthMax=**0x1fa5690**、RunScript=**0x13a74f0 MATCH**（此表内 CastSpellByID=0x6965e0 为安全VM副本）。
+- **SendInput 键盘对游戏聊天无效**（前台=游戏窗口、无模态框、/chatlog 与 Screenshot() 均零反应；但世界已加载——API 环境表 5.6 万闭包实锤）→ **施法动作层维持宏/用户侧路径**，屏幕显示与 OCR 路线封存。
+- **血量锁定（用户配合两值）**：满血 1557 → tools\hp_pair_scan.py 扫 5814 命中 + 密度聚类 → tools\hp_watch.py 5Hz 守望抓住战斗曲线（1557→1498→1457→…→193，双镜像地址相差 0x270 同步走）→ 用户确认 **1607 = 头像血量** → **锁定**：
+  - **HP = 0x2701aa51f08**（镜像 0x2701aa51c98；该进程内地址，重启失效）
+  - 单位记录结构：+0x00 hp、+0x08 第二字段（满血时同上；f10/ca0 候选 power/maxhp，流转中自动记录）、+0x6c/+0x70 = **float 地图坐标 (47.27, 69.27) 实测吻合**、+0x90 起一排 1.0 缩放。
+- **tools\hp_stream.py <pid>**（长驻）：10Hz 读 hp/hp_mirror/f10-ca0/坐标 → **原子写 tools\pb_data.json** → PBRotate/pixelbridge 直接消费。已实测 396reads/40s 零丢帧，坐标修正后 x=47.27,y=69.27。
+- **重锁定流程（换进程后）**：derive_anchors → find_vms(得 G) → globals_walk(得 globals) → api_env_walk(得闭包) → 用户报当下血量 → hp_pair_scan → hp_watch 抓变化 → hp_stream。
+- 噪声黑名单新增：@0x2703d154760/0x2703d0f520c 对（686↔3300 振荡，计时/流量类）；音频缓冲老噪声依旧。
+- **已知限制**：hp_stream 绑定单进程地址；游戏重启后需重锁（脚本链已就绪，需用户报一个当前血量做种子）。
+
+- **坐标证伪（2026-11-22 02:30）**：+0x6c/+0x70 的 47.271/69.271 在用户跑动 35 秒期间零变化 → 静态副本，非实时位置，已从 pb_data.json 移除（x/y=null）。另：+0x08 字段非最大血量（hp=996 时该字段=1557，疑似 usePredicted 平滑血量）；hp 字段已实测跟踪死亡（hp=1 与用户死亡吻合）。
+
+### 新会话增量 15（2026-11-22 04:35，光环轮）——aura 层探索：资产到手、数据池未定位、监控器在跑
+- **本轮目标**：读取目标/自身光环。血量层（增量 14）已闭环，aura 池未锁定，但拿到关键资产 + 大量排除结论。
+- **已验证资产（本轮实测）**：
+  - **aura API C 地址**：GetAuraDataByIndex c.f = rva **0x2056760**、GetAuraDataBySlot = rva **0x20585e0**（闭包实测，闭包对象 0x2714b4102a0/310/348/3b8，env 全部 = 主表 0x2702a0100b0）。
+  - **新 API 环境表**：0x2702a0100b0（38,310 闭包挂靠）。node 是大表：**2^19 槽遍历会截断（18,398 键），2^21 才扫全（116,354 键）**。env_dump_all.py 已工具化。
+  - **UnitHealth/UnitHealthMax/UnitIsDead/RunScript 本轮闭包 c.f 全 MATCH**（0x1fa7b50/0x1fa5690/0x1fb3ee0/0x13a74f0）——本轮代码布局与上轮一致。
+  - **f10 = maxhp 实锤**：hp 1807 / f10 2851（掉血状态不相等；满血时相等误导了增量 14 的判断）。
+  - **Secret 系统升级发现**：globals 主表里 'C_UnitAuras' 键的 val = 假 TString "GetTime"，'print' 键 val = 假 TString "提交失败"——**函数/表类全局值被 Secret 替换成假字符串**；数值类（UnitHealth 返回值）不设防。读全局变量存值需验证真假。
+  - **光环条目候选**（待确认）：{25, 14526, 1, 6, 7, 1} @0x2701aa527c8（玩家堆段，rank/ID/stack 形态）；{47,8622},{45,8622} @0x2701aa503b0 区。
+  - 玩家记录 f2c=4 与用户报的 4 个 buff（真言术：韧/心灵之火/神圣之灵/暗影形态）数量吻合——疑似 buff 计数。
+  - 角色名「本地词元每天 不限次数六米」TString @0x26fdfe2f2d0；怪物「破碎岭好战者/执行者」TString 也已定位。
+- **排除清单（下轮别重蹈）**：
+  - 目标血量镜像数组 0x27086279700..：NaN(0x7F7FFFFF) 初始化的纯历史缓冲，宿主结构在别处。
+  - **0x26f263ec000 区 = 网络环形缓冲**（16949=包类型常量，0xc0 步长滚动轮转；delta_scan 的 18/24/60 "duration" 全是网络时序巧合）。aura_like.json 不可信。
+  - find_vms/scan_L 全灭（0 结果）：**G+0xb8 registry TValue 锚本轮失效**，原因未明——registry 偏移或 G 特征需重新验证；scan_L.py 的 quad-pointer+ci 条件也全灭。
+  - 反汇编深链受阻：disasm_unit 的 calls 提取有 bug（0x42c1d70 是小函数非解析器；0x1fb5fac 反汇编错位）。GetAuraDataByIndex (0x2056760) 函数体 0x67e6 后线性反汇编错位（内嵌数据/跳转表），prologue 3 个 call：0x4217f10 / 0x679fd0 / 0x67a620（UnitHealth 同款 luaL 辅助）。
+  - 用户 buff spell ID 未知（Forever 服可能重编 ID），官方 ID 判据不可用，行为判据（变化检测）为准。
+- **在跑**：tools\aura_watch.py（job pwsh-187，30 分钟）——监控玩家堆段 0x2701aa50000+0x8000 与目标段 0x27086260000+0x30000 内 [100,60000] 值（噪声已滤 624/623/32759/300 等）的 born/gone 事件 → tools\aura_watch.log。用户上/掉 buff 会自动记录 aura 池地址。
+- **下轮路线（按优先级）**：
+  1. 读 aura_watch.log → born/gone 地址聚类 → aura 池定位 → 摸条目结构（spellId/stacks/duration/expiration）→ aura_reader.py 产线。
+  2. 修 L 扫描拿 registry：新思路 = 扫「tt=5 表且 array[1] 为库函数表且 array[2] 也为表」的 registry 特征；或从 G 的 allgc/strt 指针特征反扫。
+  3. GetAuraDataByIndex 反汇编用跳转跟随（非线性扫描）从 prologue call 链深入，找 unit→aura 数组的真实偏移。
+  4. 兜底（需用户配合）：用户上/下一个 buff 瞬间前后全堆快照 diff。
+
+### 增量 15.1（2026-11-22 05:06，aura 轮后半）——监控捕获 + UI 缓存入口 + 排除更新
+- **aura_watch v1 完成**（2798 行事件）：战斗噪声 8106/17312/1523/698 为 2-6 秒战斗循环；**20997 x31（60 秒周期，目标区 0x270862827e8）疑似周期 buff**，但事后读已消亡——aura_watch2.log 继续抓。
+- **f2c 排除**：用户重挂 buff 后 f2c 仍 4→0 变化不定，且 maxhp=1557 基线（有韧时 2851）——f2c 不是 buff 计数；maxhp 变化才是 buff 铁信号（v2 已加 MARK）。
+- **14526 排除**：buff 全掉时 14526 仍存活 @0x2701aa527cc（条目 {0,0,25,14526,1,6,7,1}）——非 buff。
+- **法术名 TString 到手**（intern 对象）：心灵之火@0x27089bb1610、暗言术：痛@0x27089bb1940、吸血鬼的拥抱@0x2708daee0d0、真言术：韧@0x2708f7982b0、神圣之灵@0x2708f798280、暗影形态@0x2708f798250（韧/圣灵/暗影三连排 0x30 间距=驻留区）。引用 3613 个全是 UI 字典区（624 填充+坐标浮点），无 ID 条目。
+- **UI 缓存入口发现**：主表 node 找到 DebuffFrame/PlayerFrame/BuffFrame（tt=5 frame 表，0x270b29c7b00/0x270b29fed30/0x270b297f500）；**DebuffFrame.privateAuraAnchor5**（私密光环锚，含 Icon/Animation 子表）——10.x aura UI 缓存体系露头。frame_walk.py 工具化（深层 walk 会串 metatable，需按 metatable __index 隔离）。
+- **在跑**：aura_watch2.py（job pwsh-202，至 05:50）——v2 含 MARK（maxhp/f2c 跳变标记）+ 噪声黑名单扩容。
+- **下轮路线**：
+  1. 读 aura_watch2.log：MARK 行（maxhp 跳变）±2 秒的 BORN = buff 条目（用户挂/掉 buff 时自动捕获）。
+  2. 深入 BuffFrame/DebuffFrame 的 auraDisplays/auraPool 子表（frame_walk v2：加 metatable 隔离），找 auraInstanceID→AuraData 缓存表，直接读 aura 内容（name/duration/expiration/applications）。
+  3. privateAuraAnchor 系列锚（anchor0..N）遍历。
+  4. 用户配合兜底：悬停 buff 图标报 spell 名字（已可 name_scan 搜），或上/下 buff 让 v2 抓。
+
+### 增量 16（2026-11-22 05:30）——✅✅✅ 光环层闭环（goal 完成）
+- **spell ID 锚定（顾问提醒落实 goal②）**：用户手动 /run（ForeverHub 执行器，./run 前缀；引号会被吃掉，用 [[player]] 长字符串）打印 C_UnitAuras.GetAuraDataByIndex 成功：心灵之火=1006、暗影形态=15473、神圣之灵=14818、真言术：韧=2791、灵魂石复活=20762、精神饱满=429959、进食充分=1248406（Forever 服 buff 用官方 ID + 自编大 ID 并存；目标 DoT 用官方 ID 589/2944/15286）。
+- **aura 池定位（aura_id_scan.py）**：全堆扫 7 ID → 52 个多 ID 聚簇；**主池 @0x26f0186f790 区（玩家 buff + 目标 debuff 混合镜像池）**，条目 = (u32 slotHint, u32 spellId) 对数组，后跟 duration 数组（300,0 交替）。
+- **aura_reader.py 产出并验证**：自动全堆定位池（启动时重定位，ASLR 安全）→ 10Hz 解析 → 原子写 aura_data.json。实测：119 reads/12s，9 auras 全对（6 自 buff + 3 目标 debuff）；灵魂石过期被正确移除、精神饱满/进食充分过期被正确移除——**实时跟随双重实锤**。
+- **expiration/stacks 字段未定**：池区 10 秒差分无干净 Δ10（变化区是动画插值参数 0x84134-0x84180）；duration 数组 300,0 模式待解。下轮可做：expiration 差分（1 秒间隔 ×5 次）、stacks 字段（叠加 buff 对照）。
+- **双流并存**：pb_data.json（hp_stream，10Hz 血量）+ aura_data.json（aura_reader，10Hz 光环）——PBRotate/pixelbridge 数据层齐活。
+- **hp_stream 曾静默死亡**（ts 停在 04:23，原因=写锁重试后的未捕获异常嫌疑），05:29 已重启（job pwsh-225）。长驻脚本建议下轮加 watchdog。
+- **用户环境新知**：用户在副本（死亡矿井系）五人队；装 RestedXP/Questie 插件；/run 走 ForeverHub 层（error caught 会显示在聊天框）。
+
+### 增量 17（2026-11-22 05:55）——✅ 活跃列表真身判定 + aura_reader v3
+- **用户实测纠正**：用户点掉心灵之火后 aura_reader(v1) 列表未跟随——v1 选中了「9 ID 缓存池」（0x26f0186f790，脏数据残留）。对比发现真活跃池（0x27013983cc0 区）同步移除了 1006 ✓。
+- **活跃列表行为实锤**：用户「现在这些都没有」时刻，真活跃池同步清空；用户重上 5 buff（韧/心灵之火/神圣之灵/精神饱满/灵魂石）后新簇 8B 等距精确出现 5 ID ✓。暗影形态未重上（用户没上）——列表与用户状态一致。
+- **槽池结构**：真活跃池 = 固定槽对象数组（块 0x110B：类型头 0x00A0A000/0xD5D5D500/0x0531xxxx/0x02700008 + (slot,spellId) 对 + duration 300 网格 + double 时间戳），buff 掉光时 ID 清零但结构保留。
+- **aura_reader v3**：定位判据改「8B 等距 + >=3 ID」（缓存池间隔散乱被排除）；回退链 = last_pool.json → 槽池头特征扫描（locate_by_head）；主读固定区 0x900 span（空=真空）；每小时自愈重定位。当前 job pwsh-241 长驻运行，age 0.1s 全速。
+- **教训**：aura 池有多份镜像/缓存（45+ 簇），「ID 数量最多」≠「活跃」；8B 等距 + 用户操作同步才是真身判据。
+
+### 增量 18（2026-11-22 06:05）——✅✅ 自动补 buff 上线（buff_keeper）
+- **按键通道定案**：SendInput 无效（增量 14），**PostMessage WM_KEYDOWN/UP 有效**（B 键开背包实测）。WM_CHAR 未经实证不采用。
+- **buff 键位（pixelbridge.py 2026-11-17 定案区 L605-621）**：/=心灵之火(1006)、,=神圣之灵(14818)、.=真言术：韧(2791)；暗影形态用户自管。补挂优先序：心火>神圣>韧。
+- **buff_keeper.py（tools\，长驻）**：读 aura_data.json（内存真值）→ 缺失判定（优先序）→ PostMessage 虚拟键 → 4s 内回读确认。GCD 2s、单键冷却 10s。日志 tools\buff_keeper.log。
+- **首个 bug 教训**：GetKeyboardLayout(0) 查的是调用线程 IME（0x804 中文）非游戏线程；游戏快捷键走虚拟键不吃 IME——IME 检查已删。
+- **实测闭环**：06:03:43 启动即检缺 → 按 / → 回读 ✓ 心灵之火补上（用户 05:47 点掉后一直缺）。
+- **坑**：pixelbridge.py 的 L980 WM_CHAR 发键 + L926 英文态警告不适用于 PostMessage 虚拟键路线（那是 SendInput 时代的约束）。
+
+### 增量 19（2026-11-22 07:40）——✅ expiration 突破：3/5 buff 剩余时间实测对齐
+- **用户坚持「必须找时间」** → GetTime 锚定法落地：用户跑 `./run print(GetTime())` 报值（G=21638.809 @07:23:50）→ gt_epoch 标定（tools\gt_epoch.json）→ expiration = GetTime(施放)+duration 的绝对值，全堆扫「float ∈ [G, G+2h] 且 ±0x100 内有 spellId」组合判据。
+- **实测对齐（三连随真实时间流逝验证）**：韧 26.4→20.8min、暗影 78.6→73.0min（Forever 服暗影=2h 非永久）、心灵之火 52.8→47.2min——**-5.6min/5min 完美流速**，剩余时间字段实锤。
+- **工具**：aura_reader_v8.py（多池合并 + 后台线程 5 分钟重扫 expiration + remaining 换算）；exp_scan2.py（组合判据扫描器）；gt_epoch.json（标定，重跑一条 print(GetTime()) 即可刷新）。
+- **未竟**：圣灵/精神饱满的 expiration 未抓到（06:53 keeper 补挂版的新值在扫描盲区；旧值 19209 整数已过期仍被池读到——**池条目与 expiration 存储分离**，slot 条目在主池、expiration 在别处）。目标 DoT 同理待攻。
+- **坑记录**：①三连差分（delta3_scan）抓到的全是动画插值参数（0x26f77efc5e0 区，1.0/-1 哨兵模式）——expiration 不随帧变，差分法天然失效；②GetTime 锚的 unix 换算链多处自相矛盾（pb_data ts 反推 vs 采样时刻），最终以用户直接报值为准；③keeper「无限补」事故复盘：池漂移假空 → 误判全缺 → 确认永不成功 → 死循环；防死循环三件套（空 3 次才信、失败指数退避、成功 15 分钟冷却）已上线。
+- **当前进程**：hp_stream + aura_reader_v8 + buff_keeper 各一个（21700），全部长驻。
+
+### 增量 20（2026-11-22 07:55）——剩余时间：方法通、标定未收敛（诚实收账）
+- **已达成**：expiration 字段找到并三连实测（韧/暗影/心灵之火随真实时间 -1/s 精确流逝）；buff 在/不在判定全稳定（v8 多池合并 + keeper 防死循环实测正常）。
+- **未达成**：remaining **绝对值**不稳定——候选轮换（同一 buff 多个 exp 记录：06:16 版/06:53 版/07:31 版并存于堆内），keeper 补挂与用户手补交叉，扫描轮次不同抓到不同候选 → remaining 跳变（52.8→79.7min 这类）。
+- **根因**：GetTime 标定链（gt_epoch 的 unix）是猜的——pb_data ts 反推、turn 采样时刻全都对不上（互相差几百到几千秒）；每次修标定都基于「哪个 buff 是谁在何时补的」的推断，而推断本身不可靠。
+- **唯一收敛路径（明天 30 秒完成）**：**用户报界面值对拍**——用户看韧图标 tooltip 显示的剩余分钟数，同时我读内存 exp 值 → 一次定标（exp - 界面剩余 = GetTime(现在)）→ 之后永远准。或者用户再跑一次 print(GetTime()) 且**我立刻读**（不给延迟窗口）。
+- **圣灵/精神饱满**：expiration 未进扫描结果（整值过滤已删但仍缺）——它们的 exp 可能与 buff 条目分离更远（>±0x100 邻域），需放宽邻域或用 slot 关联。
+- **文件**：aura_reader_v8.py（含 exp 扫描线程 + remaining）、gt_epoch.json（标定，当前 unix 偏移未定）、delta3_scan.py / exp_scan2.py（扫描器）、buff_keeper.log（补挂日志，含时间戳可当事件锚）。
+
+### 增量 21（2026-11-22 08:05）——✅ expiration 全量入表（只差一次对拍定标）
+- **打破值域恶性循环**：exp 扫描值域改为**固定宽域 [23600, 34500]**（实测覆盖，不再依赖错误的 gt_now）→ 07:38 keeper 版新 exp 全部入表：心灵之火=33328.73（@0x26f7fd1aca4）、韧=31849.83（@0x26f0328347c）、灵魂石=33109.15、暗影=28831.96。
+- **候选选择**改为「取最大 exp」= 最新施放（历史记录恒更小）。
+- **remaining 绝对值待对拍**：gt_now 标定（gt_epoch.json 的 unix）偏移未定（换算链全程不可靠，多次修正互相矛盾）。**对拍法（用户醒后 10 秒）**：看韧 tooltip 剩余 X 分钟 → GetTime(now) = 31849.83 - X*60 → 写 gt_epoch {GetTime(now), time.time()} → 永久对齐。韧 07:38:53 施放 + 60min duration → 08:38 到期（当前应剩 ~40min 量级）。
+- **圣灵/精神饱满 exp 仍缺**：宽域内未命中（它们的 expiration 可能与 spellId 距离 >±0x100，需放宽邻域或它们走不同的存储）。
+- **教训链**：SendInput 无效 → PostMessage 有效；图像识别被弃 → 内存直读；单池锁定被弃 → 多池合并；10 秒差分/三连差分全被动画噪声欺骗 → GetTime 锚定+组合判据是唯一可靠法；标定 unix 链不可靠 → 每次标定必须用「用户报值+立刻读」或「界面值对拍」。
+- **进程**：hp_stream / aura_reader_v8(宽域版) / buff_keeper 三进程长驻，aura_data.json 实时（exp 值可信，remaining 绝对值待对拍）。
