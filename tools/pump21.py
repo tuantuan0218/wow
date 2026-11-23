@@ -3,7 +3,7 @@
 # 用户已授权（2026-11-24「同意」/「放行 pump21」）：本项目自研解锁器合成调用通道。
 #
 # 用法：
-#   python pump21.py <pid> inject                 # 注入 lua_probe21c.dll，打印 shm_va
+#   python pump21.py <pid> inject                 # 注入 lua_probe21d.dll，打印 shm_va
 #   python pump21.py <pid> arm <shm_va_hex>       # 挂槽（UnitHealth c.f 经 gadget→T0，等 vm 计数）
 #   python pump21.py <pid> status <shm_va_hex>    # 泵区/收割环状态
 #   python pump21.py <pid> harvest <shm_va_hex>   # 读真实 {fn, arg} 调用样本
@@ -83,7 +83,7 @@ if CMD == 'inject':
     disp = struct.unpack_from('<i', g, 2)[0]
     assert g[:2] == b'\xff\x25' and GADGET_RVA + 6 + disp == DATA_SLOT_RVA, 'gadget 形态变了'
     r = subprocess.run(['python', r'D:\tdsh\wow\tools\inject_dll.py', '--pid', str(PID),
-                        '--dll', r'D:\tdsh\wow\tools\lua_probe21c.dll'],
+                        '--dll', r'D:\tdsh\wow\tools\lua_probe21d.dll'],
                        capture_output=True, text=True)
     print(r.stdout[-300:])
     base_dll = None
@@ -93,7 +93,7 @@ if CMD == 'inject':
     assert base_dll, 'inject 失败'
     shm_va = k32.VirtualAllocEx(h, None, 0x100000, 0x3000, 0x04)
     # Init 导出 RVA（同 inject12 解析法）
-    data = open(r'D:\tdsh\wow\tools\lua_probe21c.dll', 'rb').read()
+    data = open(r'D:\tdsh\wow\tools\lua_probe21d.dll', 'rb').read()
     pe = struct.unpack_from('<I', data, 0x3C)[0]; opt = pe + 24
     exp_rva = struct.unpack_from('<I', data, opt + 112)[0]
     nsec = struct.unpack_from('<H', data, pe + 6)[0]
@@ -236,9 +236,11 @@ elif CMD == 'disarm':
     time.sleep(0.2)
     wr(SHM_VA + ENT + 0x00, struct.pack('<Q', BASE + DATA_SLOT_RVA))
     clo_list = sys.argv[4].split(',') if len(sys.argv) > 4 else []
+    # 第 5 参 = 挂载时的 c.f RVA（还原闭包用；必须与 arm 一致，否则写错函数）
+    cf_rva = int(sys.argv[5], 16) if len(sys.argv) > 5 else CF_RVA
     for cs in clo_list:
         if cs:
-            wr(int(cs, 16), struct.pack('<Q', BASE + CF_RVA))
+            wr(int(cs, 16), struct.pack('<Q', BASE + cf_rva))
     wr(SHM_VA + 0x10, struct.pack('<I', 4))            # 槽还原 cmd
     for _ in range(200):
         if dq(SHM_VA + 0x28) in (2, 3):

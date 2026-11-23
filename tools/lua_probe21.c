@@ -118,7 +118,28 @@ __attribute__((used)) u64 hook_pre(int idx, u64 L, void *saved) {
                 // 推的栈值作废，栈面零痕迹（防 orig 看到多余栈值）。
                 u64 saved_top = 0, cur_top = 0;
                 safe_q(L + 0x28, &saved_top);
-                int st = ((int (*)(u64))fn)(L);
+                // 21d：arg≠0 → 注入 number TValue 到当前帧 arg1（L->base）
+                // （tt=3 实证自收割：arg2 v=0x3ff0000000000000 tt=3；x 域保留）
+                u64 argbase = 0, st;
+                unsigned char saved_arg[16] = {0};
+                int injected = 0;
+                if (arg && safe_q(L + 0x30, &argbase) && in_range(argbase)
+                    && safe_read(argbase, saved_arg, 16)) {
+                    double dv = (double)(long long)arg;
+                    u64 bits;
+                    memcpy(&bits, &dv, 8);
+                    u64 tv[2] = {bits, 3};      // v + tt(u32)+pad(u32)
+                    SIZE_T w = 0;
+                    WriteProcessMemory(GetCurrentProcess(), (LPVOID)argbase,
+                                       tv, 16, &w);
+                    injected = 1;
+                }
+                st = ((int (*)(u64))fn)(L);
+                if (injected) {
+                    SIZE_T w = 0;
+                    WriteProcessMemory(GetCurrentProcess(), (LPVOID)argbase,
+                                       saved_arg, 16, &w);   // orig 拿原参数
+                }
                 safe_q(L + 0x28, &cur_top);
                 if (cur_top != saved_top) {
                     // 进程内直写栈顶（栈页已提交；防御式走 WPM 防 guard 页）
@@ -126,7 +147,6 @@ __attribute__((used)) u64 hook_pre(int idx, u64 L, void *saved) {
                     WriteProcessMemory(GetCurrentProcess(), (LPVOID)(L + 0x28),
                                        &saved_top, 8, &w);
                 }
-                (void)arg;
                 *(u64 *)((char *)shm + 0x1038) = (u64)(u32)st;
                 result = (st == 0) ? 1 : 2;
             } else if (sched_va && in_range(fn)) {
