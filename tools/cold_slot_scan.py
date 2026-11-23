@@ -190,3 +190,48 @@ elif CMD == 'report':
     print('稳定槽（值∈映像，按 gcount 升序，前 30）:')
     for g, s, drva, sec in rows[:30]:
         print(f'  slot {s} gcount={g} val_rva={drva:#x} sec={sec}')
+
+elif CMD == 'check':
+    # 对候选冷 gadget 做堆闭包普查：扫全堆找 qword == BASE+gadget_rva 的地址。
+    # 判据：第三方游戏闭包若原生 c.f == gadget，挂槽后它们经 T0 被路由到我们的
+    # orig_vm（错误函数）→ 崩。必须为 0（或仅我们已知的挂载闭包）。
+    import numpy as np
+    d = json.load(open(OUT))
+    cands = d.get('candidates') or []
+    if not cands:
+        print('先跑 report 并写入 candidates 字段'); sys.exit(1)
+    class MBI(ctypes.Structure):
+        _fields_ = [("BaseAddress", ctypes.c_void_p), ("AllocationBase", ctypes.c_void_p),
+                    ("AllocationProtect", wt.DWORD), ("RegionSize", ctypes.c_size_t),
+                    ("State", wt.DWORD), ("Protect", wt.DWORD), ("Type", wt.DWORD)]
+    k32.VirtualQueryEx.restype = ctypes.c_size_t
+    k32.VirtualQueryEx.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(MBI), ctypes.c_size_t]
+    regions = []; addr = 0; mbi = MBI()
+    while addr < 0x7FFFFFF0000:
+        if not k32.VirtualQueryEx(h, ctypes.c_void_p(addr), ctypes.byref(mbi), ctypes.sizeof(mbi)):
+            break
+        b = mbi.BaseAddress or addr
+        if mbi.State == 0x1000 and (mbi.Protect & 0xFF) not in (0x00, 0x01):
+            regions.append((b, mbi.RegionSize))
+        addr = b + max(mbi.RegionSize, 0x1000)
+    CH = 16 * 1024 * 1024
+    targets = {int(c['gadget'], 16): c for c in cands}
+    hits = {g: [] for g in targets}
+    for rb, rs in regions:
+        off = 0
+        while off < rs:
+            n = min(CH, rs - off)
+            data = rd(rb + off, n)
+            if not data:
+                off += n; continue
+            arr = np.frombuffer(data[:(len(data) // 8) * 8], dtype='<u8')
+            for g in targets:
+                for i in np.nonzero(arr == g)[0]:
+                    hits[g].append(rb + off + int(i) * 8)
+            off += n
+    for g, c in targets.items():
+        hs = hits[g]
+        print(f"gadget {c['gadget']} (slot {c['slot']}) 堆引用 = {len(hs)}"
+              + (f" 样例 {[hex(x) for x in hs[:4]]}" if hs else ' ← 干净'))
+    json.dump({hex(g): [hex(x) for x in hs] for g, hs in hits.items()},
+              open(OUT + '.check.json', 'w'), indent=1)

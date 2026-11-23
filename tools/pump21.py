@@ -25,6 +25,10 @@ USAGE_STR = b'Usage: CastSpellByID(spellID[, target])'
 PID = int(sys.argv[1])
 CMD = sys.argv[2] if len(sys.argv) > 2 else ''
 SHM_VA = int(sys.argv[3], 16) if len(sys.argv) > 3 and sys.argv[3] not in ('inject',) else 0
+# 操作纪律（增量 29 补，24076 事故）：SHM_VA=0 → 写 NULL 页静默失败但闭包补丁照做
+assert CMD != 'inject' or True
+if CMD not in ('', 'inject'):
+    assert SHM_VA, f'SHM_VA=0 自拒（{CMD} 会静默半途失败，先跑 inject 拿 shm_va）'
 
 k32 = ctypes.WinDLL('kernel32')
 psapi = ctypes.WinDLL('psapi')
@@ -131,7 +135,11 @@ if CMD == 'inject':
 elif CMD == 'arm':
     # 挂槽：slot=.data 槽，orig_vm=目标 c.f，c.f(闭包+0x30)→gadget
     # 可选第 4 参 = 目标 c.f RVA hex（默认 UnitHealth；strfind=0x4428b10）
+    # 可选第 5 参 = gadget RVA（冷槽模式：cold_slot_scan.py 选出的冷 thunk）
+    # 可选第 6 参 = 冷槽 RVA（缺省沿用热槽 0x5f7dbc0）
     CF_RVA_T = int(sys.argv[4], 16) if len(sys.argv) > 4 else CF_RVA
+    GADGET_RVA_T = int(sys.argv[5], 16) if len(sys.argv) > 5 else GADGET_RVA
+    DATA_SLOT_RVA_T = int(sys.argv[6], 16) if len(sys.argv) > 6 else DATA_SLOT_RVA
     CF = BASE + CF_RVA_T
     assert rd(BASE + USAGE_OFF, len(USAGE_STR)) == USAGE_STR, 'usage 串不匹配'
     # 扫 UnitHealth 闭包（gadget_arm2 同款）
@@ -164,9 +172,9 @@ elif CMD == 'arm':
     good = [x - 0x30 for x in closures if (rd(x - 0x30 + 0x10, 1) or b'\0')[0] == 6]
     print('[+] UnitHealth 闭包:', [hex(x) for x in good[:4]])
     assert good, 'no closure'
-    wr(SHM_VA + ENT + 0x00, struct.pack('<Q', BASE + DATA_SLOT_RVA))
+    wr(SHM_VA + ENT + 0x00, struct.pack('<Q', BASE + DATA_SLOT_RVA_T))
     wr(SHM_VA + ENT + 0xB8, struct.pack('<Q', CF))
-    wr(SHM_VA + ENT + 0xC0, struct.pack('<Q', BASE + GADGET_RVA))
+    wr(SHM_VA + ENT + 0xC0, struct.pack('<Q', BASE + GADGET_RVA_T))
     wr(SHM_VA + 0x18, struct.pack('<i', 1))
     wr(SHM_VA + 0x28, struct.pack('<I', 0))
     wr(SHM_VA + 0x10, struct.pack('<I', 3))            # arm cmd
@@ -174,9 +182,9 @@ elif CMD == 'arm':
         if dq(SHM_VA + 0x28) in (2, 3):
             break
         time.sleep(0.05)
-    print('[+] arm status =', dq(SHM_VA + 0x28), '| 槽现值 =', hex(q(BASE + DATA_SLOT_RVA)))
+    print('[+] arm status =', dq(SHM_VA + 0x28), '| 槽现值 =', hex(q(BASE + DATA_SLOT_RVA_T)))
     for clo in good[:2]:
-        ok = wr(clo + 0x30, struct.pack('<Q', BASE + GADGET_RVA))
+        ok = wr(clo + 0x30, struct.pack('<Q', BASE + GADGET_RVA_T))
         print(f'[+] c.f {clo + 0x30:#x} = gadget ->', ok)
     print('[*] 等 vm 计数增长（最多 15s）...')
     v0 = dq(SHM_VA + ENT + 0xB0)
@@ -232,9 +240,11 @@ elif CMD == 'submit':
     else:
         print('⚠ 超时未消费（VM 无调用经过热槽？泵未 arm？）')
 elif CMD == 'disarm':
+    # 第 4 参 = 闭包列表；第 5 参 = 挂载时的 c.f RVA；第 6 参 = 挂载时的槽 RVA（冷槽模式必传）
+    SLOT_RVA_T = int(sys.argv[6], 16) if len(sys.argv) > 6 else DATA_SLOT_RVA
     wr(SHM_VA + 0x10, struct.pack('<I', 6))            # 泵 disarm
     time.sleep(0.2)
-    wr(SHM_VA + ENT + 0x00, struct.pack('<Q', BASE + DATA_SLOT_RVA))
+    wr(SHM_VA + ENT + 0x00, struct.pack('<Q', BASE + SLOT_RVA_T))
     clo_list = sys.argv[4].split(',') if len(sys.argv) > 4 else []
     # 第 5 参 = 挂载时的 c.f RVA（还原闭包用；必须与 arm 一致，否则写错函数）
     cf_rva = int(sys.argv[5], 16) if len(sys.argv) > 5 else CF_RVA
@@ -246,7 +256,7 @@ elif CMD == 'disarm':
         if dq(SHM_VA + 0x28) in (2, 3):
             break
         time.sleep(0.05)
-    print('[+] disarm 完成 | 槽还原 =', hex(q(BASE + DATA_SLOT_RVA)),
+    print('[+] disarm 完成 | 槽还原 =', hex(q(BASE + SLOT_RVA_T)),
           '| 应等于', hex(BASE + CF_RVA))
 else:
     print(__doc__)
