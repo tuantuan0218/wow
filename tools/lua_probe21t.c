@@ -39,6 +39,8 @@ static void do_call(void) {
         Lp[8] = (u64)fake_ci;
         int st = ((int (*)(u64, u64, u64))fn)(L, 0, 0);
         m[11] = (u64)(int)st;
+        /* 捕获返回值：C 函数 push 的第一个结果在 top+48（还原前） */
+        memcpy((void *)&m[14], (void *)(top + 48), 24);
         Lp[8] = saved_ci;
         Lp[5] = saved_top;
         memcpy((void *)top, saved_slots, 48);

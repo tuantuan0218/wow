@@ -144,6 +144,12 @@ struct.pack_into('<Q', SHM, 0x30, 0)   # disarm
 user32.UnhookWindowsHookEx(hook)
 if fired:
     print(f'[OK] 主线程调度器已执行！eax = {result:#x}，耗时 {time.time()-t0:.3f}s')
+    # RET TValue（+0x70 v / +0x78 tt，21t 捕获）
+    rv, rtt = struct.unpack_from('<Q', SHM, 0x70)[0], struct.unpack_from('<Q', SHM, 0x78)[0] & 0xFF
+    extra = f' RET: v={rv:#x} tt={rtt}'
+    if rtt == 3:
+        extra += f' (number {struct.unpack("<d", struct.pack("<Q", rv))[0]})'
+    print(extra)
 else:
     print('WARN: 15s 未触发')
 print('[完成]')
