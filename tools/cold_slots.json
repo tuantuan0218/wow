@@ -3811,5 +3811,21 @@
    "gcount": 1,
    "value": 140702056959488
   }
- }
+ },
+ "watch_seconds": 600.7,
+ "changes": {},
+ "candidates": [
+  {
+   "gadget": "0x449e79d",
+   "slot": "0x874a708"
+  },
+  {
+   "gadget": "0x4445164",
+   "slot": "0x5f7f490"
+  },
+  {
+   "gadget": "0x436cf94",
+   "slot": "0x5f7f4d8"
+  }
+ ]
 }

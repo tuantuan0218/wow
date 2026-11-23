@@ -144,29 +144,28 @@ if CMD == 'scan':
 elif CMD == 'watch':
     d = json.load(open(OUT))
     slots = {int(k, 16): v for k, v in d['slots'].items()}
-    print(f'[+] 监控 {len(slots)} 个槽（只读），每 1s 采样，10 分钟建议时长')
+    limit = float(sys.argv[3]) if len(sys.argv) > 3 else 600.0
+    print(f'[+] 监控 {len(slots)} 个槽（只读），每 1s 采样，限时 {limit:.0f}s', flush=True)
     snap0 = {}
     for s in slots:
         v = rd(BASE + s, 8)
         snap0[s] = struct.unpack('<Q', v)[0] if len(v) == 8 else 0
     changes = {}
     t0 = time.time()
-    try:
-        while True:
-            time.sleep(1)
-            for s in slots:
-                v = rd(BASE + s, 8)
-                val = struct.unpack('<Q', v)[0] if len(v) == 8 else 0
-                if val != snap0[s]:
-                    changes.setdefault(hex(s), []).append(
-                        [round(time.time() - t0, 1), hex(snap0[s]), hex(val)])
-                    snap0[s] = val
-            el = time.time() - t0
-            if int(el) % 30 == 0:
-                nch = len(changes)
-                print(f'  [{el:.0f}s] 已观测变化槽 = {nch}')
-    except KeyboardInterrupt:
-        pass
+    while time.time() - t0 < limit:
+        time.sleep(1)
+        for s in slots:
+            v = rd(BASE + s, 8)
+            val = struct.unpack('<Q', v)[0] if len(v) == 8 else 0
+            if val != snap0[s]:
+                changes.setdefault(hex(s), []).append(
+                    [round(time.time() - t0, 1), hex(snap0[s]), hex(val)])
+                snap0[s] = val
+        el = time.time() - t0
+        if int(el) % 60 == 0:
+            print(f'  [{el:.0f}s] 已观测变化槽 = {len(changes)}', flush=True)
+            json.dump({'pid': PID, 'base': BASE, 'watch_seconds': round(el, 1),
+                       'changes': changes}, open(OUT + '.watch.tmp', 'w'), indent=1)
     d['watch_seconds'] = round(time.time() - t0, 1)
     d['changes'] = changes
     json.dump(d, open(OUT, 'w'), indent=1)
