@@ -1,0 +1,22 @@
+{
+ "UnitHealth": {
+  "closure": "0x15e1855c660",
+  "cf": "0x7ff7c1ec7b50",
+  "cf_rva": "0x1fa7b50"
+ },
+ "strfind": {
+  "closure": "0x15d30551940",
+  "cf": "0x7ff7c4348b10",
+  "cf_rva": "0x4428b10"
+ },
+ "CastSpell": {
+  "closure": "0x15d2f5801f8",
+  "cf": "0x7ff7c2bd1d00",
+  "cf_rva": "0x2cb1d00"
+ },
+ "CastSpellByID": {
+  "closure": "0x15e7c4749f0",
+  "cf": "0x7ff7c05b65e0",
+  "cf_rva": "0x6965e0"
+ }
+}

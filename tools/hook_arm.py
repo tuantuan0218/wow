@@ -159,7 +159,7 @@ elif CMD == 'status':
     st = json.load(open(STATE))
     cp = st['code_page']
     print(f"L={L:#x}  hook={q(L + 0x88):#x}  mask={b1(L + 0x7d):#x}  allow={b1(L + 0x7e):#x}  slot={q(SLOT_VA):#x}")
-    print(f"counter={q(cp):#x} ({q(cp)})  flag={b1(cp + 8):#x}  result={struct.unpack('<I', rd(cp + 0x20, 4) or b'\\x00\\x00\\x00\\x00')[0]:#x}")
+    print(f"counter={q(cp + 0x80):#x} ({q(cp + 0x80)})  flag={b1(cp + 0x88):#x}  result={struct.unpack('<I', rd(cp + 0xa0, 4) or b'\\x00\\x00\\x00\\x00')[0]:#x}")
 
 elif CMD == 'closures':
     WANT = {b'UnitHealth', b'strfind', b'CastSpell', b'CastSpellByID', b'RunScript',
@@ -197,15 +197,15 @@ elif CMD == 'call':
     wpq(cp + 0x90, BASE + FN)
     wpq(cp + 0x98, struct.pack('<Q', ARG))
     wpm(cp + 0x88, b'\x01')
-    c0 = q(cp)
+    c0 = q(cp + 0x80)
     for i in range(50):
         time.sleep(0.1)
         if b1(cp + 0x88) == 0:
-            r = struct.unpack('<I', rd(cp + 0x20, 4) or b'\x00\x00\x00\x00')[0]
-            print(f'[OK] 已执行: counter={q(cp)} result(eax)={r:#x} ({r})')
+            r = struct.unpack('<I', rd(cp + 0xa0, 4) or b'\x00\x00\x00\x00')[0]
+            print(f'[OK] 已执行: counter={q(cp + 0x80)} result(eax)={r:#x} ({r})')
             break
     else:
-        print(f'[!] 5s 未执行（hook 没被调用？）counter={q(cp)}')
+        print(f'[!] 5s 未执行（hook 没被调用？）counter={q(cp + 0x80)}')
 
 elif CMD == 'disarm':
     st = json.load(open(STATE))
