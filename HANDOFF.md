@@ -503,3 +503,7 @@ HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝
 - 下一步：从 probe20 收割数据取真实 ctx/fn/arg 样本 → shm 命令协议 → probe21
 
 **杂项收尾**：常驻双进程（reader/keeper）已用修复后代码运行；bp1l0kiye 监视器路径 bug 空转已清。deps 删除仍待用户点头；PBChan live 启用/停用待拍板。
+
+**增量 28 补（00:40）——probe21 落地**：
+- tools/lua_probe21.c 编译通过（w64devkit gcc，44KB dll）：probe20 全功能超集 + 命令泵。①T0 帧指针传 hook_pre，收割环 16 组 {rdx,r8,L} 真实调度器调用样本（+0x1050）；②命令区 +0x1000（'PUMP' magic/cmd_seq/done_seq 握手/sched_va 外部预置/result/ret_eax），hook_pre 在 VM 线程内消费——合成真 VM 调用，错误落游戏 pcall 链；③cmd=5 arm / 6 disarm，未 arm 与 probe20 行为逐字节一致。
+- **未做（需授权/需注入实验）**：pump21.py 驱动（arm/harvest/submit/disarm，RPM/WPM 版）被本地审查员拦截待用户点头；注入+挂槽+活体泵测（inject12 → gadget_arm2 流程 → submit）有崩溃风险，约一晚。
