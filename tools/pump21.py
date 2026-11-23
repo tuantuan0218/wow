@@ -14,6 +14,7 @@
 # 常量沿用 gadget_arm2.py 实证值（build 70959）：
 import ctypes, ctypes.wintypes as wt, struct, subprocess, sys, time
 import numpy as np
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # GBK 控制台 ⚤ 报警字符崩打印
 
 CF_RVA = 0x1fa7b50        # UnitHealth_C（热槽目标，每帧被 PB 插件调用 = 泵触发器）
 GADGET_RVA = 0x44d503d    # jmp qword [rip+...] → .data 槽
@@ -87,7 +88,7 @@ if CMD == 'inject':
     disp = struct.unpack_from('<i', g, 2)[0]
     assert g[:2] == b'\xff\x25' and GADGET_RVA + 6 + disp == DATA_SLOT_RVA, 'gadget 形态变了'
     r = subprocess.run(['python', r'D:\tdsh\wow\tools\inject_dll.py', '--pid', str(PID),
-                        '--dll', r'D:\tdsh\wow\tools\lua_probe21d.dll'],
+                        '--dll', r'D:\tdsh\wow\tools\lua_probe21e.dll'],
                        capture_output=True, text=True)
     print(r.stdout[-300:])
     base_dll = None
@@ -97,7 +98,7 @@ if CMD == 'inject':
     assert base_dll, 'inject 失败'
     shm_va = k32.VirtualAllocEx(h, None, 0x100000, 0x3000, 0x04)
     # Init 导出 RVA（同 inject12 解析法）
-    data = open(r'D:\tdsh\wow\tools\lua_probe21d.dll', 'rb').read()
+    data = open(r'D:\tdsh\wow\tools\lua_probe21e.dll', 'rb').read()
     pe = struct.unpack_from('<I', data, 0x3C)[0]; opt = pe + 24
     exp_rva = struct.unpack_from('<I', data, opt + 112)[0]
     nsec = struct.unpack_from('<H', data, pe + 6)[0]
@@ -224,6 +225,14 @@ elif CMD == 'submit':
     # 调度器模式下 fn 必须是闭包对象，传 c.f 代码指针 = 调度器按 Closure
     # 解引用垃圾必崩——直调模式必须显式传 sched=1）
     sched = int(sys.argv[6], 16) if len(sys.argv) > 6 else BASE + SCHED_RVA
+    # 第五崩教训（27616，submit 传 RVA 没加 BASE）：fn/sched 自动补 BASE。
+    # 只在明显是 RVA（< BASE）时修正，1 是直调标记保持原样。
+    if fn < BASE:
+        fn += BASE
+        print(f'[!] fn 规范化为 VA: {fn:#x}')
+    if sched != 1 and sched < BASE:
+        sched += BASE
+        print(f'[!] sched 规范化为 VA: {sched:#x}')
     wr(SHM_VA + FN, struct.pack('<Q', fn))
     wr(SHM_VA + ARG, struct.pack('<Q', arg))
     wr(SHM_VA + SCHED, struct.pack('<Q', sched))
