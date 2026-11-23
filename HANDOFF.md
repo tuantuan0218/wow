@@ -539,3 +539,37 @@ HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝
 - **真根因：.data 槽 0x5f7dbc0 是游戏自身热补丁调度槽**（槽值跨 session 不同 = 游戏动态改写）。闭包→gadget→槽的路线下，游戏把槽改写给其他 API 的瞬间，我们的闭包就跳进错误函数 → AV。probe20 当年 511+ 零击杀 = 战斗期槽变动少的运气；24076 加载期高频改写秒崩。
 - **出路：冷槽 gadget**——.text 里扫全部 `ff 25`（jmp [rip+disp]）thunk，找目标槽从不被游戏改写的（写入标记观察 10 分钟验证），patch 闭包 → 冷 gadget → 冷槽 → T0。c.f∈映像的约束靠 gadget 满足，竞态靠冷槽消除。
 - 另：24076 上我曾误跑 `arm 0`（SHM_VA=0，写 NULL 页静默失败但闭包补丁照做）——操作纪律：pump21.py 各命令对 SHM_VA=0 应自拒（下次加 assert）。
+
+### 增量 30（2026-11-24 03:50，交接点）——★冷槽普查完成 + 今日八崩法证（路由 ABI 未解，零干扰基线待测）
+
+**冷槽普查（成功）**：tools/cold_slot_scan.py 全 .text 扫 861 个 ff 25 thunk → 129 个 .data 槽；10 分钟只读观察 **129/129 全稳定**；冷槽选定 **0x874a708 / gadget 0x449e79d**（离热簇 41MB、gcount=1、占位值 0x2dce00、**堆零引用 + 全 .text 零原生 xref** 双安全判据全过）。冷槽本身无竞态问题——问题全在路由层（见下）。
+
+**今日崩溃 #5-#12 全记录**（游戏 PID 序列 27616→13996→14212→40524→39192→14736→38928→22736）：
+1. **#5（27616，submit 直调）**：fn 传 RVA 没加 BASE → 近 NULL 直调。命令被泵消费执行=冷槽机械链路端到端打通的证明。修复=pump21 fn/sched 自动补 BASE + 21e DLL 映像域校验。
+2. **#6（13996，21d arg 注入首测）**：崩点 0x42c1d8a（ci setter `mov byte [rax+0x24],dl`，rax=[rcx+0x40]），rcx=L=0x2200000000（堆基高 32 位+零低 32 位）。当时归因 verify_L 被堆垃圾骗过（后证不完整）。
+3. **#7（14212，21f 严格门 v1）**：门层级写错（func+0x30 是随机栈槽；闭包=*func 才对）→ 门误拒全部分发 → 真实调用被路由到 stub → Lua 层腐坏（崩溃栈里 ForeverHub 大量 `attempt to call a nil value`）。
+4. **#8（40524，21g 门修正版）**：gate_pass=1/gate_fail=0（dmp 挖回诊断环）——门没误拒；崩的是游戏自己的 strfind 调用（崩溃线程栈无 probe 帧）。
+5. **#9（39192，21h 诊断版）**：同 #8 签名。
+6. **#10（14736，21h UnitHealth 触发）**：vm_cnt 全程 0（tap 未触发）仍崩。挂的「闭包」两枚仅差 0x38。
+7. **#11（38928，21i 路由改后）**：同上，rcx=0x24600000000。
+8. **#12（22736，env 表权威单闭包）**：Lua 栈实锤=VM 正常派发 UnitHealth("targettarget")，**rcx(L)=0x29C00000000 垃圾**。
+
+**今日最关键发现（正向）**：
+- **API env 表 = 闭包 +0x20 的共享指针**（本会话 0x29cd669d1e0；历史 0x2702a0100b0）。**val-first Node 布局（val@+0/key@+24）走查**一次拿到全部权威闭包：UnitHealth=0x1fa7b50、UnitHealthMax=0x1fa5690、strfind=0x4428b10、**CastSpell=0x2cb1d00（干净施法家族）**、CastSpellByID=0x6965e0（共享分发器不可裸调）、RunScript=0x13a74f0。工具化数据 tools/api_closures_now.json。
+- env 表走查比堆扫 CF 值权威得多：堆扫命中的「0x38 相邻对」就是 env 表指认的真闭包本体（21j 的相邻拒绝启发式是**错的**，已删）。
+- **CastSpell_C 语义破译**（14312 死因闭环）：签名=CastSpell(index:number, book:string)，arg1 是**法术书索引不是 spellID**！两道防线（类型检查→luaL_error→longjmp；索引边界 [0,count)→"Invalid spell slot"）。14312 把 1006 当索引→越界→longjmp→外来上下文 poscall 悬空 TValue→崩 0x42c2ebe。book 串与 "pet" 比对选书表（rsi 单例，惰性初始化 @0x66E24D0）。**验收施法前必须先拿心火的真书索引**（走查 env 表里的 GetSpellBookItemName 或读初始化后的书表）。
+
+**未解核心谜题（下会话第一优先）**：游戏对 API 闭包的派发 ABI。证据链：
+- 崩点全在 0x42c1d70 家族 setter（luaL_CFunction 入口必经），rcx 恒为「低 32 位清零的堆基值」（0x22/0x16e/0x246/0x29c <<32）——像整数 TValue 的 v 域被当指针，或快路径传的不是 L。
+- 21c/d（热槽，orig_plain=stub 兜底非 VM 调用）511+ 次零崩；**21i 改成 orig 恒=orig_vm 后 #11/#12 立崩** → **非 VM 快路径调用方期望的入口是 stub 0x2dce00（ABI 适配器），不是 CF 本体**。21i 的「路由修正」是错误方向，**必须回滚到 isvm?orig_vm:orig_plain**。
+- 但 21g/21h（原始路由）也有 #8/#9/#10——快路径调用曾通过 verify_L 彩票（或 stub 语义仍未明）。**stub 0x2dce00 从未反汇编**——它是理解全链的钥匙。
+- 用户在今日实验前已报「反复挂」——不排除环境性（软拦截升级/第三方）因素，**下会话第一件事=零干扰基线**：游戏重启后不注入不 patch，纯观察 10 分钟是否自崩。
+
+**下会话路线**：
+1. 零干扰基线 10 分钟（判环境 vs 注入）
+2. 活体反汇编 stub 0x2dce00 + 它的调用方（快路径 ABI 破译）
+3. DLL 路由回滚 21i→isvm 三元（21h 代码 + 路由一行）；gate 保留只管计数/泵
+4. 若 stub=纯转发→冷槽 tap 复验；若 stub=ABI 适配器→orig_plain 必须走 stub，tap 设计重审
+5. 稳定后：泵验证（strfind 双数字注入）→ env 表找 GetSpellBookItemName → 心火书索引 → CastSpell 验收
+
+**工具现状**：pump21.py（显式闭包地址第 7 参/ARG2 双注入/fn 自动补 BASE/SHM_VA=0 自拒）、lua_probe21e~i.dll 序列（21h=诊断环+严格门+24B 还原，21i=错误路由已证伪勿用）、cold_slot_scan.py（scan/watch/report/check 四模式）、api_closures_now.json（本会话 env 走查结果，**地址随进程失效，方法可复用**：找闭包 +0x20 共享指针=env 表，val-first 走查）。
