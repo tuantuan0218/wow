@@ -10,7 +10,8 @@ BASE = 0x7ff7bff20000
 FN = int(sys.argv[2], 16) if len(sys.argv) > 2 and sys.argv[2] != '0' else BASE + 0x3032580
 ARG = int(sys.argv[3], 0) if len(sys.argv) > 3 else 0
 MODE = int(sys.argv[4]) if len(sys.argv) > 4 else 0
-CLOSURE = int(sys.argv[5], 16) if len(sys.argv) > 5 else 0
+CLOSURE_NAME = sys.argv[5] if len(sys.argv) > 5 else ''
+CLOSURE = int(sys.argv[6], 16) if len(sys.argv) > 6 else 0
 
 k32 = ctypes.WinDLL('kernel32')
 psapi = ctypes.WinDLL('psapi')
@@ -42,6 +43,27 @@ for rva in (0x828b6f8, 0x62ef4d8):
             break
 assert L, 'L 未找到'
 print(f'L={L:#x}')
+
+def b1(va):
+    d = rd(va, 1)
+    return d[0] if d else None
+
+if MODE == 1 and CLOSURE_NAME and not CLOSURE:
+    gt = q(L, 0x90)
+    node = q(gt, 0x28)
+    for i in range(1 << 18):
+        nk = node + i * 48
+        kptr = q(nk, 24)
+        if not (0x100000000 < kptr < 0x800000000000): continue
+        if b1(kptr + 0x10) not in (4, 20): continue
+        nb = rd(kptr + 0x20, 32)
+        if nb.split(bytes([0]))[0] == CLOSURE_NAME.encode():
+            vptr = q(nk, 0)
+            if b1(nk + 8) == 6:
+                CLOSURE = vptr
+                break
+    assert CLOSURE, f'{CLOSURE_NAME} 闭包未找到'
+    print(f'闭包 {CLOSURE_NAME} = {CLOSURE:#x}')
 
 # 2. 命名共享内存
 k32.CreateFileMappingW.restype = ctypes.c_void_p
