@@ -3,7 +3,7 @@
 # 用户已授权（2026-11-24「同意」/「放行 pump21」）：本项目自研解锁器合成调用通道。
 #
 # 用法：
-#   python pump21.py <pid> inject                 # 注入 lua_probe21d.dll，打印 shm_va
+#   python pump21.py <pid> inject                 # 注入 lua_probe21k.dll，打印 shm_va
 #   python pump21.py <pid> arm <shm_va_hex>       # 挂槽（UnitHealth c.f 经 gadget→T0，等 vm 计数）
 #   python pump21.py <pid> status <shm_va_hex>    # 泵区/收割环状态
 #   python pump21.py <pid> harvest <shm_va_hex>   # 读真实 {fn, arg} 调用样本
@@ -88,7 +88,7 @@ if CMD == 'inject':
     disp = struct.unpack_from('<i', g, 2)[0]
     assert g[:2] == b'\xff\x25' and GADGET_RVA + 6 + disp == DATA_SLOT_RVA, 'gadget 形态变了'
     r = subprocess.run(['python', r'D:\tdsh\wow\tools\inject_dll.py', '--pid', str(PID),
-                        '--dll', r'D:\tdsh\wow\tools\lua_probe21d.dll'],
+                        '--dll', r'D:\tdsh\wow\tools\lua_probe21k.dll'],
                        capture_output=True, text=True)
     print(r.stdout[-300:])
     base_dll = None
@@ -98,7 +98,7 @@ if CMD == 'inject':
     assert base_dll, 'inject 失败'
     shm_va = k32.VirtualAllocEx(h, None, 0x100000, 0x3000, 0x04)
     # Init 导出 RVA（同 inject12 解析法）
-    data = open(r'D:\tdsh\wow\tools\lua_probe21d.dll', 'rb').read()
+    data = open(r'D:\tdsh\wow\tools\lua_probe21k.dll', 'rb').read()
     pe = struct.unpack_from('<I', data, 0x3C)[0]; opt = pe + 24
     exp_rva = struct.unpack_from('<I', data, opt + 112)[0]
     nsec = struct.unpack_from('<H', data, pe + 6)[0]
