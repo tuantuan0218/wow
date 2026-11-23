@@ -209,8 +209,8 @@ elif CMD == 'call':
 
 elif CMD == 'disarm':
     st = json.load(open(STATE))
-    wpm(L + 0x7e, bytes([st['orig_allow']))
-    wpm(L + 0x7d, bytes([st['orig_mask]))
+    wpm(L + 0x7e, bytes([st['orig_allow']]))
+    wpm(L + 0x7d, bytes([st['orig_mask']]))
     wpq(L + 0x88, st['orig_hook'])
     wpq(SLOT_VA, st['orig_slot'])
     os.remove(STATE)
