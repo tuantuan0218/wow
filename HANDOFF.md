@@ -489,3 +489,17 @@ HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝
 - 第 11 项完成：_incoming/ → archive/_incoming_rxp/（RXPGuides 4.11.29 已确认部署至 live，rar 留档不入库，.gitignore 已补）。
 - 第 12 项**待用户确认**：deps/wow-lil-helper（18MB 外部参考，全库零引用、上游可重取）建议删除，rm 被本地审查门拦截需用户点头。
 - 第 13 项完成：HANDOFF 一~八节加过期横幅（增量索引 + 节前警示双保险）。
+
+### 增量 28（2026-11-24 00:50，交接点）——★上线实测揪出 v11 致命 bug + 命令泵第一步
+
+**上线实测（待办 1/2）结果**：
+- **v11 致命 bug 修复（b338bb0）**：hot 窗口存 `(lo,hi)` 地址区间，`scan_regions` 按 `(base,size)` 消费——2MB 窗口变 **824GB 假区域**，每轮爬 5 万次 16MB 步长（10 分钟+/轮、100% CPU、present 永不更新）。v11 上线以来每次会话僵死皆此因（06:50 全天、23:45、23:53 三次实锤）。py-spy dump --locals 十分钟定罪（现场 off 已爬到 180GB）。修后 **1s/轮正常跳动**，present 实时出值——v11 首次真正运转。
+- 验收状态：检测 ✅（实时报缺心火/神圣/韧、识别进食充分）；决策+按键序 ✅；**按键落地 ❌**（13 按零记录，全堆扫 33s 翻遍 8.4GB 无新 buff——客户端拦截合成按键老问题，全局熔断今晚实战触发，等用户屏幕确认）。例行刷新未测。
+
+**命令泵第一步（待办 8 之 ①）**：调度器 0x42c36c0 头部签名到手（活体反汇编，`tools/scheduler_disasm_0x42c36c0.txt`，pid 21776 BASE 0x7ff7bff20000，fn 0xc8B）：
+- 签名 `f(ctx=rcx, fn=rdx, arg=r8)`——与增量 3/23 的 {ctx,fn,arg} 三元组吻合
+- 流程：首页化三参 → **调用记录链入 ctx+0xd0**（luaD_call 风格 callinfo）→ 状态域清零（+0x110/+0x120）→ call rva 0x4402f0（保护入口）→ call rva 0x446fa00（取状态）→ 成功则经记录 +0x148/+0x150 间接调用收尾 → 返回 eax=+0x110（status）
+- 合成调用路径确认：构造 {ctx,fn,arg} 直调调度器即可，错误落游戏 pcall 链（增量 23 首选方案语义成立）
+- 下一步：从 probe20 收割数据取真实 ctx/fn/arg 样本 → shm 命令协议 → probe21
+
+**杂项收尾**：常驻双进程（reader/keeper）已用修复后代码运行；bp1l0kiye 监视器路径 bug 空转已清。deps 删除仍待用户点头；PBChan live 启用/停用待拍板。
