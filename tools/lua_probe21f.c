@@ -52,13 +52,16 @@ __attribute__((used)) u64 hook_pre(int idx, u64 L, void *saved) {
     g_L = L;
     g_isvm = verify_L(L);
     if (g_isvm) {
-        // 21f 严格门：真实 tap 分发时 ci->func=被 patch 的闭包，其 c.f==gadget。
-        // #6 崩因：verify_L 弱启发式被堆垃圾（0x2200000000）凑齐四项检查骗过
-        // → strfind_C(坏 L) → ci setter 写 [NULL+0x24] AV。此门不可伪造。
-        u64 ci2 = 0, func2 = 0, cf = 0;
+        // 21g 严格门（修正版）：ci->func 是栈上 TValue*（verify_L 已验其在栈区间），
+        // 闭包对象 = *func（TValue.v），c.f = closure+0x30。真实 tap 分发时
+        // c.f==gadget（我们 patch 的）。#7 教训：func+0x30 是随机栈槽，读错层
+        // → 门全拒 → 真实调用被路由到 stub → Lua 层腐坏。
+        // #6 教训：verify_L 弱启发式可被堆垃圾骗过 → strfind_C(坏 L) AV。
+        // 此门双修：真分发必过，垃圾必拒。
+        u64 ci2 = 0, func2 = 0, fv = 0, cf = 0;
         u64 gadget = *(u64 *)(m + 0xC0);
         if (!(safe_q(L + 0x40, &ci2) && ci2 && safe_q(ci2 + 8, &func2) && func2
-              && safe_q(func2 + 0x30, &cf) && cf == gadget))
+              && safe_q(func2, &fv) && fv && safe_q(fv + 0x30, &cf) && cf == gadget))
             g_isvm = 0;
     }
     u64 orig_plain = *(u64 *)(m + 0x08);
