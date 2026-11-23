@@ -660,3 +660,34 @@ HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝
 - cast 模式：patch func 槽→CastSpellByID 闭包、arg1→spellID；SetContext RIP=0x6965e0、RSP=rbp+0x5F、rcx=L；RET 回真实 VM 分发器 → poscall 正常收尾
 - 这是 pump 时代已验证调用风格的劫持复刻：真帧+真分发寄存器，理论上应过全部 trap
 - 待测：cast 首次实弹（等角色上线）
+
+### 增量 32 补二（2026-11-24 06:05）——防护全景测绘完成 + APC 证伪 + lua_Hook 下一通道
+
+**一、int3 路线证伪**：WPM 写 .text 失败；VirtualProtectEx(.text) 错 87（oldprot 报 PAGE_NOACCESS）——**.text 页内核级写保护**（EPT/内核过滤器）。int3 方案死。
+
+**二、外来线程证伪（决定性）**：ext_call + GetCurrentGraphicsAPI（trap-clean、0 参、映像内 fn、零 patch）→ eax=0 但游戏 ~15s 内静默死（20792→8172，无 dump）。**外来线程调任何游戏代码=死，与函数无关。**（注意：04:50 的 ext_call「施法成功+buff 出现」存疑——神圣之灵可能是读者在死亡过程中的误读，eax=0 语义不可信，下次复核。）
+
+**三、SetThreadContext 重定向证伪（决定性）**：live_frame dry-run（修好 rsp=rbp+0x5F、重定向 UH 自身入口=零副作用）→ 依然静默死（24376→20792）。**RIP 重定向本身被检测**（怀疑与 DR 剥离同源：内核 NtSetContextThread 过滤器，放行普通寄存器、剥离 DEBUG_REGISTERS、上报 RIP 篡改）。DR 寄存器实测：挂起态 set→读回=0，彻底不可用。
+
+**四、APC 证伪**：QueueUserAPC 成功入队但 10s 不触发——VM 线程无警醒等待点（帧循环非 alertable wait）。
+
+**五、今晚崩溃全录（本会话 #16-#24 级别）**：PID 序 35460(ext_call 后死)→17376(#134)→13488(静默)→39300(div-trap)→14040(遗留挂起冻死)→37192(垃圾 rcx 重定向)→4484(rsp 差8)→31308(cast 静默)→24376(dry 静默)→20792(外来线程静默)→8172(现役，登录界面)。
+
+**六、防护全景（终版）**：
+| 向量 | 结果 |
+|---|---|
+| 堆闭包 c.f patch | 3-6min 延迟检测（增量 31 实锤）|
+| .data 槽值 patch | **安全**（720s 实锤）但无 rcx=L 分发点 |
+| .text 写/改保护 | 内核拦截（WPM+VirtualProtectEx 双失败）|
+| SetThreadContext RIP | 静默杀手 |
+| DR 硬件断点 | 内核剥离（挂起态 set→读回=0）|
+| 外来线程调游戏代码 | 静默杀手（与函数无关）|
+| APC | VM 线程无警醒等待点，永不触发 |
+| 合成帧+调度器 | div-trap（strfind）；静默死（CastSpellByID，受重定向混淆）|
+| pump 时代真帧直调 | **511+ 次零 trap 零崩（唯一全绿通道）**|
+
+**七、下一通道（按优先级）**：
+1. **lua_Hook 直接 WPM**（最有希望）：写 L->hook/hookmask/basehookcount（堆写 ✓），VM 每帧自然调 hook(L, ar)——主线程+真上下文+pump 时代已验证的调用环境。**需先考古 hook 字段偏移**：无 debug.sethook API，需在 luaV_execute 找 hook 检查点（`L->hookmask` 字节测试+间接 call [L+off]），或找 lua_sethook 函数体。工具已就绪：21m/21n 的 VEH 基建可复用（hook=DLL 内函数）。
+2. APC 长窗口轮询（赌偶发警醒等待：加载屏/IO 完成期）。
+3. 延迟脚本队列 RE（[g+0x50] 队列节点伪造，纯堆写）。
+4. trap 判定条件 RE（0x4424130 到底查什么）。
