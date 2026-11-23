@@ -24,7 +24,7 @@ static int g_sched_rva_done = 0;
 
 static void lazy_init(void) {
     if (g_shm) return;
-    HANDLE m = OpenFileMappingW(FILE_MAP_ALL_ACCESS, FALSE, L"Local\PB21S");
+    HANDLE m = OpenFileMappingW(FILE_MAP_ALL_ACCESS, FALSE, L"Local\\PB21S");
     if (!m) return;
     g_shm = (volatile u64 *)MapViewOfFile(m, FILE_MAP_ALL_ACCESS, 0, 0, 0x1000);
 }

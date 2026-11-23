@@ -195,7 +195,7 @@ elif CMD == 'call':
     st = json.load(open(STATE))
     cp = st['code_page']
     wpq(cp + 0x90, BASE + FN)
-    wpq(cp + 0x98, struct.pack('<Q', ARG))
+    wpq(cp + 0x98, ARG)
     wpm(cp + 0x88, b'\x01')
     c0 = q(cp + 0x80)
     for i in range(50):
