@@ -111,7 +111,7 @@ assert L, 'L 未找到'
 print(f'L={L:#x}')
 
 CSBID_CLO = None
-if MODE == 'cast':
+if True:
     gt = q(L, 0x90)
     node = q(gt, 0x28)
     for i in range(1 << 18):
