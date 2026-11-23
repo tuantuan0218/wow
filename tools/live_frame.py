@@ -172,6 +172,10 @@ try:
     tv = struct.unpack('<QQQ', rd(func, 24))
     print(f'ci={ci:#x} func={func:#x} TValue v={tv[0]:#x} tt={tv[1]:#x}')
     assert tv[1] & 0xFF == 6, 'func 槽不是闭包（帧异常）'
+    top = q(L + 0x28)
+    nargs = (top - func) // 24 - 1
+    print(f'nargs={nargs}')
+    assert nargs == 1, '捕获帧参数数 != 1（期望 UnitHealth(unit)）'
 
     nbuf = ctypes.create_string_buffer(0x4D0)
     ctypes.memmove(nbuf, buf, 0x4D0)
