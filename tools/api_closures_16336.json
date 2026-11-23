@@ -1,0 +1,21 @@
+{
+ "env": "0x294087d31e0",
+ "closures": {
+  "UnitHealth": [
+   "0x295278c7660",
+   "0x1fa7b50"
+  ],
+  "strfind": [
+   "0x29471c17940",
+   "0x4428b10"
+  ],
+  "UnitHealthMax": [
+   "0x295278c74a0",
+   "0x1fa5690"
+  ],
+  "CastSpell": [
+   "0x295120241f8",
+   "0x2cb1d00"
+  ]
+ }
+}
