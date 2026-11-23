@@ -108,13 +108,16 @@ __attribute__((used)) u64 hook_pre(int idx, u64 L, void *saved) {
         if (P[1] != P[2]) {                // cmd_seq != done_seq → 有待执行命令
             u64 fn = P[3], arg = P[4], sched_va = P[5];
             u64 result;
-            if (sched_va && in_range(fn) && in_range(arg || 1) && ((int (*)(u64, u64, u64))sched_va)) {
+            // 2026-11-24 首测教训：真实 r8 样本（0xffffffff8af1ea00）不落在
+            // in_range 窗口——arg 语义未知（可能是寄存器残留），不预审，只查
+            // fn（闭包指针，必须像样）与 sched_va。
+            if (sched_va && in_range(fn)) {
                 // 合成真 VM 调用：调度器自建帧，错误落游戏 pcall 链（增量 23 方案）
                 int st = ((int (*)(u64, u64, u64))sched_va)(L, fn, arg);
                 *(u64 *)((char *)shm + 0x1038) = (u64)(u32)st;
                 result = (st == 0) ? 1 : 2;
             } else {
-                result = 3;                // 拒：参数不合法
+                result = 3;                // 拒：fn/sched 不合法
             }
             P[6] = result;                 // +0x1030
             P[2] = P[1];                   // done_seq = cmd_seq
@@ -225,13 +228,15 @@ static DWORD WINAPI executor(LPVOID p) {
         } else if (cmd == 5) {         // 泵 arm：清命令区，激活 hook_pre 消费
             u64 *P = (u64 *)((char *)shm + 0x1000);
             memset(P, 0, 0x160);
-            P[0] = 0x504D550000000000ULL | 21;   // 'PUMP' magic + 版本 21
+            P[0] = 0x504D55ULL;        // 'PUMP' magic（低 3 字节，外部据此判 armed）
             P[1] = 0; P[2] = 0;        // cmd_seq = done_seq = 0（无待执行）
             InterlockedExchange((volatile LONG *)&pump_armed, 1);
+            *(DWORD *)((char *)shm + 0x1158) = 1;   // 外部可见的 armed 旗标（首测补）
             *(DWORD *)((char *)shm + 0x28) = 2;
             *(DWORD *)((char *)shm + 0x10) = 0;
         } else if (cmd == 6) {         // 泵 disarm：先停消费再复位
             InterlockedExchange((volatile LONG *)&pump_armed, 0);
+            *(DWORD *)((char *)shm + 0x1158) = 0;
             *(u64 *)((char *)shm + 0x1000) = 0;
             *(DWORD *)((char *)shm + 0x28) = 2;
             *(DWORD *)((char *)shm + 0x10) = 0;
