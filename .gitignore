@@ -50,6 +50,7 @@ tmp_*
 # 外部参考/待消化区（2026-11-23 考古定案：不入库，上游可重取）
 deps/
 _incoming/
+archive/_incoming_rxp/
 CLAUDE.md
 
 # 运行时数据交接文件（reader→keeper，秒级重建）
