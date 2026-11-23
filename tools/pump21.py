@@ -88,7 +88,7 @@ if CMD == 'inject':
     disp = struct.unpack_from('<i', g, 2)[0]
     assert g[:2] == b'\xff\x25' and GADGET_RVA + 6 + disp == DATA_SLOT_RVA, 'gadget 形态变了'
     r = subprocess.run(['python', r'D:\tdsh\wow\tools\inject_dll.py', '--pid', str(PID),
-                        '--dll', r'D:\tdsh\wow\tools\lua_probe21e.dll'],
+                        '--dll', r'D:\tdsh\wow\tools\lua_probe21h.dll'],
                        capture_output=True, text=True)
     print(r.stdout[-300:])
     base_dll = None
@@ -98,7 +98,7 @@ if CMD == 'inject':
     assert base_dll, 'inject 失败'
     shm_va = k32.VirtualAllocEx(h, None, 0x100000, 0x3000, 0x04)
     # Init 导出 RVA（同 inject12 解析法）
-    data = open(r'D:\tdsh\wow\tools\lua_probe21e.dll', 'rb').read()
+    data = open(r'D:\tdsh\wow\tools\lua_probe21h.dll', 'rb').read()
     pe = struct.unpack_from('<I', data, 0x3C)[0]; opt = pe + 24
     exp_rva = struct.unpack_from('<I', data, opt + 112)[0]
     nsec = struct.unpack_from('<H', data, pe + 6)[0]
@@ -233,13 +233,16 @@ elif CMD == 'submit':
     if sched != 1 and sched < BASE:
         sched += BASE
         print(f'[!] sched 规范化为 VA: {sched:#x}')
+    # 第 7 参 = ARG2（double bits，21h +0x1160）：非 0 时注入 arg2 为 number TValue
+    arg2 = int(sys.argv[7], 16) if len(sys.argv) > 7 else 0
+    wr(SHM_VA + 0x1160, struct.pack('<Q', arg2))
     wr(SHM_VA + FN, struct.pack('<Q', fn))
     wr(SHM_VA + ARG, struct.pack('<Q', arg))
     wr(SHM_VA + SCHED, struct.pack('<Q', sched))
     wr(SHM_VA + RES, struct.pack('<Q', 0))
     seq = q(SHM_VA + SEQ) + 1
     wr(SHM_VA + SEQ, struct.pack('<Q', seq))
-    print(f'提交 fn={fn:#x} arg={arg:#x} seq={seq}...')
+    print(f'提交 fn={fn:#x} arg={arg:#x} arg2={arg2:#x} seq={seq}...')
     for _ in range(100):
         if q(SHM_VA + DONE) == seq:
             res = q(SHM_VA + RES); ret = q(SHM_VA + RET)
