@@ -604,3 +604,35 @@ HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝
 3. tap 链：闭包→游戏 thunk→[slot]=T0→hook_pre→orig_vm=该槽原值——**全程不动闭包**
 4. 找高频被调的（env 走查 + ff25 普查交叉）
 风险：slot 值本身是否被校验未知；但 #15 证明 c.f 校验实锤，槽值是唯一出路。
+
+### 增量 32（2026-11-24 05:00，交接点）——thunk 普查证伪 + ★slot-only 实锤 + 外部方案首测（施法成功但游戏自杀）
+
+**一、骑 thunk 直接形态证伪（普查数据已 git）**
+- **392 个 API c.f（api_full_map.json）无一 `ff 25` thunk**（thunk_survey.py/thunk_survey2.py，含 e9 跳转链）。
+- **ff 15 全 .text 普查**（ff15_scan.py）：17330 调用点→1120 个 .data 槽，Lua 核心区仅 2 个（均 stub/0 值）；槽值命中已知 API cf 的 = 0。
+- **mov reg,[rip+disp]; call reg 普查**（movcall_scan.py）：仅 2 槽，分配器代码，非 Lua。
+- 活跃槽（值非 stub）= 断言钩子族（`xor r9d,r9d; lea rdx,fmt; jmp 0x42495e0` assert 上报器），非 Lua 分发点。
+- **结论：游戏 Lua VM 不经任何可 patch 的 .data 槽分发 rcx=L 的调用。**
+
+**二、★slot-only 对照实验（本会话最重要实验）**
+- 发现增量 30/31 的数据漏洞：「冷槽稳定」只是只读观察；#13/#15 都是 c.f+slot 双 patch。
+- **实验**（pump21_slotonly.py，PID 35460）：inject 21k → arm 冷槽 0x874a708=T0（不碰任何闭包）→ 720s 完整存活，槽值全程 T0。
+- **实锤：c.f patch 才是被检对象；slot 值 patch 安全（≥12 min）。** 增量 31 假设成立。
+
+**三、外部方案基建（find_l2/gt_closures/find_vmthread/ext_call/hijack_call）**
+- **L 定位法**：堆扫 tt=8（LUA_TTHREAD）@+0x10 + top@+0x28/base@+0x30/g@+0x38/ci@+0x40 结构验证；本会话双 L（主 VM + 登录 VM），**主 VM 判据 = [L+0x90] globals 表走查含 UnitHealth**。L 稳定存于 .data+0x65481b0/0x65481e0/0x828b6f8（RVA 稳定，值随进程变）。
+- **VM 线程识别**（find_vmthread.py）：唯一 RIP∈Wow.exe .text 的线程（本会话 TID 31108）。
+- **gt 走查拿闭包**（gt_closures.py）：走 [L+0x90] 表，一次拿 UnitHealth/strfind/CastSpell/CastSpellByID 闭包地址（cf RVA 与 30 号晚完全一致=build 未变）。
+- **调度器签名确认**（反汇编 0x42c36c0）：`f(rcx=L, rdx=fn闭包, r8=arg)`，错误落 pcall 链，返回 eax=[rbp+0x110] 错误状态。
+
+**四、ext_call 首测（04:50，#16）**
+- **机制**：SuspendThread(VM) + CreateRemoteThread shellcode 调 `scheduler(L, CastSpellByID_closure, 1006)`。
+- **结果**：eax=0（无 Lua 错误）；**施法瞬间 aura_reader 读到 buff 变化**（04:50:32 present: 神圣之灵 | auras=1——施法侧通道全链打通！）；**~1s 后游戏干净退出：无 dump、无 WER、无事件日志 = 主动自杀**。
+- **归因**：疑似反篡改检测「外来线程调 Lua」或检测 CreateRemoteThread/SuspendThread。**不是延迟检测器（那是 c.f patch 的 3-6 min 周期），这次是即时自杀。**
+- 复核项：读到的 buff 名（神圣之灵 14818）与 1006（心灵之火）不符，下会话用新进程验证施法到底放了什么。
+
+**五、下会话路线（hijack_call.py 已就绪）**
+1. **线程劫持替代 CreateRemoteThread**：挂起 VM 线程 → SetThreadContext 重定向 RIP 到 shellcode（and rsp,-16; 调 scheduler; 写结果; 死循环）→ 轮询 → 恢复原上下文。调用来自主线程自身，消除外来线程痕迹。
+2. 若劫持版仍自杀 → 检测点在 SuspendThread 本身，考虑：不挂起直接窗口消息钩子/游戏空闲期（登录界面?）调用/纯 API 轮询方案。
+3. 若劫持版存活 → 施法验收：CastSpellByID(1006) + aura_reader 秒级识别 + 10 分钟零退出。
+4. 注意：新进程（17376）闭包/L/VM线程地址全部要重新拿（gt_closures.py + find_vmthread.py 重跑）。
