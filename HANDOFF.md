@@ -806,3 +806,25 @@ L->hook = 映像内 gadget（过校验器）→ jmp [slot 0x874a708] → slot �
   xref 链路法对核心 VM 无效；但 callhook 调用点用「byte 访问 [reg+0x7d]」字节级 pattern 搜出来了。
 - 工具新增：hook_hunt.py（全 .text 慢扫）/hook_hunt2.py（字节级 pattern 预筛，秒级）/hook_hunt4.py
   （mov+test+call 形态扫描）/fn_disasm2.py（无边界反汇编）/xref_any.py/pdata_lookup.py/gadget_verify.py。
+
+### 增量 32 补六（2026-11-24 07:30）——★Unicorn 破解 trap：guard(ptr) 语义定案
+
+- **Unicorn 模拟成功**（trap_emu*.py，懒加载真实内存+零寄存器入口）：0x4424130 零寄存器入口
+  33 条指令直达 trap——**trap 由内存/参数驱动，非寄存器魔数**。
+- **guard 语义（全 trace 实证）**：
+  ```
+  r9  = [.data+0x558fdc8]     ; .text 基址 VA
+  r10 = r9 + [.data+0x558fdd0] ; .text 末尾
+  cmp r8, r9 ; jb → trap       ; r8 = 第一参数
+  （上界检查在 0x44245de 后的合并路径）
+  → 非 .text → mov dword [SECURITY-CODE], 0x154 → rdx=r10^... → div 0
+  ```
+  **guard(ptr)：ptr ∉ .text → 进程即死。** 与调度器校验器（0x4402f0 fn∈.text）同族，
+  是「Invalid function pointer」致命断言的独立散布形态（模板注入，UnitHealth 内
+  0x1fa81e5 同款——两处逐字节同构）。
+- **对合成帧路线的含义**：#19 的 strfind 死因 = 合成链上某个被 guard 的指针不在 .text。
+  任何合成通道必须保证链上全部被 guard 指针 .text 驻留。
+- **新通道候选（未测）**：SetWindowsHookEx(WH_GETMESSAGE) 进程内消息钩子——钩子回调在
+  主线程消息分发时执行（内核管理、无 SetThreadContext、无外来线程、无警醒等待要求）。
+  需 DLL + 测试主线程是否因此获得「合法执行身份」。
+- 工具：trap_emu.py / trap_emu2.py / trap_emu3.py（Unicorn 懒加载模拟器，可复用于任意函数）。
