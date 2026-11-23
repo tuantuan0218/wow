@@ -691,3 +691,19 @@ HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝
 2. APC 长窗口轮询（赌偶发警醒等待：加载屏/IO 完成期）。
 3. 延迟脚本队列 RE（[g+0x50] 队列节点伪造，纯堆写）。
 4. trap 判定条件 RE（0x4424130 到底查什么）。
+
+### 增量 32 补三（2026-11-24 06:25）——lua_Hook 初步考古
+
+- **luaV_execute 定位成功：0x444f968（57KB，PIC 跳转表分发，操作码上界 0xa1）**。跳转表基址在寄存器（`lea rdx,[rip-X]`），故绝对位移扫描扫不到——下次找表要扫 `mov ecx,[rdx+rax*4+X]; add rcx,rdx; jmp rcx` 形态。
+- luaV_execute 全函数扫描：**无 L->hookmask 字节测试**（只有 TValue tt 的 +0x40/+0x41 读取）——本 build 的 VM 循环内无 hook 检查，**lua_Hook 通道存疑**（WoW 定制 Lua 可能整体裁掉了 debug hook）。
+- lua_sethook 签名扫描（小函数 + rcx/rdx/r8/r9 写）：无令人信服的命中。
+- **结论：lua_Hook 路线在下会话需先验证 hook 机制是否存在**（找 luaD_callhook 调用点或 L 尾部字段语义），若被裁则此路不通。
+
+**下会话优先级（修订）**：
+1. 验证 hook 机制存在性（若存在→提取偏移→WPM 写 L->hook = 全新通道）
+2. APC 长窗口轮询（赌加载屏/IO 完成期的警醒等待）
+3. 延迟脚本队列 RE（[g+0x50]，纯堆写）
+4. trap 判定条件 RE（0x4424130 查什么）
+5. 复核 04:50 ext_call「施法成功」疑点（用干净进程重跑，看 eax=0 是否=成功）
+
+**工具链（全部已 git）**：find_l2 / gt_closures / find_vmthread（L 定位+闭包+VM线程三件套，随进程重启重跑）；ext_call / hijack2 / live_frame / live_ve / live_int3 / live_apc（各向量驱动，均已证伪但代码保留）；lua_probe21m/n/p（VEH/DR/int3/APC DLL）；mini_dump；thunk_survey / ff15_scan / movcall_scan（普查工具）。
