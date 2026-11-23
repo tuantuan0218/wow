@@ -747,3 +747,18 @@ mini_dump；thunk_survey/ff15_scan/movcall_scan；live capture 频率 ~10⁵ 次
   走 Lua 栈操作调元方法。**这是 Lua 5.4 GCTM（__gc 终结器处理），节点=待 finalize 的 GC 对象。**
 - 伪造终结器节点 = 碰 GC 内部状态机，不可行。**优先级 3（脚本队列）划掉。**
 - 注：另一会话已在跑优先级 1（hook_hunt*.py，byte_hits 尚空，继续迭代中）——本会话不重复。
+
+### 增量 32 补五（2026-11-24 07:15）——trap 指令级还原 + 静态 RE 受限结论
+
+- **div-trap 入口指令流（0x4424635，回溯收敛实证）**：
+  ```
+  mov dword [rip+0x1e7c5a9], 0x154   ; SECURITY-CODE 0x154
+  mov rdx, r10
+  xor rdx, qword ptr [r8-8]          ; 校验值 = r10 ^ [r8-8]
+  mov rax, r11
+  div rbx                            ; rbx=0 故意除零
+  ```
+- 与增量 22 的 0x1fa81f9 模式同源（r11=校验值 + 故意除零）。
+- **静态 RE 受限**：无直接 jcc/rel32 指向 trap 区（控制流经 VMP 状态机计算跳转）；线性反汇编在混淆字节上断流。
+- **下会话建议**：Unicorn Engine 模拟执行 0x4424130 入口（内存快照 + 枚举寄存器输入），定位状态机中通向 trap 的比较分支；或等另一会话 hook 考古结果（若 hook 通道通，trap RE 可暂缓）。
+- 注：优先级 3（脚本队列）已证伪（补四）；trap 属「合成帧通道」的解锁钥匙，优先级视 hook 考古结果调整。
