@@ -111,8 +111,27 @@ __attribute__((used)) u64 hook_pre(int idx, u64 L, void *saved) {
             // 2026-11-24 首测教训：真实 r8 样本（0xffffffff8af1ea00）不落在
             // in_range 窗口——arg 语义未知（可能是寄存器残留），不预审，只查
             // fn（闭包指针，必须像样）与 sched_va。
-            if (sched_va && in_range(fn)) {
-                // 合成真 VM 调用：调度器自建帧，错误落游戏 pcall 链（增量 23 方案）
+            if (sched_va & 1) {
+                // 直调模式（21c 新增）：sched_va 最低位=1 为标记，fn=API c.f
+                // （映像内）。绕开调度器 = 绕开校验器 0x4402f0——校验器只在
+                // 调度器分发路径上跑（增量 13/28）。保存/恢复 top：嵌套调用
+                // 推的栈值作废，栈面零痕迹（防 orig 看到多余栈值）。
+                u64 saved_top = 0, cur_top = 0;
+                safe_q(L + 0x28, &saved_top);
+                int st = ((int (*)(u64))fn)(L);
+                safe_q(L + 0x28, &cur_top);
+                if (cur_top != saved_top) {
+                    // 进程内直写栈顶（栈页已提交；防御式走 WPM 防 guard 页）
+                    SIZE_T w = 0;
+                    WriteProcessMemory(GetCurrentProcess(), (LPVOID)(L + 0x28),
+                                       &saved_top, 8, &w);
+                }
+                (void)arg;
+                *(u64 *)((char *)shm + 0x1038) = (u64)(u32)st;
+                result = (st == 0) ? 1 : 2;
+            } else if (sched_va && in_range(fn)) {
+                // 调度器模式：合成真 VM 调用，错误落游戏 pcall 链（增量 23 方案）。
+                // 首测定案：fn=堆闭包必被校验器杀（#134，fn 须映像内）。
                 int st = ((int (*)(u64, u64, u64))sched_va)(L, fn, arg);
                 *(u64 *)((char *)shm + 0x1038) = (u64)(u32)st;
                 result = (st == 0) ? 1 : 2;

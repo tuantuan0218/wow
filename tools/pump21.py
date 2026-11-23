@@ -3,7 +3,7 @@
 # 用户已授权（2026-11-24「同意」/「放行 pump21」）：本项目自研解锁器合成调用通道。
 #
 # 用法：
-#   python pump21.py <pid> inject                 # 注入 lua_probe21b.dll，打印 shm_va
+#   python pump21.py <pid> inject                 # 注入 lua_probe21c.dll，打印 shm_va
 #   python pump21.py <pid> arm <shm_va_hex>       # 挂槽（UnitHealth c.f 经 gadget→T0，等 vm 计数）
 #   python pump21.py <pid> status <shm_va_hex>    # 泵区/收割环状态
 #   python pump21.py <pid> harvest <shm_va_hex>   # 读真实 {fn, arg} 调用样本
@@ -83,7 +83,7 @@ if CMD == 'inject':
     disp = struct.unpack_from('<i', g, 2)[0]
     assert g[:2] == b'\xff\x25' and GADGET_RVA + 6 + disp == DATA_SLOT_RVA, 'gadget 形态变了'
     r = subprocess.run(['python', r'D:\tdsh\wow\tools\inject_dll.py', '--pid', str(PID),
-                        '--dll', r'D:\tdsh\wow\tools\lua_probe21b.dll'],
+                        '--dll', r'D:\tdsh\wow\tools\lua_probe21c.dll'],
                        capture_output=True, text=True)
     print(r.stdout[-300:])
     base_dll = None
@@ -93,7 +93,7 @@ if CMD == 'inject':
     assert base_dll, 'inject 失败'
     shm_va = k32.VirtualAllocEx(h, None, 0x100000, 0x3000, 0x04)
     # Init 导出 RVA（同 inject12 解析法）
-    data = open(r'D:\tdsh\wow\tools\lua_probe21b.dll', 'rb').read()
+    data = open(r'D:\tdsh\wow\tools\lua_probe21c.dll', 'rb').read()
     pe = struct.unpack_from('<I', data, 0x3C)[0]; opt = pe + 24
     exp_rva = struct.unpack_from('<I', data, opt + 112)[0]
     nsec = struct.unpack_from('<H', data, pe + 6)[0]
@@ -129,8 +129,10 @@ if CMD == 'inject':
     assert magic == 0x50524F44 and ver == 21
     print(f'[OK] 后续命令用: python pump21.py {PID} <cmd> {shm_va:x}')
 elif CMD == 'arm':
-    # 挂槽：slot=.data 槽，orig_vm=UnitHealth_C，c.f(闭包+0x30)→gadget
-    CF = BASE + CF_RVA
+    # 挂槽：slot=.data 槽，orig_vm=目标 c.f，c.f(闭包+0x30)→gadget
+    # 可选第 4 参 = 目标 c.f RVA hex（默认 UnitHealth；strfind=0x4428b10）
+    CF_RVA_T = int(sys.argv[4], 16) if len(sys.argv) > 4 else CF_RVA
+    CF = BASE + CF_RVA_T
     assert rd(BASE + USAGE_OFF, len(USAGE_STR)) == USAGE_STR, 'usage 串不匹配'
     # 扫 UnitHealth 闭包（gadget_arm2 同款）
     class MBI(ctypes.Structure):
@@ -209,9 +211,14 @@ elif CMD == 'pumparm':
 elif CMD == 'submit':
     fn = int(sys.argv[4], 16)
     arg = int(sys.argv[5], 16) if len(sys.argv) > 5 else 0
+    # 第 6 参 = sched 字段：缺省调度器 VA（调度器模式）；传 1 = 直调模式
+    # （sched&1 → C 侧直接 fn(L)，绕开调度器+校验器。2026-11-24 二崩教训：
+    # 调度器模式下 fn 必须是闭包对象，传 c.f 代码指针 = 调度器按 Closure
+    # 解引用垃圾必崩——直调模式必须显式传 sched=1）
+    sched = int(sys.argv[6], 16) if len(sys.argv) > 6 else BASE + SCHED_RVA
     wr(SHM_VA + FN, struct.pack('<Q', fn))
     wr(SHM_VA + ARG, struct.pack('<Q', arg))
-    wr(SHM_VA + SCHED, struct.pack('<Q', BASE + SCHED_RVA))
+    wr(SHM_VA + SCHED, struct.pack('<Q', sched))
     wr(SHM_VA + RES, struct.pack('<Q', 0))
     seq = q(SHM_VA + SEQ) + 1
     wr(SHM_VA + SEQ, struct.pack('<Q', seq))
