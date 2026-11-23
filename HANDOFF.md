@@ -828,3 +828,32 @@ L->hook = 映像内 gadget（过校验器）→ jmp [slot 0x874a708] → slot �
   主线程消息分发时执行（内核管理、无 SetThreadContext、无外来线程、无警醒等待要求）。
   需 DLL + 测试主线程是否因此获得「合法执行身份」。
 - 工具：trap_emu.py / trap_emu2.py / trap_emu3.py（Unicorn 懒加载模拟器，可复用于任意函数）。
+
+### 增量 32 补七（2026-11-24 07:40）——★★★ 主线程执行权到手：WH_GETMESSAGE 通道全链打通
+
+**通道 #10 = 唯一全绿通道**：
+```
+Python SetWindowsHookExW(WH_GETMESSAGE, 21s.msg_hook, 21s.dll, 主线程TID)   ← 外布钩
+  → Windows 自动把 21s 注入游戏（无需手动注入！）
+  → Python PostMessage(WM_NULL) 泵消息（游戏自身消息稀疏，必须持续泵）
+  → msg_hook 在主线程执行（USER32 消息分发栈，dump 实证）
+  → lazy_init 打开命名共享内存 Local\PB21S 读参数
+  → 调 scheduler(L, fn, arg)（mode 0 直调 / mode 1 帧手术+1参）
+  → 结果写回，Python 收割
+```
+
+**实测记录**：
+- mode 0（GetCurrentGraphicsAPI，0 参纯读）：**eax=0x1，游戏存活 20s+ 稳定**（41552）✓✓
+- mode 1（strfind(1006) 帧手术）：崩（有 dump）——**崩因=驱动漏传闭包**（func 槽 TValue v=0，
+  strfind 解引用空闭包 AV @0x42be104）。栈完美：USER32→21s 钩子→strfind 链，主线程执行链路
+  完全正确。已修（驱动加 gt 闭包自动走查），待游戏重启复测。
+- 内布钩（DLL 内 SetWindowsHookEx 钩自己线程）不触发——反篡改废内布钩，**必须外布钩**。
+- 消息泵活性：登录界面游戏自身消息稀疏，**必须持续 PostMessage WM_NULL 驱动**。
+- armed 状态残留危险：驱动退出必须 disarm（8172 死因：armed 残留+游戏泵消息=无人收割的调用）。
+
+**工具**：lua_probe21s.dll（直调/帧手术双模式）+ hook_msg_call.py（驱动，自动闭包走查+disarm）。
+
+**施法验收剩余两步**：
+1. mode 1 修复版复测（strfind(1006)，等游戏重启，看门狗已挂）
+2. 角色上线 → mode 1 + CastSpellByID 闭包 + fn=0x6965e0 + arg=1006 → aura_reader 验收
+   （命令：`python hook_msg_call.py <pid> 0x7ff7c05b65e0 1006 1 CastSpellByID`）
