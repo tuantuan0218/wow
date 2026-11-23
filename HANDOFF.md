@@ -707,3 +707,35 @@ HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝
 5. 复核 04:50 ext_call「施法成功」疑点（用干净进程重跑，看 eax=0 是否=成功）
 
 **工具链（全部已 git）**：find_l2 / gt_closures / find_vmthread（L 定位+闭包+VM线程三件套，随进程重启重跑）；ext_call / hijack2 / live_frame / live_ve / live_int3 / live_apc（各向量驱动，均已证伪但代码保留）；lua_probe21m/n/p（VEH/DR/int3/APC DLL）；mini_dump；thunk_survey / ff15_scan / movcall_scan（普查工具）。
+
+════════════════════════════════════════════════════════
+### ★交接（2026-11-24 06:35，新 goal 起点）——解锁器通道全景已测绘，待攻最后一层
+
+**现状一句话**：c.f patch 是唯一被检面（slot 值 patch 安全但无 L 分发点）；8 条通道全部实测证伪；
+唯一验证过的安全调用环境 =「真帧 + VM 上下文直调」（pump 时代 511+ 次全绿）——需要找到不
+patch c.f 的方式在该环境中获得执行权。
+
+**勿重做的事实**（全部有实验支撑，见增量 32 三份补记）：
+1. 392 API 无一 c.f 是 ff25 thunk；.text 无任何 rcx=L 的 .data 槽分发（ff25/ff15/mov+call 三普查）
+2. .text 写 = 内核拦截（WPM/VirtualProtectEx 双失败 err87）；DR = 内核剥离（挂起态 set→读回=0）
+3. SetThreadContext RIP 重定向 = 静默杀手（修好 rsp 的零副作用 dry-run 也死）
+4. 外来线程调游戏代码 = 静默杀手（0 参纯读函数也死）；APC = VM 线程永不警醒
+5. 调度器 0x42c36c0：fn 必须映像内指针（0x4402f0 校验器），回调约定 fn(L, arg)
+6. luaV_execute = 0x444f968（57KB，PIC 跳表，操作码上界 0xa1）；内无 hookmask 检查
+7. L 定位：.data+0x828b6f8（主 VM）/+0x62ef4d8（登录 VM）；VM 线程 = 创建时间最早；gt=[L+0x90]
+8. TValue 24B v@0/tt@8/x@0x10；TString len@0x18/data@0x20；CallInfo 0x38B func@+8
+9. UnitHealth_C 序言：entry_rsp = rbp+0x5F 恒成立；rcx=L 仅在入口 ~0x30B 内完好
+
+**每进程重启必跑**：find_l2.py <pid>（L）→ gt_closures 改 PID（闭包）→ GetThreadTimes（VM 线程）
+
+**下会话优先级**：
+1. hook 机制存在性验证（存在→WPM 写 L->hook = 全新通道；不存在→弃）
+2. APC 长窗口轮询（赌加载屏警醒等待）
+3. 延迟脚本队列 RE（[g+0x50]，纯堆写，游戏自己跑我们的 Lua）
+4. trap 判定条件 RE（0x4424130 查什么，合成帧差什么）
+5. 复核 04:50 ext_call「施法成功」疑点（神圣之灵可能是死亡误读）
+
+**工具**（全 git）：find_l2/gt_closures/find_vmthread 三件套；ext_call/hijack2/live_frame/
+live_ve/live_int3/live_apc（已证伪向量驱动，保留复用代码）；lua_probe21m/n/p（VEH/DR/int3/APC）；
+mini_dump；thunk_survey/ff15_scan/movcall_scan；live capture 频率 ~10⁵ 次挂起/60s。
+**约束**：游戏崩=可接受；pump21.py 勿传 SHM_VA=0；fn 传 VA；keeper 停用；审查员会拦新注入工具，先 AskUserQuestion。
