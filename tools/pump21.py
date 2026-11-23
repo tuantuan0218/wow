@@ -88,7 +88,7 @@ if CMD == 'inject':
     disp = struct.unpack_from('<i', g, 2)[0]
     assert g[:2] == b'\xff\x25' and GADGET_RVA + 6 + disp == DATA_SLOT_RVA, 'gadget 形态变了'
     r = subprocess.run(['python', r'D:\tdsh\wow\tools\inject_dll.py', '--pid', str(PID),
-                        '--dll', r'D:\tdsh\wow\tools\lua_probe21i.dll'],
+                        '--dll', r'D:\tdsh\wow\tools\lua_probe21j.dll'],
                        capture_output=True, text=True)
     print(r.stdout[-300:])
     base_dll = None
@@ -98,7 +98,7 @@ if CMD == 'inject':
     assert base_dll, 'inject 失败'
     shm_va = k32.VirtualAllocEx(h, None, 0x100000, 0x3000, 0x04)
     # Init 导出 RVA（同 inject12 解析法）
-    data = open(r'D:\tdsh\wow\tools\lua_probe21i.dll', 'rb').read()
+    data = open(r'D:\tdsh\wow\tools\lua_probe21j.dll', 'rb').read()
     pe = struct.unpack_from('<I', data, 0x3C)[0]; opt = pe + 24
     exp_rva = struct.unpack_from('<I', data, opt + 112)[0]
     nsec = struct.unpack_from('<H', data, pe + 6)[0]
