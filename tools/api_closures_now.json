@@ -1,0 +1,50 @@
+{
+ "UnitHealth": {
+  "closure": "0x29da8162670",
+  "tt": 6,
+  "cf": "0x7ff7c1ec7b50",
+  "cf_rva": "0x1fa7b50"
+ },
+ "strfind": {
+  "closure": "0x29cc27c6950",
+  "tt": 6,
+  "cf": "0x7ff7c4348b10",
+  "cf_rva": "0x4428b10"
+ },
+ "UnitHealthMax": {
+  "closure": "0x29da81624b0",
+  "tt": 6,
+  "cf": "0x7ff7c1ec5690",
+  "cf_rva": "0x1fa5690"
+ },
+ "UnitIsDead": {
+  "closure": "0x29dfed63610",
+  "tt": 0,
+  "cf": "0x0",
+  "cf_rva": "0x0"
+ },
+ "CastSpell": {
+  "closure": "0x29d9389e208",
+  "tt": 6,
+  "cf": "0x7ff7c2bd1d00",
+  "cf_rva": "0x2cb1d00"
+ },
+ "CastSpellByID": {
+  "closure": "0x29e28f21fb0",
+  "tt": 6,
+  "cf": "0x7ff7c05b65e0",
+  "cf_rva": "0x6965e0"
+ },
+ "RunScript": {
+  "closure": "0x29da27925c0",
+  "tt": 6,
+  "cf": "0x7ff7c12c74f0",
+  "cf_rva": "0x13a74f0"
+ },
+ "GetTime": {
+  "closure": "0x29e20c73010",
+  "tt": 4,
+  "cf": "0x0",
+  "cf_rva": "0x0"
+ }
+}

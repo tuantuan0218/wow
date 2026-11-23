@@ -138,65 +138,62 @@ elif CMD == 'arm':
     # 可选第 4 参 = 目标 c.f RVA hex（默认 UnitHealth；strfind=0x4428b10）
     # 可选第 5 参 = gadget RVA（冷槽模式：cold_slot_scan.py 选出的冷 thunk）
     # 可选第 6 参 = 冷槽 RVA（缺省沿用热槽 0x5f7dbc0）
+    # 可选第 7 参 = 显式闭包地址（env 表走查的权威结果，跳过扫描+形状验证）
+    EXPLICIT = sys.argv[7].split(',') if len(sys.argv) > 7 else None
     CF_RVA_T = int(sys.argv[4], 16) if len(sys.argv) > 4 else CF_RVA
     GADGET_RVA_T = int(sys.argv[5], 16) if len(sys.argv) > 5 else GADGET_RVA
     DATA_SLOT_RVA_T = int(sys.argv[6], 16) if len(sys.argv) > 6 else DATA_SLOT_RVA
     CF = BASE + CF_RVA_T
     assert rd(BASE + USAGE_OFF, len(USAGE_STR)) == USAGE_STR, 'usage 串不匹配'
-    # 扫 UnitHealth 闭包（gadget_arm2 同款）
-    class MBI(ctypes.Structure):
-        _fields_ = [("BaseAddress", ctypes.c_void_p), ("AllocationBase", ctypes.c_void_p),
-                    ("AllocationProtect", wt.DWORD), ("RegionSize", ctypes.c_size_t),
-                    ("State", wt.DWORD), ("Protect", wt.DWORD), ("Type", wt.DWORD)]
-    k32.VirtualQueryEx.restype = ctypes.c_size_t
-    k32.VirtualQueryEx.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(MBI), ctypes.c_size_t]
-    regions = []; addr = 0; mbi = MBI()
-    while addr < 0x7FFFFFF0000:
-        if not k32.VirtualQueryEx(h, ctypes.c_void_p(addr), ctypes.byref(mbi), ctypes.sizeof(mbi)):
-            break
-        b = mbi.BaseAddress or addr
-        if mbi.State == 0x1000 and (mbi.Protect & 0xFF) not in (0x00, 0x01):
-            regions.append((b, mbi.RegionSize))
-        addr = b + max(mbi.RegionSize, 0x1000)
-    closures = []; CH = 16 * 1024 * 1024
-    for rb, rs in regions:
-        off = 0
-        while off < rs:
-            n = min(CH, rs - off)
-            data = rd(rb + off, n)
-            if not data:
-                off += n; continue
-            arr = np.frombuffer(data[:(len(data) // 8) * 8], dtype='<u8')
-            for i in np.nonzero(arr == CF)[0]:
-                closures.append(rb + off + int(i) * 8)
-            off += n
-    good = [x - 0x30 for x in closures if (rd(x - 0x30 + 0x10, 1) or b'\0')[0] == 6]
-    print('[+] UnitHealth 闭包:', [hex(x) for x in good[:4]])
-    # 21j 真闭包形状验证（#10/#11 根因：C++ 表数据条目 +0x30 恰为 CF 值被误 patch
-    # → 数据被当指针链解引用 → 延迟崩）。判据：
-    #   a) 两候选相距 <0x200 = 同数组相邻条目 → 全部拒绝
-    #   b) [clo+0x00]（GC next / vtable）∈ 映像 → C++ 对象 → 拒绝
-    #   c) [clo+0x38]（env）应 ∈ 堆范围且两真闭包同值
-    def looks_real(clo):
-        first = q(clo)
-        if BASE <= first < BASE + 0x8b34000:
-            return False, f'[clo]={first:#x}∈映像(vtable)'
-        env = q(clo + 0x38)
-        if not (0x10000 < env < 0x800000000000):
-            return False, f'env={env:#x} 不像指针'
-        return True, f'env={env:#x}'
-    real = []
-    for c in good:
-        ok, why = looks_real(c)
-        print(f'    候选 {c:#x}: {"真" if ok else "拒"} ({why})')
-        if ok:
-            real.append(c)
-    for i in range(len(real) - 1):
-        if abs(real[i + 1] - real[i]) < 0x200:
-            print('    ⚠ 候选相邻（同数组），全部拒绝'); real = []; break
-    assert real, '无通过形状验证的真闭包（提高 CF 扫描覆盖或换 API）'
-    good = real
-    print('[+] 验证后真闭包:', [hex(x) for x in good[:4]])
+    if EXPLICIT:
+        good = [int(x, 16) for x in EXPLICIT if x]
+        for c in good:
+            tt = rd(c + 0x10, 1)
+            cf = q(c + 0x30)
+            print(f'[env] 闭包 {c:#x}: tt={tt.hex() if tt else "?"} c.f={cf:#x} (期望 {CF:#x})')
+            assert tt and tt[0] == 6, 'tt≠6，不是闭包'
+            assert cf == CF, 'c.f 与 CF 不符（env 表过期？）'
+    else:
+        # 扫 UnitHealth 闭包（gadget_arm2 同款）+ 21j 形状验证
+        class MBI(ctypes.Structure):
+            _fields_ = [("BaseAddress", ctypes.c_void_p), ("AllocationBase", ctypes.c_void_p),
+                        ("AllocationProtect", wt.DWORD), ("RegionSize", ctypes.c_size_t),
+                        ("State", wt.DWORD), ("Protect", wt.DWORD), ("Type", wt.DWORD)]
+        k32.VirtualQueryEx.restype = ctypes.c_size_t
+        k32.VirtualQueryEx.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(MBI), ctypes.c_size_t]
+        regions = []; addr = 0; mbi = MBI()
+        while addr < 0x7FFFFFF0000:
+            if not k32.VirtualQueryEx(h, ctypes.c_void_p(addr), ctypes.byref(mbi), ctypes.sizeof(mbi)):
+                break
+            b = mbi.BaseAddress or addr
+            if mbi.State == 0x1000 and (mbi.Protect & 0xFF) not in (0x00, 0x01):
+                regions.append((b, mbi.RegionSize))
+            addr = b + max(mbi.RegionSize, 0x1000)
+        closures = []; CH = 16 * 1024 * 1024
+        for rb, rs in regions:
+            off = 0
+            while off < rs:
+                n = min(CH, rs - off)
+                data = rd(rb + off, n)
+                if not data:
+                    off += n; continue
+                arr = np.frombuffer(data[:(len(data) // 8) * 8], dtype='<u8')
+                for i in np.nonzero(arr == CF)[0]:
+                    closures.append(rb + off + int(i) * 8)
+                off += n
+        good = [x - 0x30 for x in closures if (rd(x - 0x30 + 0x10, 1) or b'\0')[0] == 6]
+        print('[+] 扫描候选:', [hex(x) for x in good[:4]])
+        # 21j 形状验证：[clo+0x00]∈映像(vtable) 拒绝
+        real = []
+        for c in good:
+            first = q(c)
+            if BASE <= first < BASE + 0x8b34000:
+                print(f'    候选 {c:#x}: 拒（+0x00∈映像，C++ 对象）')
+            else:
+                real.append(c)
+        good = real
+        assert good, '无候选（用 env 表走查取显式地址，第 7 参）'
+    print('[+] 目标闭包:', [hex(x) for x in good[:4]])
     wr(SHM_VA + ENT + 0x00, struct.pack('<Q', BASE + DATA_SLOT_RVA_T))
     wr(SHM_VA + ENT + 0xB8, struct.pack('<Q', CF))
     wr(SHM_VA + ENT + 0xC0, struct.pack('<Q', BASE + GADGET_RVA_T))
