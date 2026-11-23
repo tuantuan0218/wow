@@ -762,3 +762,47 @@ mini_dump；thunk_survey/ff15_scan/movcall_scan；live capture 频率 ~10⁵ 次
 - **静态 RE 受限**：无直接 jcc/rel32 指向 trap 区（控制流经 VMP 状态机计算跳转）；线性反汇编在混淆字节上断流。
 - **下会话建议**：Unicorn Engine 模拟执行 0x4424130 入口（内存快照 + 枚举寄存器输入），定位状态机中通向 trap 的比较分支；或等另一会话 hook 考古结果（若 hook 通道通，trap RE 可暂缓）。
 - 注：优先级 3（脚本队列）已证伪（补四）；trap 属「合成帧通道」的解锁钥匙，优先级视 hook 考古结果调整。
+
+════════════════════════════════════════════════════════
+### 增量 33（2026-11-24，新 goal round 3-4）——✅✅ hook 机制存在性验证：**存在**，且全链路设计已通
+
+**一、luaD_callhook 完整定位（本 boot PID 8172 实测，BASE=0x7ff7bff20000）**
+- **luaD_callhook = rva 0x42c2b10**：`hook = [L+0x88]`；`[L+0x7e]==0`（allowhook）或 hook==NULL 直接返回；
+  调用前过校验器 0x4402f0（**hook 必须映像内**）；调用形态 **hook(L, &ar)**（rcx=L 真帧）；
+  调用期间 allowhook 自动清零防递归，返回后恢复。
+- **L 字段布局定案**：`L+0x88 = lua_Hook hook`、`L+0x7d = hookmask`（CALL=1/RET=2/LINE=4/COUNT=8）、
+  `L+0x7e = allowhook`、`L+0x70 = hookcount`（dword）。现场值：hook=NULL、allowhook=**0**、
+  hookmask=1（?）、hookcount=0x13d。
+- **调用点全找到**（核心区 test [L+0x7d] 全套）：
+  - CALL mask（test 1）：0x42c31c2 / 0x42c34a2 / 0x42c353d（precall 三变体，C 函数分发路径旁）
+  - RET mask（test 2）：0x42c2df1 / 0x42c2e27（poscall + LINE 循环）
+  - 全部 call 0x42c2b10(L, event, -1)，edx=0(CALL)/1(RET)/4(LINE)
+- 0x42c2de0 起 = traceexec/poscall 混合体（savestack 用 [L+0x58] 铁证）。
+
+**二、missing piece 已补齐：hook = 「rcx=L 分发点」**
+增量 31/32 的结论「slot 值 patch 安全但无 rcx=L 分发点」现在失效——hook 就是分发点：
+```
+L->hook = 映像内 gadget（过校验器）→ jmp [slot 0x874a708] → slot 值 = 任意内存（不经校验）
+```
+- gadget 0x449e79d：`jmp qword [rip+...] → 0x874a708`（增量 31 已验冷槽）
+- 槽 0x874a708 现值 = stub 0x2dce00（ret 0），patch 无连带伤害
+- **与 21 系架构的差别：不再碰任何闭包 c.f（3-6min 检测器的唯一被检面）**；
+  新被检面 = L+0x88/L+0x7d/L+0x7e 三个 lua_State 堆字段，是否被检测未知（实验告知）。
+
+**三、执行计划（hook_arm.py，已设计待实弹）**
+1. find L（.data 全局 + gt 验证，ext_call.py 现成）
+2. VirtualAllocEx 0x1000 RWX → shellcode：计数器 + 命令块（flag/fn/arg/result），
+   有命令才调 scheduler(L, fn, arg)，无命令 10 条指令即返回
+3. WPM：slot=shellcode → L+0x88=gadget → L+0x7e=1 → L+0x7d=1
+4. RPM 轮询计数器上涨 = 链路通；然后 fn=CastSpellByID c.f（映像内 VA），arg=1006
+5. 验收 = 计数增长 + 10 分钟存活 + aura_reader 秒级识别心灵之火
+- 依据：hook 上下文是真帧（precall 中途），#19 的合成帧 div-trap 应不触发（pump 时代真帧 511+ 零 trap）。
+- shellcode 复用 ext_call.py 构造法（其头部有用户 2026-11-24「外部方案授权」记录）。
+
+**四、方法论沉淀**
+- capstone 生成器遇 invalid 字节静默断流：必须用 disasm_all 断流续扫 + consumed 核对。
+- capstone op_str 位移格式是 `[rcx + 0x78]`（空格+大写十六进制），substring 匹配先 normalize。
+- luaV_execute（0x444f968，57KB）全进程零引用（e8/e9/rel32/绝对指针全 0）——调用被 libxell 混淆计算，
+  xref 链路法对核心 VM 无效；但 callhook 调用点用「byte 访问 [reg+0x7d]」字节级 pattern 搜出来了。
+- 工具新增：hook_hunt.py（全 .text 慢扫）/hook_hunt2.py（字节级 pattern 预筛，秒级）/hook_hunt4.py
+  （mov+test+call 形态扫描）/fn_disasm2.py（无边界反汇编）/xref_any.py/pdata_lookup.py/gadget_verify.py。
