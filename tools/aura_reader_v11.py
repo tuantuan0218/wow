@@ -160,7 +160,11 @@ def main():
             if not h:
                 time.sleep(5); continue
 
-        found = scan_regions(hot)
+        # 2026-11-24 致命修复：hot 存的是 (lo, hi) 地址区间，scan_regions 按
+        # (base, size) 消费——直传 hot 会把「终点」当「长度」（2MB 窗口变
+        # 824GB 假区域，16MB 步长爬 5 万次，单轮 10 分钟+，100% CPU）。
+        # v11 上线以来每次会话僵死（06:50 全天、23:45、23:53）皆此因。
+        found = scan_regions([(lo, hi - lo) for lo, hi in hot])
         # 热点更新：本真扫到的记录地址并入窗口
         for sid, recs in found.items():
             for r in recs:
@@ -181,7 +185,7 @@ def main():
                         hot.append((a - WIN, a + WIN))
                         print(f'[sweep] +热点 {a:#x}（sid={sid}）', flush=True)
             print(f'[sweep] {len(hot)} 热点窗口, 用时 {time.time()-t:.1f}s', flush=True)
-            found = scan_regions(hot)   # 扫完立即用全量结果
+            found = scan_regions([(lo, hi - lo) for lo, hi in hot])   # 扫完立即用全量结果（同上类型混淆修复）
         # present 从零重算（无任何缓存语义）
         present = {}
         auras = []
