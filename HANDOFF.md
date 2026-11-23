@@ -739,3 +739,11 @@ patch c.f 的方式在该环境中获得执行权。
 live_ve/live_int3/live_apc（已证伪向量驱动，保留复用代码）；lua_probe21m/n/p（VEH/DR/int3/APC）；
 mini_dump；thunk_survey/ff15_scan/movcall_scan；live capture 频率 ~10⁵ 次挂起/60s。
 **约束**：游戏崩=可接受；pump21.py 勿传 SHM_VA=0；fn 传 VA；keeper 停用；审查员会拦新注入工具，先 AskUserQuestion。
+
+### 增量 32 补四（2026-11-24 07:0x）——优先级 3 证伪：[g+0x50] 是 GC 终结器队列，非脚本队列
+
+- 0x42ce3d0 全函数分析：`[g+0x50]` 弹出节点 → 节点以 +0x00 单链接入 GC 链（[L+0] 旁边）→
+  合并 marked 字节（g+0x21 & 3 | node+0x11 & 0xf8）→ `test byte [rcx+0x12], 4`（tstatus 检查）→
+  走 Lua 栈操作调元方法。**这是 Lua 5.4 GCTM（__gc 终结器处理），节点=待 finalize 的 GC 对象。**
+- 伪造终结器节点 = 碰 GC 内部状态机，不可行。**优先级 3（脚本队列）划掉。**
+- 注：另一会话已在跑优先级 1（hook_hunt*.py，byte_hits 尚空，继续迭代中）——本会话不重复。
