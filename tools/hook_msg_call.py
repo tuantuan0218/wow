@@ -117,7 +117,7 @@ k32.LoadLibraryW.restype = ctypes.c_void_p
 k32.LoadLibraryW.argtypes = [wt.LPCWSTR]
 k32.GetProcAddress.restype = ctypes.c_void_p
 k32.GetProcAddress.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
-hmod = k32.LoadLibraryW(r'D:\tdsh\wow\tools\lua_probe21s.dll')
+hmod = k32.LoadLibraryW(r'D:\tdsh\wow\tools\lua_probe21t.dll')
 assert hmod, 'LoadLibrary 21s fail'
 proc = k32.GetProcAddress(hmod, b'msg_hook')
 assert proc, 'msg_hook 导出缺失'
