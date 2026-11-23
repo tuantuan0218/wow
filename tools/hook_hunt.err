@@ -1,0 +1,9 @@
+  ...chunk 0x0 consumed 0x800000/0x800000 byte_hits=0 call_ind=6458
+  ...chunk 0x800000 consumed 0x7ffffc/0x800000 byte_hits=0 call_ind=8215
+  ...chunk 0x1000000 consumed 0x800000/0x800000 byte_hits=0 call_ind=8874
+  ...chunk 0x1800000 consumed 0x800000/0x800000 byte_hits=0 call_ind=9500
+  ...chunk 0x2000000 consumed 0x7fffff/0x800000 byte_hits=0 call_ind=18391
+  ...chunk 0x2800000 consumed 0x7fffff/0x800000 byte_hits=0 call_ind=25659
+  ...chunk 0x3000000 consumed 0x7fffff/0x800000 byte_hits=0 call_ind=34057
+  ...chunk 0x3800000 consumed 0x800000/0x800000 byte_hits=0 call_ind=47353
+  ...chunk 0x4000000 consumed 0x4d52ec/0x4d52ec byte_hits=0 call_ind=52745
