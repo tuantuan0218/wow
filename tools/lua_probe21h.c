@@ -73,7 +73,10 @@ __attribute__((used)) u64 hook_pre(int idx, u64 L, void *saved) {
     }
     u64 orig_plain = *(u64 *)(m + 0x08);
     u64 orig_vm    = *(u64 *)(m + 0xB8);
-    u64 orig = g_isvm ? orig_vm : orig_plain;
+    // 21i 路由修正（今日 #8/#9/#10 归一）：orig_plain 是冷槽旧值（stub），与被
+    // patch 函数语义无关。凡调被 patch 闭包/表条目者都期望原 CF——一律回
+    // orig_vm。verify_L+严格门只决定计数与泵消费，不决定路由。
+    u64 orig = orig_vm ? orig_vm : orig_plain;
     if (g_isvm && orig_vm) {
         *(DWORD *)((char *)shm + 0x0C) += 1;
         *(DWORD *)(m + 0x10) += 1;
