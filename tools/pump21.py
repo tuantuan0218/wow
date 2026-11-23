@@ -172,7 +172,31 @@ elif CMD == 'arm':
             off += n
     good = [x - 0x30 for x in closures if (rd(x - 0x30 + 0x10, 1) or b'\0')[0] == 6]
     print('[+] UnitHealth 闭包:', [hex(x) for x in good[:4]])
-    assert good, 'no closure'
+    # 21j 真闭包形状验证（#10/#11 根因：C++ 表数据条目 +0x30 恰为 CF 值被误 patch
+    # → 数据被当指针链解引用 → 延迟崩）。判据：
+    #   a) 两候选相距 <0x200 = 同数组相邻条目 → 全部拒绝
+    #   b) [clo+0x00]（GC next / vtable）∈ 映像 → C++ 对象 → 拒绝
+    #   c) [clo+0x38]（env）应 ∈ 堆范围且两真闭包同值
+    def looks_real(clo):
+        first = q(clo)
+        if BASE <= first < BASE + 0x8b34000:
+            return False, f'[clo]={first:#x}∈映像(vtable)'
+        env = q(clo + 0x38)
+        if not (0x10000 < env < 0x800000000000):
+            return False, f'env={env:#x} 不像指针'
+        return True, f'env={env:#x}'
+    real = []
+    for c in good:
+        ok, why = looks_real(c)
+        print(f'    候选 {c:#x}: {"真" if ok else "拒"} ({why})')
+        if ok:
+            real.append(c)
+    for i in range(len(real) - 1):
+        if abs(real[i + 1] - real[i]) < 0x200:
+            print('    ⚠ 候选相邻（同数组），全部拒绝'); real = []; break
+    assert real, '无通过形状验证的真闭包（提高 CF 扫描覆盖或换 API）'
+    good = real
+    print('[+] 验证后真闭包:', [hex(x) for x in good[:4]])
     wr(SHM_VA + ENT + 0x00, struct.pack('<Q', BASE + DATA_SLOT_RVA_T))
     wr(SHM_VA + ENT + 0xB8, struct.pack('<Q', CF))
     wr(SHM_VA + ENT + 0xC0, struct.pack('<Q', BASE + GADGET_RVA_T))
@@ -184,19 +208,26 @@ elif CMD == 'arm':
             break
         time.sleep(0.05)
     print('[+] arm status =', dq(SHM_VA + 0x28), '| 槽现值 =', hex(q(BASE + DATA_SLOT_RVA_T)))
+    # 21j 逐个 patch + vm_cnt 验活：不活立即还原换下一个（避免误 patch 停留）
+    winners = []
+    v0 = dq(SHM_VA + ENT + 0xB0)
     for clo in good[:2]:
         ok = wr(clo + 0x30, struct.pack('<Q', BASE + GADGET_RVA_T))
         print(f'[+] c.f {clo + 0x30:#x} = gadget ->', ok)
-    print('[*] 等 vm 计数增长（最多 15s）...')
-    v0 = dq(SHM_VA + ENT + 0xB0)
-    for _ in range(150):
-        if dq(SHM_VA + ENT + 0xB0) > v0:
-            print(f'[OK] tap 活了：vm_cnt {v0} → {dq(SHM_VA + ENT + 0xB0)}')
-            break
-        time.sleep(0.1)
-    else:
-        print('⚠ vm 计数没动（插件没调 UnitHealth？进游戏动一下）')
-    print(f'[SAVED] closures={",".join(hex(x + 0x30) for x in good[:2])}')
+        got = False
+        for _ in range(80):
+            if dq(SHM_VA + ENT + 0xB0) > v0:
+                got = True; break
+            time.sleep(0.1)
+        if got:
+            print(f'[OK] 该闭包活了：vm_cnt {v0} → {dq(SHM_VA + ENT + 0xB0)}')
+            winners.append(clo); v0 = dq(SHM_VA + ENT + 0xB0)
+        else:
+            print(f'[!] 无调用，还原 {clo + 0x30:#x} = CF')
+            wr(clo + 0x30, struct.pack('<Q', CF))
+    if not winners:
+        print('⚠ 没有闭包被调用（进游戏动一下再 arm，或换 API）')
+    print(f'[SAVED] closures={",".join(hex(x + 0x30) for x in winners)}')
 elif CMD == 'status':
     print(f'magic={q(SHM_VA + MAGIC):#x} armed={dq(SHM_VA + ARMED)} cmd_seq={q(SHM_VA + SEQ)} done_seq={q(SHM_VA + DONE)}')
     print(f'result={q(SHM_VA + RES)} ret_eax={q(SHM_VA + RET):#x} exec_cnt={q(SHM_VA + CNT)} last_L={q(SHM_VA + LASTL):#x}')
