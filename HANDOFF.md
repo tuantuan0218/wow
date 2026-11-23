@@ -636,3 +636,27 @@ HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝
 2. 若劫持版仍自杀 → 检测点在 SuspendThread 本身，考虑：不挂起直接窗口消息钩子/游戏空闲期（登录界面?）调用/纯 API 轮询方案。
 3. 若劫持版存活 → 施法验收：CastSpellByID(1006) + aura_reader 秒级识别 + 10 分钟零退出。
 4. 注意：新进程（17376）闭包/L/VM线程地址全部要重新拿（gt_closures.py + find_vmthread.py 重跑）。
+
+### 增量 32 补（2026-11-24 05:40）——外部方案三部曲 + 除零陷阱定性
+
+**一、外部方案基建（全部已 git）**
+- `ext_call.py`：SuspendThread + CreateRemoteThread shellcode 调调度器。首测（#16）：`scheduler(L, CastSpellByID闭包, 1006)` → eax=0，施法瞬间 aura 读到 buff 变化（04:50:32）→ **施法通道全链打通**；但 ~1s 后游戏**干净退出（无 dump 无 WER）**= 疑似检测「外来线程调 Lua」。
+- `hijack2.py`：SetThreadContext 线程劫持（无外来线程）+ 空闲期调用帧手术（fake ci 拷贝 + patch func）。
+  - #17（hijack v1）：fn 传闭包对象 → **#134 "Invalid function pointer"**（校验器 0x4402f0 拒堆指针）。**规则再实锤：调度器 fn 必须是映像内代码指针**（游戏自己也是 `lea rdx,[rip+...]` 传 .text 指针）。调度器回调约定反汇编确认：`fn(L, arg)`。
+  - #18（hijack v2）：fn=CastSpellByID c.f(0x6965e0) + fake 帧 → 无返回无 dump 静默死（疑似卡死被重启器杀）。
+  - #19（strfind 探针）：fn=strfind c.f + number arg → **INT_DIVIDE_BY_ZERO @ 0x4424649**（0x4424130 混淆函数内 div-trap）→ 定性：**合成帧过不了 trap 检查**（pump 时代真帧直调 511+ 次零 trap）。
+- `mini_dump.py`：外部 minidump 工具（卡死现场用）。
+
+**二、关键结构性新知（跨重启稳定）**
+- **L 定位**：`.data+0x828b6f8`（主 VM）/`.data+0x62ef4d8`（登录 VM）三会话稳定；主 VM 判据 = gt([L+0x90]) 含 UnitHealth。
+- **VM 线程** = 创建时间最早的线程（GetThreadTimes 排序）；空闲时 RIP 在 ntdll 等待。
+- **TString 布局**：next@0, ?@8, tt+hash@0x10, **len@0x18(u64)**, data@0x20。
+- **UnitHealth_C 序言**（0x1fa7b50）：push×4 + `lea rbp,[rsp-0x3f]` + `sub rsp,0x98` → **entry_rsp = rbp + 0x5F 恒成立**（read 捕获数据已验证）；4 push 后即 `mov [rbp+7],rcx` 存 L；`cmp byte [rip+...],sil` 全局标志检查 → 条件调 ci-setter。
+- **活帧捕获实测**：挂起-检查循环 60s 内 ~10⁵ 次尝试可捕获 UnitHealth_C 体内（rcx=L 在 +0x1e 处仍完好；深处被改写）。捕获率：UH 全身 ~60s/次；**早期窗口（rcx==L）更稀有**。
+- **干跑教训**：重定向必须修 RSP（否则 RET 弹错位=静默死）。静态扫描算 rsp delta 会被分支坑（差 8 字节）；**rbp+0x5F 动态法是正解**。
+
+**三、live_frame.py（v2.1，当前主战工具）**
+- 捕获 VM 线程于 UnitHealth_C 体内（真实 VM 调用帧 + 真实分发上下文）
+- cast 模式：patch func 槽→CastSpellByID 闭包、arg1→spellID；SetContext RIP=0x6965e0、RSP=rbp+0x5F、rcx=L；RET 回真实 VM 分发器 → poscall 正常收尾
+- 这是 pump 时代已验证调用风格的劫持复刻：真帧+真分发寄存器，理论上应过全部 trap
+- 待测：cast 首次实弹（等角色上线）
