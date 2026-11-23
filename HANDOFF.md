@@ -573,3 +573,8 @@ HPProbe v3 已部署到游戏 AddOns（HPProbe_v3.lua，范围 0-30000+二分尝
 5. 稳定后：泵验证（strfind 双数字注入）→ env 表找 GetSpellBookItemName → 心火书索引 → CastSpell 验收
 
 **工具现状**：pump21.py（显式闭包地址第 7 参/ARG2 双注入/fn 自动补 BASE/SHM_VA=0 自拒）、lua_probe21e~i.dll 序列（21h=诊断环+严格门+24B 还原，21i=错误路由已证伪勿用）、cold_slot_scan.py（scan/watch/report/check 四模式）、api_closures_now.json（本会话 env 走查结果，**地址随进程失效，方法可复用**：找闭包 +0x20 共享指针=env 表，val-first 走查）。
+
+**增量 30 补（04:05）——stub 实证 + 21j 回滚 + 零干扰基线**：
+- **stub 0x2dce00 = `ret 0` 纯空函数**（活体反汇编实证）。热补丁槽默认值=空函数。所以：非 VM 调用方路由到 stub=无害返回 0（21c/d 511+ 零崩的真正原因）；21i 恒发 orig_vm 把快路径（rcx=垃圾）送进 CF 本体=必崩（#11/#12）。**21i 已证伪，21j 已回滚**（lua_probe21j.dll = isvm 三元路由 + 21h 诊断环 + 24B 还原；pump21.py 已指向 21j）。
+- 用户实验前已报「反复挂」→ 环境自崩嫌疑未排除。**零干扰基线进行中**（PID 16336，不注入观察 10 分钟，~04:00 出结果）。RXP 插件嫌疑已排除（Nov 8 旧版在用，Lua 错误不腐坏 L）。
+- arm 新用法：`arm <shm> <cf_rva> <gadget_rva> <slot_rva> <显式闭包地址>`——闭包地址来自 env 表走查（见增量 30 正文的 val-first 方法），**别再用堆扫**（0x38 相邻对就是真闭包，但堆扫会混入数据假象；21j 相邻拒绝启发式已删）。
