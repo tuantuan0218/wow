@@ -56,3 +56,4 @@ CLAUDE.md
 # 运行时数据交接文件（reader→keeper，秒级重建）
 tools/aura_data*.json
 tools/last_pool.json*
+tools/keymux.json
