@@ -170,7 +170,7 @@ wr(shm_va + 0x28, struct.pack('<Q', bits))                  # arg
 wr(shm_va + 0x38, struct.pack('<Q', BASE + UH_CF_RVA))      # bp_rip
 wr(shm_va + 0x40, orig)                                     # orig_byte（handler 自恢复）
 wr(shm_va + 0x30, struct.pack('<Q', 1))                     # state = armed
-assert wr(BASE + UH_CF_RVA, b'Ì'), 'patch int3 失败'
+assert wr(BASE + UH_CF_RVA, b'\xCC'), 'patch int3 失败'
 print('[+] int3 已布防（1 字节），等待下次 UnitHealth 调用...')
 t0 = time.time()
 fired = False
@@ -182,7 +182,7 @@ while time.time() - t0 < 10:
         break
     time.sleep(0.002)
 # 保险恢复（正常应由 handler 自恢复）
-if rd(BASE + UH_CF_RVA, 1) == b'Ì':
+if rd(BASE + UH_CF_RVA, 1) == b'\xCC':
     wr(BASE + UH_CF_RVA, orig)
     print('[保险] int3 字节已恢复')
 if not fired:
