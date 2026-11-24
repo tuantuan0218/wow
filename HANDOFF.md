@@ -1114,3 +1114,49 @@ _errcode_probe.py（进行中）。
 
 **会话四 commit**：3709a50（清理 ruflo 残留 253 文件，备份
 D:/tdsh/wow_ruflo_backup_20261125_002533）+ 本 commit（HANDOFF 增量）。
+
+════════════════════════════════════════════════════════
+### ★★★★★★交接（2026-11-25 会话四后半·判别实验）——★v4 通道实测产生真实游戏内效果：反篡改拦截假设退场
+
+**一句话现状**：互斥字节轮询实证 SitStandOrDescendStart 主 action 被 v4 直连通道
+**真实执行**（call 后 +141.6ms 出现 0→1→0 完整生命周期）；CastSpellByID(588)
+经 wrapper 通道干净完成（stage=0x21），buff 是否上身待用户目视确认。
+「反篡改闸门拦截」假设对两函数均不成立，1006 无效果最可能=法术无效。
+
+**判别实验结果（全部可复现，脚本在 tools/）**：
+1. **E1=E2=0**（_errcode_e2e.py）：wrapper(1006) 与直连(SitStand) 两路径
+   stage=0x21 errcode=0，错误码全局 0x62a0be8 纹丝不动 → 无任何失败路径触发
+2. **互斥字节判活**（_mutex_poll.py）：2kHz 轮询 rva 0x86eb984，call 提交后
+   +141.6ms 捕获非零事件（0→1→0）→ **主 action 0x2c83150 完整执行**
+   （时序落后 c.f 返回 104ms ≈ 一帧，符合入队下一帧执行形态）
+3. **call 588**（_cast_test.py）：wrapper 闭包 0x15cabfd9f20，stage=0x21
+   123ms，disarm 逐字节还原，游戏存活 → 待目视确认心灵之火 buff
+
+**逆向定案（会话四后半新增）**：
+4. **前导闸对数字参数不执行**：入口 0x42c0630 对 tag==3 直接 mov eax,1 →
+   jne 真主体 → CastSpellByID(1006/588) 根本不进验证代码（E1=0 自洽）
+5. **跳表语义（待验，两份报告冲突）**：先出报告称「命中=放行白名单」；
+   后出细分析（_jt_probe）称反转——命中(含 precallC 两站点 0x42c32a1/0x42c3581)
+   → 上报函数+ret 0（拦截），未列入/桶零 → 放行。**因数字参数路径整个跳过
+   前导，此分歧不影响主线**，但做非数字参数调用前必须先裁决
+6. **真主体内两处验证（0x2cb83da/0x2cb8a5a）为纯形状检查**（E8/FF-mod），
+   失败走「错误码 rcx（如 0xC00）+ 统一处理函数」路径，不写 0x62a0be8；
+   wrapper 路径经 precallC call rdi，形状合法 → 通过
+7. **0x44238b0（守卫失败分支）noreturn**：0x400B 窗口 293 条指令无 div/idiv
+   无 ret → 守卫失败不可能静默返回（必走向深处，div-trap 在 callee 里）
+8. **蹦床 gadget 候选**：`48 83 C4 20/28 C3` 且 [X-5]==0xE8 共 10408 处
+   （前 20：0xb9967, 0x218377, 0x21c527…）——备用，当前不需要
+9. **勘误记录**：quick_probe3 称 SitStand +0x50 call 目标「0x1c93150 与
+   0x2c83150 不符」是它自己没换算 BASE（0x7ff7c2ba3150-0x7ff7bff20000=
+   0x2C83150，完全吻合），HANDOFF 原 0x2c83150 无需勘误
+
+**待办（下会话第一件事）**：
+- 用户目视确认：①角色姿态（SitStand 应已切换）②心灵之火 buff 是否上身（588）
+- 若 588 上身 → 解锁器通道完整成立，接入 PBRotate 决策层（用 /pbdumpbook
+  收集的有效 spellID，commit 9241965 已备好）
+- 若 588 未上身 → 唯一剩余候选=服务端静默拒绝插件施法，转服务端行为分析
+  （emo 同构对比，tools/emo_mechanism_analysis.md）
+
+**会话四后半工具**：tools/_errcode_e2e.py（判别编排）、tools/_mutex_poll.py
+（互斥判活，可复用）、tools/_idiv_check.py、tools/_cast_test.py、
+tools/_jt_probe*.py、tools/_quick_probe{1,2,3}.py、tools/_state_check.py
