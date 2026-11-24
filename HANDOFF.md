@@ -950,3 +950,5 @@ Python SetWindowsHookExW(WH_GETMESSAGE, 21s.msg_hook, 21s.dll, 主线程TID)   �
 **工具资产（全 git）**：flash_tap.py（v-final：scan/arm/status/call/hotscan/disarm，直连架构）、hook_arm2.py（v2.4，hook 监视器 noop 100% 可靠）、_flash_chatrun3.py（/script 触发器）、_exitcode_test.py（退出码抓取）、crash_41552_analysis.md / hook_arm2_report.md / flash_tap_report.md / emo_mechanism_analysis.md（四份深度报告）
 
 **约束**：游戏崩=可接受；不注入 DLL（全部外部 WPM+VirtualAllocEx）；不碰 SetWindowsHookEx；审查员会拦新注入类工具先 AskUserQuestion；c.f patch 暴露纪律 <2s/命令。
+
+> 归档：2026-11-24，HEAD b2af5f5 已打包至 D:\tdsh\wow_archive_20261124.zip（69.8 MB）。PR：gh 未认证，仅 push origin main，无 PR
