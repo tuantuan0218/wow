@@ -1199,3 +1199,46 @@ commit 9241965）出招 → flash_tap call 直发，替代「宏 + 按键」旧�
 /addon 侧 ADDON_ACTION_FORBIDDEN 对 tap 通道无影响（非插件路径）。
 
 **本节工具**：tools/_check588.py、tools/reader_run.log、tools/aura_data.json
+
+
+════════════════════════════════════════════════════════
+### ★★★★★交接（2026-11-25 会话四·凌晨）——两道门逆向 + 调度级换发（进行中）
+
+**会话主线**：施法链归因 → 两道门全解 → 调度级换发验证。
+
+**两道门（本会话逆向定案）**：
+- **门1（安全门）**：`[L+0xE0]+0` 处 qword 非 0 → 受保护函数静默 bail
+  （0x1a89cd9：`cmp [rax],rbx; je 动作路径`，exit 走 xor eax,eax; ret）。
+  forceinsecure()（rva 0x6a1c50）就是写这个字段。插件回调期游戏置位 → 我们全绿无效果之谜。
+- **门2（调用者校验陷阱）**：函数动作路径内校验调用者（0x1a8a289 `div rbx` 故意除零，
+  Security Crash 340）。取证：v4.2 清门1后 sit 真执行到门2 引爆。含多态自校验
+  （`xor rdx,[r8-8]` 混入调用点字节 + `mov [r8],rdx` 回写）。
+- **本服标准零售施法 API 无一可直调**：sit/cast 全带两道门。
+
+**通道演进**：
+- v4.1 哨兵过滤：shellcode 只偷 FlashTapDriver 魔法串（PbTap5v4）帧，secure 路径透传
+  ——修复偷到宏执行帧（MacroExecutionManager→SendText→strfind）触发 Security Crash 的根因
+- v4.2 安全门伪造：shellcode call 前清 [sec+0]、返回还原（throw 路径游戏回调收尾兜底）
+- cfswap/gtswap（flash_tap.py 新命令）：调度级换发——游戏自己 precallC 分发，门2 天然合法
+- 驱动 v2.1：pcall 错误去重打印 [FTD-ERR]
+
+**arm 计数器 = 派发反馈通道**（重要方法论）：换发后哨兵计数归零 = 派发成立。
+实测：驱动读 l_gt 节点 0x1b6bf63be20（/reload 前地址，重启后变）。
+
+**已证/未证**：
+- ✅ 派发链路成立（换发 OpenAllBags/OpenBackpack 后计数器归零）
+- ✅ precallC 校验器拦非映像 c.f（假闭包探针静默跳过后崩游戏——勿派发非 GC 对象！）
+- ❓ OpenAllBags 派发成功、无报错、但背包未开（本服 LClosure 实现存疑，或需 UI 状态）
+- ❓ sit 换发无效果（门1 竞态 or 更深层静默检查）
+- ⏳ 下一步：换发 CastSpellByID（0x6965e0 包装器版闭包）——字符串参数预期报
+  "spell not found" 类错误 → [FTD-ERR] 出现即证真身执行
+
+**坑（勿重蹈）**：
+1. 假闭包（非 GC 对象 + 非映像 c.f）派发 = 延迟崩溃，探针必须用真对象
+2. /reload 重建 Lua 环境——所有闭包/节点地址作废，必须重扫；stale state 文件直接 rm，
+   勿 disarm（会把旧地址写进新进程）
+3. 游戏崩溃后 Battle.net 自动重启，需用户重新登录进世界
+
+**硬件事件理论（待验证）**：/run 链（聊天键入）能施法 = Enter 键硬件事件在调用栈内；
+OnUpdate 无硬件事件 → 门1/保护检查拦截。若成立，方向 = PostMessage 键 + 换发组合，
+或找到硬件事件标志位后伪造（解锁器正统做法）。
