@@ -57,11 +57,3 @@ CLAUDE.md
 tools/aura_data*.json
 tools/last_pool.json*
 tools/keymux.json
-
-# Ruflo local secrets and runtime data
-.env
-.env.local
-.env.*.local
-.claude-flow/data/
-.claude-flow/logs/
-.claude-flow/sessions/
