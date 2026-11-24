@@ -88,3 +88,38 @@ python flash_tap.py <pid> disarm                    # 终态还原
 - `tools/crash_41552_analysis.md` — 41552 根因分析（§10 含 v2 结论）。
 - `tools/_flash_chatrun3.py` — /script 触发器（含打字回环自检；需健康输入管线）。
 - `tools/_exitcode_test.py` — 退出码抓取（0xC0000094 归因用）。
+
+## 8. 增量（2026-11-24 会话二）：嵌套调用被守卫证伪，e2e 首发定案
+
+**bootstrap 修复**：build_shellcode_v3 的 .threw 路径 b2af5f5 临场补丁存在槽位重叠
+（ci@[rsp+0x130] 8B 与 nCcalls@[rsp+0x132] 2B 重叠，还原时 ci 第 2~3 字节被污染）。
+已修：帧 0x138→0x148，nCcalls 独立槽 [rsp+0x140]（提取式单测验证通过）。
+
+**hotscan 批量 patch 致命**：本 boot 跑 hotscan（40 闭包/组闪 patch 0.8s×20 组），
+~2 分钟后 ERROR #134 "Invalid function pointer: <shellcode 页地址>"（Errors/
+2026-11-24_19.31.45_Error_30340.txt）。壳缓存了函数指针，周期校验器抓到非映像地址。
+→ **hotscan 废弃，单闭包 0.4s 闪修纪律保持**（多 boot 零击杀的暴露面）。
+
+**FlashTapDriver.lua addon 部署生效**：game_addons/FlashTapDriver/（OnUpdate 0.5s
+轮询五个候选：strfind/GetTime/UnitHealth/UnitCastingInfo/GetSpellCooldown，全部
+pcall 只读，/ftd 看计数）。arm 探测一次命中（strfind 0.4s 增量 1）——挂机零流量
+问题解除，触发不再依赖键盘/输入管线。
+
+**环境解封**：relaunch_game.py + _drive_login.py（Enter 盲驱，t=6s 进世界）——本
+boot 输入管线健康，登录不再依赖用户手动。
+
+**e2e 首发定案（关键证伪）**：arm ✓ → call 1006 → **stage=0xc（pre-call）退出码
+0xC0000094（div-trap）**。tap 命中合法（游戏自己调 strfind、令牌已盖），但 tap 内
+嵌套 luaD_call(CastSpellByID) 被令牌守卫拦截——**嵌套调用不继承令牌**，「pump 时代
+零击杀」的继承假设在 addon 上下文不成立。§6 备选案（mailbox 下一帧消费）同样会死
+（消费时仍是嵌套调用）。报告 §6 作废。
+
+**转向（待实证）——偷梁换柱**：不嵌套新调用。tap 内改写当前这次已盖章调用的栈帧：
+ci=[L+0x40]，ci->func 指向的栈 TValue value.gc 改为 CastSpellByID 闭包（tt 不动），
+func+0x10 写参数 TValue（1006, tt=3），ci->base=func+0x10、L->top=func+0x20，尾跳
+CastSpellByID 的 c.f（rcx=L）。precall 已过守卫，返回由引擎 poscall 正常收算。
+同构 emo「引擎边界执行」。已派 reviewer 复核（CallInfo 布局/守卫二次校验/返回值语义）。
+
+新增工具：tools/_paste_probe.py（剪贴板+Ctrl+V 输入通道探针，本 boot 未完成验证）、
+tools/_drive_login.py（Enter 盲驱登录）、tools/_addon_e2e.py（arm→call→disarm→
+连发→存活观察编排器）、tools/_flash_chatrun3.py（路径改为脚本相对）。
