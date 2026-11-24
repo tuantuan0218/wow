@@ -1032,3 +1032,85 @@ closure 当 target（用不同闭包）。
 
 **会话三全部 commit**：160bd58（v4 实现）→ 97ece44（call 加固）→ 4ae9f58（报告 §9）
 → a208c56（nup>=1 修正）→ ba4a2a6（验收通过+报告 §10）→ 592765a（nup 条件化）
+
+---
+
+════════════════════════════════════════════════════════
+### ★★★★★交接（2026-11-25 会话四·归因深挖）——调用者验证（防篡改闸刀）发现 + v4 偏移四重裁决
+
+**一句话现状**：v4 偷梁换柱的偏移与协议**全部正确**（四重独立实证）；
+「无效果」最大嫌疑 = 真身入口的**调用者验证**（返回地址必须 ∈ 映像内 + call 指令形状
++ 调用点跳表）——v4 直调的返回地址在 VirtualAllocEx 外部页，必被拒。错误码全局
+0x62a0be8（失败时写 0x154/0x156）是下次 e2e 的判别读数点。
+
+**本轮裁决与发现（全部只读实证，勿重做）**：
+
+1. **偏移裁决：flash_tap.py 的 ci@L+0x40 / func@ci+8 正确**。四重证据：
+   index2adr 真身 0x42bf270 硬编码 `mov rax,[rcx+0x40]; mov rcx,[rax+8]`；
+   活帧 func==ci->base-0x18 恒成立；172 万采样 tt=6 命中 18954 vs ci+0 全假阳性；
+   UnitHealth 活体命中与 gt closure 逐位相等。
+   早前反汇编报告的「0xe0 是 ci」是**误读**：0x42bf0d0 确为
+   `mov rax,[rcx+0xe0]; ret`，但它返回**进程级全局调度/反篡改状态块**
+   （G->rootgc 下 4 个 lua_State 共享同一指针，2500 次采样恒定）——不是 ci。
+
+2. **0x6965e0 身份定案**：被 6 个 protected API 共用的通用 -10003 转发包装器
+   （gettop→checkstack→pushvalue 参数→pushvalue upvalue[0]→insert→docall）。
+   CastSpellByID 真身闭包 = upvalue[0]，c.f rva **0x2cb7bf0**（gt 里第二副本直接挂它）。
+   顺带修正三处误标：0x42c11c0=lua_pushvalue（非 index2adr，真的在 0x42bf270）、
+   0x68a070=懒初始化+1s 节流服务入口（非施法业务）、0x42bf620=lua_checkstack（非 settop）。
+
+3. **关键分化**：TargetLastEnemy(0x1d75840) / CastSpell(0x2cb1d00) /
+   SitStandOrDescendStart(0x1a89c90) / SpellStopCasting(0x275ef80) 的 gt 闭包
+   **直接挂真身 c.f**（无包装器、无 docall、无嵌套 luaD_call）；只有 CastSpellByID
+   因包装器结构必然过 docall→luaD_call→precallC→令牌守卫链。
+
+4. **CastSpellByID 真身结构**：0x2cb7bf0 是防篡改前导（入口 call 0x42c0630
+   检查 arg1，数字则 jne 真主体 0x2cb82a5；验证闸刀检查立即返回地址
+   ∈[BASE+0x1000,+0x44d62ec) + [ret-5]==0xE8 形状 + 调用点跳表分发）；
+   失败汇聚 0x2cb811c → call 0x2cbb8b3 → **写 0x154 到错误码全局 0x62a0be8**。
+   真主体内还有两处同模式验证（0x2cb83da / 0x2cb8a5a）。未发现无条件静默
+   return 0 路径。
+
+5. **SitStandOrDescendStart 闸门平反**：0x2c83150 的「单次闸门」实为**重入互斥**
+   （忙标志 @rva 0x86eb984，执行完自动清 0，当前两实例都读到 0）。
+   故「角色站着」不能归因于闸门——反而指向同一根因：调用者验证拒绝。
+   该函数永远返回 0 结果（xor eax,eax 设计如此），Lua 侧无返回值变化属正常。
+
+6. **「私服 API 空壳」假设证伪**：api_full_map.json 全表 392 条逐一反汇编，
+   真·空壳仅 2 个（0.5%，且是映射错误的双占）。引擎几乎每个 C 函数尾部
+   挂花指令块（clc;jae / jl;jge / js;jns 互补对 + iretd 死字节）——
+   **任何「前 N 字节有 ret」的朴素判据（含 trap_scan.json 的 clean/trapped
+   计数）不可靠**。
+
+7. **API 表可当场翻倍**：gt 走查法（val-first 48B 节点）对当前进程实测可产
+   ~1090 条名字→c.f（现 api_full_map.json 仅 392 条，交集 362 条 RVA 逐字节一致，
+   build 未变）。CastSpellByID 本 boot 有 2 个副本（0x6965e0 安全版 + 0x2cb7bf0
+   trap 版）。GetSpellInfo/GetSpellBookItemInfo 本 boot 不在 gt（API env 表独立
+   现象复现）——法术书枚举纯外部无解，走 addon 通道（PixelBridge.lua /pbbook
+   slot 1..400 全扫已实现，改一行可全量收集）。
+
+8. **环境事实**：boot pid 28148（e2e 验收那次）已于 11-25 凌晨自行退出；
+   新实例 pid 7776，BASE 同。旧 boot 期间 Lua 近乎静止（4 秒内 top/ci 零变化）、
+   FlashTapDriver 未加载——重跑 e2e 需先恢复游戏内 Lua 活动。
+
+**归因张力（reviewer 指出，未解）**：v4-wrapper 路径真身经嵌套 precallC 调入，
+立即返回地址在映像内且合法——按调用者验证逻辑应当放行，却静默失败。故开火者
+可能更早：入口 0x42c0630 检查语义、嵌套 precallC 令牌守卫良性失败、或 docall
+对手工 ci 抛错被吞。**判别实验**：e2e 前外部写 0 清零 0x62a0be8（.data 可写），
+调用后读值——写入点归因分析进行中（_errcode_probe）。
+
+**蹦床修复预案（reviewer 校正过，勿按初版写）**：初版「push resume; push fake_ret;
+jmp c.f」有 bug——resume 落 entry[rsp+8] 即被调函数 shadow space，必被
+`mov [rsp+8],rbx` 覆写。正确：push resume → push×4 哑元 → push X → jmp c.f，
+resume 落 +0x28 安全区；X 取 .text 中 `E8 rel32 48 83 C4 20 C3` 尾模式
+（call f; add rsp,0x20; ret）中 48 83 C4 20 C3 的地址，[X-5]==0xE8 天然满足。
+**前置条件**：先确认跳表分发是「范围+形状」还是「精确枚举白名单」——
+若是后者，任意 gadget 地址照样拒，蹦床方案不成立。
+
+**会话四工具产出（全部只读探针）**：tools/_disasm_probe{,2..8}.py（含
+_disasm_probe_out.txt 等）、tools/_layout_probe{..9}.py、tools/_deep_probe.py /
+_deep_dis.py / _deep_dump.py / _deep_raw.py / _deep_micro.py / _deep_xref.py、
+_errcode_probe.py（进行中）。
+
+**会话四 commit**：3709a50（清理 ruflo 残留 253 文件，备份
+D:/tdsh/wow_ruflo_backup_20261125_002533）+ 本 commit（HANDOFF 增量）。
