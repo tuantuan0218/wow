@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: FlashTapDriver
+## Notes: 闪修 tap 触发器——OnUpdate 保活 tap 候选函数（arm 探测/call 窗口依赖）
+## Author: local
+## Version: 1.0
+FlashTapDriver.lua
