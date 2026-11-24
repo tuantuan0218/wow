@@ -8,7 +8,13 @@ sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 PID = int(sys.argv[1])
 BASE = 0x7ff7bff20000
 FN = int(sys.argv[2], 16) if len(sys.argv) > 2 and sys.argv[2] != '0' else BASE + 0x3032580
-ARG = int(sys.argv[3], 0) if len(sys.argv) > 3 else 0
+ARG = 0
+if len(sys.argv) > 3:
+    _a = sys.argv[3]
+    if '.' in _a or 'e' in _a.lower():
+        ARG = struct.unpack('<Q', struct.pack('<d', float(_a)))[0]
+    else:
+        ARG = int(_a, 0)
 MODE = int(sys.argv[4]) if len(sys.argv) > 4 else 0
 CLOSURE_NAME = sys.argv[5] if len(sys.argv) > 5 else ''
 CLOSURE = int(sys.argv[6], 16) if len(sys.argv) > 6 else 0
