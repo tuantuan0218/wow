@@ -16,7 +16,14 @@ local function tick()
   cnt = cnt + 1
   -- 哨兵串做 needle 与 pattern，2 参调用（top=base+2）：偷梁换柱只重写
   -- arg1/arg2，多出的尾随参数会被 0x6965e0 包装器复制转发给真身——勿加参
-  pcall(strfind, SENT, SENT)
+  local ok, a, b = pcall(strfind, SENT, SENT)
+  if not ok then
+    -- 每种错误只报一次（防刷屏）；哨兵串变了说明 strfind 被换成目标了
+    if err_last ~= tostring(a) then
+      err_last = tostring(a)
+      print("[FTD-ERR]", err_last)
+    end
+  end
 end
 
 f:SetScript("OnUpdate", function(_, dt)

@@ -579,5 +579,136 @@ elif CMD == 'disarm':
     os.remove(STATE)
     print('[OK] 已还原（closure c.f / slot1），与原状态逐字节一致')
 
+elif CMD == 'cfswap':
+    """调度级 c.f 直换：tap 闭包 c.f → 目标闭包 c.f（映像内），窗口期 spam 清零
+    [sec+0]（门1 伪造），游戏自己 precallC 分发（门2 调用者校验天然成立）。
+    用法: flash_tap.py <pid> cfswap <目标函数名> [持续秒=2.5]
+    依据（2026-11-25 两道门逆向）：门1 [L+0xE0]+0 非 0 静默 bail（rva 0x1a89cd9）；
+    门2 调用者校验陷阱 div rbx（rva 0x1a8a289，Security Crash 340）。"""
+    import threading
+    name = ARGS[0].encode() if ARGS else b'SitStandOrDescendStart'
+    DUR = float(ARGS[1]) if len(ARGS) > 1 else 2.5
+    sec = q(L + 0xE0)
+    assert sec, 'sec_ctx 空'
+    orig_sec0 = q(sec)
+    print(f'[+] sec_ctx={sec:#x} 原值[+0x00]={orig_sec0:#x}')
+    cands2 = walk_gt_all(name)
+    assert cands2, f'{name} 无闭包'
+    tgt_closure, tgt_cf = cands2[0]
+    assert BASE < tgt_cf < BASE + 0x10000000, f'目标 c.f={tgt_cf:#x} 不在映像内（门2 需映像内分发）'
+    print(f'[+] 目标 {name.decode()}: closure={tgt_closure:#x} c.f rva={tgt_cf - BASE:#x}')
+    scands2 = walk_gt_all(b'strfind')
+    assert scands2, 'strfind 无闭包'
+    tap_closure, tap_orig_cf = scands2[0]
+    print(f'[+] tap 闭包 strfind: {tap_closure:#x} orig c.f rva={tap_orig_cf - BASE:#x}')
+    stop = threading.Event()
+
+    def spam_sec0():
+        while not stop.is_set():
+            try:
+                wpq(sec, 0)
+            except Exception:
+                break
+            time.sleep(0.001)
+    try:
+        wpq(tap_closure + 0x30, tgt_cf)
+        print(f'[+] c.f 直换生效: strfind → {name.decode()}，spam 清零 {DUR}s …')
+        threading.Thread(target=spam_sec0, daemon=True).start()
+        t0 = time.time()
+        while time.time() - t0 < DUR:
+            alive, ec = process_alive()
+            if not alive:
+                print(f'[!!] 进程死亡 退出码={ec}（新 boot 地址全变，无需还原）')
+                stop.set()
+                sys.exit(2)
+            time.sleep(0.05)
+    finally:
+        stop.set()
+        alive, _ = process_alive()
+        if alive:
+            wpq(tap_closure + 0x30, tap_orig_cf)
+            wpq(sec, orig_sec0)
+            print('[+] 已还原（c.f / sec[+0]）')
+    print('[done] 观察游戏内效果')
+
+elif CMD == 'gtswap':
+    """gt 条目直换：把 gt 里 'strfind' 条目的 val 直接指向目标闭包——驱动调用
+    strfind() 时 precallC 派发目标闭包本体：闭包身份/c.f/返回地址全链合法
+    （c.f 直换只换指针，闭包身份仍是 strfind，身份校验会识破）。
+    窗口期 spam 清零 [sec+0]（门1），门2 由游戏自身分发天然成立。
+    用法: flash_tap.py <pid> gtswap <目标函数名> [持续秒=2.5]"""
+    import threading
+    name = ARGS[0].encode() if ARGS else b'SitStandOrDescendStart'
+    DUR = float(ARGS[1]) if len(ARGS) > 1 else 2.5
+    sec = q(L + 0xE0)
+    assert sec, 'sec_ctx 空'
+    orig_sec0 = q(sec)
+    tgts = walk_gt_all(name)
+    assert tgts, f'{name} 无闭包'
+    tgt_closure = tgts[0][0]
+    isC = b1(tgt_closure + 0x12)
+    print(f'[+] 目标 {name.decode()}: closure={tgt_closure:#x} isC={isC}（0=LClosure Lua 函数，同样走游戏分发）')
+    print(f'[+] 目标 {name.decode()}: closure={tgt_closure:#x}')
+    # 找 gt 里 strfind 的全部节点（val TValue @ node+0，value@0/tt@+8）
+    # 同时扫 l_gt(L+0x90) 与 registry globals（HANDOFF 增量11：两份表独立）
+    tables = [('l_gt', q(L + 0x90))]
+    G = q(L + 0x38)
+    registry = q(G + 0xb8)          # registry TValue 的 value
+    arr = q(registry + 0x20)        # registry array
+    for idx in (1, 2):              # array[1]/array[2]（TValue 24B 步长，0 起）
+        t = q(arr + idx * 24)
+        if 0x100000000 < t < 0x800000000000 and b1(t + 0x10) == 5:
+            tables.append((f'registry[{idx}]', t))
+    nodes = []
+    for tname, tbl in tables:
+        if not (0x100000000 < tbl < 0x800000000000):
+            continue
+        node = q(tbl, 0x28)
+        for i in range(1 << 18):
+            nk = node + i * 48
+            kptr = q(nk, 24)
+            if not (0x100000000 < kptr < 0x800000000000):
+                continue
+            if b1(kptr + 0x10) not in (4, 20):
+                continue
+            nb = rd(kptr + 0x20, 32)
+            if nb.split(b'\x00')[0] != b'strfind' or b1(nk + 8) != 6:
+                continue
+            nodes.append(nk)
+            print(f'[+] strfind 节点 {nk:#x}（{tname}）')
+    print(f'[+] strfind 节点 ×{len(nodes)}: {[hex(n) for n in nodes]}')
+    saved = [(nk, q(nk, 0)) for nk in nodes]
+    stop = threading.Event()
+
+    def spam_sec0():
+        while not stop.is_set():
+            try:
+                wpq(sec, 0)
+            except Exception:
+                break
+            time.sleep(0.001)
+    try:
+        for nk, _ in saved:
+            wpq(nk, tgt_closure)   # val.value = 目标闭包（tt 仍=6 不动）
+        print(f'[+] gt 条目直换生效: strfind → {name.decode()}，spam 清零 {DUR}s …')
+        threading.Thread(target=spam_sec0, daemon=True).start()
+        t0 = time.time()
+        while time.time() - t0 < DUR:
+            alive, ec = process_alive()
+            if not alive:
+                print(f'[!!] 进程死亡 退出码={ec}（新 boot 地址全变，无需还原）')
+                stop.set()
+                sys.exit(2)
+            time.sleep(0.05)
+    finally:
+        stop.set()
+        alive, _ = process_alive()
+        if alive:
+            for nk, old in saved:
+                wpq(nk, old)
+            wpq(sec, orig_sec0)
+            print('[+] 已还原（gt 条目 / sec[+0]）')
+    print('[done] 观察游戏内效果')
+
 else:
     print(f'未知命令 {CMD}')
