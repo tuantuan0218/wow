@@ -889,3 +889,28 @@ Python SetWindowsHookExW(WH_GETMESSAGE, 21s.msg_hook, 21s.dll, 主线程TID)   �
 - 结构偏移：G->mt[]@G+0x110、G->tm[]@G+0x158、GC 头 tt@+0x10/nupvalues@+0x13。
 - 工具新增：hook_arm.py/hook_arm2.py（arm/status/call/closures/flash/disarm）、crash_41552_analysis.md（236 行根因报告）、emo_mechanism_analysis.md（emo 机制报告）。
 - 运行期注意：L 的 hookmask/allowhook 游戏运行期自己会动（41552 观察到 allow 被游戏置 0、另一 boot 原生 mask=1）——WPM 后要复查。
+
+════════════════════════════════════════════════════════
+### 增量 35（2026-11-24 中午，v2.4 战役）——✅ 客户端壳防护终极定案：令牌守卫 + fiber 语义
+
+**实验矩阵**（8 boot，全部 relaunch+Enter 盲驱进世界，详见 tools/hook_arm2_report.md）：
+| 实验 | 结果 |
+|---|---|
+| v2.2 arm 只挂 hook 3min | 存活 ✓（计数 ~2.4 万/s） |
+| v2.2 call CastSpellByID | 死（无日志） |
+| v2.3 noop（scheduler+stub2） | 通道冻结：调度器**从不返回** → 弃帧 → 出口守卫 div-trap |
+| v2.4 noop（手工 setjmp） | 通过 ✓（done=1/errcode=0/游戏存活） |
+| v2.4 call CastSpellByID / strfind / fake闭包(ret0 stub) / 清hookmask | **全部死，退出码恒 0xC0000094** |
+
+**根因（守卫完整逆向，0x42c2630(L, site_id)）**：
+- precallC（0x42c3020）在 c.f 执行前：校验器(0x4402f0) → **令牌守卫(0x42c2630, 站点0x322)** → call c.f
+- 守卫：0x4423770(L+0x18)→对象→[obj] 加密令牌 → 固定 XOR 密钥(0x9d/a2/7f/55/ea/8a/f1/32)解混淆 → 与 0x42bf0d0(L) 返回的引擎期望值比较 → 失配 call 0x44238b0(expected, site_id, 0x322) → div-trap
+- 语义：**令牌由引擎在正常调用路径成对盖章**；从 callhook 发起的 precall 跳过盖章 → 必失配 → 与调用目标无关（假闭包+映像内 ret0 也死）
+- 调度器 0x42c36c0 = **fiber 语义**：调用即协程切换，永不返回调用方；弃帧恢复时出口守卫（站点 340，0x4424130）再杀
+- 结论：**callhook 上下文内无法执行任何深层游戏调用**；hook 通道退化为非侵入操作（计数/状态/邮箱，noop 100% 可靠，hook_arm2.py v2.4 保留）
+
+**第一性原理综合（解锁器最终架构）**：
+- 唯一带合法令牌的执行上下文 = **游戏自己发起的调用**（precall 正常盖章）——pump 时代 511+ 零击杀的原因
+- c.f patch 唯一死因 = 3-6min 周期检测器盯暴露时长
+- → **闪修 c.f tap**：patch strfind 闭包 c.f（毫秒~秒级窗口）→ 游戏自己调用时在合法上下文执行命令（嵌套 luaD_call 调目标闭包）→ 立即还原。emo 逆向（tools/emo_mechanism_analysis.md）同构验证：emo 也在引擎边界执行、不中途直调
+- 进行中：tools/flash_tap.py（实测见增量 36）

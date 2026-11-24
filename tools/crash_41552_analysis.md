@@ -2,7 +2,7 @@
 
 ## 0. 结论速览
 
-**根因**：CALL-mask hook 在 VM 执行中途（SmoothStatusBar.lua:14 的 precall 内）触发后，我们在 shellcode 里直接调 `scheduler(L, CastSpellByID_c.f, 1006)`。`CastSpellByID` 的引擎包装函数（0x6965e0）假设自己运行在一个**正常的 C 闭包（CClosure）上下文**里——它通过伪索引 `−10019`（= curr_func 的 `upvalue[16]`）取真身闭包，再把栈上所有活跃值复制一遍当参数转发。hook 时刻 `curr_func` 是**被打断帧的 Lua 闭包（LClosure）**，`upvalue[16]` 的读取（`closure+0x38+16×24 = closure+0x1B8`）远超 LClosure 对象本身，读到相邻堆的**垃圾 TValue**（tt 字节 = 0x18）。
+**根因**：CALL-mask hook 在 VM 执行中途（SmoothStatusBar.lua:14 的 precall 内）触发后，我们在 shellcode 里直接调 `scheduler(L, CastSpellByID_c.f, 1006)`。`CastSpellByID` 的引擎包装函数（0x6965e0）假设自己运行在一个**正常的 C 闭包（CClosure）上下文**里——它通过伪索引 `−10003`（= `LUA_REGISTRYINDEX−3`，即 curr_func 的 **upvalue[0]**；index2adr 0x42bf270：`r9d = −10002−(−10003) = 1`，TValue @ `closure+0x38`）取真身闭包转发。hook 时刻 `curr_func` 是**被打断帧的 Lua 闭包（LClosure）**，其 `closure+0x38` 槽实为 `UpVal* upvals[0]` 指针——按 C 闭包的 TValue 布局解读后：val=UpVal* 堆指针、tt=相邻 upvals[1] 槽的低字节（堆垃圾 0x18）。
 
 precall 发现这个垃圾对象不是函数（tt≠6），转入 `__call` 元方法路径：`mt = G->mt[0x18]` —— tt=0x18 越界溅射进 `G->tm[]`（元方法名字符串表）拿到 **TString "__concat"**；随后 `luaH_getstr("__concat"字符串, "__call"字符串)` 把字符串当 Table 用：`[str+0x28]`（"__concat" 数据后的 8 字节）= NULL → `cmp byte [0+0x20], 4` → **ACCESS_VIOLATION 读 0x20**。纯 AV，与 trap/校验器无关。
 
@@ -134,7 +134,7 @@ G+0x158 起        G->tm[]   元方法名字符串数组：
   G+0x1D8 = 0x15d434d2410 = "__call"     ← tm[16]，TM_CALL=16 ✓
 ```
 
-T = `"__concat"` ⟹ `[G + tt*8 + 0x110]` 落在 G+0x1D0 ⟹ **tt = 24 (0x18)** —— 一个非法类型标签，把 `G->mt[]`（仅约 5 个有效槽）的读出下标溅射进了相邻的 `G->tm[]` 数组。
+T = `"__concat"` ⟹ `[G + tt*8 + 0x110]` 落在 G+0x1D0 ⟹ **tt = 24 (0x18)** —— 一个非法类型标签，把 `G->mt[]`（仅约 5 个有效槽）的读出下标溅射进了相邻的 `G->tm[]` 数组。垃圾 tt=0x18 的来源见 §6.3：upvals[0] 槽被当 TValue 解读时，tt 字节取的是相邻 upvals[1] 槽的低字节。
 
 ## 6. tt=0x18 的垃圾 TValue 从哪来：−10019 伪索引越界读 LClosure
 
@@ -177,7 +177,7 @@ slot[12..22]: 逐项与 slot[0..10] 完全一致     ← pushvalue 复制 + inse
 
 slot[12]=slot[0]、slot[13]=slot[1]、slot[16]=slot[4]、slot[18]=slot[6]…… 逐项核对全部吻合——这正是「pushvalue(1..n) 复制 11 份 + pushvalue(−10019) + insert(n+1)」的确凿指纹。崩溃日志 Lua 栈里渲染的 22 个 temporary（11 个 nil + 1 个 `<secret><no value>` + 10 个 nil）= slot[0..21]，其中 `<secret><no value>` 就是 slot[11]（tt=0x18 被错误处理器渲染成 secret）。
 
-### 6.3 伪索引 −10019 的解析（index2adr 0x42bf270）
+### 6.3 伪索引 −10003 的解析（index2adr 0x42bf270）
 
 ```
 0x42bf2a2: cmp edx, 0xffffd8f0 ; jle …        ; LUA_REGISTRYINDEX = −10000（特判）
@@ -186,20 +186,20 @@ slot[12]=slot[0]、slot[13]=slot[1]、slot[16]=slot[4]、slot[18]=slot[6]…… 
 0x42bf2e1: rcx = [rax+8]  (ci->func, TValue*)
 0x42bf2e4: r8  = [rcx]     (curr_func, GCobj*)
 0x42bf2eb: movzx eax, byte ptr [r8 + 0x13]     ; nupvalues
-0x42bf2f0: cmp r9d, eax                        ; r9d = −10002−idx = 17（对 −10019）
+0x42bf2f0: cmp r9d, eax                        ; r9d = −10002−idx = 1（对 −10003）
 0x42bf2f3: jg dummy                            ; 越界 → 静态 dummy TValue
-0x42bf2f5: … upvalue 地址 = curr_func + 0x38 + 16×24 = curr_func + 0x1B8
+0x42bf2f5: … upvalue 地址 = curr_func + 0x38 + (1−1)×24 = curr_func + 0x38
 ```
 
-崩溃时 `L->ci = 0x15e71cc8058`，`ci->func` 指向 slot[−1]（val=0x15e1b387a70, tt=6, **LClosure**，即 SmoothStatusBar 的闭包）。该函数 upvalue 数 ≥17（否则走 dummy 分支），而 LClosure 的实际布局是 `0x20 + nup×8`（`p@0x18; UpVal* upvals[]@0x20`），**远小于 0x1B8** —— `+0x1B8` 读到的是闭包对象之后相邻堆的 9 字节：`val=0x15e19113be0, tt=0x18`（该 LClosure 本体不在 dump 内存范围内，但 tt=0x18 这一非法标签已足以证明是堆垃圾）。
+崩溃时 `L->ci = 0x15e71cc8058`，`ci->func` 指向 slot[−1]（val=0x15e1b387a70, tt=6, **LClosure**，即 SmoothStatusBar 的闭包）。对 CClosure，`closure+0x38` 起是 24B 步长的真 upvalue 数组，upvalue[0]=真身闭包 TValue；但对 **LClosure**，`closure+0x30` 是 Proto*、`closure+0x38` 是 `UpVal* upvals[0]` 指针槽——把该槽当 TValue 读：`val = upvals[0]`（UpVal* 堆指针），`tt = 相邻 upvals[1] 槽的低字节 = 堆垃圾 0x18`（该 LClosure 本体不在 dump 内存范围内，但 tt=0x18 这一非法标签已足以证明读到了非 TValue 布局）。
 
-> 正常路径为什么安全：`CastSpellByID` 在 Lua 里被调用时走 precallC，`curr_func` 是引擎注册的 **CClosure**（0x38 处起是 24 字节步长的真 upvalue 数组，0x1B8 正落在 ≥17 个 upvalue 的合法范围内），upvalue[16] 是引擎预存的真身闭包。调度器裸调打断了这个前提。
+> 正常路径为什么安全：`CastSpellByID` 在 Lua 里被调用时走 precallC，`curr_func` 是引擎注册的 **CClosure**（nup=2，`closure+0x38` 是合法 upvalue[0]=真身闭包 TValue，读出 tt=6），包装器协议成立。调度器裸调把 curr_func 换成了被打断帧的 LClosure，打破了该前提。
 
 ## 7. 三项假说检验
 
 | 假说 | 结论 | 依据 |
 |---|---|---|
-| (a) 重入污染 | **成立（根因，但具体机制是 curr_func 协议破坏）** | hook 时刻 VM 处于 precall 中途，`curr_func` 是被打断帧的 LClosure；CastSpellByID 包装经 −10019 伪索引对其做 C 闭包 upvalue 读 → OOB。gettop=11 也取到的是被打断帧的活跃值，pushvalue 复制风暴进一步污染栈（每条命令在栈上留下 12+ 槽垃圾）。 |
+| (a) 重入污染 | **成立（根因，但具体机制是 curr_func 协议破坏）** | hook 时刻 VM 处于 precall 中途，`curr_func` 是被打断帧的 LClosure；CastSpellByID 包装经 −10003 伪索引对其做 C 闭包 upvalue 读 → LClosure 的 upvals[0] 槽被当 TValue → 垃圾 tt。gettop=11 也取到的是被打断帧的活跃值，pushvalue 复制风暴进一步污染栈（每条命令在栈上留下 12+ 槽垃圾）。 |
 | (b) ci->[0x10]=top+0x960 / ar 破坏 CastSpellByID 假设 | **不成立（非因果）** | 崩溃点在元方法查找阶段，早于任何对 ci->top/ar 的消费；callhook 的 growstack（0x42c2bb8）反而保证了栈余量。 |
 | (c) trap/校验器 | **排除** | 异常是纯 ACCESS_VIOLATION（0xc0000005 读 NULL+0x20），非除零/int3 类 trap；0x4402f0 校验器在调度器与 callhook 中均正常通过。 |
 
@@ -234,3 +234,15 @@ slot[12]=slot[0]、slot[13]=slot[1]、slot[16]=slot[4]、slot[18]=slot[6]…… 
 - minidump 解析：MINIDUMP 头 → StreamType 4（ModuleList，确认 BASE=0x7ff7bff20000）、6（ExceptionStream，内嵌 x64 CONTEXT）、5（MemoryList，5319 段共 33MB）。.pdata 不在 dump 内存中，崩溃 boot 函数边界用「Rip−0x80..Rip 对齐扫描 + 寄存器一致性」确认。
 - 崩溃点函数边界、调用链反汇编：`tools/fn_disasm2.py <pid> 42cb830 100` 等（rva 已修正，且经多 boot 锚点验证稳定）。
 - 关键固定 rva：luaD_callhook=0x42c2b10，调度器=0x42c36c0（`call [rbp+0x148]` 返回 0x42c373a），precall=0x42c3020（hook 测试 @0x42c31c2，另两变体 @0x42c34a2/0x42c353d），luaD_call=0x42c2a10，docall=0x42bf4f0，gettmbyobj=0x42ccf30，luaH_getstr=0x42cb830（叶子变体 0x42cb8d0），index2adr=0x42bf270，checkstack=0x42bf620，pushvalue=0x42c11c0，insert=0x42c03b0，gettop=0x42c01c0。结构偏移：TValue=24B（val@0, tt@+8），GC 头 tt@+0x10/nupvalues@+0x13，G->mt[]@G+0x110，G->tm[]@G+0x158，L: top=+0x28, base=+0x30, G=+0x38, ci=+0x40, errorJmp=+0xd0, hook=+0x88, hookmask=+0x7d, allowhook=+0x7e。
+
+
+---
+
+## 10. 后续实测补充（hook_arm2 v2.2–v2.4，2026-11-24）
+
+根因修复实验的完整结论（详见 hook_arm2_report.md）：
+
+1. **正确协议的 Lua 调用（func TValue=CastSpellByID CClosure, arg=1006, luaD_call）从 callhook 上下文发起依然死亡**——退出码 `0xC0000094 (INT_DIVIDE_BY_ZERO)` = 游戏反篡改 **div-trap**（日志落盘不稳定，但退出码恒定；29336 的同型 trap 有日志，站点不同）。
+2. 陷阱源头已逆向定位：**precallC 在执行 c.f 前调用令牌守卫 `0x42c2630(L, site_id)`**——从 `0x4423770(L+0x18)` 解引用取加密令牌 qword，按固定 XOR 密钥（0x9d/0xa2/0x7f/0x55/0xea/0x8a/0xf1/0x32）逐字节解混淆，与 `[0x42bf0d0(L)]`（引擎当前调度状态的期望值）比较，不匹配则 `call 0x44238b0(expected, site_id, 0x322)` → div-trap（本站点安全码 0x322）。从 callhook 直接发起的 precallC 跳过了引擎"成对盖章"步骤，令牌必然失配。fake 闭包（c.f=映像内 ret0 stub）、strfind、CastSpellByID 三种目标全部死于同一陷阱（stage=12，luaD_call 内部）。
+3. **调度器 0x42c36c0 是 fiber/协程语义**：调用后不返回调用方（noop 面包屑实证：stub2 执行完、[L+0xd0] 被恢复、游戏存活，但 callhook/shellcode 帧被整体跳过，allowhook 永久=0）；被挂起的帧稍后被引擎恢复时，在调度器出口守卫 `0x4424130` 处再次 div-trap（29336 崩溃日志：trap@0x4424649 ← scheduler epilogue 0x42c3772 ← shellcode，SECURITY-CODE 340）。
+4. **结论：callhook 上下文内任何深层游戏调用（precallC / 调度器）都被完整性网拦截。hook 通道只能承载非侵入操作（计数、读状态、命令邮箱落盘）。任意 Lua 命令必须走命令队列 + 引擎侧消费（像素桥/PBRotate 生产架构）。**

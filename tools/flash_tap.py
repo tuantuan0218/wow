@@ -1,0 +1,429 @@
+# -*- coding: utf-8 -*-
+# flash_tap.py — 闪修 c.f tap：把 strfind 闭包的 c.f 指针闪改为 gadget→shellcode，
+# 在游戏自己 precall 分发的 c.f 调用点（令牌守卫盖章 ✓）内做协议正确的嵌套
+# luaD_call，执行完尾跳原 c.f 透传。patch 窗口压到 <2s/命令，避开 3-6 分钟周期检测器。
+#
+# 原理（crash_41552_analysis.md §10 + hook_arm2_report.md）：
+#   1) 令牌守卫 0x42c2630 只拦"非游戏发起"的 precallC——游戏自己 precall 分发的
+#      c.f tap 已盖章，tap 内嵌套 luaD_call 继承守卫有效性（pump 时代 511+ 零击杀实证）
+#   2) c.f patch 唯一死因 = 周期检测器 → patch 窗口毫秒~秒级
+#
+# cmd block @ code_page+0x200：
+#   +0x00 counter  +0x08 flag  +0x10 target_closure  +0x18 arg位型
+#   +0x20 done  +0x28 errcode  +0x30 stage  +0x48 orig_cf
+# shellcode @ code_page+0（tap 入口，rcx=L，strfind c.f 约定）：
+#   计数++ → flag? → setjmp 节点 → func/arg TValue @ L->top → luaD_call(L,槽,0)
+#   → 恢复 top/errorJmp → done/errcode → passthrough：mov rcx,L; jmp [orig_cf]
+#
+# 用法：
+#   python flash_tap.py <pid> scan                # 列出全部 strfind 闭包副本
+#   python flash_tap.py <pid> arm                 # 活跃度选点 → patch c.f
+#   python flash_tap.py <pid> status
+#   python flash_tap.py <pid> call [spellid] [target_closure_hex]
+#   python flash_tap.py <pid> disarm
+import ctypes, ctypes.wintypes as wt, struct, sys, os, json, time
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+
+ARGS = sys.argv[3:]
+CMD = sys.argv[2] if len(sys.argv) > 2 else 'arm'
+PID = int(sys.argv[1])
+
+LUA_D_CALL_RVA = 0x42c2a10
+SETJMP_RVA = 0x446fa00
+GADGET_SCAN_RVA = 0x449e798
+SLOT1_RVA = 0x874a708
+L_ANCHOR_RVAS = (0x65481b0, 0x65481e0, 0x828b6f8)
+STATE = 'flash_tap_state.json'
+CB_OFF = 0x200
+
+k32 = ctypes.WinDLL('kernel32')
+psapi = ctypes.WinDLL('psapi')
+k32.OpenProcess.restype = ctypes.c_void_p
+k32.ReadProcessMemory.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)]
+k32.WriteProcessMemory.restype = wt.BOOL
+k32.WriteProcessMemory.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)]
+k32.VirtualAllocEx.restype = ctypes.c_void_p
+k32.VirtualAllocEx.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, wt.DWORD, wt.DWORD]
+h = k32.OpenProcess(0x1FFFFF, False, PID)
+assert h, 'OpenProcess fail'
+
+def module_base():
+    class MI(ctypes.Structure):
+        _fields_ = [('lpBaseOfDll', ctypes.c_void_p), ('SizeOfImage', ctypes.c_uint32), ('EntryPoint', ctypes.c_void_p)]
+    mods = (ctypes.c_void_p * 8)(); need = ctypes.c_uint32(0)
+    psapi.EnumProcessModulesEx(h, ctypes.byref(mods), ctypes.sizeof(mods), ctypes.byref(need), 3)
+    assert mods[0], 'EnumProcessModulesEx 空——进程已死？'
+    mi = MI()
+    psapi.GetModuleInformation(h, ctypes.c_void_p(mods[0]), ctypes.byref(mi), ctypes.sizeof(mi))
+    return mi.lpBaseOfDll
+
+BASE = module_base()
+
+def rd(va, size):
+    buf = ctypes.create_string_buffer(size)
+    got = ctypes.c_size_t(0)
+    if k32.ReadProcessMemory(h, ctypes.c_void_p(va), buf, size, ctypes.byref(got)):
+        return buf.raw[:got.value]
+    return b''
+
+def q(va, off=0):
+    d = rd(va + off, 8)
+    return struct.unpack('<Q', d)[0] if len(d) == 8 else 0
+
+def b1(va, off=0):
+    d = rd(va + off, 1)
+    return d[0] if d else None
+
+def wpm(va, data):
+    ok = k32.WriteProcessMemory(h, ctypes.c_void_p(va), data, len(data), None)
+    assert ok, f'WPM fail @ {va:#x}'
+
+def wpq(va, val):
+    wpm(va, struct.pack('<Q', val))
+
+def process_alive():
+    k32.GetExitCodeProcess.argtypes = [ctypes.c_void_p, ctypes.POINTER(wt.DWORD)]
+    code = wt.DWORD(0)
+    hh = k32.OpenProcess(0x0400, False, PID)
+    if not hh:
+        return False, 'no-handle'
+    k32.GetExitCodeProcess(hh, ctypes.byref(code))
+    return code.value == 259, hex(code.value)
+
+def find_L():
+    for rva in L_ANCHOR_RVAS:
+        cand = q(BASE + rva)
+        if not (0x100000000 < cand < 0x800000000000):
+            continue
+        gt = q(cand + 0x90)
+        if not (0x100000000 < gt < 0x800000000000):
+            continue
+        if b1(gt + 0x10) == 5:
+            return cand
+    return None
+
+def find_gadget1():
+    d = rd(BASE + GADGET_SCAN_RVA, 0x20)
+    for i in range(len(d) - 6):
+        if d[i] == 0xff and d[i + 1] == 0x25:
+            disp = struct.unpack_from('<I', d, i + 2)[0]
+            if (GADGET_SCAN_RVA + i + 6 + disp) & 0xffffffff == SLOT1_RVA:
+                return BASE + GADGET_SCAN_RVA + i
+    return None
+
+def walk_gt_all(name):
+    """返回该名字的全部函数闭包 [(closure, cf), ...]"""
+    gt = q(L + 0x90)
+    node = q(gt, 0x28)
+    res = []
+    want = name
+    for i in range(1 << 18):
+        nk = node + i * 48
+        kptr = q(nk, 24)
+        if not (0x100000000 < kptr < 0x800000000000):
+            continue
+        if b1(kptr + 0x10) not in (4, 20):
+            continue
+        nb = rd(kptr + 0x20, 32)
+        nz = nb.split(b'\x00')[0]
+        if nz != want:
+            continue
+        if b1(nk + 8) != 6:
+            continue
+        vptr = q(nk, 0)
+        res.append((vptr, q(vptr, 0x30)))
+    return res
+
+def build_shellcode_v3(code_page, setjmp_va, call_va):
+    cb = code_page + CB_OFF
+    sc = bytearray()
+    # ---- tap 入口 (rcx=L；strfind c.f 约定，args 在 Lua 栈上不动) ----
+    sc += b'\x53'                                        # push rbx
+    sc += b'\x56'                                        # push rsi
+    sc += b'\x48\x81\xec\x38\x01\x00\x00'                # sub rsp, 0x138
+    sc += b'\x48\x89\xcb'                                # mov rbx, rcx            rbx = L
+    sc += b'\x48\xbe' + struct.pack('<Q', cb)            # mov rsi, cmd_block
+    sc += b'\x48\xff\x06'                                # inc qword [rsi]         tap 计数
+    sc += b'\x80\x7e\x08\x01'                            # cmp byte [rsi+8], 1
+    jne_pass = len(sc)
+    sc += b'\x0f\x85\x00\x00\x00\x00'                    # jne .pass（rel32）
+    sc += b'\xc6\x46\x08\x00'                            # mov byte [rsi+8], 0     清 flag
+    # --- setjmp 节点（node @ rsp: prev@+0, buf@+0x10, 划水@+0x120/0x128）---
+    sc += b'\x48\x8b\x83\xd0\x00\x00\x00'                # mov rax, [rbx+0xd0]
+    sc += b'\x48\x89\x04\x24'                            # mov [rsp], rax
+    sc += b'\x48\xc7\x44\x24\x10\x00\x00\x00\x00'        # mov qword [rsp+0x10], 0
+    sc += b'\x48\x8d\x4c\x24\x10'                        # lea rcx, [rsp+0x10]
+    sc += b'\x45\x31\xd2'                                # xor r10d, r10d
+    sc += b'\x4c\x89\xd2'                                # mov rdx, r10
+    sc += b'\x48\xb8' + struct.pack('<Q', setjmp_va)     # mov rax, setjmp
+    sc += b'\xff\xd0'                                    # call rax
+    sc += b'\x85\xc0'                                    # test eax, eax
+    jne_threw = len(sc)
+    sc += b'\x0f\x85\x00\x00\x00\x00'                    # jne .threw
+    # --- 嵌套 luaD_call（cast）---
+    sc += b'\x48\x89\xa3\xd0\x00\x00\x00'                # mov [rbx+0xd0], rsp     errorJmp = node
+    sc += b'\x48\x8b\x43\x28'                            # mov rax, [rbx+0x28]     func 槽
+    sc += b'\x48\x8b\x4e\x10'                            # mov rcx, [rsi+0x10]     target closure
+    sc += b'\x48\x89\x08'                                # mov [rax], rcx
+    sc += b'\x48\xc7\x40\x08\x06\x00\x00\x00'            # mov qword [rax+8], 6
+    sc += b'\x48\xc7\x40\x10\x00\x00\x00\x00'            # mov qword [rax+0x10], 0
+    sc += b'\x48\x8b\x4e\x18'                            # mov rcx, [rsi+0x18]     arg 位型
+    sc += b'\x48\x89\x48\x18'                            # mov [rax+0x18], rcx
+    sc += b'\x48\xc7\x40\x20\x03\x00\x00\x00'            # mov qword [rax+0x20], 3
+    sc += b'\x48\xc7\x40\x28\x00\x00\x00\x00'            # mov qword [rax+0x28], 0
+    sc += b'\x48\x83\x43\x28\x30'                        # add qword [rbx+0x28], 0x30
+    sc += b'\x48\xc7\x46\x30\x0c\x00\x00\x00'            # stage=12 pre-call
+    sc += b'\x48\x89\x84\x24\x20\x01\x00\x00'            # mov [rsp+0x120], rax    存 func 槽
+    sc += b'\x48\x89\xc2'                                # mov rdx, rax
+    sc += b'\x45\x31\xc0'                                # xor r8d, r8d
+    sc += b'\x48\x89\xd9'                                # mov rcx, rbx
+    sc += b'\x48\xb8' + struct.pack('<Q', call_va)       # mov rax, luaD_call
+    sc += b'\xff\xd0'                                    # call rax
+    sc += b'\x48\x8b\x94\x24\x20\x01\x00\x00'            # mov rdx, [rsp+0x120]
+    sc += b'\x48\x89\x53\x28'                            # mov [rbx+0x28], rdx     恢复 top
+    sc += b'\x48\xc7\x46\x30\x0d\x00\x00\x00'            # stage=13 post-call
+    jmp_finish = len(sc)
+    sc += b'\xe9\x00\x00\x00\x00'                        # jmp .finish
+    # .threw:
+    threw = len(sc)
+    sc += b'\x48\x89\x84\x24\x28\x01\x00\x00'            # mov [rsp+0x128], rax    存 errcode
+    sc += b'\x48\x8b\x94\x24\x20\x01\x00\x00'            # mov rdx, [rsp+0x120]    func 槽
+    sc += b'\x48\x89\x53\x28'                            # mov [rbx+0x28], rdx     恢复 top
+    sc += b'\x48\x8b\x84\x24\x28\x01\x00\x00'            # mov rax, [rsp+0x128]
+    sc += b'\x48\x89\x46\x28'                            # mov [rsi+0x28], rax     errcode
+    sc += b'\x48\xc7\x46\x30\x0e\x00\x00\x00'            # stage=14 throw 已接住
+    # .finish:
+    finish = len(sc)
+    sc += b'\x48\x8b\x04\x24'                            # mov rax, [rsp]          prev
+    sc += b'\x48\x89\x83\xd0\x00\x00\x00'                # mov [rbx+0xd0], rax     恢复 errorJmp
+    sc += b'\x48\xc7\x46\x20\x01\x00\x00\x00'            # done=1
+    # .pass（含 flag=0 直通）:
+    sc += b'\x48\x89\xd9'                                # mov rcx, rbx            rcx = L（透传）
+    sc += b'\x48\x8b\x46\x48'                            # mov rax, [rsi+0x48]     orig c.f
+    sc += b'\x48\x81\xc4\x38\x01\x00\x00'                # add rsp, 0x138
+    sc += b'\x5e'                                        # pop rsi
+    sc += b'\x5b'                                        # pop rbx
+    sc += b'\xff\xe0'                                    # jmp rax                 尾跳原 c.f
+    out2 = threw                                         # jne_pass 直通目标 = .threw? 不——直通应跳过全部
+    # 修正：jne_pass 目标 = .pass 起点（=当前位置之前的 passthrough 序列）
+    # passthrough 序列起点 = len(sc) - 23（mov rcx(3)+mov rax(4)+add(7)+pop(1)+pop(1)+jmp(2)=18? 实际算）
+    pass_start = len(sc) - (3 + 4 + 7 + 1 + 1 + 2)
+    struct.pack_into('<i', sc, jne_pass + 2, pass_start - (jne_pass + 6))
+    struct.pack_into('<i', sc, jne_threw + 2, threw - (jne_threw + 6))
+    struct.pack_into('<i', sc, jmp_finish + 1, finish - (jmp_finish + 5))
+    assert len(sc) < CB_OFF, f'shellcode 总长超限: {len(sc)}'
+    return bytes(sc)
+
+L = find_L()
+assert L, 'L 未找到（角色可能未进世界）'
+print(f'[+] L = {L:#x}')
+SLOT1_VA = BASE + SLOT1_RVA
+
+if CMD == 'scan':
+    cands = walk_gt_all(b'strfind')
+    print(f'strfind 闭包副本 ×{len(cands)}:')
+    for v, cf in cands:
+        print(f'  closure={v:#x} cf={cf:#x} (rva {cf - BASE:#x})')
+    json.dump([[hex(v), hex(c)] for v, c in cands], open('flash_tap_cands.json', 'w'), indent=1)
+
+elif CMD == 'arm':
+    if os.path.exists(STATE):
+        print(f'[!] 已有状态文件 {STATE}，先 disarm')
+        sys.exit(1)
+    d = rd(BASE + LUA_D_CALL_RVA, 5)
+    assert d == bytes.fromhex('48895c2410'), f'luaD_call 首字节漂移: {d.hex()}'
+    d = rd(BASE + SETJMP_RVA, 3)
+    assert d == bytes.fromhex('488911'), f'setjmp 首字节漂移: {d.hex()}'
+    g1 = find_gadget1()
+    assert g1, 'gadget 定位失败'
+    cands = []
+    for nm in (b'strfind', b'GetTime', b'UnitHealth', b'UnitCastingInfo', b'GetSpellCooldown'):
+        got = walk_gt_all(nm)
+        for v, cf in got:
+            cands.append((nm.decode(), v, cf))
+    assert cands, 'gt 走查无候选 tap 目标（角色可能未进世界）'
+    print(f'[+] tap 候选 ×{len(cands)}')
+    code_page = k32.VirtualAllocEx(h, None, 0x1000, 0x3000, 0x40)
+    assert code_page, 'VirtualAllocEx fail'
+    sc = build_shellcode_v3(code_page, BASE + SETJMP_RVA, BASE + LUA_D_CALL_RVA)
+    wpm(code_page, sc)
+    wpm(code_page + CB_OFF, b'\x00' * 0x50)
+    print(f'[+] shellcode @ {code_page:#x}（{len(sc)}B）')
+    # 活跃度选点：逐个闪 patch 0.6s 测计数增量，选最高者
+    best, best_delta, best_orig, best_nm = None, -1, None, None
+    cb = code_page + CB_OFF
+    orig_slot1 = q(SLOT1_VA)
+    tap_override = int(ARGS[0], 16) if ARGS and not ARGS[0].startswith('--') else None
+    if tap_override:
+        best, best_orig, best_nm, best_delta = tap_override, q(tap_override + 0x30), 'override', 999
+        print(f'[+] 覆盖 tap 目标: closure={tap_override:#x} orig cf={best_orig:#x}')
+    wpq(SLOT1_VA, code_page)              # 探测期/终态 slot1 → shellcode
+    if not tap_override:
+      try:
+          deadline = time.time() + 100      # 等世界加载完成（Lua 变热）
+          rnd = 0
+          while time.time() < deadline and best_delta <= 0:
+              rnd += 1
+              for nm, v, cf in cands[:8]:
+                  orig = q(v + 0x30)
+                  wpq(cb, 0)
+                  wpq(v + 0x30, g1)         # 闪 patch
+                  time.sleep(0.4)
+                  delta = q(cb)
+                  wpq(v + 0x30, orig)       # 立即还原
+                  if delta > 0:
+                      print(f'  probe r{rnd} {nm:14s} closure={v:#x}: 0.4s 增量 {delta}')
+                  if delta > best_delta:
+                      best, best_delta, best_orig, best_nm = v, delta, orig, nm
+                  if best_delta > 0:
+                      break
+              if best_delta <= 0:
+                  print(f'  [round {rnd}] 0 命中，等世界加载…')
+      finally:
+          if best is None or best_delta <= 0:
+              wpq(SLOT1_VA, orig_slot1)     # 超时仍无活跃候选则还原 slot1
+    assert best is not None and best_delta > 0, '无活跃 tap 候选（世界内未被调用）'
+    print(f'[+] 选定 {best_nm} closure={best:#x}（{best_delta}/0.6s），orig cf={best_orig:#x} (rva {best_orig - BASE:#x})')
+    # 终态 patch：c.f → gadget；slot1 已在探测期指向 shellcode
+    wpq(best + 0x30, g1)
+    wpq(cb + 0x48, best_orig)
+    print(f'[+] tap 已挂: closure+0x30 = gadget {g1:#x}，slot1 = shellcode')
+    json.dump({'pid': PID, 'L': L, 'code_page': code_page, 'gadget1': g1,
+               'tap_closure': best, 'orig_cf': best_orig, 'orig_slot1': orig_slot1,
+               'probe_delta': best_delta},
+              open(STATE, 'w'), indent=1)
+    print('[OK] arm 完成（patch 窗口已开启，记得 call 后 disarm）')
+
+elif CMD == 'status':
+    st = json.load(open(STATE))
+    cp = st['code_page']; cb = cp + CB_OFF
+    alive, ec = process_alive()
+    patched = q(st['tap_closure'] + 0x30) == st['gadget1']
+    print(f"alive={alive}({ec})  L={st['L']:#x}  tap_closure={st['tap_closure']:#x}  patched={patched}")
+    print(f"counter={q(cb)}  flag={b1(cb + 8):#x}  target={q(cb + 0x10):#x}  arg={q(cb + 0x18):#x}")
+    print(f"done={q(cb + 0x20)}  errcode={q(cb + 0x28):#x}  stage={q(cb + 0x30):#x}")
+
+elif CMD == 'call':
+    nums = [a for a in ARGS if not a.startswith('--')]
+    ARG = int(nums[0], 0) if nums else 1006
+    st = json.load(open(STATE))
+    cp = st['code_page']; cb = cp + CB_OFF
+    clo = st.get('call_target') or 0
+    if len(nums) > 1:
+        clo = int(nums[1], 16)
+    assert clo, 'call 需要 target closure（call <spellid> <closure_hex>，闭包地址来自 arm 输出/gt 走查）'
+    argbits = struct.unpack('<Q', struct.pack('<d', float(ARG)))[0]
+    print(f'[+] 提交: target={clo:#x} arg={ARG}')
+    wpq(cb + 0x10, clo)
+    wpq(cb + 0x18, argbits)
+    wpq(cb + 0x20, 0)
+    wpq(cb + 0x28, 0)
+    wpq(cb + 0x30, 0)
+    c0 = q(cb)
+    wpm(cb + 8, b'\x01')
+    t0 = time.time()
+    ok = False
+    try:
+        while time.time() - t0 < 1.5:
+            time.sleep(0.02)
+            if q(cb + 0x20) == 1:
+                err = q(cb + 0x28)
+                print(f'[OK] 通道完成: counter={q(cb)} errcode={err:#x} stage={q(cb + 0x30):#x} 耗时{(time.time() - t0) * 1000:.0f}ms')
+                ok = True
+                break
+            alive, ec = process_alive()
+            if not alive:
+                print(f'[!!] 进程终止 退出码={ec} stage={q(cb + 0x30):#x}')
+                sys.exit(2)
+        if not ok:
+            print(f'[!] 1.5s 未命中（strfind 未被调用？）counter={q(cb)}')
+    finally:
+        # 无条件立即还原 c.f（窗口不变量）
+        wpq(st['tap_closure'] + 0x30, st['orig_cf'])
+        print(f'[+] c.f 已还原（窗口 {(time.time() - t0) * 1000:.0f}ms）')
+
+elif CMD == 'hotscan':
+    """全 gt C 闭包热点普查：分组批量 patch → 命中组二分 → 报告热函数。"""
+    import math
+    gt = q(L + 0x90)
+    node = q(gt, 0x28)
+    closures = []
+    seen = set()
+    for i in range(1 << 18):
+        nk = node + i * 48
+        kptr = q(nk, 24)
+        if not (0x100000000 < kptr < 0x800000000000):
+            continue
+        if b1(kptr + 0x10) not in (4, 20):
+            continue
+        if b1(nk + 8) != 6:
+            continue
+        v = q(nk, 0)
+        if v in seen:
+            continue
+        if b1(v + 0x10) != 6 or b1(v + 0x12) != 1:
+            continue
+        seen.add(v)
+        nm = rd(kptr + 0x20, 32).split(b'\x00')[0].decode('utf-8', 'replace')
+        closures.append((nm, v, q(v, 0x30)))
+    print(f'[+] gt C 闭包（去重）: {len(closures)}')
+    code_page = k32.VirtualAllocEx(h, None, 0x1000, 0x3000, 0x40)
+    sc = build_shellcode_v3(code_page, BASE + SETJMP_RVA, BASE + LUA_D_CALL_RVA)
+    wpm(code_page, sc)
+    wpm(code_page + CB_OFF, b'\x00' * 0x50)
+    cb = code_page + CB_OFF
+    orig_slot = q(SLOT1_VA)
+    wpq(SLOT1_VA, code_page)
+    hot = []
+    try:
+        G = 40
+        for gi in range(0, len(closures), G):
+            grp = closures[gi:gi + G]
+            origs = [(v, q(v + 0x30)) for nm, v, cf in grp]
+            wpq(cb, 0)
+            for v, o in origs:
+                wpq(v + 0x30, code_page and g1 if False else BASE + 0x449e79d)
+            time.sleep(0.8)
+            c = q(cb)
+            for v, o in origs:
+                wpq(v + 0x30, o)
+            if c > 0:
+                print(f'  组 {gi}-{gi+len(grp)}: 命中 {c} → 二分')
+                cur = grp
+                while len(cur) > 1:
+                    half = len(cur) // 2
+                    origs = [(nm, v, q(v + 0x30)) for nm, v, cf in cur]
+                    wpq(cb, 0)
+                    for nm, v, o in origs[:half]:
+                        wpq(v + 0x30, BASE + 0x449e79d)
+                    time.sleep(0.8)
+                    c = q(cb)
+                    for nm, v, o in origs[:half]:
+                        wpq(v + 0x30, o)
+                    cur = cur[:half] if c > 0 else cur[half:]
+                nm, v, cf = cur[0]
+                # 复测确认
+                orig = q(v + 0x30)
+                wpq(cb, 0)
+                wpq(v + 0x30, BASE + 0x449e79d)
+                time.sleep(1.0)
+                c2 = q(cb)
+                wpq(v + 0x30, orig)
+                hot.append((nm, v, c2, c))
+                print(f'  ★ 热点: {nm} closure={v:#x} cf_rva={cf - BASE:#x} 复测 {c2}/s')
+            if len(hot) >= 5:
+                break
+    finally:
+        wpq(SLOT1_VA, orig_slot)
+    print(f'[+] 热点清单: {[(nm, hex(v), c) for nm, v, c, _ in hot]}')
+    json.dump([[nm, hex(v), c] for nm, v, c, _ in hot], open('flash_tap_hot.json', 'w'), indent=1)
+
+elif CMD == 'disarm':
+    st = json.load(open(STATE))
+    wpq(st['tap_closure'] + 0x30, st['orig_cf'])
+    wpq(SLOT1_VA, st['orig_slot1'])
+    os.remove(STATE)
+    print('[OK] 已还原（closure c.f / slot1），与原状态逐字节一致')
+
+else:
+    print(f'未知命令 {CMD}')
