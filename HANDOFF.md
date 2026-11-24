@@ -1160,3 +1160,42 @@ D:/tdsh/wow_ruflo_backup_20261125_002533）+ 本 commit（HANDOFF 增量）。
 **会话四后半工具**：tools/_errcode_e2e.py（判别编排）、tools/_mutex_poll.py
 （互斥判活，可复用）、tools/_idiv_check.py、tools/_cast_test.py、
 tools/_jt_probe*.py、tools/_quick_probe{1,2,3}.py、tools/_state_check.py
+
+════════════════════════════════════════════════════════
+### ★★★★★★★终局（2026-11-25 会话四收官）——✅✅✅ 解锁器通道端到端实证生效：aura 落体 mechanized 闭环
+
+**一句话现状**：v4 通道 cast CastSpellByID(1006/2791) 后 aura **真实落体**
+（内存 aura 记录 dur=600000ms / 1h，aura_reader 独立确认 present）——
+解锁器施法链路端到端生效实锤。会话三「1006 无效果」谜团解体：通道一直是通的，
+当时只是没看 buff 栏。588 无效果=低阶法术未持有（被 1006 替换），与反篡改无关。
+
+**机械化证据链（tools/_check588.py + aura_reader_v11，全程无人工目视）**：
+| 时点 | 操作 | aura 扫描 |
+|---|---|---|
+| 02:50 | 基线 | 全空 |
+| 02:52 | call 588 | 无 588 |
+| 02:53 | call 1006 | **1006 落体**（dur 600000ms，serial 匹配）|
+| 02:57 | call 2791 | **2791 落体**（dur 1h）；aura_reader 独立报 present:[1006,14818] |
+| 02:59 | 重发 588 | 仍无 588；1006/2791 在场 |
+
+正对照（1006/2791 落体）证明「tap→偷梁换柱→CastSpellByID→服务端接受→aura
+落内存」整链灵敏可靠；588 作为阴性对照（未持有法术）行为符合预期。
+
+**目标问题终答**：
+- 「静默失败的反篡改闸门」：**不存在**。E1=E2=0、数字参数短路前导闸、
+  precallC 站点在枚举表内、SitStand/TLE 无闸、mutex 判活证明 action 执行、
+  0x44238b0 noreturn 但守卫实际通过。会话三的「无效果」=观察缺失+无效法术 ID
+- 「能通过闸门的调用方式」：**v4 偷梁换柱即终态**，无需任何改造
+  （蹦床 v5 取消）。有效 spellID 是唯一变量
+- SitStandOrDescendStart：action 完整执行（mutex 0→1→0 @+141.6ms）；
+  姿态目视确认仍欠（用户未回报，非阻断项）
+
+**aura_reader_v11 补充认知**：无状态全堆扫描，PID 自动探测，**无需按 boot
+重标定**（历史「地址表硬编码」疑虑仅适用于 hp_stream）；但 KNOWN 名单不含
+588，判形逻辑在 tools/_check588.py 有独立副本（sid∈{588,1006,2791,14818}）。
+
+**下会话接入项**：PBRotate 决策层用有效 spellID（/pbdumpbook 全量收集，
+commit 9241965）出招 → flash_tap call 直发，替代「宏 + 按键」旧链路；
+/addon 侧 ADDON_ACTION_FORBIDDEN 对 tap 通道无影响（非插件路径）。
+
+**本节工具**：tools/_check588.py、tools/reader_run.log、tools/aura_data.json
