@@ -399,12 +399,15 @@ elif CMD == 'call':
     if len(nums) > 1:
         clo = int(nums[1], 16)
     assert clo, 'call 需要 target closure（call <spellid> <closure_hex>，闭包地址来自 arm 输出/gt 走查）'
-    # 防御校验：目标必须是 CClosure（tt=6、isC≠0、nupvalues 足够——包装器经 -10003 读 upvalue）
+    # 防御校验：目标必须是 CClosure（tt=6、isC≠0）；c.f 在映像内。
+    # nup 校验只对包装器型 c.f（rva 0x6965e0，经 -10003 读 upvalue[1] 取真身）：
+    # 包装器需 nup>=1；直连 C 函数（如 SitStandOrDescendStart nup=0）无此约束。
     assert b1(clo + 0x10) == 6, f'目标闭包 tt={b1(clo + 0x10)} 非 function（地址错？）'
     assert b1(clo + 0x12) == 1, f'目标闭包 isC={b1(clo + 0x12)} 非 CClosure（LClosure 无 c.f）'
-    assert b1(clo + 0x13) >= 1, f'目标闭包 nupvalues={b1(clo + 0x13)} 不足（包装器 -10003 读 upvalue[1] 需 nup>=1；实测 CastSpellByID nup=2）'
     cf = q(clo + 0x30)
     assert BASE < cf < BASE + 0x10000000, f'目标 c.f={cf:#x} 不在映像内'
+    if cf - BASE == 0x6965e0:
+        assert b1(clo + 0x13) >= 1, f'包装器型 c.f 但 nupvalues={b1(clo + 0x13)}=0（-10003 越界静默 nil）'
     argbits = struct.unpack('<Q', struct.pack('<d', float(ARG)))[0]
     print(f'[+] 提交: target={clo:#x} c.f={cf:#x} (rva {cf - BASE:#x}) arg={ARG}')
     # 多态引擎会秒级清零 slot——提交前重挂（幂等）
