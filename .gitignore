@@ -57,3 +57,8 @@ CLAUDE.md
 tools/aura_data*.json
 tools/last_pool.json*
 tools/keymux.json
+
+# flash_tap 运行时产物
+flash_tap_state.json
+gadgets_*.json
+flash_tap_hot.json
