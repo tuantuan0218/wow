@@ -995,3 +995,40 @@ python tools/flash_tap.py <pid> disarm
 **遗留观察项（下会话第一件事）**：stage=0x21 只证明包装器干净返回，**未证明
 法术真发出**——服务端 ADDON_ACTION_FORBIDDEN 是否拦截、1006 是否有效法术，
 需游戏内观察施法条/动作条。若被拦，下一步换不需要客户端施法动作的验收指标。
+
+════════════════════════════════════════════════════════
+### ★★★★交接（2026-11-24 会话三·归因收尾）——通道全绿已定案；施法未见效，两大疑点待查
+
+**用户确认：CastSpellByID(1006) 六连发全部 stage=0x21 errcode=0，但游戏内
+未出现施法动作。** 后续归因测试（同 boot pid=28148）：
+
+| 测试 | 结果 |
+|---|---|
+| A：通道调 `SitStandOrDescendStart()`（nup=0 直连 C 函数，肉眼可见动作） | stage=0x21 干净返回（**用户尚未回看是否坐下/站起——下次先问这个**） |
+| B：通道调 `strfind(1006)` 故意抛错 | stage=0x20 + 游戏存活——**throw 路径干净**：longjmp 回游戏自己的 errorJmp（FlashTapDriver pcall 吸收），零残留不崩 |
+
+**结论边界（已证/未证）**：
+- 已证：换柱通道对任意 CClosure 直调成功、抛错安全、多轮 arm/call/disarm 稳定存活
+- 未证：CastSpellByID 的效果链。两大疑点：
+  1. **spell 1006 在本服是否有效**——无效法术 CastSpellByID 可能静默返回不抛错
+     → 下次换角色法术书里确认存在的法术 ID 再测
+  2. **服务端/客户端静默拦截插件施法**（既知背景：本服会 ADDON_ACTION_FORBIDDEN）
+     → 若真身函数在"非安全路径调用"判定下静默 return，则 stage=0x21 但无施法
+- 归因顺序：先换已知有效法术 ID 复测（排除 1）；仍无效果则对比 emo 的做法或
+  挖 0x6965e0 包装器内部的施法派发逻辑（排除 2）
+
+**测试 B 顺带发现的机制**（有价值）：call 命令把被 tap 的闭包自己当 target 时，
+[target+0x30] 读到的是 gadget（已被 patch）→ tap 自嵌套一层再 .pass 透传到
+真 strfind c.f——意外构成"递归透传"路径，未崩，counter 多跳。避免把 tapped
+closure 当 target（用不同闭包）。
+
+**本会话新增坑（勿重蹈）**：
+4. nup 校验两次挡错路：先 `>=3`（错，-10003 读 upvalue[1]，nup>=1 即可），
+   又 `>=1` 挡住直连 C 函数（SitStandOrDescendStart nup=0）——**包装器协议
+   （cf rva 0x6965e0）才需要 nup>=1，直连函数无此约束**（commit 592765a 条件化）
+5. gt 里没有 Jump/SendChatMessage/DoEmote（本服 API 面收窄，754 个 CClosure）；
+   可见副作用候选：SitStandOrDescendStart / CastSpell / CastSpellByID /
+   TargetLastEnemy / SpellStopCasting
+
+**会话三全部 commit**：160bd58（v4 实现）→ 97ece44（call 加固）→ 4ae9f58（报告 §9）
+→ a208c56（nup>=1 修正）→ ba4a2a6（验收通过+报告 §10）→ 592765a（nup 条件化）
