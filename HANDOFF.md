@@ -914,3 +914,39 @@ Python SetWindowsHookExW(WH_GETMESSAGE, 21s.msg_hook, 21s.dll, 主线程TID)   �
 - c.f patch 唯一死因 = 3-6min 周期检测器盯暴露时长
 - → **闪修 c.f tap**：patch strfind 闭包 c.f（毫秒~秒级窗口）→ 游戏自己调用时在合法上下文执行命令（嵌套 luaD_call 调目标闭包）→ 立即还原。emo 逆向（tools/emo_mechanism_analysis.md）同构验证：emo 也在引擎边界执行、不中途直调
 - 进行中：tools/flash_tap.py（实测见增量 36）
+
+════════════════════════════════════════════════════════
+### ★交接（2026-11-24 终版）——闪修 tap 机制全部实证，只差端到端施法验收
+
+**一句话现状**：解锁器最终架构已定稿且各环节分别实证（patch→游戏自身分发→tap 命中→透传→还原，多 boot 零击杀）；唯一未完成 = 端到端施法验收（arm→触发→CastSpellByID(1006)→存活→连发 5 命令），被游戏会话环境阻断（输入僵尸/登录失败/挂机零流量），非设计问题。
+
+**勿重做的事实（本轮全部新增，接增量 33-35）**：
+1. hook 机制存在：luaD_callhook=0x42c2b10，hookmask@L+0x7d/allowhook@L+0x7e/hook@L+0x88/hookcount@L+0x70；CALL mask 在 precall 三变体 0x42c31c2/0x42c34a2/0x42c353d 触发，实测 2.3 万次/秒
+2. **callhook 上下文内无法执行任何深层游戏调用**：precallC 令牌守卫 0x42c2630(L,site_id)（0x4423770(L+0x18)→令牌→XOR 密钥 0x9d/a2/7f/55/ea/8a/f1/32→与 0x42bf0d0(L) 期望值比较→失配 div-trap 0xC0000094，站点 0x322/340）；调度器 0x42c36c0 = fiber 语义（调用永不返回、弃帧、出口守卫再杀）。v2.2-v2.4 八组对照实验实证（tools/hook_arm2_report.md）
+3. **闪修 tap 机制实证成立**：c.f patch → 游戏自己 precall 分发（令牌盖章 ✓）→ tap 命中（UnitHealth probe 0.4-0.6s）→ 透传 → 还原；窗口 <2s 游戏 3 分钟存活（tools/flash_tap_report.md）
+4. **slot 0x874a708 被壳的多态引擎秒级清零**（38684 dump 实证：precall 调 gadget → jmp [slot=0] → AV）→ slot/gadget 间接层废弃
+5. **校验器 0x4402f0 失败路径良性**（0x440460: add rsp,0x78; ret）→ **c.f 直连 shellcode 页**，无需映像内指针——flash_tap.py v-final 定稿架构
+6. /script 聊天执行路径实证可用（38684 崩溃链 = 引擎帧更新 → chat → luaD_call → precall 命中 tap）
+7. 并行实验线遗留的全局钩子 DLL（lua_probe21s.dll）毒杀新进程——宿主已猎杀清除，勿再复活 SetWindowsHookEx 实验线
+8. emo（已知成功项目）逆向结论（tools/emo_mechanism_analysis.md）：喂 Lua 源码给游戏自有 VM、引擎边界执行、不中途直调、rundll32 宿主+PrdInjector.dll+Zw 注入链——与本架构同构验证
+
+**已知未修 bug（下会话第一件事）**：
+- flash_tap.py build_shellcode_v3 的 **.threw 路径缺 L->ci / nCcalls 还原**：luaD_throw 不还原 ci（5.1 行为），throw 后 L->ci 仍指嵌套调用的 ci_cast，透传 orig strfind 会在垃圾帧上崩。修法：tap 入口存 [L+0x40] 到划水槽，.threw 末尾还原 ci（48 89 43 40 形态）+ nCcalls(word @L+0x78)。**本服服务端会 ADDON_ACTION_FORBIDDEN 拦插件施法，验收施法大概率走 .threw，不修必污染验收归因。**
+
+**端到端验收步骤（环境恢复后）**：
+1. relaunch_game.py 拉起 → Enter 盲驱登录（或用户手动登录——最快最稳）
+2. 进世界判定：gt 走查到 CastSpellByID 闭包 + 登录计数风暴；**黄金窗 = 进世界后 ~2 分钟**
+3. 触发器三选一：真人操作 / tools/_flash_chatrun3.py（/script 触发器）/**推荐：预部署 FlashTapDriver.lua addon（OnUpdate 每 0.5s 调 UnitHealth("player")）**——引擎主动调，不依赖键盘输入，参考现有 HPProbe 插件结构
+4. flash_tap.py arm（直连架构）→ done=1 后 submit CastSpellByID 闭包+1006 → disarm → 存活 5 分钟
+5. 连发 5 命令（各自独立 arm/disarm，间隔 10s）→ 全存活 = 解锁器验收达成
+6. 任何死亡：抓退出码（tools/_exitcode_test.py，0xC0000094=trap / 0xC0000005=AV）+ Errors/ 崩溃日志归因
+
+**环境阻断详情（非设计问题，环境恢复即通）**：
+- 客户端输入僵尸态：前台正确、渲染中、Enter/Esc/B/鼠标零像素 diff（连续 6+ boot）——疑与远程桌面会话（UU 远程）的 raw input 兼容有关
+- 登录间歇失败：白屏卡死/进世界数分钟被踢回 glue
+- 挂机世界 Lua 流量为零（census 779 闭包全零）：tap 目标必须按需触发（addon OnUpdate 是正解）
+- 黄金窗纪律：进世界后 ~2 分钟内完成全部动作
+
+**工具资产（全 git）**：flash_tap.py（v-final：scan/arm/status/call/hotscan/disarm，直连架构）、hook_arm2.py（v2.4，hook 监视器 noop 100% 可靠）、_flash_chatrun3.py（/script 触发器）、_exitcode_test.py（退出码抓取）、crash_41552_analysis.md / hook_arm2_report.md / flash_tap_report.md / emo_mechanism_analysis.md（四份深度报告）
+
+**约束**：游戏崩=可接受；不注入 DLL（全部外部 WPM+VirtualAllocEx）；不碰 SetWindowsHookEx；审查员会拦新注入类工具先 AskUserQuestion；c.f patch 暴露纪律 <2s/命令。

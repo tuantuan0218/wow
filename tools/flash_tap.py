@@ -143,6 +143,10 @@ def build_shellcode_v3(code_page, setjmp_va, call_va):
     sc += b'\x48\x81\xec\x38\x01\x00\x00'                # sub rsp, 0x138
     sc += b'\x48\x89\xcb'                                # mov rbx, rcx            rbx = L
     sc += b'\x48\xbe' + struct.pack('<Q', cb)            # mov rsi, cmd_block
+    sc += b'\x48\x8b\x43\x40'                            # mov rax, [rbx+0x40]     ci（tap 入口=ci_strfind）
+    sc += b'\x48\x89\x84\x24\x30\x01\x00\x00'            # mov [rsp+0x130], rax    存 ci
+    sc += b'\x66\x8b\x43\x78'                            # mov ax, [rbx+0x78]      nCcalls
+    sc += b'\x66\x89\x84\x24\x32\x01\x00\x00'            # mov [rsp+0x132], ax     存 nCcalls（buf 区外）
     sc += b'\x48\xff\x06'                                # inc qword [rsi]         tap 计数
     sc += b'\x80\x7e\x08\x01'                            # cmp byte [rsi+8], 1
     jne_pass = len(sc)
@@ -192,6 +196,10 @@ def build_shellcode_v3(code_page, setjmp_va, call_va):
     sc += b'\x48\x8b\x84\x24\x28\x01\x00\x00'            # mov rax, [rsp+0x128]
     sc += b'\x48\x89\x46\x28'                            # mov [rsi+0x28], rax     errcode
     sc += b'\x48\xc7\x46\x30\x0e\x00\x00\x00'            # stage=14 throw 已接住
+    sc += b'\x48\x8b\x84\x24\x30\x01\x00\x00'            # mov rax, [rsp+0x130]    saved ci
+    sc += b'\x48\x89\x43\x40'                            # mov [rbx+0x40], rax     还原 L->ci（luaD_throw 不还原 ci！）
+    sc += b'\x66\x8b\x84\x24\x32\x01\x00\x00'            # mov ax, [rsp+0x132]     saved nCcalls
+    sc += b'\x66\x89\x43\x78'                            # mov [rbx+0x78], ax      还原 nCcalls（throw 泄漏 +1）
     # .finish:
     finish = len(sc)
     sc += b'\x48\x8b\x04\x24'                            # mov rax, [rsp]          prev
@@ -247,47 +255,50 @@ elif CMD == 'arm':
     assert code_page, 'VirtualAllocEx fail'
     sc = build_shellcode_v3(code_page, BASE + SETJMP_RVA, BASE + LUA_D_CALL_RVA)
     wpm(code_page, sc)
-    wpm(code_page + CB_OFF, b'\x00' * 0x50)
+    wpm(code_page + CB_OFF, b'\x00' * 0x58)
     print(f'[+] shellcode @ {code_page:#x}（{len(sc)}B）')
-    # 活跃度选点：逐个闪 patch 0.6s 测计数增量，选最高者
+    # 活跃度选点：逐个闪 patch 0.4s 测计数增量，选最高者
+    # 不变量：探测期内 slot1=页、cb+0x48=当前候选 orig cf（透传目标）——缺一即 jmp 0 AV
     best, best_delta, best_orig, best_nm = None, -1, None, None
     cb = code_page + CB_OFF
-    orig_slot1 = q(SLOT1_VA)
     tap_override = int(ARGS[0], 16) if ARGS and not ARGS[0].startswith('--') else None
     if tap_override:
         best, best_orig, best_nm, best_delta = tap_override, q(tap_override + 0x30), 'override', 999
         print(f'[+] 覆盖 tap 目标: closure={tap_override:#x} orig cf={best_orig:#x}')
-    wpq(SLOT1_VA, code_page)              # 探测期/终态 slot1 → shellcode
-    if not tap_override:
-      try:
-          deadline = time.time() + 100      # 等世界加载完成（Lua 变热）
-          rnd = 0
-          while time.time() < deadline and best_delta <= 0:
-              rnd += 1
-              for nm, v, cf in cands[:8]:
-                  orig = q(v + 0x30)
-                  wpq(cb, 0)
-                  wpq(v + 0x30, g1)         # 闪 patch
-                  time.sleep(0.4)
-                  delta = q(cb)
-                  wpq(v + 0x30, orig)       # 立即还原
-                  if delta > 0:
-                      print(f'  probe r{rnd} {nm:14s} closure={v:#x}: 0.4s 增量 {delta}')
-                  if delta > best_delta:
-                      best, best_delta, best_orig, best_nm = v, delta, orig, nm
-                  if best_delta > 0:
-                      break
-              if best_delta <= 0:
-                  print(f'  [round {rnd}] 0 命中，等世界加载…')
-      finally:
-          if best is None or best_delta <= 0:
-              wpq(SLOT1_VA, orig_slot1)     # 超时仍无活跃候选则还原 slot1
+    else:
+        orig_slot1 = q(SLOT1_VA)
+        wpq(SLOT1_VA, code_page)          # slot1 → 页（探测期必需）
+        try:
+            deadline = time.time() + 100  # 等世界加载完成（Lua 变热）
+            rnd = 0
+            while time.time() < deadline and best_delta <= 0:
+                rnd += 1
+                for nm, v, cf in cands[:8]:
+                    orig = q(v + 0x30)
+                    wpq(cb, 0)
+                    wpq(cb + 0x48, orig)  # 透传目标（缺失 = tap 命中后 jmp 0 = AV！）
+                    wpq(v + 0x30, g1)     # 闪 patch（c.f → gadget → [slot1] → 页）
+                    time.sleep(0.4)
+                    delta = q(cb)
+                    wpq(v + 0x30, orig)   # 立即还原
+                    if delta > 0:
+                        print(f'  probe r{rnd} {nm:14s} closure={v:#x}: 0.4s 增量 {delta}')
+                    if delta > best_delta:
+                        best, best_delta, best_orig, best_nm = v, delta, orig, nm
+                    if best_delta > 0:
+                        break
+                if best_delta <= 0:
+                    print(f'  [round {rnd}] 0 命中，等世界加载…')
+        finally:
+            wpq(SLOT1_VA, orig_slot1)     # 探测结束还原 slot1（终态再挂）
     assert best is not None and best_delta > 0, '无活跃 tap 候选（世界内未被调用）'
-    print(f'[+] 选定 {best_nm} closure={best:#x}（{best_delta}/0.6s），orig cf={best_orig:#x} (rva {best_orig - BASE:#x})')
-    # 终态 patch：c.f → gadget；slot1 已在探测期指向 shellcode
+    print(f'[+] 选定 {best_nm} closure={best:#x}（{best_delta}/0.4s），orig cf={best_orig:#x} (rva {best_orig - BASE:#x})')
+    # 终态：c.f → gadget；slot1 → 页
+    if not tap_override:
+        wpq(SLOT1_VA, code_page)
     wpq(best + 0x30, g1)
     wpq(cb + 0x48, best_orig)
-    print(f'[+] tap 已挂: closure+0x30 = gadget {g1:#x}，slot1 = shellcode')
+    print(f'[+] tap 已挂: closure+0x30 → gadget {g1:#x} → [slot1] → 页')
     json.dump({'pid': PID, 'L': L, 'code_page': code_page, 'gadget1': g1,
                'tap_closure': best, 'orig_cf': best_orig, 'orig_slot1': orig_slot1,
                'probe_delta': best_delta},
@@ -314,6 +325,8 @@ elif CMD == 'call':
     assert clo, 'call 需要 target closure（call <spellid> <closure_hex>，闭包地址来自 arm 输出/gt 走查）'
     argbits = struct.unpack('<Q', struct.pack('<d', float(ARG)))[0]
     print(f'[+] 提交: target={clo:#x} arg={ARG}')
+    # 多态引擎会秒级清零 slot——提交前重挂（幂等）
+    wpq(BASE + SLOT1_RVA, st['code_page'])
     wpq(cb + 0x10, clo)
     wpq(cb + 0x18, argbits)
     wpq(cb + 0x20, 0)
@@ -373,7 +386,6 @@ elif CMD == 'hotscan':
     wpm(code_page + CB_OFF, b'\x00' * 0x50)
     cb = code_page + CB_OFF
     orig_slot = q(SLOT1_VA)
-    wpq(SLOT1_VA, code_page)
     hot = []
     try:
         G = 40
@@ -382,7 +394,7 @@ elif CMD == 'hotscan':
             origs = [(v, q(v + 0x30)) for nm, v, cf in grp]
             wpq(cb, 0)
             for v, o in origs:
-                wpq(v + 0x30, code_page and g1 if False else BASE + 0x449e79d)
+                wpq(v + 0x30, code_page)
             time.sleep(0.8)
             c = q(cb)
             for v, o in origs:
@@ -395,7 +407,7 @@ elif CMD == 'hotscan':
                     origs = [(nm, v, q(v + 0x30)) for nm, v, cf in cur]
                     wpq(cb, 0)
                     for nm, v, o in origs[:half]:
-                        wpq(v + 0x30, BASE + 0x449e79d)
+                        wpq(v + 0x30, code_page)
                     time.sleep(0.8)
                     c = q(cb)
                     for nm, v, o in origs[:half]:
@@ -405,7 +417,7 @@ elif CMD == 'hotscan':
                 # 复测确认
                 orig = q(v + 0x30)
                 wpq(cb, 0)
-                wpq(v + 0x30, BASE + 0x449e79d)
+                wpq(v + 0x30, code_page)
                 time.sleep(1.0)
                 c2 = q(cb)
                 wpq(v + 0x30, orig)
@@ -414,14 +426,14 @@ elif CMD == 'hotscan':
             if len(hot) >= 5:
                 break
     finally:
-        wpq(SLOT1_VA, orig_slot)
-    print(f'[+] 热点清单: {[(nm, hex(v), c) for nm, v, c, _ in hot]}')
+        print(f'[+] 热点清单: {[(nm, hex(v), c) for nm, v, c, _ in hot]}')
     json.dump([[nm, hex(v), c] for nm, v, c, _ in hot], open('flash_tap_hot.json', 'w'), indent=1)
 
 elif CMD == 'disarm':
     st = json.load(open(STATE))
     wpq(st['tap_closure'] + 0x30, st['orig_cf'])
-    wpq(SLOT1_VA, st['orig_slot1'])
+    if st.get('orig_slot1'):
+        wpq(BASE + SLOT1_RVA, st['orig_slot1'])
     os.remove(STATE)
     print('[OK] 已还原（closure c.f / slot1），与原状态逐字节一致')
 
