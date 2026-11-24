@@ -140,13 +140,13 @@ def build_shellcode_v3(code_page, setjmp_va, call_va):
     # ---- tap 入口 (rcx=L；strfind c.f 约定，args 在 Lua 栈上不动) ----
     sc += b'\x53'                                        # push rbx
     sc += b'\x56'                                        # push rsi
-    sc += b'\x48\x81\xec\x38\x01\x00\x00'                # sub rsp, 0x138
+    sc += b'\x48\x81\xec\x48\x01\x00\x00'                # sub rsp, 0x148（0x140 槽给 nCcalls，避免与 ci@0x130 重叠）
     sc += b'\x48\x89\xcb'                                # mov rbx, rcx            rbx = L
     sc += b'\x48\xbe' + struct.pack('<Q', cb)            # mov rsi, cmd_block
     sc += b'\x48\x8b\x43\x40'                            # mov rax, [rbx+0x40]     ci（tap 入口=ci_strfind）
     sc += b'\x48\x89\x84\x24\x30\x01\x00\x00'            # mov [rsp+0x130], rax    存 ci
     sc += b'\x66\x8b\x43\x78'                            # mov ax, [rbx+0x78]      nCcalls
-    sc += b'\x66\x89\x84\x24\x32\x01\x00\x00'            # mov [rsp+0x132], ax     存 nCcalls（buf 区外）
+    sc += b'\x66\x89\x84\x24\x40\x01\x00\x00'            # mov [rsp+0x140], ax     存 nCcalls（独立槽，勿与 ci@0x130 重叠！）
     sc += b'\x48\xff\x06'                                # inc qword [rsi]         tap 计数
     sc += b'\x80\x7e\x08\x01'                            # cmp byte [rsi+8], 1
     jne_pass = len(sc)
@@ -198,7 +198,7 @@ def build_shellcode_v3(code_page, setjmp_va, call_va):
     sc += b'\x48\xc7\x46\x30\x0e\x00\x00\x00'            # stage=14 throw 已接住
     sc += b'\x48\x8b\x84\x24\x30\x01\x00\x00'            # mov rax, [rsp+0x130]    saved ci
     sc += b'\x48\x89\x43\x40'                            # mov [rbx+0x40], rax     还原 L->ci（luaD_throw 不还原 ci！）
-    sc += b'\x66\x8b\x84\x24\x32\x01\x00\x00'            # mov ax, [rsp+0x132]     saved nCcalls
+    sc += b'\x66\x8b\x84\x24\x40\x01\x00\x00'            # mov ax, [rsp+0x140]     saved nCcalls
     sc += b'\x66\x89\x43\x78'                            # mov [rbx+0x78], ax      还原 nCcalls（throw 泄漏 +1）
     # .finish:
     finish = len(sc)
@@ -208,7 +208,7 @@ def build_shellcode_v3(code_page, setjmp_va, call_va):
     # .pass（含 flag=0 直通）:
     sc += b'\x48\x89\xd9'                                # mov rcx, rbx            rcx = L（透传）
     sc += b'\x48\x8b\x46\x48'                            # mov rax, [rsi+0x48]     orig c.f
-    sc += b'\x48\x81\xc4\x38\x01\x00\x00'                # add rsp, 0x138
+    sc += b'\x48\x81\xc4\x48\x01\x00\x00'                # add rsp, 0x148
     sc += b'\x5e'                                        # pop rsi
     sc += b'\x5b'                                        # pop rbx
     sc += b'\xff\xe0'                                    # jmp rax                 尾跳原 c.f
