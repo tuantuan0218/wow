@@ -402,7 +402,7 @@ elif CMD == 'call':
     # 防御校验：目标必须是 CClosure（tt=6、isC≠0、nupvalues 足够——包装器经 -10003 读 upvalue）
     assert b1(clo + 0x10) == 6, f'目标闭包 tt={b1(clo + 0x10)} 非 function（地址错？）'
     assert b1(clo + 0x12) == 1, f'目标闭包 isC={b1(clo + 0x12)} 非 CClosure（LClosure 无 c.f）'
-    assert b1(clo + 0x13) >= 3, f'目标闭包 nupvalues={b1(clo + 0x13)} 不足（包装器 -10003 越界读静默 nil）'
+    assert b1(clo + 0x13) >= 1, f'目标闭包 nupvalues={b1(clo + 0x13)} 不足（包装器 -10003 读 upvalue[1] 需 nup>=1；实测 CastSpellByID nup=2）'
     cf = q(clo + 0x30)
     assert BASE < cf < BASE + 0x10000000, f'目标 c.f={cf:#x} 不在映像内'
     argbits = struct.unpack('<Q', struct.pack('<d', float(ARG)))[0]
