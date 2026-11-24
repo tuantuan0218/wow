@@ -1,19 +1,22 @@
 # -*- coding: utf-8 -*-
-# flash_tap.py — 闪修 c.f tap：把 strfind 闭包的 c.f 指针闪改为 gadget→shellcode，
-# 在游戏自己 precall 分发的 c.f 调用点（令牌守卫盖章 ✓）内做协议正确的嵌套
-# luaD_call，执行完尾跳原 c.f 透传。patch 窗口压到 <2s/命令，避开 3-6 分钟周期检测器。
+# flash_tap.py — 闪修 c.f tap（v4 偷梁换柱）：把 strfind 闭包的 c.f 指针闪改为
+# shellcode 页地址，游戏自己 precall 分发命中 tap 时，改写当前已盖章 CallInfo 的
+# func 槽与参数（不嵌套新调用——嵌套 luaD_call 已被令牌守卫证伪），直接 call 目标
+# 闭包的 c.f，eax 原样返回 precall，poscall 正常收算。patch 窗口 <2s/命令。
 #
-# 原理（crash_41552_analysis.md §10 + hook_arm2_report.md）：
-#   1) 令牌守卫 0x42c2630 只拦"非游戏发起"的 precallC——游戏自己 precall 分发的
-#      c.f tap 已盖章，tap 内嵌套 luaD_call 继承守卫有效性（pump 时代 511+ 零击杀实证）
-#   2) c.f patch 唯一死因 = 周期检测器 → patch 窗口毫秒~秒级
+# 原理（flash_tap_report.md §8 + crash_41552_analysis.md §6.2/§9）：
+#   1) 令牌守卫 0x42c2630 拦一切"非游戏发起"的 precallC——嵌套调用不继承令牌
+#      （e2e stage=0xc div-trap 实证）；唯一合法上下文 = 游戏自己发起的调用
+#   2) 偷梁换柱：复用本次已盖章调用的 CallInfo——ci->func 槽换目标闭包、栈上
+#      重写参数，直调目标 c.f。包装器经 -10003 读 ci->func，协议天然成立
+#   3) c.f patch 唯一死因 = 周期检测器 → patch 窗口毫秒~秒级
 #
 # cmd block @ code_page+0x200：
 #   +0x00 counter  +0x08 flag  +0x10 target_closure  +0x18 arg位型
 #   +0x20 done  +0x28 errcode  +0x30 stage  +0x48 orig_cf
 # shellcode @ code_page+0（tap 入口，rcx=L，strfind c.f 约定）：
-#   计数++ → flag? → setjmp 节点 → func/arg TValue @ L->top → luaD_call(L,槽,0)
-#   → 恢复 top/errorJmp → done/errcode → passthrough：mov rcx,L; jmp [orig_cf]
+#   计数++ → flag? → target? → 偷梁换柱（ci->func/参数）→ call 目标 c.f
+#   → done/stage=0x21 → ret（eax=nresults）｜ .pass: mov rcx,L; jmp [orig_cf]
 #
 # 用法：
 #   python flash_tap.py <pid> scan                # 列出全部 strfind 闭包副本
@@ -134,6 +137,75 @@ def walk_gt_all(name):
         res.append((vptr, q(vptr, 0x30)))
     return res
 
+def build_shellcode_v4(code_page):
+    """偷梁换柱版：不嵌套新调用，改写当前已盖章调用的栈帧后直调目标 c.f。
+
+    背景（flash_tap_report.md §8）：v3 的嵌套 luaD_call 被令牌守卫拦截（e2e 实证
+    stage=0xc div-trap）——嵌套调用不继承令牌。v4 改为复用当前 precallC 已盖章的
+    CallInfo：把 ci->func 槽换成本次想调的闭包，在栈上重写参数，直接 call 其 c.f。
+    返回 eax 原样交还 precall，poscall 正常收算。
+
+    关键布局（crash_41552_analysis.md §9 实证）：
+      TValue = 24B（val@0, tt@+8）；L: top=+0x28, base=+0x30, ci=+0x40；
+      ci->func @ CallInfo+8；precallC 已设 L->base = ci->base = func+0x18；
+      目标 c.f 是包装器，经 -10003 伪索引读 ci->func——换柱后协议天然成立。
+
+    stage 标记：0x20=swap 完成，0x21=c.f 已返回（done=1）。
+    throw 路径：不装 setjmp——longjmp 回游戏自己的 errorJmp（驱动 pcall 吸收），
+    终态 stage=0x20, done=0 即表示抛错。
+    """
+    cb = code_page + CB_OFF
+    sc = bytearray()
+    # ---- tap 入口（rcx=L，precallC `call rdi` 进入；返回地址在栈顶）----
+    sc += b'\x53'                                        # push rbx
+    sc += b'\x56'                                        # push rsi
+    sc += b'\x48\x83\xec\x28'                            # sub rsp, 0x28（影子空间+对齐：call 前 rsp%16=0）
+    sc += b'\x48\x89\xcb'                                # mov rbx, rcx            rbx = L
+    sc += b'\x48\xbe' + struct.pack('<Q', cb)            # mov rsi, cmd_block
+    sc += b'\x48\xff\x06'                                # inc qword [rsi]         tap 计数
+    sc += b'\x80\x7e\x08\x01'                            # cmp byte [rsi+8], 1
+    jne_pass = len(sc)
+    sc += b'\x0f\x85\x00\x00\x00\x00'                    # jne .pass（rel32）
+    sc += b'\x48\x8b\x4e\x10'                            # mov rcx, [rsi+0x10]     target closure
+    sc += b'\x48\x85\xc9'                                # test rcx, rcx
+    je_pass = len(sc)
+    sc += b'\x0f\x84\x00\x00\x00\x00'                    # je .pass（无目标透传，flag 不清）
+    sc += b'\xc6\x46\x08\x00'                            # mov byte [rsi+8], 0     清 flag
+    # ---- 偷梁换柱：ci->func 槽换目标闭包 + 重写参数 ----
+    sc += b'\x48\x8b\x43\x40'                            # mov rax, [rbx+0x40]     ci = L->ci
+    sc += b'\x48\x8b\x50\x08'                            # mov rdx, [rax+8]        func = ci->func (TValue*)
+    sc += b'\x48\x89\x0a'                                # mov [rdx], rcx          func.value.gc = target（tt 不动，仍=6）
+    sc += b'\x48\x8b\x4e\x18'                            # mov rcx, [rsi+0x18]     arg 位型
+    sc += b'\x48\x89\x4a\x18'                            # mov [rdx+0x18], rcx     arg1.value
+    sc += b'\x48\xc7\x42\x20\x03\x00\x00\x00'            # mov qword [rdx+0x20], 3 arg1.tt = number
+    sc += b'\x48\xc7\x42\x30\x00\x00\x00\x00'            # mov qword [rdx+0x30], 0 arg2.value（nil 化原 pattern）
+    sc += b'\x48\xc7\x42\x38\x00\x00\x00\x00'            # mov qword [rdx+0x38], 0 arg2.tt = nil
+    sc += b'\xc7\x46\x30\x20\x00\x00\x00'                # mov dword [rsi+0x30], 0x20  stage=swap 完成
+    # ---- 直调目标 c.f（无 precall，无守卫；包装器经 -10003 读 ci->func=刚换的闭包）----
+    sc += b'\x48\x8b\x4e\x10'                            # mov rcx, [rsi+0x10]     target closure
+    sc += b'\x48\x8b\x41\x30'                            # mov rax, [rcx+0x30]     target c.f
+    sc += b'\x48\x89\xd9'                                # mov rcx, rbx            rcx = L
+    sc += b'\xff\xd0'                                    # call rax                eax = nresults
+    sc += b'\xc7\x46\x30\x21\x00\x00\x00'                # mov dword [rsi+0x30], 0x21  stage=已返回
+    sc += b'\x48\xc7\x46\x20\x01\x00\x00\x00'            # mov qword [rsi+0x20], 1 done=1
+    # ---- 换柱路径返回：eax = nresults 交还 precall ----
+    sc += b'\x48\x83\xc4\x28'                            # add rsp, 0x28
+    sc += b'\x5e'                                        # pop rsi
+    sc += b'\x5b'                                        # pop rbx
+    sc += b'\xc3'                                        # ret
+    # .pass（flag=0 或无目标）:透传给原 c.f
+    pass_start = len(sc)
+    sc += b'\x48\x89\xd9'                                # mov rcx, rbx            rcx = L（透传）
+    sc += b'\x48\x8b\x46\x48'                            # mov rax, [rsi+0x48]     orig c.f
+    sc += b'\x48\x83\xc4\x28'                            # add rsp, 0x28
+    sc += b'\x5e'                                        # pop rsi
+    sc += b'\x5b'                                        # pop rbx
+    sc += b'\xff\xe0'                                    # jmp rax                 尾跳原 c.f
+    struct.pack_into('<i', sc, jne_pass + 2, pass_start - (jne_pass + 6))
+    struct.pack_into('<i', sc, je_pass + 2, pass_start - (je_pass + 6))
+    assert len(sc) < CB_OFF, f'shellcode 总长超限: {len(sc)}'
+    return bytes(sc)
+
 def build_shellcode_v3(code_page, setjmp_va, call_va):
     cb = code_page + CB_OFF
     sc = bytearray()
@@ -253,7 +325,7 @@ elif CMD == 'arm':
     print(f'[+] tap 候选 ×{len(cands)}')
     code_page = k32.VirtualAllocEx(h, None, 0x1000, 0x3000, 0x40)
     assert code_page, 'VirtualAllocEx fail'
-    sc = build_shellcode_v3(code_page, BASE + SETJMP_RVA, BASE + LUA_D_CALL_RVA)
+    sc = build_shellcode_v4(code_page)
     wpm(code_page, sc)
     wpm(code_page + CB_OFF, b'\x00' * 0x58)
     print(f'[+] shellcode @ {code_page:#x}（{len(sc)}B）')
@@ -323,8 +395,13 @@ elif CMD == 'call':
     if len(nums) > 1:
         clo = int(nums[1], 16)
     assert clo, 'call 需要 target closure（call <spellid> <closure_hex>，闭包地址来自 arm 输出/gt 走查）'
+    # 防御校验：目标必须是 CClosure（tt=6、isC≠0），否则 shellcode 内 [rcx+0x30] 读错必 AV
+    assert b1(clo + 0x10) == 6, f'目标闭包 tt={b1(clo + 0x10)} 非 function（地址错？）'
+    assert b1(clo + 0x12) == 1, f'目标闭包 isC={b1(clo + 0x12)} 非 CClosure（LClosure 无 c.f）'
+    cf = q(clo + 0x30)
+    assert BASE < cf < BASE + 0x10000000, f'目标 c.f={cf:#x} 不在映像内'
     argbits = struct.unpack('<Q', struct.pack('<d', float(ARG)))[0]
-    print(f'[+] 提交: target={clo:#x} arg={ARG}')
+    print(f'[+] 提交: target={clo:#x} c.f={cf:#x} (rva {cf - BASE:#x}) arg={ARG}')
     # 多态引擎会秒级清零 slot——提交前重挂（幂等）
     wpq(BASE + SLOT1_RVA, st['code_page'])
     wpq(cb + 0x10, clo)
