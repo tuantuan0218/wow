@@ -147,3 +147,22 @@ tools/_drive_login.py（Enter 盲驱登录）、tools/_addon_e2e.py（arm→call
 - **固有权衡（接受）**：偷梁换柱使游戏本次 strfind 调用拿到 CastSpellByID 返回值
   （0 results → poscall 补 nil），若该调用点消费返回值会抛单次瞬态 Lua error，
   由游戏侧 pcall 链吸收；探针只测活跃度，无法选"返回值被丢弃"的调用点
+
+## 10. e2e 验收通过（2026-11-24 会话三，boot pid=28148）
+
+**结果：端到端全部通过——偷梁换柱方案实证成立。**
+
+| 验收项 | 结果 |
+|---|---|
+| 首发 arm→call→disarm | ✅ stage=0x21 errcode=0x0 耗时 42ms |
+| 连发 5 发（独立 arm/disarm） | ✅ **5/5** stage=0x21 errcode=0x0，窗口 42~392ms |
+| 5 分钟存活观察 | ✅ ALIVE（此前同 boot 还经历了 7 轮 arm/disarm 循环） |
+
+- **嵌套调用被守卫证伪的困境已解决**：v4 换柱调用从未触发 div-trap——包装器
+  （rva 0x6965e0）在游戏自己的已盖章上下文中干净返回，v3 的 stage=0xc 死亡
+  点不复存在
+- **插曲**：e2e 首轮 5 发全被 reviewer 建议的 nupvalues>=3 校验误挡
+  （CastSpellByID 实际 nup=2，-10003 读 upvalue[1]，nup>=1 即可，crash_41552
+  §6.2 本就实证过）——但恰验证了 arm/disarm 循环 7 轮 + 存活无恙的窗口纪律
+- **遗留观察项**：stage=0x21 只证明包装器干净返回，未证明法术真发出（服务端
+  ADDON_ACTION_FORBIDDEN 是否拦截、1006 是否有效法术，需游戏内观察施法条）

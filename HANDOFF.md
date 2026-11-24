@@ -953,3 +953,45 @@ Python SetWindowsHookExW(WH_GETMESSAGE, 21s.msg_hook, 21s.dll, 主线程TID)   �
 **约束**：游戏崩=可接受；不注入 DLL（全部外部 WPM+VirtualAllocEx）；不碰 SetWindowsHookEx；审查员会拦新注入类工具先 AskUserQuestion；c.f patch 暴露纪律 <2s/命令。
 
 > 归档：2026-11-24，HEAD b2af5f5 已打包至 D:\tdsh\wow_archive_20261124.zip（69.8 MB）。PR：gh 未认证，仅 push origin main，无 PR
+
+════════════════════════════════════════════════════════
+### ★★★交接（2026-11-24 会话三）——✅ 端到端验收通过：偷梁换柱方案成立，解锁器通道打通
+
+**一句话现状**：v4 偷梁换柱（swap CallInfo）e2e 全绿：首发 + 连发 5/5 全部
+stage=0x21 errcode=0x0（窗口 42~392ms），游戏存活 5 分钟+（boot pid=28148）。
+v3 嵌套调用被令牌守卫证伪的困境已解决。
+
+**方案（v4 偷梁换柱，替代 v3 嵌套 luaD_call）**：
+- tap 被游戏 precallC 分发进来（令牌已盖章）后，改写当前 CallInfo：
+  `ci=[L+0x40]`、`func=[ci+8]`、func 槽 value.gc 换目标闭包（tt 不动）、
+  栈上写 arg1（func+0x18 value / +0x20 tt=3）+ arg2=nil（+0x30/+0x38）、
+  直调 `[目标闭包+0x30]`、eax 原样 ret——无 precall 无守卫，poscall 正常收算
+- **可行性机理**：CastSpellByID 的 c.f（rva 0x6965e0）是包装器，经 -10003 伪
+  索引读 ci->func 取真身——换柱后协议天然成立（crash_41552 §6.2/6.3）
+- **无 setjmp/luaD_call/nCcalls 接触面**：throw 时 longjmp 回游戏自己的
+  errorJmp（FlashTapDriver 的 pcall 吸收），tap 零清理义务
+- 实现：`build_shellcode_v4`（149B）+ 提取式单测 `_test_shellcode_v4.py`
+  （capstone 全量校验，首跑抓到 pass_start 标签越界真 bug）
+
+**本轮坑（勿重蹈）**：
+1. reviewer（glm-5.3-flash）建议的 nupvalues>=3 校验是错的——-10003 读
+   upvalue[1]，nup>=1 即可（CastSpellByID 实测 nup=2，crash_41552 §6.2 本就
+   实证过）。e2e 首轮 5 发全被这行 assert 挡掉（commit a208c56 修正）
+2. 分支标签必须在**追加序列之前**记录（`pass_start = len(sc)` 放错位置 =
+   跳到代码尾外执行垃圾字节）
+3. hotscan（40 闭包/组批量 patch）致命：~2 分钟后 ERROR #134"Invalid function
+   pointer"——周期校验器抓非映像 c.f。单闭包闪修纪律保持
+
+**e2e 复现（黄金窗纪律照旧）**：
+```
+python relaunch_game.py          # 拉起 + dismiss Intel 对话框
+python tools/_drive_login.py <pid>   # Enter 盲驱（本 boot 7s 进世界）
+python tools/_addon_e2e.py <pid>     # 编排器（或手动 arm/call/disarm）
+python tools/flash_tap.py <pid> arm
+python tools/flash_tap.py <pid> call 1006 <CastSpellByID闭包hex>
+python tools/flash_tap.py <pid> disarm
+```
+
+**遗留观察项（下会话第一件事）**：stage=0x21 只证明包装器干净返回，**未证明
+法术真发出**——服务端 ADDON_ACTION_FORBIDDEN 是否拦截、1006 是否有效法术，
+需游戏内观察施法条/动作条。若被拦，下一步换不需要客户端施法动作的验收指标。
