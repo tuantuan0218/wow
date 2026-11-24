@@ -24,7 +24,7 @@ def extract_fn(path, name):
 src = extract_fn(SRC, 'build_shellcode_v4')
 CB_OFF = 0x200
 code_page = 0x0000021A10000000
-ns = {'struct': struct, 'CB_OFF': CB_OFF}
+ns = {'struct': struct, 'CB_OFF': CB_OFF, 'SENTINEL': b'PbTap5v4'}
 exec(src, ns)
 sc = ns['build_shellcode_v4'](code_page)
 cb = code_page + CB_OFF
@@ -56,15 +56,20 @@ for i in insns:
 if not found_cb:
     errors.append(f'movabs rsi, {cb:#x} (imm64) 未找到')
 
-# 3. 分支目标：jne/je 均应指向 .pass 序列的 mov rcx, rbx（即倒数第 6 条指令）
+# 3. 分支目标：4×rel32 到 .pass（mov rcx,rbx），2×rel8 到 .nosec（gate 清零/还原路径）
 branches = [(i.address, i.mnemonic, i.op_str) for i in insns if i.mnemonic in ('jne', 'je')]
 pass_starts = [insns[-6].address]
+if len(branches) != 6:
+    errors.append(f'分支数 {len(branches)}（应 6：4×rel32 到 .pass + 2×rel8 到 .nosec）')
 for addr, mnem, op in branches:
     tgt = int(op, 0)
     if tgt not in pass_starts:
-        errors.append(f'@{addr:#x} {mnem} 目标 {tgt:#x} 不在 mov rcx,rbx 站点 {pass_starts} 中')
-if len(branches) != 2:
-    errors.append(f'分支数 {len(branches)}（应 2）')
+        # .nosec 落点：'mov rcx,[rsi+0x10]'（call 前 target 重载）与 stage=0x21 写入处
+        is_nosec = any(
+            i.address == tgt and i.op_str in ('rcx, qword ptr [rsi + 0x10]', 'dword ptr [rsi + 0x30], 0x21')
+            for i in insns)
+        if not is_nosec:
+            errors.append(f'@{addr:#x} {mnem} 目标 {tgt:#x} 既非 .pass 也非 .nosec')
 
 # 4. 栈平衡：入口 push rbx, push rsi, sub 0x28；两出口各 add 0x28 + pop rsi + pop rbx
 seq = [(i.mnemonic, i.op_str) for i in insns]
@@ -97,7 +102,14 @@ text = '\n'.join(f'{i.mnemonic} {i.op_str}' for i in insns)
 for pat, desc in [
     (f'rax, qword ptr [rbx + 0x40]', 'L->ci = [rbx+0x40]'),
     (f'rdx, qword ptr [rax + 8]', 'ci->func = [ci+8]'),
-    (f'qword ptr [rdx], rcx', 'func.value.gc = target'),
+    ('eax, byte ptr [rdx + 0x20]', '哨兵: arg1.tt 读取'),
+    ('eax, 0xf', '哨兵: tt 掩码'),
+    ('eax, 4', '哨兵: tt==TString'),
+    ('rax, qword ptr [rdx + 0x18]', '哨兵: arg1.value = TString*'),
+    ('rcx, 0x3476357061546250', '哨兵: movabs MAGIC（PbTap5v4）'),
+    ('qword ptr [rax + 0x20], rcx', '哨兵: TString data 前字节比较'),
+    ('qword ptr [rsi]', '计数++（哨兵命中帧）'),
+    ('qword ptr [rdx], rcx', 'func.value.gc = target'),
     (f'rcx, qword ptr [rsi + 0x18]', 'arg 位型'),
     (f'qword ptr [rdx + 0x18], rcx', 'arg1.value 写入'),
     (f'qword ptr [rdx + 0x20], 3', 'arg1.tt=number'),
@@ -108,10 +120,19 @@ for pat, desc in [
     (f'dword ptr [rsi + 0x30], 0x21', 'stage=0x21'),
     (f'qword ptr [rsi + 0x20], 1', 'done=1'),
     (f'rax, qword ptr [rsi + 0x48]', 'orig c.f'),
+    (f'rax, qword ptr [rbx + 0xe0]', 'sec_ctx = [L+0xE0]'),
+    ('qword ptr [rax], 0', 'secure gate 清零'),
+    (f'[rax], rcx', 'secure gate 还原'),
     ('call rax', 'call 目标 c.f'),
 ]:
     if pat not in text:
         errors.append(f'缺少关键指令: {desc} ({pat})')
+
+# 5.1 哨兵先行：movzx(arg1.tt) 必须在清 flag 之前（命令不被非哨兵帧消费）
+idx_tt = text.find('eax, byte ptr [rdx + 0x20]')
+idx_clr = text.find('byte ptr [rsi + 8], 0')
+if not (0 <= idx_tt < idx_clr):
+    errors.append('哨兵 tt 校验未在清 flag 之前（顺序错）')
 
 # 6. call rax 前栈对齐：push(8)+push(8)+sub 0x28(40) → entry%16=8-16-8 → 0 ✓
 # 静态推导：入口 rsp%16=8，两条 push 后 =8，sub 0x28 后 =0。已由序列保证，无运行时验证需求。

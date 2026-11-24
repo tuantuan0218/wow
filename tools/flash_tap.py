@@ -12,11 +12,20 @@
 #   3) c.f patch 唯一死因 = 周期检测器 → patch 窗口毫秒~秒级
 #
 # cmd block @ code_page+0x200：
-#   +0x00 counter  +0x08 flag  +0x10 target_closure  +0x18 arg位型
+#   +0x00 counter（哨兵命中数）+0x08 flag  +0x10 target_closure  +0x18 arg位型
 #   +0x20 done  +0x28 errcode  +0x30 stage  +0x48 orig_cf
+#   +0x50 sec_ctx指针  +0x58 sec_ctx[0]原值（还原用）
 # shellcode @ code_page+0（tap 入口，rcx=L，strfind c.f 约定）：
-#   计数++ → flag? → target? → 偷梁换柱（ci->func/参数）→ call 目标 c.f
-#   → done/stage=0x21 → ret（eax=nresults）｜ .pass: mov rcx,L; jmp [orig_cf]
+#   哨兵校验（arg1 必须是 MAGIC 串）→ 计数++ → flag? → target? → 偷梁换柱
+#   （ci->func/参数）→ ★清 [sec+0]（安全上下文伪造）→ call 目标 c.f
+#   → 还原 [sec+0] → done/stage=0x21 → ret（eax=nresults）
+#   ｜ .pass: mov rcx=L; jmp [orig_cf]
+#
+# ★哨兵过滤（v4.1，2026-11-25）：连续两个 boot 的 Security Crash（SECURITY-CODE
+#   <340> INT_DIVIDE_BY_ZERO）实证——tap 偷到 secure 路径（宏执行/UseAction 链）的
+#   strfind 帧（crash_7776/28148：MacroExecutionManager→SendText→strfind）即触发
+#   游戏安全完整性自杀。v4.1 起 shellcode 只偷 FlashTapDriver 用魔法串驱动的帧，
+#   其余（含 secure 路径）一律透传——战斗中可安全施法的前提。
 #
 # 用法：
 #   python flash_tap.py <pid> scan                # 列出全部 strfind 闭包副本
@@ -38,6 +47,8 @@ SLOT1_RVA = 0x874a708
 L_ANCHOR_RVAS = (0x65481b0, 0x65481e0, 0x828b6f8)
 STATE = 'flash_tap_state.json'
 CB_OFF = 0x200
+# 哨兵魔法串：与 FlashTapDriver.lua 的 SENT 必须一致（前 8 字节参与比较）
+SENTINEL = b'PbTap5v4'
 
 k32 = ctypes.WinDLL('kernel32')
 psapi = ctypes.WinDLL('psapi')
@@ -154,9 +165,10 @@ def build_shellcode_v4(code_page):
     throw 路径：不装 setjmp——longjmp 回游戏自己的 errorJmp（驱动 pcall 吸收），
     终态 stage=0x20, done=0 即表示抛错。
 
-    固有权衡：偷梁换柱会让游戏本次 strfind 调用拿到 CastSpellByID 的返回值
-    （0 results → poscall 补 nil）——若该调用点对返回值做算术/字符串操作会抛
-    Lua error（由游戏侧 pcall 链吸收，未必存在）。窗口内单次瞬态错误，接受。
+    v4.1 哨兵过滤：偷帧前先校验 arg1 是否 FlashTapDriver 的魔法串（前 8 字节）。
+    非魔法串（含 secure 路径：宏执行/UseAction 链）一律透传，不碰 CallInfo——
+    否则触发 Security Crash（SECURITY-CODE<340>，两个 boot 实证，见文件头）。
+    counter 只统计哨兵命中帧（arm 探测在 flag=0 时也依赖它测流量）。
     """
     cb = code_page + CB_OFF
     sc = bytearray()
@@ -166,18 +178,31 @@ def build_shellcode_v4(code_page):
     sc += b'\x48\x83\xec\x28'                            # sub rsp, 0x28（影子空间+对齐：call 前 rsp%16=0）
     sc += b'\x48\x89\xcb'                                # mov rbx, rcx            rbx = L
     sc += b'\x48\xbe' + struct.pack('<Q', cb)            # mov rsi, cmd_block
-    sc += b'\x48\xff\x06'                                # inc qword [rsi]         tap 计数
-    sc += b'\x80\x7e\x08\x01'                            # cmp byte [rsi+8], 1
+    # ---- 哨兵校验：arg1 必须是魔法串，否则透传（不读不写 CallInfo）----
+    sc += b'\x48\x8b\x43\x40'                            # mov rax, [rbx+0x40]     ci = L->ci
+    sc += b'\x48\x8b\x50\x08'                            # mov rdx, [rax+8]        func = ci->func (TValue*)
+    sc += b'\x0f\xb6\x42\x20'                            # movzx eax, byte [rdx+0x20]  arg1.tt
+    sc += b'\x83\xe0\x0f'                                # and eax, 0x0F           tt 低 nibble==4（TString，含可收集位变体）
+    sc += b'\x83\xf8\x04'                                # cmp eax, 4
     jne_pass = len(sc)
-    sc += b'\x0f\x85\x00\x00\x00\x00'                    # jne .pass（rel32）
+    sc += b'\x0f\x85\x00\x00\x00\x00'                    # jne .pass（非字符串，透传）
+    sc += b'\x48\x8b\x42\x18'                            # mov rax, [rdx+0x18]     arg1.value = TString*
+    sc += b'\x48\xb9' + struct.pack('<Q', struct.unpack('<Q', SENTINEL)[0])  # movabs rcx, MAGIC
+    sc += b'\x48\x39\x48\x20'                            # cmp [rax+0x20], rcx     TString data 前 8 字节
+    jne_pass2 = len(sc)
+    sc += b'\x0f\x85\x00\x00\x00\x00'                    # jne .pass（非魔法串，透传）
+    # ---- 哨兵命中：计数 + 命令判定 ----
+    sc += b'\x48\xff\x06'                                # inc qword [rsi]         哨兵命中计数
+    sc += b'\x80\x7e\x08\x01'                            # cmp byte [rsi+8], 1
+    jne_pass3 = len(sc)
+    sc += b'\x0f\x85\x00\x00\x00\x00'                    # jne .pass（无命令）
     sc += b'\x48\x8b\x4e\x10'                            # mov rcx, [rsi+0x10]     target closure
     sc += b'\x48\x85\xc9'                                # test rcx, rcx
     je_pass = len(sc)
     sc += b'\x0f\x84\x00\x00\x00\x00'                    # je .pass（无目标透传，flag 不清）
     sc += b'\xc6\x46\x08\x00'                            # mov byte [rsi+8], 0     清 flag
     # ---- 偷梁换柱：ci->func 槽换目标闭包 + 重写参数 ----
-    sc += b'\x48\x8b\x43\x40'                            # mov rax, [rbx+0x40]     ci = L->ci
-    sc += b'\x48\x8b\x50\x08'                            # mov rdx, [rax+8]        func = ci->func (TValue*)
+    sc += b'\x48\x8b\x4e\x10'                            # mov rcx, [rsi+0x10]     target（rcx 被魔法串覆写，重载）
     sc += b'\x48\x89\x0a'                                # mov [rdx], rcx          func.value.gc = target（tt 不动，仍=6）
     sc += b'\x48\x8b\x4e\x18'                            # mov rcx, [rsi+0x18]     arg 位型
     sc += b'\x48\x89\x4a\x18'                            # mov [rdx+0x18], rcx     arg1.value
@@ -185,11 +210,29 @@ def build_shellcode_v4(code_page):
     sc += b'\x48\xc7\x42\x30\x00\x00\x00\x00'            # mov qword [rdx+0x30], 0 arg2.value（nil 化原 pattern）
     sc += b'\x48\xc7\x42\x38\x00\x00\x00\x00'            # mov qword [rdx+0x38], 0 arg2.tt = nil
     sc += b'\xc7\x46\x30\x20\x00\x00\x00'                # mov dword [rsi+0x30], 0x20  stage=swap 完成
+    # ---- 安全上下文伪造：清 [L+0xE0]+0（secure gate，实测 0x1a89cd9：非 0 即静默 bail）----
+    sc += b'\x48\x8b\x83\xe0\x00\x00\x00'                # mov rax, [rbx+0xE0]     sec_ctx = [L+0xE0]
+    sc += b'\x48\x89\x46\x50'                            # mov [rsi+0x50], rax     存 sec_ctx 指针
+    sc += b'\x48\x85\xc0'                                # test rax, rax
+    je_nosec1 = len(sc)
+    sc += b'\x74\x00'                                    # je .nosec1（sec 为空，跳过清零）
+    sc += b'\x48\x8b\x08'                                # mov rcx, [rax]          原值
+    sc += b'\x48\x89\x4e\x58'                            # mov [rsi+0x58], rcx     存原值
+    sc += b'\x48\xc7\x00\x00\x00\x00\x00'                # mov qword [rax], 0      清 gate
     # ---- 直调目标 c.f（无 precall，无守卫；包装器经 -10003 读 ci->func=刚换的闭包）----
+    nosec1 = len(sc)
     sc += b'\x48\x8b\x4e\x10'                            # mov rcx, [rsi+0x10]     target closure
     sc += b'\x48\x8b\x41\x30'                            # mov rax, [rcx+0x30]     target c.f
     sc += b'\x48\x89\xd9'                                # mov rcx, rbx            rcx = L
     sc += b'\xff\xd0'                                    # call rax                eax = nresults
+    # ---- 还原 [sec+0]（throw longjmp 会跳过此处——由游戏自己的回调收尾兜底）----
+    sc += b'\x48\x8b\x46\x50'                            # mov rax, [rsi+0x50]     sec_ctx
+    sc += b'\x48\x85\xc0'                                # test rax, rax
+    je_nosec2 = len(sc)
+    sc += b'\x74\x00'                                    # je .nosec2
+    sc += b'\x48\x8b\x4e\x58'                            # mov rcx, [rsi+0x58]     原值
+    sc += b'\x48\x89\x08'                                # mov [rax], rcx          还原 gate
+    nosec2 = len(sc)
     sc += b'\xc7\x46\x30\x21\x00\x00\x00'                # mov dword [rsi+0x30], 0x21  stage=已返回
     sc += b'\x48\xc7\x46\x20\x01\x00\x00\x00'            # mov qword [rsi+0x20], 1 done=1
     # ---- 换柱路径返回：eax = nresults 交还 precall ----
@@ -205,8 +248,11 @@ def build_shellcode_v4(code_page):
     sc += b'\x5e'                                        # pop rsi
     sc += b'\x5b'                                        # pop rbx
     sc += b'\xff\xe0'                                    # jmp rax                 尾跳原 c.f
-    struct.pack_into('<i', sc, jne_pass + 2, pass_start - (jne_pass + 6))
-    struct.pack_into('<i', sc, je_pass + 2, pass_start - (je_pass + 6))
+    for pos in (jne_pass, jne_pass2, jne_pass3, je_pass):
+        struct.pack_into('<i', sc, pos + 2, pass_start - (pos + 6))
+    # 短跳转（rel8）：.nosec1/.nosec2 落点
+    struct.pack_into('<b', sc, je_nosec1 + 1, nosec1 - (je_nosec1 + 2))
+    struct.pack_into('<b', sc, je_nosec2 + 1, nosec2 - (je_nosec2 + 2))
     assert len(sc) < CB_OFF, f'shellcode 总长超限: {len(sc)}'
     return bytes(sc)
 
@@ -321,7 +367,10 @@ elif CMD == 'arm':
     g1 = find_gadget1()
     assert g1, 'gadget 定位失败'
     cands = []
-    for nm in (b'strfind', b'GetTime', b'UnitHealth', b'UnitCastingInfo', b'GetSpellCooldown'):
+    # v4.1 只探测 strfind：哨兵校验会解引用 arg1（func+0x18），0 参 API 的 arg1
+    # 槽是栈外陈旧 TValue，tt 凑巧 nibble=4 时即野读 AV。strfind 的 arg1 恒为
+    # 合法 TString（needle 参数），天然安全。其余候选已无意义（驱动只打哨兵）。
+    for nm in (b'strfind',):
         got = walk_gt_all(nm)
         for v, cf in got:
             cands.append((nm.decode(), v, cf))
@@ -331,7 +380,7 @@ elif CMD == 'arm':
     assert code_page, 'VirtualAllocEx fail'
     sc = build_shellcode_v4(code_page)
     wpm(code_page, sc)
-    wpm(code_page + CB_OFF, b'\x00' * 0x58)
+    wpm(code_page + CB_OFF, b'\x00' * 0x60)
     print(f'[+] shellcode @ {code_page:#x}（{len(sc)}B）')
     # 活跃度选点：逐个闪 patch 0.4s 测计数增量，选最高者
     # 不变量：探测期内 slot1=页、cb+0x48=当前候选 orig cf（透传目标）——缺一即 jmp 0 AV
@@ -367,7 +416,7 @@ elif CMD == 'arm':
                     print(f'  [round {rnd}] 0 命中，等世界加载…')
         finally:
             wpq(SLOT1_VA, orig_slot1)     # 探测结束还原 slot1（终态再挂）
-    assert best is not None and best_delta > 0, '无活跃 tap 候选（世界内未被调用）'
+    assert best is not None and best_delta > 0, '无活跃 tap 候选（世界内未被调用；若 FlashTapDriver 未升级 v2 哨兵版，counter 恒 0——游戏内 /reload 并 /ftd 确认 ticks 增长）'
     print(f'[+] 选定 {best_nm} closure={best:#x}（{best_delta}/0.4s），orig cf={best_orig:#x} (rva {best_orig - BASE:#x})')
     # 终态：c.f → gadget；slot1 → 页
     if not tap_override:
@@ -399,6 +448,7 @@ elif CMD == 'call':
     if len(nums) > 1:
         clo = int(nums[1], 16)
     assert clo, 'call 需要 target closure（call <spellid> <closure_hex>，闭包地址来自 arm 输出/gt 走查）'
+    assert clo != st.get('tap_closure'), 'target == tap 闭包：[target+0x30] 已是 gadget，会递归透传（勿把被 tap 闭包当 target）'
     # 防御校验：目标必须是 CClosure（tt=6、isC≠0）；c.f 在映像内。
     # nup 校验只对包装器型 c.f（rva 0x6965e0，经 -10003 读 upvalue[1] 取真身）：
     # 包装器需 nup>=1；直连 C 函数（如 SitStandOrDescendStart nup=0）无此约束。
