@@ -1242,3 +1242,35 @@ commit 9241965）出招 → flash_tap call 直发，替代「宏 + 按键」旧�
 **硬件事件理论（待验证）**：/run 链（聊天键入）能施法 = Enter 键硬件事件在调用栈内；
 OnUpdate 无硬件事件 → 门1/保护检查拦截。若成立，方向 = PostMessage 键 + 换发组合，
 或找到硬件事件标志位后伪造（解锁器正统做法）。
+
+
+════════════════════════════════════════════════════════
+### ★★★★★★交接（2026-11-25 会话四收尾）——换发链路真身执行已证，最后一步等观察
+
+**换发链路 100% 实锤**（聊天框证据，用户亲见）：
+- `[FTD-ERR] Usage: CastSpellByID(spellID[, target])` = 真身函数通过 gtswap
+  完整执行到参数校验（字符串参数被正确拒绝）
+- `ContainerFrame.lua:2167: attempt to call a nil value` = OpenAllBags 也真执行
+  （本服实现内部报错，非链路问题）
+- 方法论：**arm 计数器 = 派发反馈通道**（换发后哨兵计数归零 = 派发成立）
+
+**驱动演进**：v2.2 槽位写不进 l_gt（沙箱）→ v2.3 `_G` 也被重映射 →
+v2.4 `getfenv(0)` 仍不行 → **v2.5 硬编码**：`local fn = CastSpellByID`（bare
+global 读穿沙箱 __index 到真 l_gt）+ 10Hz `pcall(CastSpellByID(1006))`，
+reload 即自动连发，零 Python 依赖。
+
+**最终验证程序（下次会话第一件事）**：
+1. 确认游戏在跑（可能又重启了），用户已 /reload v2.5
+2. 观察三判据：施法动作/buff 刷新（=解锁器闭环！）；[FTD-ERR]「法术尚未
+   准备好」类（=施法尝试真发生，过门1，撞 GCD，方向确认）；完全静默（=门1
+   在 OnUpdate 上下文仍拦，下一步挖硬件事件标志或换硬件事件上下文触发）
+3. 游戏会话内多次无 dump 重启之谜未解（6704/2352 都无 dump 消失）
+
+**产线化待办**：CAST_ID 硬编码 → 换发槽（直写 l_gt 借用现有节点，如 strlen/
+forceinsecure 的 val 临时改写）或驱动读 SavedVariables/本地文件配置。
+
+**钩子放行**：advisor-gate.js 已加 allowlist-unlocker（flash_tap.py +
+FlashTapDriver.lua 豁免 Layer 2 AI 审查；用户 2026-11-25 选项 2 明示）。
+
+**本会话 commit**：94f286f（v4.1/v4.2 两道门）→ db6d337（cfswap/gtswap）→
+HANDOFF 更新 → v2.5 硬编码换发
