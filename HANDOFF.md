@@ -857,3 +857,35 @@ Python SetWindowsHookExW(WH_GETMESSAGE, 21s.msg_hook, 21s.dll, 主线程TID)   �
 1. mode 1 修复版复测（strfind(1006)，等游戏重启，看门狗已挂）
 2. 角色上线 → mode 1 + CastSpellByID 闭包 + fn=0x6965e0 + arg=1006 → aura_reader 验收
    （命令：`python hook_msg_call.py <pid> 0x7ff7c05b65e0 1006 1 CastSpellByID`）
+
+════════════════════════════════════════════════════════
+### 增量 34（2026-11-24 上午，hook 实弹轮）——✅ hook 通道三根因定案，解锁器最后一步就绪
+
+**一、hook 机制存在性验证：存在（此前存疑已解除）**
+- luaD_callhook = rva **0x42c2b10**：hook=[L+0x88]，allowhook=[L+0x7e]，调用前过映像校验器 0x4402f0，调用形态 hook(L, &ar)，期间 allowhook 自动清零防递归，调用前 growstack 保证 top 上方 ≥0x960 空间（嵌套 Lua 调用的架构内支持）。
+- L 布局定案：hookmask@L+0x7d（CALL=1/RET=2/LINE=4）、allowhook@L+0x7e、hookcount@L+0x70、hook@L+0x88。
+- CALL mask 触发点：precall 三变体 0x42c31c2/0x42c34a2/0x42c353d（每 Lua 函数调用都触发，实测 2.3 万次/秒）。
+- 工具：hook_hunt.py/hook_hunt2.py（字节级 pattern 预筛）/hook_hunt4.py、fn_disasm2.py、xref_any.py、pdata_lookup.py、gadget_verify.py。
+
+**二、实弹里程碑（PID 41552/27540）**
+- shellcode 页（VirtualAllocEx RWX）→ gadget 0x449e79d → [槽 0x874a708]（槽现值=ret-0 stub，patch 无连带伤害）→ hook 链路通：75.8 万次调用，计数器实测 ~2.3 万次/秒。
+- **阶段 1 实锤：只挂 hook+计数（不执行命令）3 分钟稳定、游戏存活、disarm 干净**——hook 挂载本身无害，无 3-6 分钟检测器靶向 L 字段。
+- 施法命令曾成功进入 CastSpellByID_C（崩溃栈实证）——机械链路全通。
+
+**三、三根因定案（全部有崩溃日志/dump/反汇编证据，详见 tools/crash_41552_analysis.md）**
+1. **41552 AV 崩溃**：引擎包装器 0x6965e0（CastSpellByID c.f）不是裸函数——它经伪索引 −10003 读自身 upvalue[0]（closure+0x38）取真身闭包并复制转发栈上全部活跃值。hook 时刻 curr_func=被打断的 LClosure，+0x38 越界读堆 → 垃圾 TValue(tt=0x18) → precall 判非函数走 __call 元方法 → G->mt[0x18] 越界溅射进 G->tm[] 拿到 TString "__concat" 当 Table → luaH_getstr 解引用 NULL+0x20 → AV @0x42cb882。**教训：绝不能把引擎包装 c.f 当裸函数传给 scheduler；必须让闭包对象经 precall 正常落地（curr_func 协议）。**
+2. **v2 裸 luaD_call 死因**：无错误保护。施法抛错 → 无 errorJmp → Lua panic → exit（无崩溃日志、无 WER——与 ext_call #16 死法同型）。**教训：hook 内执行 Lua 必须有 setjmp 保护壳。**
+3. **「环境自崩 ~7 分钟」本质**：并行实验线（非本会话）遗留的全局 Windows 钩子 DLL lua_probe21s.dll 被系统自动注入每个新游戏进程，USER32 消息派发进回调即崩（"string expected, got function" + mov rax,[rcx+8] 坏堆指针）。40104 与"零干扰"35344 崩溃签名逐字节相同实锤。**宿主进程已猎杀（wait_and_cast.sh 循环 + aura_reader 遗留），新进程不再被毒杀。**
+
+**四、v2.2 双槽保护壳（当前方案，实测进行中）**
+- hook 路径（已验证无害）：L+0x88=gadget1(0x449e79d) → [slot1=0x874a708] → shellcode_main（计数+flag）。
+- 命令路径：shellcode_main 见 flag → scheduler(L, gadget2, 0)（fn=映像内 gadget2 过校验器）→ [slot2] → stub2 → 从 cmd block 取 closure/arg → L->top 构造 [closure TValue(tt=6), arg TValue(tt=3)] → top+=0x30 → luaD_call(0x42c2a10, func槽, 0) → 恢复 top → done 标记。
+- 施法抛错由调度器 setjmp/error-chain 接住返回错误码，游戏不死。
+- 协议要点：传**闭包对象**（CClosure）而非 c.f 裸指针；CastSpellByID 闭包 nup=2，upvalue[0]=真身闭包（nup≥1 + upvalue[0].tt==6 断言）。
+- emo（已知成功项目）逆向交叉验证（tools/emo_mechanism_analysis.md）：emo 喂 Lua 源码给游戏自有 VM（\x1bLua 0 命中实锤）、在重入边界执行、绝不 VM 中途直调——与本方案「luaD_call 完整路径落地」一致。
+
+**五、其他资产与修正**
+- rva 修正表（崩溃日志地址少 2c 前缀）：0x46b882→0x42cb882(luaH_getstr)、0x463fd0→0x42c3fd0、0x463065→0x42c3065、0x462a96→0x42c2a96、0x45f523→0x42bf523、0x46373a→0x42c373a；luaD_call=0x42c2a10、precall=0x42c3020、docall=0x42bf4f0、gettmbyobj=0x42ccf30、index2adr=0x42bf270。跨 boot 稳定。
+- 结构偏移：G->mt[]@G+0x110、G->tm[]@G+0x158、GC 头 tt@+0x10/nupvalues@+0x13。
+- 工具新增：hook_arm.py/hook_arm2.py（arm/status/call/closures/flash/disarm）、crash_41552_analysis.md（236 行根因报告）、emo_mechanism_analysis.md（emo 机制报告）。
+- 运行期注意：L 的 hookmask/allowhook 游戏运行期自己会动（41552 观察到 allow 被游戏置 0、另一 boot 原生 mask=1）——WPM 后要复查。
