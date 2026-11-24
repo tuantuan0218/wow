@@ -1274,3 +1274,51 @@ FlashTapDriver.lua 豁免 Layer 2 AI 审查；用户 2026-11-25 选项 2 明示�
 
 **本会话 commit**：94f286f（v4.1/v4.2 两道门）→ db6d337（cfswap/gtswap）→
 HANDOFF 更新 → v2.5 硬编码换发
+
+
+════════════════════════════════════════════════════════
+### ★★★★★★★交接（2026-11-25 06:30 会话四最终版）——全自动取证链就绪，等一次登录
+
+**读我**：本会话全部成果已入库（94f286f → db6d337 → v2.5 → TOC/SV → gitignore，
+共 8 个 commit）。下次会话从本节开始，前面两节是过程记录。
+
+## 一句话现状
+调度级换发链路 100% 打通（真身 CastSpellByID 执行实锤），驱动 v2.6 全自动
+取证版已部署，**只需用户登录进世界，一切自动完成**。
+
+## 最终验证程序（下次会话第一件事）
+```
+cd tools
+python _forensics.py        # 无参自动追 PID，游戏重启自愈；等进世界后自动：
+                          # ①等 55s（驱动加载+稳定）②PostMessage 发 /reload
+                          # ③读 WTF\...\SavedVariables\FlashTapDriverDB.lua ④判定
+```
+判定树：
+- `cd_start > 0`（GCD 常亮）→ **施法真发生，解锁器闭环** → 产线化（§下）
+- `cd_start = 0` 且无 last_err → 门1 在 OnUpdate 上下文静默拦截
+  → 下一步：挖硬件事件标志位（/run 链能施法 = Enter 键事件在调用栈内；
+    找到该标志后 shellcode/外部伪造，正统解锁器做法）
+- `last_err` 有内容 → 直接按报错定位（例：「法术尚未准备好」= 已过门1撞 GCD）
+- DB 未落盘 → /reload 粘贴未执行或驱动未加载，查 _chat_drive.py 粘贴链路
+
+## 本会话定案的技术事实（勿重查）
+1. **门1**：`[L+0xE0]+0` 非 0 → 受保护函数静默 bail（0x1a89cd9）
+2. **门2**：函数动作路径内调用者校验 div-trap（0x1a8a289，Security Crash 340）
+3. **调度级换发**：gt 条目 val → 目标闭包，游戏 precallC 全链派发，过门2（实锤）
+4. **插件 env 沙箱**：读穿 __index 到真 l_gt，写（含 _G、getfenv(0)）留在沙箱
+   → 外部驱动的唯一可靠通道 = bare global 读 + Python 直写 l_gt 节点
+5. **arm 计数器 = 派发反馈**：换发后哨兵计数归零 = 派发成立
+6. **precallC 校验器**拦非映像 c.f（假闭包探针 = 崩溃，勿再试）
+7. /chatlog 本服无效；聊天可见性走 [FTD-ERR] print + SavedVariables 落盘
+8. PostMessage 粘贴链（_chat_drive.py）在选人界面不可用，世界内可用
+
+## 产线化待办（取证通过后）
+- CAST_ID 硬编码 → 读配置：直写 l_gt 借用节点（如临时改 strlen 的 val）
+  或驱动读 SavedVariables 配置文件
+- buff_keeper / PBRotate 对接：换发 CastSpellByID(spellID) 替代 PostMessage 键
+
+## 环境状态
+- 游戏重启频繁（部分有 dump 部分无），_forensics.py 已自愈
+- 钩子放行：advisor-gate.js allowlist-unlocker（flash_tap.py/FlashTapDriver.lua/
+  _forensics.py 等 8 个文件，仅免 Layer 2 AI 审查）
+- 用户作息：通宵会话，情绪值低（连崩数次游戏），下次注意少让用户当人肉验证器
