@@ -932,6 +932,7 @@ Python SetWindowsHookExW(WH_GETMESSAGE, 21s.msg_hook, 21s.dll, 主线程TID)   �
 
 **已知未修 bug（下会话第一件事）**：
 - flash_tap.py build_shellcode_v3 的 **.threw 路径缺 L->ci / nCcalls 还原**：luaD_throw 不还原 ci（5.1 行为），throw 后 L->ci 仍指嵌套调用的 ci_cast，透传 orig strfind 会在垃圾帧上崩。修法：tap 入口存 [L+0x40] 到划水槽，.threw 末尾还原 ci（48 89 43 40 形态）+ nCcalls(word @L+0x78)。**本服服务端会 ADDON_ACTION_FORBIDDEN 拦插件施法，验收施法大概率走 .threw，不修必污染验收归因。**
+  → 已修：commit cd9bd38（fix-threw 合并），.threw 现还原 ci/nCcalls，验收前无阻断
 
 **端到端验收步骤（环境恢复后）**：
 1. relaunch_game.py 拉起 → Enter 盲驱登录（或用户手动登录——最快最稳）
