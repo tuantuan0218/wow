@@ -3292,6 +3292,38 @@ SlashCmdList["PBBOOK"] = function()
   dbgLeft = 30
 end
 
+-- /pbdumpbook：全量收集法术书 spellID → PixelBridgeDB.bookDump（供外部读取）
+-- 用法：/pbdumpbook 后 /reload 或退出登录，SavedVariables 落盘
+SLASH_PBDUMPBOOK1 = "/pbdumpbook"
+SlashCmdList["PBDUMPBOOK"] = function()
+  if type(C_SpellBook) ~= "table"
+      or type(C_SpellBook.GetSpellBookItemInfo) ~= "function" then
+    dbgText:SetText("[PB] C_SpellBook unavailable")
+    dbgFrame:Show(); dbgLeft = 20
+    return
+  end
+  local ids = {}
+  local misses = 0
+  for slot = 1, 400 do
+    local ok, info = pcall(C_SpellBook.GetSpellBookItemInfo, slot, 0)
+    if not ok or info == nil then
+      misses = misses + 1
+      if misses > 30 then break end
+    else
+      misses = 0
+      local okS, sid = pcall(function() return info.spellID end)
+      if okS and type(sid) == "number" then
+        ids[#ids + 1] = sid
+      end
+    end
+  end
+  if type(PixelBridgeDB) ~= "table" then PixelBridgeDB = {} end
+  PixelBridgeDB.bookDump = ids
+  dbgText:SetText("[PB] bookDump: " .. tostring(#ids) .. " spells (saved)")
+  dbgFrame:Show()
+  dbgLeft = 30
+end
+
 -- /pbslots：查 1244(韧)/588(心灵火) 在动作条 1-12 的槽位（闭环按键用）
 SLASH_PBSLOTS1 = "/pbslots"
 SlashCmdList["PBSLOTS"] = function()
