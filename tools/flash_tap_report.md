@@ -123,3 +123,27 @@ CastSpellByID 的 c.f（rcx=L）。precall 已过守卫，返回由引擎 poscal
 新增工具：tools/_paste_probe.py（剪贴板+Ctrl+V 输入通道探针，本 boot 未完成验证）、
 tools/_drive_login.py（Enter 盲驱登录）、tools/_addon_e2e.py（arm→call→disarm→
 连发→存活观察编排器）、tools/_flash_chatrun3.py（路径改为脚本相对）。
+
+## 9. v4 偷梁换柱（2026-11-24 会话三）：实现 + 复核定稿
+
+**设计**（替代 §8 已证伪的嵌套调用）：tap 作为被闪 patch 的 c.f 被游戏 precallC
+分发进来（令牌已盖章），改写当前 CallInfo：ci->func 槽 value.gc 换目标闭包（tt
+不动）、栈上写 arg1（number 位型）+ arg2=nil 化，直调目标 c.f（无 precall 无守
+卫），eax 原样 ret 交还 precallC，poscall 正常收算。可行性机理：CastSpellByID
+的 c.f 是包装器，经 -10003 伪索引读 ci->func 取真身（crash_41552 §6.3）——换柱
+后协议天然成立。
+
+**实现**（commit 97ece44 + 160bd58）：
+- `build_shellcode_v4`：149B，无 setjmp/luaD_call/nCcalls 接触面；arm 已切换 v4
+- stage 标记：0x20=swap 完成、0x21=c.f 已返回（done=1）；throw 不装 setjmp，
+  longjmp 回游戏 errorJmp（驱动 pcall 吸收），终态 stage=0x20/done=0
+- call 命令防御校验：目标闭包 tt==6、isC==1、nupvalues≥3（包装器 -10003 读
+  upvalue 门）、c.f 在映像内；先清 flag 再写参（防上次超时残留 flag 的间隙误
+  触发）、幂等重挂 tap c.f
+- 提取式单测 `tools/_test_shellcode_v4.py`（capstone）：字节/分支/栈平衡/数据流
+  全量校验——首跑抓到 pass_start 标签越界真 bug（je/jne 跳到代码尾部外 15B）
+- **reviewer 复核结论**：shellcode 本体无阻塞问题（编码/ABI/栈平衡/数据流/throw
+  路径全数核实），4 个非阻塞项已修
+- **固有权衡（接受）**：偷梁换柱使游戏本次 strfind 调用拿到 CastSpellByID 返回值
+  （0 results → poscall 补 nil），若该调用点消费返回值会抛单次瞬态 Lua error，
+  由游戏侧 pcall 链吸收；探针只测活跃度，无法选"返回值被丢弃"的调用点
