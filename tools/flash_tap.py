@@ -153,6 +153,10 @@ def build_shellcode_v4(code_page):
     stage 标记：0x20=swap 完成，0x21=c.f 已返回（done=1）。
     throw 路径：不装 setjmp——longjmp 回游戏自己的 errorJmp（驱动 pcall 吸收），
     终态 stage=0x20, done=0 即表示抛错。
+
+    固有权衡：偷梁换柱会让游戏本次 strfind 调用拿到 CastSpellByID 的返回值
+    （0 results → poscall 补 nil）——若该调用点对返回值做算术/字符串操作会抛
+    Lua error（由游戏侧 pcall 链吸收，未必存在）。窗口内单次瞬态错误，接受。
     """
     cb = code_page + CB_OFF
     sc = bytearray()
@@ -395,15 +399,21 @@ elif CMD == 'call':
     if len(nums) > 1:
         clo = int(nums[1], 16)
     assert clo, 'call 需要 target closure（call <spellid> <closure_hex>，闭包地址来自 arm 输出/gt 走查）'
-    # 防御校验：目标必须是 CClosure（tt=6、isC≠0），否则 shellcode 内 [rcx+0x30] 读错必 AV
+    # 防御校验：目标必须是 CClosure（tt=6、isC≠0、nupvalues 足够——包装器经 -10003 读 upvalue）
     assert b1(clo + 0x10) == 6, f'目标闭包 tt={b1(clo + 0x10)} 非 function（地址错？）'
     assert b1(clo + 0x12) == 1, f'目标闭包 isC={b1(clo + 0x12)} 非 CClosure（LClosure 无 c.f）'
+    assert b1(clo + 0x13) >= 3, f'目标闭包 nupvalues={b1(clo + 0x13)} 不足（包装器 -10003 越界读静默 nil）'
     cf = q(clo + 0x30)
     assert BASE < cf < BASE + 0x10000000, f'目标 c.f={cf:#x} 不在映像内'
     argbits = struct.unpack('<Q', struct.pack('<d', float(ARG)))[0]
     print(f'[+] 提交: target={clo:#x} c.f={cf:#x} (rva {cf - BASE:#x}) arg={ARG}')
     # 多态引擎会秒级清零 slot——提交前重挂（幂等）
     wpq(BASE + SLOT1_RVA, st['code_page'])
+    # 上次 call 的 finally 已还原 tap c.f——重挂（幂等），否则本次永不命中
+    wpq(st['tap_closure'] + 0x30, st['gadget1'])
+    # 先清 flag 再写参数（flag 最后置位）：防止上次超时残留 flag=1 时，
+    # 写 target/arg 的窗口间隙被 tap 以新 target+旧 arg 误触发
+    wpm(cb + 8, b'\x00')
     wpq(cb + 0x10, clo)
     wpq(cb + 0x18, argbits)
     wpq(cb + 0x20, 0)
@@ -426,7 +436,9 @@ elif CMD == 'call':
                 print(f'[!!] 进程终止 退出码={ec} stage={q(cb + 0x30):#x}')
                 sys.exit(2)
         if not ok:
-            print(f'[!] 1.5s 未命中（strfind 未被调用？）counter={q(cb)}')
+            stg = q(cb + 0x30)
+            hint = 'swap 后抛错（longjmp 走游戏 errorJmp）' if stg == 0x20 else 'strfind 未被调用'
+            print(f'[!] 1.5s 未命中: stage={stg:#x}（{hint}）counter={q(cb)}')
     finally:
         # 无条件立即还原 c.f（窗口不变量）
         wpq(st['tap_closure'] + 0x30, st['orig_cf'])
