@@ -11,9 +11,13 @@
 #      重写参数，直调目标 c.f。包装器经 -10003 读 ci->func，协议天然成立
 #   3) c.f patch 唯一死因 = 周期检测器 → patch 窗口毫秒~秒级
 #
-# cmd block @ code_page+0x200：
+# cmd block @ code_page+0x400（v4.4 起：shellcode 531B 超 0x200 界，cb 后移）
 #   +0x00 counter（哨兵命中数）+0x08 flag  +0x10 target_closure  +0x18 arg位型
-#   +0x20 done  +0x28 errcode  +0x30 stage  +0x48 orig_cf
+#   +0x20 done  +0x28 errcode  +0x30 stage  +0x40 argmode  +0x48 orig_cf
+#   argmode（v4.4）：0=写 number 双参（旧行为）1=keep 原参数槽不动 2=zero 无参（top=func+0x18）
+#   ★教训：GetGameTime 零参 API 用 number 双参（number+nil）会触发严格校验抛错；
+#   strlen 等字符串 API 用 number 双参必 argerror——换柱 call 抛错 = longjmp 路径
+#   = 杀死哨兵帧（2026-11-25 实测，闭包未变、驱动 OnUpdate 永久停摆）
 #   +0x50 sec_ctx指针  +0x58 sec_ctx[0]原值（还原用）
 # shellcode @ code_page+0（tap 入口，rcx=L，strfind c.f 约定）：
 #   哨兵校验（arg1 必须是 MAGIC 串）→ 计数++ → flag? → target? → 偷梁换柱
@@ -46,7 +50,7 @@ GADGET_SCAN_RVA = 0x449e798
 SLOT1_RVA = 0x874a708
 L_ANCHOR_RVAS = (0x65481b0, 0x65481e0, 0x828b6f8)
 STATE = 'flash_tap_state.json'
-CB_OFF = 0x200
+CB_OFF = 0x400
 # 哨兵魔法串：与 FlashTapDriver.lua 的 SENT 必须一致（前 8 字节参与比较）
 SENTINEL = b'PbTap5v4'
 
@@ -223,13 +227,26 @@ def build_shellcode_v4(code_page):
     sc += b'\x48\x89\x86\xc8\x00\x00\x00'                # mov [rsi+0xC8], rax
     sc += b'\x48\x8b\x42\x38'                            # mov rax, [rdx+0x38]
     sc += b'\x48\x89\x86\xd0\x00\x00\x00'                # mov [rsi+0xD0], rax
-    # 换柱：func.value = target；参数重写
+    # 换柱：func.value = target；参数按 argmode 分支（v4.4）
     sc += b'\x48\x89\x0a'                                # mov [rdx], rcx          func.value.gc = target（tt 不动，仍=6）
+    sc += b'\x8b\x46\x40'                                # mov eax, [rsi+0x40]     argmode
+    sc += b'\x85\xc0'                                    # test eax, eax（ZF ⇔ argmode==0）
+    jz_num = len(sc)
+    sc += b'\x74\x00'                                    # jz .mode_num（0=写 number 双参）
+    sc += b'\xff\xc8'                                    # dec eax（ZF ⇔ 原值==1）
+    jz_keep = len(sc)
+    sc += b'\x74\x00'                                    # jz .mode_done（1=keep 原参槽，零改动）
+    sc += b'\x48\x8d\x4a\x18'                            # lea rcx, [rdx+0x18]     mode2：0 参调用
+    sc += b'\x48\x89\x4b\x28'                            # mov [rbx+0x28], rcx     L->top = func+0x18
+    jmp_done = len(sc)
+    sc += b'\xeb\x00'                                    # jmp .mode_done
+    mode_num = len(sc)
     sc += b'\x48\x8b\x4e\x18'                            # mov rcx, [rsi+0x18]     arg 位型
     sc += b'\x48\x89\x4a\x18'                            # mov [rdx+0x18], rcx     arg1.value
     sc += b'\x48\xc7\x42\x20\x03\x00\x00\x00'            # mov qword [rdx+0x20], 3 arg1.tt = number
     sc += b'\x48\xc7\x42\x30\x00\x00\x00\x00'            # mov qword [rdx+0x30], 0 arg2.value（nil 化原 pattern）
     sc += b'\x48\xc7\x42\x38\x00\x00\x00\x00'            # mov qword [rdx+0x38], 0 arg2.tt = nil
+    mode_done = len(sc)
     sc += b'\xc7\x46\x30\x20\x00\x00\x00'                # mov dword [rsi+0x30], 0x20  stage=swap 完成
     # ---- 安全上下文伪造：清 [L+0xE0]+0（secure gate，实测 0x1a89cd9：非 0 即静默 bail）----
     sc += b'\x48\x8b\x83\xe0\x00\x00\x00'                # mov rax, [rbx+0xE0]     sec_ctx = [L+0xE0]
@@ -274,6 +291,7 @@ def build_shellcode_v4(code_page):
     sc += b'\x74\x00'                                    # je .nosec2
     sc += b'\x48\x8b\x4e\x58'                            # mov rcx, [rsi+0x58]     原值
     sc += b'\x48\x89\x08'                                # mov [rax], rcx          还原 gate
+    nosec2 = len(sc)
     # ---- v4.3 还原 ci->func 与参数槽（必须先于 stage=0x21/done=1）----
     # rdx 不可信（caller-saved，call 后可能被改写）：重取 ci = [L+0x40]，
     # 校验其 func TValue 指针 == 进入时存的指针（cb+0xD8）；不一致=ci 已被换，
@@ -300,7 +318,6 @@ def build_shellcode_v4(code_page):
     sc += b'\x48\x8b\x8e\xd0\x00\x00\x00'                # mov rcx, [rsi+0xD0]     原 arg2.tt
     sc += b'\x48\x89\x48\x38'                            # mov [rax+0x38], rcx
     skip_restore = len(sc)
-    nosec2 = len(sc)
     sc += b'\xc7\x46\x30\x21\x00\x00\x00'                # mov dword [rsi+0x30], 0x21  stage=已返回
     sc += b'\x48\xc7\x46\x20\x01\x00\x00\x00'            # mov qword [rsi+0x20], 1 done=1
     # ---- 换柱路径返回：eax = nresults 交还 precall ----
@@ -320,9 +337,12 @@ def build_shellcode_v4(code_page):
         struct.pack_into('<i', sc, pos + 2, pass_start - (pos + 6))
     # v4.3：skip_restore 标签在换柱路径内（.pass 之前），目标不是 pass_start
     struct.pack_into('<i', sc, jne_skip_restore + 2, skip_restore - (jne_skip_restore + 6))
-    # 短跳转（rel8）：.nosec1/.nosec2 落点
+    # 短跳转（rel8）：.nosec1/.nosec2/.mode 落点
     struct.pack_into('<b', sc, je_nosec1 + 1, nosec1 - (je_nosec1 + 2))
     struct.pack_into('<b', sc, je_nosec2 + 1, nosec2 - (je_nosec2 + 2))
+    struct.pack_into('<b', sc, jz_num + 1, mode_num - (jz_num + 2))
+    struct.pack_into('<b', sc, jz_keep + 1, mode_done - (jz_keep + 2))
+    struct.pack_into('<b', sc, jmp_done + 1, mode_done - (jmp_done + 2))
     assert len(sc) < CB_OFF, f'shellcode 总长超限: {len(sc)}'
     return bytes(sc)
 
@@ -506,11 +526,12 @@ elif CMD == 'status':
     alive, ec = process_alive()
     patched = q(st['tap_closure'] + 0x30) == st['gadget1']
     print(f"alive={alive}({ec})  L={st['L']:#x}  tap_closure={st['tap_closure']:#x}  patched={patched}")
-    print(f"counter={q(cb)}  flag={b1(cb + 8):#x}  target={q(cb + 0x10):#x}  arg={q(cb + 0x18):#x}")
+    print(f"counter={q(cb)}  flag={b1(cb + 8):#x}  target={q(cb + 0x10):#x}  arg={q(cb + 0x18):#x}  argmode={q(cb + 0x40)}")
     print(f"done={q(cb + 0x20)}  errcode={q(cb + 0x28):#x}  stage={q(cb + 0x30):#x}")
 
 elif CMD == 'call':
     nums = [a for a in ARGS if not a.startswith('--')]
+    ARGMODE = 2 if '--zero' in ARGS else (1 if '--keep' in ARGS else 0)
     ARG = int(nums[0], 0) if nums else 1006
     st = json.load(open(STATE))
     cp = st['code_page']; cb = cp + CB_OFF
@@ -529,14 +550,21 @@ elif CMD == 'call':
     if cf - BASE == 0x6965e0:
         assert b1(clo + 0x13) >= 1, f'包装器型 c.f 但 nupvalues={b1(clo + 0x13)}=0（-10003 越界静默 nil）'
     argbits = struct.unpack('<Q', struct.pack('<d', float(ARG)))[0]
-    print(f'[+] 提交: target={clo:#x} c.f={cf:#x} (rva {cf - BASE:#x}) arg={ARG}')
+    print(f'[+] 提交: target={clo:#x} c.f={cf:#x} (rva {cf - BASE:#x}) arg={ARG} argmode={ARGMODE}({"number" if ARGMODE==0 else "keep" if ARGMODE==1 else "zero"})')
+    # ★先清上次残留（flag/target/arg/done/errcode/stage）再重挂 c.f——若顺序相反，
+    # 重挂（c.f→gadget 活）到清 flag 之间的哨兵帧会以「残留 flag=1 + 残留 target」
+    # 误触发换柱（2026-11-25 GetGameTime 实验教训：超时残留 SitStand 差点误触发）
+    wpm(cb + 8, b'\x00')
+    wpq(cb + 0x10, 0)
+    wpq(cb + 0x18, 0)
+    wpq(cb + 0x20, 0)
+    wpq(cb + 0x28, 0)
+    wpq(cb + 0x30, 0)
+    wpq(cb + 0x40, ARGMODE)
     # 多态引擎会秒级清零 slot——提交前重挂（幂等）
     wpq(BASE + SLOT1_RVA, st['code_page'])
     # 上次 call 的 finally 已还原 tap c.f——重挂（幂等），否则本次永不命中
     wpq(st['tap_closure'] + 0x30, st['gadget1'])
-    # 先清 flag 再写参数（flag 最后置位）：防止上次超时残留 flag=1 时，
-    # 写 target/arg 的窗口间隙被 tap 以新 target+旧 arg 误触发
-    wpm(cb + 8, b'\x00')
     wpq(cb + 0x10, clo)
     wpq(cb + 0x18, argbits)
     wpq(cb + 0x20, 0)
@@ -576,9 +604,12 @@ elif CMD == 'call':
             hint = 'swap 后抛错（longjmp 走游戏 errorJmp）' if stg == 0x20 else 'strfind 未被调用'
             print(f'[!] 1.5s 未命中: stage={stg:#x}（{hint}）counter={q(cb)}')
     finally:
-        # 无条件立即还原 c.f（窗口不变量）
+        # 无条件立即还原 c.f（窗口不变量）+ 清 flag/target（防残留误触发）
         wpq(st['tap_closure'] + 0x30, st['orig_cf'])
-        print(f'[+] c.f 已还原（窗口 {(time.time() - t0) * 1000:.0f}ms）')
+        wpm(cb + 8, b'\x00')
+        wpq(cb + 0x10, 0)
+        wpq(cb + 0x18, 0)
+        print(f'[+] c.f 已还原 + flag/target 已清（窗口 {(time.time() - t0) * 1000:.0f}ms）')
 
 elif CMD == 'hotscan':
     """全 gt C 闭包热点普查：分组批量 patch → 命中组二分 → 报告热函数。"""
