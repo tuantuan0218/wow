@@ -1557,7 +1557,7 @@ game_addons/FlashTapDriver/FlashTapDriver.lua（v2.8 纯哨兵）。
 | 会话六说法 | 实际 |
 |---|---|
 | call 1006 零崩溃干净完成 | 12 分钟后 AV 崩溃（09:21），残留尸体被误读为活进程 |
-| 哨兵活跃 24 帧/0.4s=驱动复活 | 那是第三方插件的 strfind 流量（v2.7 从未加载） |
+| 哨兵活跃 24 帧/0.4s=驱动复活 | **结论正确且当时成立**：v4.1 哨兵校验只认魔法串（第三方 strfind 一律透传不计数），24 帧=驱动当时确已加载跑哨兵；crash report 的 'FlashTapDriver 2.6' 是 stale TOC 标签，非实际 Lua 版本 |
 | L 换=用户 reload | 是用户重登角色（logout→login），09:09 落盘 ver=v2.6 |
 | UI 死锁/线程挂起是问题 | 崩溃尸体形态，非活进程症状 |
 | PostMessage /reload 通道证伪 | 结论仍有效（5 种变体全败是真实测） |
