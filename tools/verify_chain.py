@@ -1,0 +1,135 @@
+# -*- coding: utf-8 -*-
+# verify_chain.py — 08:00 开服后全链自动编排（无人值守）
+#   07:50 前：静等（不动用户机器）
+#   07:50：boot_once.py 拉客户端到登录界面（用户只需手动输凭证登录，勾记住密码）
+#   之后：轮询决策源就位 → unlocker verify → pbrotate_tap check/dry → run --max 1
+#         → 收尾 disarm → 汇总写 verify_chain.log
+# 用法: python verify_chain.py   （日志: tools/verify_chain.log）
+import os, subprocess, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+LOG = os.path.join(HERE, 'verify_chain.log')
+
+BOOT_AT = '07:50:00'      # 拉客户端时刻
+GIVEUP_AT = '10:00:00'    # 放弃时刻（服务器还没好/没人登录）
+
+def log(m):
+    line = f'{time.strftime("%H:%M:%S")} {m}'
+    print(line, flush=True)
+    with open(LOG, 'a', encoding='utf-8') as f:
+        f.write(line + '\n')
+
+def hms():
+    return time.strftime('%H:%M:%S')
+
+def in_window(a, b):
+    return a <= hms() <= b
+
+def main():
+    log('=== verify_chain 编排启动 ===')
+    # 阶段 1：等到 07:50
+    while not in_window(BOOT_AT, '23:59:59'):
+        time.sleep(60)
+    log('[=] 到 07:50，拉客户端到登录界面')
+    subprocess.call([sys.executable, os.path.join(HERE, 'boot_once.py'), '150'],
+                    cwd=HERE)
+
+    # 阶段 2：轮询决策源（PBRNextSpellID 出现 = 用户已登录进世界且 PBRotate 活）
+    import pbread
+    pid = None
+    gr = None
+    while True:
+        if hms() > GIVEUP_AT:
+            log('[!!] 10:00 仍无决策源，放弃（服务器没恢复或没人登录）')
+            return 3
+        try:
+            pid = max(pbread.wow_pids()) if hasattr(pbread, 'wow_pids') else None
+        except Exception:
+            pid = None
+        if pid is None:
+            # 兜底找 Wow pid
+            import ctypes, ctypes.wintypes as wt
+            k32 = ctypes.WinDLL('kernel32')
+            psapi = ctypes.WinDLL('psapi')
+            arr = (wt.DWORD * 4096)(); need = wt.DWORD(0)
+            psapi.EnumProcesses(arr, ctypes.sizeof(arr), ctypes.byref(need))
+            pids = []
+            for i in range(need.value // ctypes.sizeof(wt.DWORD)):
+                p = arr[i]
+                if not p:
+                    continue
+                h = k32.OpenProcess(0x1000, False, p)
+                if not h:
+                    continue
+                try:
+                    buf = ctypes.create_unicode_buffer(260)
+                    ln = wt.DWORD(260)
+                    if k32.QueryFullProcessImageNameW(ctypes.c_void_p(h), 0, buf, ctypes.byref(ln)) \
+                       and buf.value.lower().endswith('\\wow.exe'):
+                        pids.append(p)
+                finally:
+                    k32.CloseHandle(h)
+            pid = max(pids) if pids else None
+        if pid is None:
+            time.sleep(10)
+            continue
+        try:
+            gr = pbread.GlobalReader(pid, verbose=False)
+            tt, v = gr.read('PBRNextSpellID')
+            if tt is not None:
+                log(f'[OK] 决策源就位 pid={pid} tt={tt} v={v!r} L={gr.L:#x}')
+                break
+        except Exception as e:
+            pass
+        time.sleep(5)
+    else:
+        return 3
+
+    # 阶段 3：verify 链
+    log('[=] unlocker verify 开始')
+    r = subprocess.run([sys.executable, os.path.join(HERE, 'unlocker.py'), str(pid), 'verify'],
+                       cwd=ROOT, capture_output=True, text=True, timeout=600)
+    log('[verify] rc=%d\n%s%s' % (r.returncode, r.stdout[-2000:], r.stderr[-500:]))
+    if r.returncode != 0:
+        log('[!!] verify 失败，停止链（不做 run）')
+        return 2
+
+    log('[=] pbrotate_tap check')
+    r = subprocess.run([sys.executable, os.path.join(HERE, 'pbrotate_tap.py'), str(pid), 'check'],
+                       cwd=ROOT, capture_output=True, text=True, timeout=120)
+    log('[check] rc=%d\n%s%s' % (r.returncode, r.stdout[-1500:], r.stderr[-300:]))
+
+    log('[=] dry 采样 ×5 拍')
+    for i in range(5):
+        r = subprocess.run([sys.executable, os.path.join(HERE, 'pbrotate_tap.py'), str(pid), 'dry', '--once'],
+                           cwd=ROOT, capture_output=True, text=True, timeout=120)
+        log(f'[dry#{i+1}] rc={r.returncode} {r.stdout[-300:]}{r.stderr[-200:]}')
+        time.sleep(2)
+
+    log('[=] run --max 1（活体验证，等战斗决策，最长 20 分钟）')
+    try:
+        r = subprocess.run([sys.executable, os.path.join(HERE, 'pbrotate_tap.py'), str(pid), 'run', '--max', '1'],
+                           cwd=ROOT, capture_output=True, text=True, timeout=1200)
+        log('[run] rc=%d\n%s%s' % (r.returncode, r.stdout[-3000:], r.stderr[-500:]))
+    except subprocess.TimeoutExpired as e:
+        log('[run] 20 分钟无战斗决策，超时收尾')
+        try:
+            subprocess.run([sys.executable, os.path.join(HERE, 'unlocker.py'), str(pid), 'disarm'],
+                           cwd=ROOT, capture_output=True, text=True, timeout=120)
+            log('[=] 已补 disarm')
+        except Exception as ee:
+            log(f'[!!] 补 disarm 失败: {ee}')
+        return 1
+
+    # 阶段 4：零残留收尾
+    r = subprocess.run([sys.executable, os.path.join(HERE, 'unlocker.py'), str(pid), 'disarm'],
+                       cwd=ROOT, capture_output=True, text=True, timeout=120)
+    log('[disarm] rc=%d %s' % (r.returncode, r.stdout[-300:]))
+    log('=== 链结束 ===')
+    return 0
+
+if __name__ == '__main__':
+    sys.exit(main())

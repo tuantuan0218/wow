@@ -1,0 +1,144 @@
+# -*- coding: utf-8 -*-
+# boot_once.py — 拉起 Wow → 点掉微码弹窗(#32770 WM_CLOSE) → 点适龄确定 → 截图收尾
+# 用法: python boot_once.py [阶段秒数=90]
+import ctypes, ctypes.wintypes as wt, sys, time, os
+
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+u32 = ctypes.WinDLL('user32')
+k32 = ctypes.WinDLL('kernel32')
+
+WOW = r'D:\World of Warcraft\_forever_\Wow.exe'
+CWD = r'D:\World of Warcraft\_forever_'
+LIMIT = int(sys.argv[1]) if len(sys.argv) > 1 else 90
+
+def wow_pid():
+    pids = wt.DWORD * 4096
+    arr = pids(); need = wt.DWORD(0)
+    psapi = ctypes.WinDLL('psapi')
+    psapi.EnumProcesses(arr, ctypes.sizeof(arr), ctypes.byref(need))
+    out = []
+    for i in range(need.value // ctypes.sizeof(wt.DWORD)):
+        pid = arr[i]
+        if not pid:
+            continue
+        h = k32.OpenProcess(0x1000, False, pid)
+        if not h:
+            continue
+        try:
+            buf = ctypes.create_unicode_buffer(260)
+            ln = wt.DWORD(260)
+            if k32.QueryFullProcessImageNameW(ctypes.c_void_p(h), 0, buf, ctypes.byref(ln)) \
+               and buf.value.lower().endswith('\\wow.exe'):
+                out.append(pid)
+        finally:
+            k32.CloseHandle(h)
+    return max(out) if out else None
+
+def find_windows(pid):
+    """→ [(hwnd, title, class, w, h)]"""
+    res = []
+    @ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+    def cb(h, lp):
+        p = wt.DWORD(0)
+        u32.GetWindowThreadProcessId(h, ctypes.byref(p))
+        if p.value == pid and u32.IsWindowVisible(h):
+            t = ctypes.create_unicode_buffer(128)
+            u32.GetWindowTextW(h, t, 128)
+            c = ctypes.create_unicode_buffer(128)
+            u32.GetClassNameW(h, c, 128)
+            r = wt.RECT(); u32.GetWindowRect(h, ctypes.byref(r))
+            res.append((h, t.value, c.value, r.right - r.left, r.bottom - r.top))
+        return True
+    u32.EnumWindows(cb, 0)
+    return res
+
+def click(hwnd, rx, ry):
+    r = wt.RECT(); u32.GetWindowRect(hwnd, ctypes.byref(r))
+    x = r.left + int((r.right - r.left) * rx)
+    y = r.top + int((r.bottom - r.top) * ry)
+    u32.SetForegroundWindow(hwnd)
+    time.sleep(0.35)
+    u32.SetCursorPos(x, y)
+    time.sleep(0.15)
+    u32.mouse_event(2, 0, 0, 0, ctypes.c_void_p(0))
+    time.sleep(0.06)
+    u32.mouse_event(4, 0, 0, 0, ctypes.c_void_p(0))
+    print(f'[click] ({x},{y}) rx={rx} ry={ry}', flush=True)
+
+t0 = time.time()
+pid = wow_pid()
+if not pid:
+    import subprocess
+    p = subprocess.Popen([WOW], cwd=CWD)
+    print(f'[+] 已启动 Wow（子 pid 待稳定）', flush=True)
+    time.sleep(10)
+    pid = wow_pid()
+    if not pid:
+        print('[!!] 启动失败'); sys.exit(2)
+print(f'[+] pid={pid}', flush=True)
+
+age_clicked = False
+while time.time() - t0 < LIMIT:
+    wins = find_windows(pid)
+    if not wins:
+        print(f'[t={time.time()-t0:.0f}s] 无可见窗口（死了/最小化）', flush=True)
+        break
+    dlg = [w for w in wins if w[2] == '#32770' and w[1] == 'World of Warcraft']
+    game = [w for w in wins if w[1] == '魔兽世界']
+    if dlg:
+        # 微码弹窗：WM_CLOSE 实测无效（05:17 定案），真点击「确定」。
+        # 按钮在弹窗内相对位置稳定 ~(0.875, 0.92)（两次实测 1499,877 / 1500,877）。
+        h = dlg[0][0]
+        print(f'[t={time.time()-t0:.0f}s] 微码弹窗在 → 真点确定', flush=True)
+        click(h, 0.875, 0.92)
+        time.sleep(3)
+        if [w for w in find_windows(pid) if w[2] == '#32770' and w[1] == 'World of Warcraft']:
+            print('[..] 弹窗仍在 → 补一发 WM_CLOSE', flush=True)
+            u32.PostMessageW(h, 0x0010, None, None)
+            time.sleep(3)
+        continue
+    if game and not age_clicked:
+        h, title, cls, w, hh = game[0]
+        print(f'[t={time.time()-t0:.0f}s] 游戏窗口 {w}x{hh} → 点适龄确定(0.5,0.946)', flush=True)
+        click(h, 0.5, 0.946)
+        age_clicked = True
+        time.sleep(5)
+        continue
+    if game and age_clicked:
+        print(f'[t={time.time()-t0:.0f}s] 适龄已点，游戏窗口在（登录界面阶段）', flush=True)
+        break
+    time.sleep(2)
+
+# 收尾截图
+pid = wow_pid()
+if pid:
+    wins = find_windows(pid)
+    if wins:
+        h = wins[0][0]
+        r = wt.RECT(); u32.GetWindowRect(h, ctypes.byref(r))
+        W, H = r.right - r.left, r.bottom - r.top
+        if W > 0:
+            import ctypes.wintypes
+            gdi = ctypes.WinDLL('gdi32')
+            hdc = u32.GetWindowDC(h)
+            mem = gdi.CreateCompatibleDC(hdc)
+            bmp = gdi.CreateCompatibleBitmap(hdc, W, H)
+            gdi.SelectObject(mem, bmp)
+            gdi.BitBlt(mem, 0, 0, W, H, hdc, 0, 0, 0x00CC0020)
+            # 保存 bmp 用 PIL 不一定在；直接写 DIB
+            class BMIH(ctypes.Structure):
+                _fields_ = [('biSize', wt.DWORD), ('biWidth', wt.LONG), ('biHeight', wt.LONG),
+                            ('biPlanes', wt.WORD), ('biBitCount', wt.WORD), ('biCompression', wt.DWORD),
+                            ('biSizeImage', wt.DWORD), ('biXPelsPerMeter', wt.LONG), ('biYPelsPerMeter', wt.LONG),
+                            ('biClrUsed', wt.DWORD), ('biClrImportant', wt.DWORD)]
+            row = ((W * 3 + 3) // 4) * 4
+            buf = ctypes.create_string_buffer(row * H)
+            bmi = BMIH(ctypes.sizeof(BMIH), W, -H, 1, 24, 0, 0, 0, 0, 0, 0)
+            gdi.GetDIBits(mem, bmp, 0, H, buf, ctypes.byref(bmi), 0)
+            with open(r'D:\tdsh\wow\_boot_once.png', 'wb') as f:
+                off = ctypes.sizeof(BMIH) + 14
+                f.write(b'BM' + (off + row * H).to_bytes(4, 'little') + b'\0\0\0\0' + off.to_bytes(4, 'little'))
+                f.write(bytes(bmi))  # BITMAPINFOHEADER 40B
+                f.write(buf.raw)
+            print('[+] 截图 _boot_once.png', flush=True)
+print(f'[=] 结束 pid={pid}', flush=True)
