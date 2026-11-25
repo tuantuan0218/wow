@@ -1749,3 +1749,75 @@ arm 到 call 全链约 30s，闭包地址每 boot 重 walk。全细节见 vault�
 - 战斗门禁依赖 pixelbridge 前台截屏，**游戏在后台时必 unknown → 必须 --force**
 - `unlocker.py cast` 单发会立即 disarm（无跨命令会话）；批量用 `buff` 或 `session`
 - PBRotate 决策层对接 tap 直发**未做**（本轮仅打通 CLI 层）
+
+════════════════════════════════════════════════════════
+### ★★★ 决策层对接 tap 直发（2026-11-26 02:45）——色块退出决策链；内存直读 PBRNextSpellID
+
+**本块取代上块「已知未接」里「PBRotate 决策层对接 tap 直发未做」一项。**
+
+## 定案：色块通道退出决策链（不是暂缓）
+
+1. **本 boot `pixelbridge.py once` 恒 `CAL_MISSING`**：全屏品红像素仅 72 个散点，
+   CAL 块需 64×22≈1400px → 决策数据源恒 null → 原 fail-closed 门禁**永远拒施法**
+   = 产线不可用。
+2. **根因勘误（重要）**：`WTF\Account\155878451#2\95\<角色>\AddOns.txt`（最后写入
+   2026-11-20 04:49）明确 `PixelBridge: disabled` / `PBRotate: disabled` /
+   `PBDirect/PBChan/PBFinal/PBSlot/PBProbeGoal: disabled` → **色块通道自 11/20 起就是死的**。
+   上块「01:38 cast 1006 门禁 fail-closed 正确拒绝（CAL_MISSING）」的根因不是
+   「游戏不在前台」，是 **PixelBridge 未加载**。须按此理解，勿再归因前台问题。
+   佐证：三张全局表全量 23703 项里无 `FlashTapDriverDB`/`PBRNextSpellID`/`PBRDotSecs`/
+   `PixelBridgeDB`，而 `SLASH_DOTIMERFOREVER2`/`DoTimerForeverDB`/`RXPGuides` 在
+   ——「未列在 AddOns.txt 的插件默认启用」这个口径成立。
+3. **必须前台**：mss 抓不到后台窗口，前台切换/遮挡/缩放/锚丢失/OCR 切字任一层
+   失败即停摆。
+
+## 新通道：内存直读决策源
+
+`PBRotate.lua:726` 实证 `if not ENABLED or not inCombat or not hasTarget or targetDead
+then _G.PBRNextSpellID = 0`。推论（**这就是取消战斗门禁的依据**）：
+- `PBRNextSpellID != 0` ⟺ 已启用 + 战斗中 + 有活目标 + decide() 判定该打
+- 战斗态由游戏内 `UnitAffectingCombat` 判（secret-safe `Ask` 包装），比外部截屏准
+- `ids[1]` 是 base spellId：痛 589 / 瘟疫 2944 / 拥抱 15286 / 心爆 8092 —— 正是
+  `CastSpellByID` 入参，与老宏 `/run CastSpellByID(PBRNextSpellID)` 一步对齐，
+  **连 SKILLMASK 序号映射都不需要**
+
+性能：不走 `walk` 全表（1<<18 槽 × 3~4 次 RPM ≈ 78 万次读，每拍跑不动）。一次走查
+建缓存 `(table,node,kptr)`，之后每拍 3 次读；失效探测 = `kptr` 变 / L 变 → 重走。
+
+## 新组件（tools/，commit d039a05）
+
+| 文件 | 作用 |
+|---|---|
+| `pbread.py` | Lua 全局变量只读访问器 `GlobalReader`。铁律五范围内：仅 `OpenProcess(VM_READ\|QUERY)`+`ReadProcessMemory`，无写无注入 |
+| `pbrotate_tap.py` | 决策主环 `check/dry/run`。只施 `PBRNextSpellID != 0` 的技能，**绝不猜**；读不到即停，无盲打 fallback；Ctrl+C 收尾自动 disarm |
+| `wait_ready.py` | `/reload` 后逐层探测：L → PBRNextSpellID → 靶预检 |
+| `_globals_probe.py` / `_globals_dump.py` | 多表全局名走查诊断（放开 tt 过滤） |
+
+`unlocker.py`：`cast_once` 增 `gate` 参数（默认 `True` 保留原 fail-closed 门禁——**盲补
+buff 路径必须继续用**）；新增 `cast-d` 供决策路径复用已验证施法链，不复制代码。
+
+**工具坑（勿再踩）**：旧 `_addon_loaded_check.py` 只走 `l_gt` 且只收 tt=6(function)，
+查全局表/数字一律 ×0，会误判「插件未加载」。查全局必须走三张表 + 放开 tt 过滤。
+
+**TString 布局实测（存档）**：`+0x18 = len(size_t)`，`+0x20 = data` 起始。
+实证 `SLASH_DOTIMERFOREVER2` → len=8，data=`"/dotimer"`。注意与「读名字」用的
+`+0x18=hash / +0x20=data` 不是同一结构，勿混。
+
+## 现场状态与阻塞
+
+- pid 25064 存活、无新 crash（仍 2026-11-25_22.47.14_Crash_25808）、CastSpellByID
+  靶预检 `→ OK`、state 干净（未 arm）
+- **阻塞在用户侧**：游戏内启用 PBRotate + `/reload`。工具已验证正确 fail-fast：
+  `[!!] 全局 PBRNextSpellID 不存在 → PBRotate 未加载/未启用。`
+- 本轮零内存写、未 arm、未 patch
+
+## 下轮第一步
+
+1. 用户启用 PBRotate + `/reload`
+2. `python tools/wait_ready.py 25064`（等「✅ 全链就绪」）
+3. `python tools/pbrotate_tap.py 25064 dry` —— 只观测决策流（脱战应一直 0；
+   开怪后应出现 589/2944/15286/8092 序列）
+4. `python tools/pbrotate_tap.py 25064 run` —— 产线主环；DoTimer 计时跳变 / 目标
+   身上 DoT 出现 = 落地实锤
+
+全细节见 vault：`HANDOFF-wow-解锁器-会话八.md`（已追加同名块）
