@@ -1669,3 +1669,4 @@ eax 当 scratch 用光（读结果/gate 还原/帧还原），返回时 eax=func
 下轮：等角色空闲站定 → 三连 1006/14818/2791 → DoTimer 计时跳变 = 落地实锤 → 产线化 PBRotate 对接。
 坑新增：补 buff 需战斗态门禁；call 后 counter 冻结=正常（finally 还原 c.f）；EnumProcessModulesEx
 8 槽进世界后必炸。全细节见 vault：HANDOFF-wow-解锁器-会话八.md
+> 数字勘误（23:55）：v4.5 壳实际为 pid 25064 上三连（strlen/1006/14818）；25808 strlen 是 v4.4 壳（死于 EAX bug）不计入。
