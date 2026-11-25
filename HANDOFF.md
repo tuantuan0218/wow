@@ -1909,3 +1909,29 @@ arm+21ms 窗口），两者共存：低频控制走 run，高频读走内存直�
 控制失效且无 fallback；缓解 = 白名单多靶冗余 + RunScript 副本存在多表（走查已
 按三表扫）。
 
+════════════════════════════════════════════════════════
+### ★ 会话九续（2026-11-26 07:55，commit a0c1c74 + 2d3f1b9）——A/B 档清理执行 + 守护复活
+
+**A 档（审计 §7.A 全部零风险项，commit a0c1c74）**：删 cold_slots.watch.tmp +
+_exp9_trapcensus（import 即崩、结论已提取——修复死引用=给 doomed 文件重写，删除即修复）
++ last_pool.bak；gitignore 补 *.tmp；**CONTRACT 铁律五补授权例外条款**（消"文档禁 WPM
+vs 产线核心是 WPM"永久矛盾，范围锁定 tap 会话模型）；pbread 权限注释对齐实际
+(0x1FFFFF 承认现状)；tools/README 重写为唯一可信现役清单。
+
+**B 档安全子集（commit 2d3f1b9）**：先写引用扫描器判据——仅文档提及不阻塞（git 历史
+保留），代码引用阻塞。G 家族 **64 文件**归档 archive/tools_probes/g_family_dead/
+（G1/G4/G5/G6/G7/G8/G9×16/G10 + env_dump_all/env_probe）；删 _finalize_ft.py
+（对产线 flash_tap.py 就地改写的高危脚本，B7）。**保守留下 8 个**被 S5 死线家族
+（pump21/hook_call/hook_msg_call/hook_runscript/msg_hook_test/api_env_walk）代码
+引用的：gadget_arm/arm2、env_walk、lua_probe21/k/q/r/t。归档后现役链验证全绿
+（_verify_v46 + selftest 11 项 + precheck 白名单）。
+
+**守护死因与复活**：verify_chain 原后台（06:02 拉起，pid 26252）随上会话结束死亡
+（07:50 唤醒行缺失 + wmic 查无 = 实证）。07:55 经 hub 重拉（pid 42648），复用客户端
+pid 14260 进阶段 2 决策源轮询。**教训：常驻编排的存活检查不能只看"有日志"——要按
+预期事件时间点验证（BOOT_AT 过点无日志=死了）。**
+
+**遗留（用户定案项）**：① origin/v4-swap-base 删除与 37 提交 push（磁盘故障=5 天
+工作全失的单点风险）；② B9 flash_tap 顶层副作用收进 main()（14 个 exec 源码切片
+下游依赖，需活体窗口）；③ B10 luaenv.py 合并（消 164 份 rd）。
+
