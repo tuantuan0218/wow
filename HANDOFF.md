@@ -1670,3 +1670,32 @@ eax 当 scratch 用光（读结果/gate 还原/帧还原），返回时 eax=func
 坑新增：补 buff 需战斗态门禁；call 后 counter 冻结=正常（finally 还原 c.f）；EnumProcessModulesEx
 8 槽进世界后必炸。全细节见 vault：HANDOFF-wow-解锁器-会话八.md
 > 数字勘误（23:55）：v4.5 壳实际为 pid 25064 上三连（strlen/1006/14818）；25808 strlen 是 v4.4 壳（死于 EAX bug）不计入。
+
+════════════════════════════════════════════════════════
+### ★★★★★★★★★★★★★★★交接（2026-11-26 01:10 会话八终局）——施法落地实锤：goal 全达成
+
+**本块取代上块「未闭环」表述**（上块 23:50 与 7005670「四连→三连」勘误均以本块计数为准）。
+
+**落地实锤（goal 最后一关）**：00:54 用户站定窗口 → arm + call 1006（number 模式）
+→ 00:55:08 截屏 **心灵之火 524s**（call 前仅 141s；施法刷新 600s 后自然倒数 ~76s），
+目标身上同时挂着暗言术：痛 —— **CastSpellByID 经 tap 通道稳定施法落地闭环**。
+23:35 那次 1006 未刷新 = 战斗 GCD 吞掉（当时用户在打精英），与通道无关。
+
+**计数校正**：v4.5 壳 = **四连**零崩溃（pid 25064：23:32 strlen --keep / 23:35 1006 /
+23:43 14818 / 00:54 1006-落地）。25808 那次 strlen 为 v4.4 壳（死于 EAX bug）不计入。
+
+**现场状态**：01:04 游戏存活无新 dump（v4.5 通道长稳 ~1.5h）；01:10 已二次 disarm
+（closure c.f / slot1 逐字节还原，会话 00:55 中断遗留的 patch 窗口已关闭）。state 已清。
+
+**证据链 crash 文件**：Errors/2026-11-25_20.26.43_Crash_23852.txt（GetGameTime div-trap
+rva 0x1D61CF9，隔离实验代价）+ 2026-11-25_22.47.14_Crash_25808.txt（EAX clobber 定案关键现场）。
+
+**goal 终态：全部达成**
+①隔离实验完成（GetGameTime 禁飞 = 调用点校验 trap 独立失败面，与参数无关）
+②根因判定（EAX clobber → poscall firstResult 野指针；三签名归一；寄存器铁证）
+③通道修复（v4.5 一行重载 + 验证器尾部断言）
+④call CastSpellByID 稳定施法无 crash + 落地实锤
+
+**下轮直接进产线化**：PBRotate 决策层 → flash_tap call 直发；GCD 判据用 aura/DoTimer 差分
+（GetGameTime 永久禁飞）；buff 补给加 combat/HP 门禁（护盾：本轮用户 40% 血时被 call 插 GCD）。
+arm 到 call 全链约 30s，闭包地址每 boot 重 walk。全细节见 vault：HANDOFF-wow-解锁器-会话八.md
