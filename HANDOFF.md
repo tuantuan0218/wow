@@ -1485,3 +1485,80 @@ SaveVariables 即落 DB）；PostMessage /reload 不可用——需要用户配�
 工具零新增（复用会话五 5 件 + flash_tap.py）。game_now.png 临时截图已清理。
 
 **本会话 commit**：v2.7 driver（game_addons/FlashTapDriver/FlashTapDriver.lua）+ 本 HANDOFF 增量。
+
+### ★★★★★★★★★★★交接（2026-11-25 会话七）——⚠️ 会话六「零崩溃」作废：09:21 AV 实锤；v4.3 帧还原已实现待验证
+
+**一句话**：pid 23848 在 **09:21:39 就已 ACCESS_VIOLATION 崩溃**
+（Errors/2026-11-25_09.21.39_Crash_23848.txt：Wow.exe+0x3E775A，线程 41512，
+读 0xffffffffffffffff，Lua Stack=#1 [C]: ?）。会话六后半段的一切观察——哨兵零命中、
+「UI 死锁」、130 线程全零 CPU、SuspendCount 126、Responding=True——**全是崩溃
+尸体形态，不是活进程**。会话六的「call 1006 干净完成零崩溃」结论作废：
+call 发生在 ~09:0x，AV 在 09:21，**tap 偷梁换柱的脏 CallInfo 是头号嫌疑**。
+
+**AV 根因分析（已定位代码级 bug，v4.3 已修未验）**：
+v4.2 shellcode 偷梁换柱时把 ci->func 槽写为目标闭包、重写 arg1/arg2，
+**但返回路径（.pass 与正常返回）从不还原这些槽**。被污染的 CallInfo 被游戏
+复用时就是野指针雷（crash 的 0xffffffffffffffff 野读形态吻合）。
+crash 链：0x3E775A（cmp byte [rdx],bl 字符串扫描）← 0x3E6744（格式化链）
+← 0x3D6967——插件层对坏字符串做 format/find 的形态。
+
+**v4.3 修复内容（tools/flash_tap.py，离线汇编验证通过，未实战）**：
+1. 换柱前存原值：func TValue 24B → cb+0xA0..0xB0；arg1/arg2 原 value+tt →
+   cb+0xB8..0xD0；原 func TValue 指针 → cb+0xD8（校验用）
+2. 返回前还原（先于 stage=0x21/done=1）：重取 ci=[L+0x40]，**校验当前
+   ci->func 指针 == 进入时存的指针**——不一致（ci 已被换）就放弃还原
+   （写坏别人的帧比留脏槽更糟），r dx 不可信（caller-saved）全程用存指针
+3. cb 零初始化区 0x60/0xA0 → 0xE0（flash_tap.py arm/hotscan + _key_strfind_probe）
+4. jne_skip_restore 回填目标 = skip_restore 标签（换柱路径内），非 pass_start
+   （跳到 pass_start 会重复执行原 c.f）
+5. v4.2 的结果回读保留：cb+0x68=nresults、+0x70/+0x88=结果 TValue（call 命令
+   已打印 res0/res1，tt==3 时按 double 解码）——GCD 读回的机制面已就绪
+
+**v2.8 驱动（纯哨兵版，已部署未加载验证）**：
+v2.7 有个真 bug：cast frame 里 GetSpellCooldown 是裸全局调用，而**此服 globals
+根本没有 GetSpellCooldown**（实测亦无 GetTime/UnitAura/UnitBuff/C_Spell——反外挂
+API 裁剪），每 0.5s 在 pcall 外抛 nil 调用错。v2.8 砍掉整个 cast frame（施法
+全部走外部 flash_tap call 通道），驱动只留哨兵 OnUpdate pcall(strfind,SENT,SENT)。
+文件已部署到游戏 AddOns（md5 与仓库一致），但 pid 29652 上**尚未确认加载**
+（用户未进世界，FlashTapDriverDB 未出现在 globals）。
+
+**本轮重大 API 层事实**：此服 globals 被深度裁剪。不存在：GetSpellCooldown、
+GetTime、GetTickTime、GetServerTime、GetFrameTime、UnitAura、UnitBuff、
+UnitDebuff、GetSpellInfo、C_Spell 命名空间。存在：GetGameTime
+（closure rva 0x1D616C0）、CastSpellByID、CastSpell、FindBaseSpellByID、
+SpellIsSelfBuff 等。**GCD 读回不能用 GetSpellCooldown**——需要换判据
+（GetGameTime 时间差 + 施法前后 aura 内存比对，或 DoTimer UI 差分）。
+
+**当前环境状态**：
+- pid 29652（本轮 relaunch 新进程，2.8GB，选人界面全屏）
+- 游戏窗口曾被最小化到 (-21333,-21333)（158x26），已 SW_RESTORE 恢复
+- **用户尚未登录角色进世界**——CastSpellByID 闭包 0 = 未在世界
+- v2.8 进世界后自动加载（文件已部署）；无残留 patch（arm 全部 assert 退出，
+  state 文件不存在）
+- 崩溃历史：Errors/ 目录 60+ 份报告，11-24 全天密集崩溃（15+ 次），
+  11-25 目前 1 次（09:21，即本会话分析的这份）
+
+**下轮第一步（严格按序）**：
+1. 用户进世界 → 验证 v2.8 加载（globals 找 FlashTapDriverDB 或
+   SavedVariables 落盘带 ver="v2.8" 字段）
+2. arm → 哨兵命中验证（v4.3 shellcode 首次实战——**先只 arm 不 call**，
+   观察几分钟是否出 crash）
+3. call 1006（v4.3 全链首跑）→ 观察 20 分钟无 crash = 帧还原修复有效
+4. GCD/施法落地判据：不能用 GetSpellCooldown（不存在）——用 GetGameTime
+   读回（call GetGameTime 闭包，res0=服务器秒）+ 施法前后 aura 内存差分
+5. 若 v4.3 首跑再出 AV：立即停 tap 路线，转向路线 1（patch taint 检查点）
+   或路线 3（键驱宏施法）
+
+**本会话工具/文件变更**：tools/flash_tap.py（v4.3 帧还原 + 结果回读）、
+tools/_key_strfind_probe.py（cb 区扩 0xE0）、
+game_addons/FlashTapDriver/FlashTapDriver.lua（v2.8 纯哨兵）。
+
+**会话六错误结论修正表**：
+| 会话六说法 | 实际 |
+|---|---|
+| call 1006 零崩溃干净完成 | 12 分钟后 AV 崩溃（09:21），残留尸体被误读为活进程 |
+| 哨兵活跃 24 帧/0.4s=驱动复活 | 那是第三方插件的 strfind 流量（v2.7 从未加载） |
+| L 换=用户 reload | 是用户重登角色（logout→login），09:09 落盘 ver=v2.6 |
+| UI 死锁/线程挂起是问题 | 崩溃尸体形态，非活进程症状 |
+| PostMessage /reload 通道证伪 | 结论仍有效（5 种变体全败是真实测） |
+| v2.7 哨兵独立 frame 修复有效 | 未验证（驱动从未加载过） |

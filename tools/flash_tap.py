@@ -202,7 +202,28 @@ def build_shellcode_v4(code_page):
     sc += b'\x0f\x84\x00\x00\x00\x00'                    # je .pass（无目标透传，flag 不清）
     sc += b'\xc6\x46\x08\x00'                            # mov byte [rsi+8], 0     清 flag
     # ---- 偷梁换柱：ci->func 槽换目标闭包 + 重写参数 ----
+    # v4.3：换柱前把原 func TValue（24B）与参数槽原值存 cb（返回前逐一还原）。
+    # 崩溃教训（crash_23848, 09:21 AV）：v4.2 返回路径不还原 ci->func/参数——
+    # 脏 CallInfo 被后续复用即雷（0xffffffffffffffff 野读）。
     sc += b'\x48\x8b\x4e\x10'                            # mov rcx, [rsi+0x10]     target（rcx 被魔法串覆写，重载）
+    sc += b'\x48\x89\x96\xd8\x00\x00\x00'                # mov [rsi+0xD8], rdx     存原 func TValue 指针（还原校验用）
+    # 存原 func TValue：cb+0xA0/0xA8/0xB0 = value/tt+extra/extra
+    sc += b'\x48\x8b\x02'                                # mov rax, [rdx]
+    sc += b'\x48\x89\x86\xa0\x00\x00\x00'                # mov [rsi+0xA0], rax
+    sc += b'\x48\x8b\x42\x08'                            # mov rax, [rdx+8]
+    sc += b'\x48\x89\x86\xa8\x00\x00\x00'                # mov [rsi+0xA8], rax
+    sc += b'\x48\x8b\x42\x10'                            # mov rax, [rdx+0x10]
+    sc += b'\x48\x89\x86\xb0\x00\x00\x00'                # mov [rsi+0xB0], rax
+    # 存原 arg1/arg2 槽（value+tt）：cb+0xB8..0xE8
+    sc += b'\x48\x8b\x42\x18'                            # mov rax, [rdx+0x18]
+    sc += b'\x48\x89\x86\xb8\x00\x00\x00'                # mov [rsi+0xB8], rax
+    sc += b'\x48\x8b\x42\x20'                            # mov rax, [rdx+0x20]
+    sc += b'\x48\x89\x86\xc0\x00\x00\x00'                # mov [rsi+0xC0], rax
+    sc += b'\x48\x8b\x42\x30'                            # mov rax, [rdx+0x30]
+    sc += b'\x48\x89\x86\xc8\x00\x00\x00'                # mov [rsi+0xC8], rax
+    sc += b'\x48\x8b\x42\x38'                            # mov rax, [rdx+0x38]
+    sc += b'\x48\x89\x86\xd0\x00\x00\x00'                # mov [rsi+0xD0], rax
+    # 换柱：func.value = target；参数重写
     sc += b'\x48\x89\x0a'                                # mov [rdx], rcx          func.value.gc = target（tt 不动，仍=6）
     sc += b'\x48\x8b\x4e\x18'                            # mov rcx, [rsi+0x18]     arg 位型
     sc += b'\x48\x89\x4a\x18'                            # mov [rdx+0x18], rcx     arg1.value
@@ -225,6 +246,21 @@ def build_shellcode_v4(code_page):
     sc += b'\x48\x8b\x41\x30'                            # mov rax, [rcx+0x30]     target c.f
     sc += b'\x48\x89\xd9'                                # mov rcx, rbx            rcx = L
     sc += b'\xff\xd0'                                    # call rax                eax = nresults
+    sc += b'\x89\x46\x68'                                # mov [rsi+0x68], eax     存 nresults
+    # ---- v4.2 结果回读：L->base 起 2 个 TValue（48B）拷回 cb+0x70（包装器把结果 push 到 base 起）----
+    sc += b'\x48\x8b\x4b\x30'                            # mov rcx, [rbx+0x30]     rcx = L->base
+    sc += b'\x48\x8b\x01'                                # mov rax, [rcx]          res0.value
+    sc += b'\x48\x89\x46\x70'                            # mov [rsi+0x70], rax
+    sc += b'\x48\x8b\x41\x08'                            # mov rax, [rcx+8]        res0.tt+extra
+    sc += b'\x48\x89\x46\x78'                            # mov [rsi+0x78], rax
+    sc += b'\x48\x8b\x41\x10'                            # mov rax, [rcx+0x10]     res0.extra
+    sc += b'\x48\x89\x86\x80\x00\x00\x00'                # mov [rsi+0x80], rax
+    sc += b'\x48\x8b\x41\x18'                            # mov rax, [rcx+0x18]     res1.value
+    sc += b'\x48\x89\x86\x88\x00\x00\x00'                # mov [rsi+0x88], rax
+    sc += b'\x48\x8b\x41\x20'                            # mov rax, [rcx+0x20]     res1.tt
+    sc += b'\x48\x89\x86\x90\x00\x00\x00'                # mov [rsi+0x90], rax
+    sc += b'\x48\x8b\x41\x28'                            # mov rax, [rcx+0x28]     res1.extra
+    sc += b'\x48\x89\x86\x98\x00\x00\x00'                # mov [rsi+0x98], rax
     # ---- 还原 [sec+0]（throw longjmp 会跳过此处——由游戏自己的回调收尾兜底）----
     sc += b'\x48\x8b\x46\x50'                            # mov rax, [rsi+0x50]     sec_ctx
     sc += b'\x48\x85\xc0'                                # test rax, rax
@@ -232,6 +268,32 @@ def build_shellcode_v4(code_page):
     sc += b'\x74\x00'                                    # je .nosec2
     sc += b'\x48\x8b\x4e\x58'                            # mov rcx, [rsi+0x58]     原值
     sc += b'\x48\x89\x08'                                # mov [rax], rcx          还原 gate
+    # ---- v4.3 还原 ci->func 与参数槽（必须先于 stage=0x21/done=1）----
+    # rdx 不可信（caller-saved，call 后可能被改写）：重取 ci = [L+0x40]，
+    # 校验其 func TValue 指针 == 进入时存的指针（cb+0xD8）；不一致=ci 已被换，
+    # 绝不写回（写坏别人的帧比留着脏槽更糟）。
+    sc += b'\x48\x8b\x43\x40'                            # mov rax, [rbx+0x40]     rax = L->ci（当前）
+    sc += b'\x48\x8b\x48\x08'                            # mov rcx, [rax+8]        rcx = 当前 ci->func TValue*
+    sc += b'\x48\x8b\x86\xd8\x00\x00\x00'                # mov rax, [rsi+0xD8]     rax = 进入时 func TValue*
+    sc += b'\x48\x39\xc8'                                # cmp rax, rcx
+    jne_skip_restore = len(sc)
+    sc += b'\x0f\x85\x00\x00\x00\x00'                    # jne .skip_restore（ci 被换，放弃还原）
+    sc += b'\x48\x8b\x86\xd8\x00\x00\x00'                # mov rax, [rsi+0xD8]     rdx 替身 = 原指针
+    sc += b'\x48\x8b\x8e\xa0\x00\x00\x00'                # mov rcx, [rsi+0xA0]     原 func.value
+    sc += b'\x48\x89\x08'                                # mov [rax], rcx
+    sc += b'\x48\x8b\x8e\xa8\x00\x00\x00'                # mov rcx, [rsi+0xA8]     原 func.tt+extra
+    sc += b'\x48\x89\x48\x08'                            # mov [rax+8], rcx
+    sc += b'\x48\x8b\x8e\xb0\x00\x00\x00'                # mov rcx, [rsi+0xB0]     原 func.extra
+    sc += b'\x48\x89\x48\x10'                            # mov [rax+0x10], rcx
+    sc += b'\x48\x8b\x8e\xb8\x00\x00\x00'                # mov rcx, [rsi+0xB8]     原 arg1.value
+    sc += b'\x48\x89\x48\x18'                            # mov [rax+0x18], rcx
+    sc += b'\x48\x8b\x8e\xc0\x00\x00\x00'                # mov rcx, [rsi+0xC0]     原 arg1.tt
+    sc += b'\x48\x89\x48\x20'                            # mov [rax+0x20], rcx
+    sc += b'\x48\x8b\x8e\xc8\x00\x00\x00'                # mov rcx, [rsi+0xC8]     原 arg2.value
+    sc += b'\x48\x89\x48\x30'                            # mov [rax+0x30], rcx
+    sc += b'\x48\x8b\x8e\xd0\x00\x00\x00'                # mov rcx, [rsi+0xD0]     原 arg2.tt
+    sc += b'\x48\x89\x48\x38'                            # mov [rax+0x38], rcx
+    skip_restore = len(sc)
     nosec2 = len(sc)
     sc += b'\xc7\x46\x30\x21\x00\x00\x00'                # mov dword [rsi+0x30], 0x21  stage=已返回
     sc += b'\x48\xc7\x46\x20\x01\x00\x00\x00'            # mov qword [rsi+0x20], 1 done=1
@@ -250,6 +312,8 @@ def build_shellcode_v4(code_page):
     sc += b'\xff\xe0'                                    # jmp rax                 尾跳原 c.f
     for pos in (jne_pass, jne_pass2, jne_pass3, je_pass):
         struct.pack_into('<i', sc, pos + 2, pass_start - (pos + 6))
+    # v4.3：skip_restore 标签在换柱路径内（.pass 之前），目标不是 pass_start
+    struct.pack_into('<i', sc, jne_skip_restore + 2, skip_restore - (jne_skip_restore + 6))
     # 短跳转（rel8）：.nosec1/.nosec2 落点
     struct.pack_into('<b', sc, je_nosec1 + 1, nosec1 - (je_nosec1 + 2))
     struct.pack_into('<b', sc, je_nosec2 + 1, nosec2 - (je_nosec2 + 2))
@@ -380,7 +444,7 @@ elif CMD == 'arm':
     assert code_page, 'VirtualAllocEx fail'
     sc = build_shellcode_v4(code_page)
     wpm(code_page, sc)
-    wpm(code_page + CB_OFF, b'\x00' * 0x60)
+    wpm(code_page + CB_OFF, b'\x00' * 0xE0)
     print(f'[+] shellcode @ {code_page:#x}（{len(sc)}B）')
     # 活跃度选点：逐个闪 patch 0.4s 测计数增量，选最高者
     # 不变量：探测期内 slot1=页、cb+0x48=当前候选 orig cf（透传目标）——缺一即 jmp 0 AV
@@ -482,6 +546,14 @@ elif CMD == 'call':
             if q(cb + 0x20) == 1:
                 err = q(cb + 0x28)
                 print(f'[OK] 通道完成: counter={q(cb)} errcode={err:#x} stage={q(cb + 0x30):#x} 耗时{(time.time() - t0) * 1000:.0f}ms')
+                # v4.2 结果回读：cb+0x68=nresults，+0x70 起 TValue[2]（value/tt+extra/extra 各 8B）
+                nres = q(cb + 0x68) & 0xffffffff
+                def _tv(off):
+                    v = q(cb + off); t = q(cb + off + 8) & 0xff
+                    if t == 3:
+                        return struct.unpack('<d', struct.pack('<Q', v))[0]
+                    return f'raw({v:#x},tt={t})'
+                print(f'    nresults={nres}  res0={_tv(0x70)}  res1={_tv(0x88)}')
                 ok = True
                 break
             alive, ec = process_alive()
@@ -525,7 +597,7 @@ elif CMD == 'hotscan':
     code_page = k32.VirtualAllocEx(h, None, 0x1000, 0x3000, 0x40)
     sc = build_shellcode_v3(code_page, BASE + SETJMP_RVA, BASE + LUA_D_CALL_RVA)
     wpm(code_page, sc)
-    wpm(code_page + CB_OFF, b'\x00' * 0x50)
+    wpm(code_page + CB_OFF, b'\x00' * 0xE0)
     cb = code_page + CB_OFF
     orig_slot = q(SLOT1_VA)
     hot = []
