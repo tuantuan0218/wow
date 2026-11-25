@@ -1821,3 +1821,23 @@ buff 路径必须继续用**）；新增 `cast-d` 供决策路径复用已验证
    身上 DoT 出现 = 落地实锤
 
 全细节见 vault：`HANDOFF-wow-解锁器-会话八.md`（已追加同名块）
+
+════════════════════════════════════════════════════════
+### ★ 本 boot 终审定案（2026-11-26 03:58，commit 9d660d1）——PBRotate 未加载，唯一路=重启客户端
+
+三重铁证定案 pid 25064 本 boot PBRotate 从未加载（决策源不存在）：
+1. 全堆扫无独立 PBRBuild/PBRDotSecs TString（PBRotate.lua:1568 载入即写 PBRBuild——键不存在=没跑过）；
+   命中的 "PBRNextSpellID" 全是宏文本 /run CastSpellByID(PBRNextSpellID) 上下文
+2. SavedVariables：其他插件 01:57:47 logout 落盘，唯独 PBRotate.lua 停在 11/20 04:49
+3. AddOns.txt `PBRotate: enabled` 02:52 才改，晚于 23:05 boot；客户端只在启动时读（/reload 不重读）
+
+pbread 修复：node_size() 按 lsizenode 收口（实测 l_gt/registry[1]=2^16 槽、registry[2]=dummynode），
+旧盲扫 1<<18 越界读堆噪声。
+
+FlashTapDriverDB 之谜挂起（哨兵实跑 counter=29 但 DB 名不在两表）；后手：重启后 PBRNextSpellID
+若也 MISS，用修好的 ref-scan（锚真 TString @0x1b2a37e0880）定位插件 env 表修 pbread。
+
+重启后序列：wait_world.py（后台守望中，日志 wait_world.log）→ unlocker verify →
+pbrotate_tap dry → run --max 1（有人看）→ DoTimer/aura 落地差分 → disarm 零残留 → commit+vault。
+
+**用户请求：重启客户端 → 进世界 → 打怪进战斗，其余自动。**
