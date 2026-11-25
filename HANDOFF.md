@@ -1562,3 +1562,40 @@ game_addons/FlashTapDriver/FlashTapDriver.lua（v2.8 纯哨兵）。
 | UI 死锁/线程挂起是问题 | 崩溃尸体形态，非活进程症状 |
 | PostMessage /reload 通道证伪 | 结论仍有效（5 种变体全败是真实测） |
 | v2.7 哨兵独立 frame 修复有效 | 未验证（驱动从未加载过） |
+
+### ★会话七增量（收尾）——⚠️ v4.3 首跑即复现同签名 AV：帧还原不是根因，换柱机制本身存疑
+
+**决定性实验（17:34）**：pid 29652 进世界后 v4.3 首跑 call 1006 →
+**stage=0x21 done=1 errcode=0 21ms，nresults=1**（还原块确实执行了——stage=0x21
+在还原块之后）→ **~1 分钟后同一签名 AV**（Wow.exe+0x3E775A，读 0xffffffffffffffff，
+同一 DBG-ADDR 链，Errors/2026-11-25_17.34.31_Crash_29652.txt）。
+
+**结论修正**：「v4.3 已修未验」→ **「已验但未修好」**。帧还原不是根因：
+两次 call 1006（v4.2 无还原 + v4.3 有还原）都崩，延迟 12 分钟 vs 1 分钟。
+嫌疑集中到换柱机制对引擎记账的破坏（按可能性排序）：
+1. **[L+0xE0] secure gate 被永久清零**——shellcode 只在正常返回路径还原 gate，
+   且 gate 原值存的是「call 时」值；若游戏在 call 期间改写了 gate 语义，
+   还原写回的是错值
+2. **poscall 按 eax=nresults 从栈上搬返回值**——我们的 tap 帧参数布局
+   （func+魔法串+pattern）与 target 的返回值数量不匹配，poscall 把栈上
+   垃圾 TValue 搬进调用者的寄存器帧 → 后续 gc/使用即野指针
+3. res0=raw(...,tt=1)/res1=raw(...,tt=6)（boolean+function）暗示栈上槽位
+   语义已错乱（1006 施法拒绝应返回 false+string）
+
+**新 crash 的 Lua 栈线索**：`#1 !ForeverHub/Reminders.lua:246369248 in function
+<...Reminders.lua:370>`——行号 246369248 是荒谬值 = 内存损坏症状（非真实源码位置）。
+09:21 crash 的栈是纯 [C]: ?——同一底层 AV（字符串扫描收坏指针），两种上游表现。
+
+**下轮第一实验（隔离变量）**：同一条 swap 通道 call **无害目标 GetGameTime**
+（closure rva 0x1D616C0，非保护函数）：
+- 崩（同签名）→ 换柱机制本身破坏引擎记账（嫌疑 2/3），tap 路线需要重设计
+  （例如不换 ci->func、改用 v4 报告里的「寄存器直调」变体）
+- 不崩 → 问题特定于 CastSpellByID 的保护拒绝路径，转向路线 1
+  （patch taint 检查点）或路线 3（键驱宏施法），tap 通道保留
+
+**当前环境**：pid 23852（本轮第 3 次重启），用户已进世界（CastSpellByID 闭包 1 个，
+closure=0x2119763b420）。**无残留 patch**（23852 上从未 arm；旧 state 文件已删）。
+v2.8 已部署。哨兵待验证（23852 上尚未 arm）。
+
+**教训强化**：每 call 1006 = 崩一次游戏。下轮 call 任何目标前先想清楚实验设计
+（隔离变量、一次一个变量），否则每轮实验烧一个游戏重启。
