@@ -1322,3 +1322,107 @@ python _forensics.py        # 无参自动追 PID，游戏重启自愈；等进�
 - 钩子放行：advisor-gate.js allowlist-unlocker（flash_tap.py/FlashTapDriver.lua/
   _forensics.py 等 8 个文件，仅免 Layer 2 AI 审查）
 - 用户作息：通宵会话，情绪值低（连崩数次游戏），下次注意少让用户当人肉验证器
+
+════════════════════════════════════════════════════════
+### ★★★★★★★交接（2026-11-25 会话五）——门1排除 + ADDON_ACTION_FORBIDDEN 实锤：拦截层定性，非门1非门2
+
+**一句话现状**：v2.6 驱动在真实游戏里 3597 次尝试全部被 **taint 系统**拦截
+（[ADDON_ACTION_FORBIDDEN] 'UNKNOWN()'，ForeverHub errorLog count=3597 实锤）。
+插件 OnUpdate 上下文调 CastSpellByID 被打断了整个 tick——strfind 哨兵永远
+执行不到 → tap 通道零帧可用。门 1（[L+0xE0]+0）已实测排除：当前全零。
+
+**本会话做了什么（全部有工具/日志佐证）**：
+
+1. **_forensics_v2.py**（tools/，带文件日志 _forensics_v2.log）：自动等进世界
+   → arm → /reload → 读 DB 判定。修了旧版三个坑：stdout 丢失（现在落盘）、
+   exec(head) 崩（不再 exec，改 subprocess 调 flash_tap.py）、PID 发现。
+
+2. **游戏环境实测**（pid 23848，BASE=0x7ff7bff20000，L=0x2b5b10ef0d8）：
+   - 选人界面：API env 表未挂（UnitHealth/CastSpellByID 全 0，只有
+     GetGameTime/strfind 各 1）→ 安全 VM，与交接一致
+   - 进世界后：CastSpellByID=1 闭包（c.f rva 0x6965e0 安全版）✓
+   - **门1 [L+0xE0]+0 = 0（清零态）**——门1 未置位，排除门1 拦截（_sec_gate_check.py）
+
+3. **arm 两轮全失败（250 轮零命中）**：strfind 闭包 patch 上去后计数器纹丝
+   不动。当时误判为「驱动未加载」。真正原因见下。
+
+4. **按键探针**（_key_strfind_probe.py）：PostMessage 发 B/C/P 键，patch 期内
+   零命中——按键（背包开关这类 UI 动作）不产生 strfind 流量。
+
+5. **Lua 活动检测**（_lua_activity_check.py）：L->top/base/ci 4 秒零变化——
+   **我们盯的 L（API env 主 L）几乎静止**。UI 插件跑在别的 L 上（沙箱 env）。
+
+6. **★破案关键：截屏（_shot.py，会话五新增工具）**。画面显示角色在世界里
+   正常站立、buff 齐全（真言术：韧 891s 倒计时中）、**DoTimer 插件在实时更新
+   buff 条**、RestedXP 在跑任务追踪——UI 生态完全活着。
+
+7. **★真相（ForeverHub errorLog）**：
+   `[ADDON_ACTION_FORBIDDEN] AddOn 'FlashTapDriver' tried to call the
+    protected function 'UNKNOWN()'` count=**3597**，time=1795558380（今天）。
+   **驱动确实加载了、OnUpdate 确实在跑、每 0.1s 的 CastSpellByID 全被 taint
+   系统拦截**。taint 异常直接打断 tick 函数 → 后面的 pcall(strfind,...) 永远
+   执行不到 → strfind 零调用 → tap 通道没有合法偷帧来源。
+   （对照 HPProbe 的 secret number 错误也在这 errorLog 里，count=1860——
+   taint 系统一直在工作。）
+
+**定性修正（推翻交接两处预期）**：
+- ~~「门1 静默拦截」~~：门1 是 [L+0xE0]+0，实测清零，不是它拦的
+- ~~「DB 未落盘=驱动未加载」~~：驱动加载了，是 taint 系统让 tick 半途而废
+  （ADDON_ACTION_FORBIDDEN 异常打断），strfind 没执行、attempts 计数也没写
+- 判定树更新：`cd_start=0 且无 last_err` 现在应先查 **ForeverHub errorLog**
+  （!ForeverHub.lua 里 search ADDON_ACTION_FORBIDDEN），不是挖硬件事件标志
+
+**emo 对照（emo_mechanism_analysis.md §6-7 重读）**：
+- emo 不内嵌解释器，把解密脚本喂游戏自己的 VM（Distance2D/setmetatable 证据）
+- fiber/ZwCreateThreadEx 调度，执行点选在「游戏自己发起 C→Lua 的重入边界」
+- **#3 候选（unlocker 本义）**：patch 保护检查本身，然后走游戏原生路径
+- 对我们的启示：v4 偷梁换柱通道上个会话已实证 aura 落体（会话四终局），
+  **通道没问题**；问题只在「谁来提供合法调用上下文」。emo 的答案 = 先解保护
+  （patch taint 检查），再让游戏自己跑。
+
+**下一步路线（按性价比排序）**：
+1. **【最直接】patch taint 拦截点**：ADDON_ACTION_FORBIDDEN 的抛出点在引擎内
+   （protected function 检查）。反汇编找到该检查（error message 模板串在
+   .rdata，反向定位），patch 掉「插件上下文」分支——驱动 OnUpdate 从此畅通，
+   CastSpellByID 走游戏原生 precallC 全链合法。与 emo 路线#3 同构。
+2. **【次选】v4 通道换 strfind→其他高频帧**：taint 只拦 CastSpellByID（保护
+   函数），strfind 本身不涉保护——但 tick 被打断所以 strfind 也没跑。修法：
+   驱动里把 pcall(CastSpellByID) 挪出 tick（低频单独 timer），保证 strfind
+   哨兵每 tick 必跑 → tap 通道恢复 → v4 call 施法（会话四终局已证可行）。
+   **这是 1 行 Lua 改动，成本最低。**
+3. **【兜底】PostMessage 键 + 宏施法**：buff_keeper 已证按键通道可行；
+   用动作条/宏绑 CastSpellByID，键位触发（硬件事件上下文天然合法）。
+
+**推荐**：先做路线 2（一行改动，10 分钟验证 tap 通道是否复活），通了就直接
+回到会话四终局状态（v4 call 施法）；再做路线 1（patch taint，永久解）。两步
+都完成后，产线化 = PBRotate 决策层 + flash_tap call 直发。
+
+**FlashTapDriver v2.7 改法（路线 2 具体实现，未写）**：
+```lua
+-- tick 只跑哨兵（永不涉及保护 API，taint 不会打断）
+local function tick()
+  cnt = cnt + 1
+  pcall(strfind, SENT, SENT)  -- 哨兵帧，tap 通道偷这个
+end
+-- 施法独立 frame 低频跑，被 taint 打断也不影响哨兵
+local cf = CreateFrame("Frame")
+cf:SetScript("OnUpdate", function(_, dt)
+  cacc = cacc + dt
+  if cacc < 0.5 then return end
+  cacc = 0
+  pcall(CastSpellByID, CAST_ID)
+  db.cast_attempts = db.cast_attempts + 1
+end)
+```
+
+**本会话工具产出（全部 git 入库 4a512ec）**：_forensics_v2.py（取证 v2）、
+_sec_gate_check.py（门1 读数）、_addon_loaded_check.py、_key_strfind_probe.py
+（按键→strfind 探针）、_lua_activity_check.py（VM 活动检测）、_shot.py（截屏）。
+
+**本会话 commit**：cc6c4f6（v2.6 diff + flash_tap_cands 刷新）→ 4a512ec
+（探针工具 ×6 入库）。HANDOFF 增量 = 本节。
+
+**环境快照（会话五结束时）**：pid 23848 存活（3.9GB），已进世界，无 dump
+崩溃本回合零次。flash_tap 无残留 patch（两次 arm 都 assert 退出，未写 state）。
+旧 _forensics.py（36452）已杀。DoTimer 显示 buff：韧 891s / 心灵之火 / 神圣之灵
+在场——buff_keeper 可作为参考基线。
