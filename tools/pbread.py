@@ -122,6 +122,19 @@ class GlobalReader:
                 return cand
         return None
 
+    def node_size(self, tbl):
+        """node 槽数 = 2^lsizenode。lsizenode 在 table 头 +0x13（flags 高位 byte）。
+
+        实测（pid 25064 _tblstruct）：l_gt +0x10=0x0000000010000005 → +0x13=0x10=16
+        → 65536 槽；registry[2] +0x13=0x00 → 1 槽（dummynode @.text，非堆）。
+        旧版盲扫 1<<18 槽会越界读 node 数组外的堆字节 → 名字巧合即假命中，
+        真正的键反而可能被漏（越界噪声干扰判据）。必须按 lsizenode 收口。
+        """
+        n = self.b1(tbl, 0x13)
+        if n is None:
+            return 0
+        return 1 << n if n < 31 else 0
+
     def tables(self):
         """→ [(tname, table_addr)]：l_gt + registry[1]/[2]"""
         out = [('l_gt', self.q(self.L + 0x90))]
@@ -150,13 +163,17 @@ class GlobalReader:
 
     # ── 走查 ─────────────────────────────────────────────────
     def _walk_find(self, name, max_slots=1 << 18):
-        """全表走查找 name。→ (table_name, node, kptr) 或 None"""
+        """全表走查找 name。→ (table_name, node, kptr) 或 None
+
+        槽数按 lsizenode 收口（见 node_size）：不多读一个字节，也不漏读。
+        """
         want = name.encode() if isinstance(name, str) else name
         for tname, tbl in self.tables():
             node = self.q(tbl, 0x28)
             if not (0x100000000 < node < 0x800000000000):
                 continue
-            for i in range(max_slots):
+            slots = self.node_size(tbl) or max_slots
+            for i in range(min(slots, max_slots)):
                 nk = node + i * 48
                 kptr = self.q(nk, 24)
                 if not (0x100000000 < kptr < 0x800000000000):
