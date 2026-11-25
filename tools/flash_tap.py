@@ -247,8 +247,14 @@ def build_shellcode_v4(code_page):
     sc += b'\x48\x89\xd9'                                # mov rcx, rbx            rcx = L
     sc += b'\xff\xd0'                                    # call rax                eax = nresults
     sc += b'\x89\x46\x68'                                # mov [rsi+0x68], eax     存 nresults
-    # ---- v4.2 结果回读：L->base 起 2 个 TValue（48B）拷回 cb+0x70（包装器把结果 push 到 base 起）----
-    sc += b'\x48\x8b\x4b\x30'                            # mov rcx, [rbx+0x30]     rcx = L->base
+    # ---- v4.3 结果回读（无分支版）：res0 地址 = L->top - nres*0x18 ----
+    # 不钳位不分支：nres=0 时 rcx=top（res0 槽无意义，Python 侧按 nres 拒打印）；
+    # nres=1 时 res1 读到 res0 之前的槽（Python 侧按 nres 决定展示）。
+    sc += b'\x8b\x46\x68'                                # mov eax, [rsi+0x68]     nresults
+    sc += b'\x48\x98'                                    # cdqe                    eax→rax（符号扩展）
+    sc += b'\x48\x6b\xc0\x18'                            # imul rax, rax, 0x18     ×24
+    sc += b'\x48\x8b\x8b\x28\x00\x00\x00'                # mov rcx, [rbx+0x28]     rcx = L->top
+    sc += b'\x48\x29\xc1'                                # sub rcx, rax            rcx = res0 地址
     sc += b'\x48\x8b\x01'                                # mov rax, [rcx]          res0.value
     sc += b'\x48\x89\x46\x70'                            # mov [rsi+0x70], rax
     sc += b'\x48\x8b\x41\x08'                            # mov rax, [rcx+8]        res0.tt+extra
@@ -553,7 +559,12 @@ elif CMD == 'call':
                     if t == 3:
                         return struct.unpack('<d', struct.pack('<Q', v))[0]
                     return f'raw({v:#x},tt={t})'
-                print(f'    nresults={nres}  res0={_tv(0x70)}  res1={_tv(0x88)}')
+                if nres == 0:
+                    print('    nresults=0（无返回值，res 槽不读）')
+                elif nres == 1:
+                    print(f'    nresults=1  res0={_tv(0x70)}')
+                else:
+                    print(f'    nresults={nres}  res0={_tv(0x70)}  res1={_tv(0x88)}')
                 ok = True
                 break
             alive, ec = process_alive()

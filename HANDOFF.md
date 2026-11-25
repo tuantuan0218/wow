@@ -1561,7 +1561,7 @@ game_addons/FlashTapDriver/FlashTapDriver.lua（v2.8 纯哨兵）。
 | L 换=用户 reload | 是用户重登角色（logout→login），09:09 落盘 ver=v2.6 |
 | UI 死锁/线程挂起是问题 | 崩溃尸体形态，非活进程症状 |
 | PostMessage /reload 通道证伪 | 结论仍有效（5 种变体全败是真实测） |
-| v2.7 哨兵独立 frame 修复有效 | 未验证（驱动从未加载过） |
+| v2.7 哨兵独立 frame 修复有效 | 部分成立：09:05-09:21 崩溃前实测支持（哨兵 60Hz 命中），但因 09:21 AV 未取得长时间稳定性证据 |
 
 ### ★会话七增量（收尾）——⚠️ v4.3 首跑即复现同签名 AV：帧还原不是根因，换柱机制本身存疑
 
@@ -1579,8 +1579,10 @@ game_addons/FlashTapDriver/FlashTapDriver.lua（v2.8 纯哨兵）。
 2. **poscall 按 eax=nresults 从栈上搬返回值**——我们的 tap 帧参数布局
    （func+魔法串+pattern）与 target 的返回值数量不匹配，poscall 把栈上
    垃圾 TValue 搬进调用者的寄存器帧 → 后续 gc/使用即野指针
-3. res0=raw(...,tt=1)/res1=raw(...,tt=6)（boolean+function）暗示栈上槽位
-   语义已错乱（1006 施法拒绝应返回 false+string）
+3. **结果回读位置取错（非槽位错乱）**：v4.2 回读读的是 L->base 起的参数槽
+   （换柱后 = 魔法串/pattern 残留），target 返回值在栈顶 top-nresults 处——
+   res0 tt=1/res1 tt=6 是读错位置的产物，不能作为「槽位语义错乱」证据。
+   回读机制本身尚未验证，下轮应改为从 L->top - nresults*24 起读
 
 **新 crash 的 Lua 栈线索**：`#1 !ForeverHub/Reminders.lua:246369248 in function
 <...Reminders.lua:370>`——行号 246369248 是荒谬值 = 内存损坏症状（非真实源码位置）。
