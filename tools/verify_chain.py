@@ -28,19 +28,63 @@ def hms():
 def in_window(a, b):
     return a <= hms() <= b
 
+def wow_pid_now():
+    """枚举现有 Wow.exe pid（不启动新进程）；无则 None"""
+    import ctypes, ctypes.wintypes as wt
+    k32 = ctypes.WinDLL('kernel32')
+    psapi = ctypes.WinDLL('psapi')
+    arr = (wt.DWORD * 4096)(); need = wt.DWORD(0)
+    psapi.EnumProcesses(arr, ctypes.sizeof(arr), ctypes.byref(need))
+    out = []
+    for i in range(need.value // ctypes.sizeof(wt.DWORD)):
+        p = arr[i]
+        if not p:
+            continue
+        h = k32.OpenProcess(0x1000, False, p)
+        if not h:
+            continue
+        try:
+            buf = ctypes.create_unicode_buffer(260)
+            ln = wt.DWORD(260)
+            if k32.QueryFullProcessImageNameW(ctypes.c_void_p(h), 0, buf, ctypes.byref(ln)) \
+               and buf.value.lower().endswith('\\wow.exe'):
+                out.append(p)
+        finally:
+            k32.CloseHandle(h)
+    return max(out) if out else None
+
+
+def ensure_client():
+    """已有客户端就复用，**完全不调 boot_once**（现客户端已过微码弹窗/适龄屏，
+    停在登录界面，再点反而会用旧坐标误点）。没有才跑 boot_once 启动。
+    关键：避免与已在登录界面的客户端并发起第二个——两个客户端会互抢前台，
+    用户在自己看到的那个里登录时会被另一个抢焦点打断。"""
+    have = wow_pid_now()
+    if have:
+        log(f'[=] 已有客户端 pid={have}，直接复用（不启动、不点击）')
+        return have
+    log('[=] 无客户端 → boot_once 启动到登录界面')
+    subprocess.call([sys.executable, os.path.join(HERE, 'boot_once.py'), '150'],
+                    cwd=HERE)
+    return wow_pid_now()
+
+
 def main():
     log('=== verify_chain 编排启动 ===')
+    # 阶段 0：启动时就做一次客户端就绪（若此刻已有客户端在登录界面，别让它闲置自退）
+    ensure_client()
+
     # 阶段 1：等到 07:50
     while not in_window(BOOT_AT, '23:59:59'):
         time.sleep(60)
-    log('[=] 到 07:50，拉客户端到登录界面')
-    subprocess.call([sys.executable, os.path.join(HERE, 'boot_once.py'), '150'],
-                    cwd=HERE)
+    log('[=] 到 07:50，确认客户端在登录界面')
+    ensure_client()
 
     # 阶段 2：轮询决策源（PBRNextSpellID 出现 = 用户已登录进世界且 PBRotate 活）
     import pbread
     pid = None
     gr = None
+    last_boot = 0.0
     while True:
         if hms() > GIVEUP_AT:
             log('[!!] 10:00 仍无决策源，放弃（服务器没恢复或没人登录）')
@@ -74,8 +118,15 @@ def main():
                     k32.CloseHandle(h)
             pid = max(pids) if pids else None
         if pid is None:
+            # 客户端不在（登录界面闲置自退实测 ~5min）：限频重拉，每 3 分钟一次
+            now = time.time()
+            if now - last_boot > 180:
+                log('[..] Wow 不在 → 重跑 boot_once 拉到登录界面')
+                last_boot = now
+                ensure_client()
             time.sleep(10)
             continue
+        last_boot = time.time()
         try:
             gr = pbread.GlobalReader(pid, verbose=False)
             tt, v = gr.read('PBRNextSpellID')

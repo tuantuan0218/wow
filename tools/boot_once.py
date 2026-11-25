@@ -68,13 +68,16 @@ def click(hwnd, rx, ry):
 t0 = time.time()
 pid = wow_pid()
 if not pid:
-    import subprocess
+    if '--no-launch' in sys.argv:
+        print('[!!] 无客户端且指定 --no-launch，退出'); sys.exit(2)
     p = subprocess.Popen([WOW], cwd=CWD)
     print(f'[+] 已启动 Wow（子 pid 待稳定）', flush=True)
     time.sleep(10)
     pid = wow_pid()
     if not pid:
         print('[!!] 启动失败'); sys.exit(2)
+else:
+    print(f'[+] 复用已有客户端（不新启动）', flush=True)
 print(f'[+] pid={pid}', flush=True)
 
 age_clicked = False
