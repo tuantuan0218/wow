@@ -53,8 +53,8 @@ SPELL_NAMES = {
 }
 
 POLL_S = 0.10        # 决策轮询间隔（PBRotate 每拍 0.25s 更新导出）
-MIN_GAP_S = 0.60     # 同一次决策后的最小施法间隔（防一拍内连插；GCD 由 PBRotate 管）
-CAST_COOLDOWN_S = 1.45   # 两次施法最小间隔（GCD 1.5s 余量）——不宜低于此
+GCD_THROTTLE_S = 1.6     # GCD 门禁：两次施法最小间隔（GCD 1.5s + 抖动余量，
+                         # 与 pixelbridge.SKILL_MIN_GAP 同口径，2026-11-11 定案）
 
 
 def log(msg):
@@ -62,14 +62,17 @@ def log(msg):
 
 
 class TapLoop:
-    def __init__(self, pid, max_casts=0, dry=False):
+    def __init__(self, pid, max_casts=0, dry=False, gr=None):
         self.pid = pid
         self.max_casts = max_casts
         self.dry = dry
-        self.gr = pbread.GlobalReader(pid, verbose=False)
+        # gr 可注入（离线单元测试用 stub，不必真进程）
+        self.gr = gr if gr is not None else pbread.GlobalReader(pid, verbose=False)
         self.cast_clo = None
         self.n_casts = 0
         self.n_zero = 0
+        self.n_reject_contra = 0     # 被「色块反否」拒掉的次数
+        self.n_reject_gcd = 0        # 被 GCD 门禁拒掉的次数
         self.last_cast_t = 0.0
         self.last_spell = 0
         self.t_start = time.time()
@@ -123,24 +126,37 @@ class TapLoop:
         if spell == 0:
             self.n_zero += 1
             return 'idle'
-        # 决策非 0：PBRotate 说该打这个
+        # 决策非 0：PBRotate 说该打这个（其内部已判 inCombat/有活目标/目标未死）
         name = SPELL_NAMES.get(spell, f'unknown({spell})')
         now = time.time()
-        if now - self.last_cast_t < CAST_COOLDOWN_S:
-            return 'idle'          # GCD 未走完，等
-        if spell == self.last_spell and now - self.last_cast_t < MIN_GAP_S:
-            return 'idle'
+        # ── 门禁 1：GCD 门禁（1.6s 节流）──────────────────────
+        if now - self.last_cast_t < GCD_THROTTLE_S:
+            self.n_reject_gcd += 1
+            return 'skip'
+        # ── 门禁 2：战斗态交叉校验（反向否决）─────────────────
+        # 主判据 = 决策源（游戏内 UnitAffectingCombat 真值，高可信）；
+        # 色块 = 低质量旁证（CAL_MISSING / 后台时读不到）。
+        # 设计：只在「色块明确读到脱战」时否决施法（暴露决策源陈旧/卡死）；
+        #       色块 unknown 不阻塞——否则回到 CAL_MISSING 永久停摆的老坑。
+        combat = unlocker.read_combat(self.pid)
+        if combat == 'ooc':
+            self.n_reject_contra += 1
+            log(f'[!] 门禁否决：色块明确脱战但决策非 0（{spell}）'
+                f'——决策源可能陈旧，拒绝施法')
+            return 'skip'
+        gate_note = ('combat' if combat == 'combat'
+                     else f'unknown→以决策源为准({combat})')
         if self.dry:
-            log(f'[dry] 决策 {spell}({name}) —— 不施法')
+            log(f'[dry] 决策 {spell}({name})  门禁={gate_note} —— 不施法')
             self.last_cast_t = now
             self.last_spell = spell
             return 'cast'
-        ok = self.do_cast(spell, name)
+        ok = self.do_cast(spell, name, gate_note)
         self.last_cast_t = now
         self.last_spell = spell
         return 'cast' if ok else 'skip'
 
-    def do_cast(self, spell, name):
+    def do_cast(self, spell, name, gate_note=''):
         try:
             if self.cast_clo is None:
                 clo = unlocker.find_cast_closure(self.pid)
@@ -157,7 +173,8 @@ class TapLoop:
                                     gate=False)
             if ok:
                 self.n_casts += 1
-                log(f'[OK] #{self.n_casts} cast {spell}({name}) 干净返回')
+                log(f'[OK] #{self.n_casts} cast {spell}({name}) 干净返回  '
+                    f'[门禁: {gate_note}]')
             else:
                 log(f'[!] cast {spell}({name}) 未干净返回（见上方 stage）')
             return ok
@@ -189,7 +206,8 @@ class TapLoop:
         finally:
             el = time.time() - arm_at
             log(f'=== 统计: {el:.0f}s  施法 {self.n_casts} 次  '
-                f'空决策拍 {self.n_zero} ===')
+                f'空决策拍 {self.n_zero}  '
+                f'GCD拒绝 {self.n_reject_gcd}  色块反否 {self.n_reject_contra} ===')
             unlocker.op_disarm(self.pid)
 
 
