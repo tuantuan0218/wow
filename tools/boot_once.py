@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # boot_once.py — 拉起 Wow → 点掉微码弹窗(#32770 WM_CLOSE) → 点适龄确定 → 截图收尾
 # 用法: python boot_once.py [阶段秒数=90]
-import ctypes, ctypes.wintypes as wt, sys, time, os
+import ctypes, ctypes.wintypes as wt, subprocess, sys, time, os
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 u32 = ctypes.WinDLL('user32')
@@ -81,21 +81,60 @@ age_clicked = False
 while time.time() - t0 < LIMIT:
     wins = find_windows(pid)
     if not wins:
-        print(f'[t={time.time()-t0:.0f}s] 无可见窗口（死了/最小化）', flush=True)
-        break
+        # 窗口切换瞬间（弹窗→游戏窗）EnumWindows 可能短暂为空：只有进程真死才退出
+        if wow_pid() is None:
+            print(f'[t={time.time()-t0:.0f}s] Wow 进程已死', flush=True)
+            break
+        print(f'[t={time.time()-t0:.0f}s] 窗口瞬时不可见，继续轮询', flush=True)
+        time.sleep(1)
+        continue
     dlg = [w for w in wins if w[2] == '#32770' and w[1] == 'World of Warcraft']
     game = [w for w in wins if w[1] == '魔兽世界']
     if dlg:
-        # 微码弹窗：WM_CLOSE 实测无效（05:17 定案），真点击「确定」。
-        # 按钮在弹窗内相对位置稳定 ~(0.875, 0.92)（两次实测 1499,877 / 1500,877）。
-        h = dlg[0][0]
-        print(f'[t={time.time()-t0:.0f}s] 微码弹窗在 → 真点确定', flush=True)
+        h, title, cls, w, hh = dlg[0]
+        r = wt.RECT(); u32.GetWindowRect(h, ctypes.byref(r))
+        print(f'[t={time.time()-t0:.0f}s] 微码弹窗 rect=({r.left},{r.top})-({r.right},{r.bottom}) '
+              f'{r.right-r.left}x{r.bottom-r.top}', flush=True)
+        # 层1：MessageBox 标准确认（WM_COMMAND IDOK=1）；WM_CLOSE 对单按钮框无效（05:17 定案）
+        u32.PostMessageW(h, 0x0111, 1, None)
+        time.sleep(2)
+        if not [w for w in find_windows(pid) if w[2] == '#32770' and w[1] == 'World of Warcraft']:
+            print('[+] 层1 WM_COMMAND IDOK 生效', flush=True)
+            continue
+        # 层2：UIA 按 Name=确定 精确取 rect 真点击（唯一两次实测成功法）
+        try:
+            ps = ('Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,System.Windows.Forms | Out-Null;'
+                  f'$root=[System.Windows.Automation.AutomationElement]::RootElement;'
+                  f'$cond=New-Object System.Windows.Automation.PropertyCondition('
+                  f'[System.Windows.Automation.AutomationElement]::ProcessIdProperty,{pid});'
+                  f'$win=$root.FindFirst([System.Windows.Automation.TreeScope]::Children,$cond);'
+                  f'$bc=[System.Windows.Automation.AndCondition]::new('
+                  f'[System.Windows.Automation.PropertyCondition]::new('
+                  f'[System.Windows.Automation.AutomationElement]::ControlTypeProperty,'
+                  f'[System.Windows.Automation.ControlType]::Button),'
+                  f'[System.Windows.Automation.PropertyCondition]::new('
+                  f'[System.Windows.Automation.AutomationElement]::NameProperty,\'确定\'));'
+                  f'$b=$win.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$bc);'
+                  f'$r=$b.Current.BoundingRectangle;'
+                  f'[System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point('
+                  f'[int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2));'
+                  f'$sig=@"[DllImport(\"user32.dll\")] public static extern void mouse_event(uint f,uint x,uint y,uint d,UIntPtr e);"@;'
+                  f'$m=Add-Type -MemberDefinition $sig -Name ME -Namespace U -PassThru;'
+                  f'$m::mouse_event(2,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 60;'
+                  f'$m::mouse_event(4,0,0,0,[UIntPtr]::Zero);'
+                  f'Write-Output OK')
+            out = subprocess.run(['powershell', '-NoProfile', '-Command', ps],
+                                 capture_output=True, text=True, timeout=30)
+            print(f'[+] 层2 UIA 真点击: {out.stdout.strip()[:60]}', flush=True)
+        except Exception as e:
+            print(f'[!] 层2 失败: {e}', flush=True)
+        time.sleep(2)
+        if not [w for w in find_windows(pid) if w[2] == '#32770' and w[1] == 'World of Warcraft']:
+            continue
+        # 层3：比例点击兜底
+        print('[..] 层2 未生效 → 层3 比例点击', flush=True)
         click(h, 0.875, 0.92)
         time.sleep(3)
-        if [w for w in find_windows(pid) if w[2] == '#32770' and w[1] == 'World of Warcraft']:
-            print('[..] 弹窗仍在 → 补一发 WM_CLOSE', flush=True)
-            u32.PostMessageW(h, 0x0010, None, None)
-            time.sleep(3)
         continue
     if game and not age_clicked:
         h, title, cls, w, hh = game[0]
