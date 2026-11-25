@@ -81,6 +81,11 @@ def main():
     ensure_client()
 
     # 阶段 2：轮询决策源（PBRNextSpellID 出现 = 用户已登录进世界且 PBRotate 活）
+    # ⚠ 关键前提（2026-11-26 06:0x 实测）：glue 登录界面下 L 锚已能定位
+    #   （check 输出 L=0x1cfef33b208 有效），但三张表里 PBRNextSpellID /
+    #   PBRDotSecs / FlashTapDriverDB / PixelBridgeDB 全部 ×0——插件 globals
+    #   要进世界后才注入。所以就绪判据必须是「globals 里读到 PBRNextSpellID」，
+    #   绝不可改成「L 存在即就绪」，否则在登录界面就会误判并往下跑 verify。
     import pbread
     pid = None
     gr = None
@@ -89,34 +94,7 @@ def main():
         if hms() > GIVEUP_AT:
             log('[!!] 10:00 仍无决策源，放弃（服务器没恢复或没人登录）')
             return 3
-        try:
-            pid = max(pbread.wow_pids()) if hasattr(pbread, 'wow_pids') else None
-        except Exception:
-            pid = None
-        if pid is None:
-            # 兜底找 Wow pid
-            import ctypes, ctypes.wintypes as wt
-            k32 = ctypes.WinDLL('kernel32')
-            psapi = ctypes.WinDLL('psapi')
-            arr = (wt.DWORD * 4096)(); need = wt.DWORD(0)
-            psapi.EnumProcesses(arr, ctypes.sizeof(arr), ctypes.byref(need))
-            pids = []
-            for i in range(need.value // ctypes.sizeof(wt.DWORD)):
-                p = arr[i]
-                if not p:
-                    continue
-                h = k32.OpenProcess(0x1000, False, p)
-                if not h:
-                    continue
-                try:
-                    buf = ctypes.create_unicode_buffer(260)
-                    ln = wt.DWORD(260)
-                    if k32.QueryFullProcessImageNameW(ctypes.c_void_p(h), 0, buf, ctypes.byref(ln)) \
-                       and buf.value.lower().endswith('\\wow.exe'):
-                        pids.append(p)
-                finally:
-                    k32.CloseHandle(h)
-            pid = max(pids) if pids else None
+        pid = wow_pid_now()
         if pid is None:
             # 客户端不在（登录界面闲置自退实测 ~5min）：限频重拉，每 3 分钟一次
             now = time.time()
