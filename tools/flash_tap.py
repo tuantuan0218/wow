@@ -14,7 +14,9 @@
 # cmd block @ code_page+0x400（v4.4 起：shellcode 531B 超 0x200 界，cb 后移）
 #   +0x00 counter（哨兵命中数）+0x08 flag  +0x10 target_closure  +0x18 arg位型
 #   +0x20 done  +0x28 errcode  +0x30 stage  +0x40 argmode  +0x48 orig_cf
-#   argmode（v4.4）：0=写 number 双参（旧行为）1=keep 原参数槽不动 2=zero 无参（top=func+0x18）
+#   argmode（v4.6）：0=写 number 双参 1=keep 原参槽不动 2=zero 无参（top=func+0x18）
+#   3=string 单参（v4.6 新增：arg1.value=[cb+0x18] 预置 TString*、tt=4、top=func+0x30
+#   —— RunScript 通道，万能 Lua 执行的前提）
 #   ★教训：GetGameTime 零参 API 用 number 双参（number+nil）会触发严格校验抛错；
 #   strlen 等字符串 API 用 number 双参必 argerror——换柱 call 抛错 = longjmp 路径
 #   = 杀死哨兵帧（2026-11-25 实测，闭包未变、驱动 OnUpdate 永久停摆）
@@ -228,7 +230,6 @@ def build_shellcode_v4(code_page):
     sc += b'\x48\x8b\x42\x38'                            # mov rax, [rdx+0x38]
     sc += b'\x48\x89\x86\xd0\x00\x00\x00'                # mov [rsi+0xD0], rax
     # 换柱：func.value = target；参数按 argmode 分支（v4.4）
-    sc += b'\x48\x89\x0a'                                # mov [rdx], rcx          func.value.gc = target（tt 不动，仍=6）
     sc += b'\x8b\x46\x40'                                # mov eax, [rsi+0x40]     argmode
     sc += b'\x85\xc0'                                    # test eax, eax（ZF ⇔ argmode==0）
     jz_num = len(sc)
@@ -236,9 +237,26 @@ def build_shellcode_v4(code_page):
     sc += b'\xff\xc8'                                    # dec eax（ZF ⇔ 原值==1）
     jz_keep = len(sc)
     sc += b'\x74\x00'                                    # jz .mode_done（1=keep 原参槽，零改动）
+    sc += b'\xff\xc8'                                    # dec eax（ZF ⇔ 原值==2）
+    jz_zero = len(sc)
+    sc += b'\x74\x00'                                    # jz .mode_zero（2=0 参调用）
+    # fallthrough（3=string，v4.6）：arg1 = TValue{value=[cb+0x18]=TString*, tt=4}，
+    # arg2=nil，top=func+0x30（1 参）。★单参必须重设 top：否则 lua_gettop=2，
+    # 严格校验型 API（RunScript 实现若查 argc）会 argerror → longjmp 杀哨兵帧。
+    mode_str = len(sc)
+    sc += b'\x48\x8b\x4e\x18'                            # mov rcx, [rsi+0x18]     TString*（call --str 预写 code page 数据区）
+    sc += b'\x48\x89\x4a\x18'                            # mov [rdx+0x18], rcx     arg1.value
+    sc += b'\x48\xc7\x42\x20\x04\x00\x00\x00'            # mov qword [rdx+0x20], 4 arg1.tt = string
+    sc += b'\x48\xc7\x42\x30\x00\x00\x00\x00'            # mov qword [rdx+0x30], 0 arg2.value = nil
+    sc += b'\x48\xc7\x42\x38\x00\x00\x00\x00'            # mov qword [rdx+0x38], 0 arg2.tt = nil
+    sc += b'\x48\x8d\x4a\x30'                            # lea rcx, [rdx+0x30]     1 参调用
+    sc += b'\x48\x89\x4b\x28'                            # mov [rbx+0x28], rcx     L->top = func+0x30
+    jmp_done1 = len(sc)
+    sc += b'\xeb\x00'                                    # jmp .mode_done
+    mode_zero = len(sc)
     sc += b'\x48\x8d\x4a\x18'                            # lea rcx, [rdx+0x18]     mode2：0 参调用
     sc += b'\x48\x89\x4b\x28'                            # mov [rbx+0x28], rcx     L->top = func+0x18
-    jmp_done = len(sc)
+    jmp_done2 = len(sc)
     sc += b'\xeb\x00'                                    # jmp .mode_done
     mode_num = len(sc)
     sc += b'\x48\x8b\x4e\x18'                            # mov rcx, [rsi+0x18]     arg 位型
@@ -347,7 +365,9 @@ def build_shellcode_v4(code_page):
     struct.pack_into('<b', sc, je_nosec2 + 1, nosec2 - (je_nosec2 + 2))
     struct.pack_into('<b', sc, jz_num + 1, mode_num - (jz_num + 2))
     struct.pack_into('<b', sc, jz_keep + 1, mode_done - (jz_keep + 2))
-    struct.pack_into('<b', sc, jmp_done + 1, mode_done - (jmp_done + 2))
+    struct.pack_into('<b', sc, jz_zero + 1, mode_zero - (jz_zero + 2))
+    struct.pack_into('<b', sc, jmp_done1 + 1, mode_done - (jmp_done1 + 2))
+    struct.pack_into('<b', sc, jmp_done2 + 1, mode_done - (jmp_done2 + 2))
     assert len(sc) < CB_OFF, f'shellcode 总长超限: {len(sc)}'
     return bytes(sc)
 
@@ -536,8 +556,8 @@ elif CMD == 'status':
 
 elif CMD == 'call':
     nums = [a for a in ARGS if not a.startswith('--')]
-    ARGMODE = 2 if '--zero' in ARGS else (1 if '--keep' in ARGS else 0)
-    ARG = int(nums[0], 0) if nums else 1006
+    STRMODE = '--str' in ARGS
+    ARGMODE = 3 if STRMODE else (2 if '--zero' in ARGS else (1 if '--keep' in ARGS else 0))
     st = json.load(open(STATE))
     cp = st['code_page']; cb = cp + CB_OFF
     clo = st.get('call_target') or 0
@@ -554,8 +574,25 @@ elif CMD == 'call':
     assert BASE < cf < BASE + 0x10000000, f'目标 c.f={cf:#x} 不在映像内'
     if cf - BASE == 0x6965e0:
         assert b1(clo + 0x13) >= 1, f'包装器型 c.f 但 nupvalues={b1(clo + 0x13)}=0（-10003 越界静默 nil）'
-    argbits = struct.unpack('<Q', struct.pack('<d', float(ARG)))[0]
-    print(f'[+] 提交: target={clo:#x} c.f={cf:#x} (rva {cf - BASE:#x}) arg={ARG} argmode={ARGMODE}({"number" if ARGMODE==0 else "keep" if ARGMODE==1 else "zero"})')
+    if STRMODE:
+        # --str：nums[0] = Lua 源码（utf-8）。code page 数据区 @0x600 放假 TString
+        #（布局对齐真 TString：GC 头 0x20B + tt@0x10=0x14 + len@0x18 + data@0x20）。
+        # GC 不认识它（不在 GC 链），但 call 窗口 ~21ms 内 loadstring 只读 len/data
+        # 即释放引用——窗口安全。len/data 由本进程 WPM 写入，每次 call 重写（幂等）。
+        code = (nums[0] if nums else '').encode('utf-8')
+        STR_OFF = 0x600
+        assert 0 < len(code) <= 0x1000 - STR_OFF - 0x20, f'code 过长: {len(code)}B（上限 {0x1000 - STR_OFF - 0x20}B）'
+        ARG = cp + STR_OFF
+        wpm(ARG, struct.pack('<QQ', 0, 0) + struct.pack('<B7x', 0x14)
+            + struct.pack('<Q', len(code)) + code)
+        argbits = ARG & 0xFFFFFFFFFFFFFFFF
+    else:
+        ARG = int(nums[0], 0) if nums else 1006
+        argbits = struct.unpack('<Q', struct.pack('<d', float(ARG)))[0]
+    print(f'[+] 提交: target={clo:#x} c.f={cf:#x} (rva {cf - BASE:#x}) '
+          f'arg={ARG if not STRMODE else hex(ARG)} argmode={ARGMODE}('
+          + ('string' if ARGMODE == 3 else 'number' if ARGMODE == 0
+             else 'keep' if ARGMODE == 1 else 'zero') + ')')
     # ★先清上次残留（flag/target/arg/done/errcode/stage）再重挂 c.f——若顺序相反，
     # 重挂（c.f→gadget 活）到清 flag 之间的哨兵帧会以「残留 flag=1 + 残留 target」
     # 误触发换柱（2026-11-25 GetGameTime 实验教训：超时残留 SitStand 差点误触发）

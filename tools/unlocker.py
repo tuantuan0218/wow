@@ -38,6 +38,8 @@
 #                                                      #   仅限 PBRotate 决策源路径）
 #   python unlocker.py <pid> buff                      # 脱战补 buff（心火/韧/神圣）
 #   python unlocker.py <pid> verify                    # 零副作用验证靶 strlen --keep
+#   python unlocker.py <pid> run "<lua_code>"         # RunScript 万能执行器（v4.6
+#                                                      string 通道，任意 Lua 游戏内执行）
 #   python unlocker.py <pid> disarm                    # 关窗口（会话结束）
 #   python unlocker.py <pid> session --spells 1006 2791 # 一次会话批量施法后自动 disarm
 import json, os, subprocess, sys, time
@@ -319,6 +321,44 @@ def op_verify(pid):
     return ok
 
 
+def op_run(pid, lua_code, force=False):
+    """RunScript 万能执行器（v4.6 string 通道）：在游戏内执行任意 Lua。
+
+    RunScript 内部 loadstring+pcall 自带保护（HANDOFF 增量 6），抛错不炸进程。
+    施法仍走 cast（白名单直调更快更稳）；run 用于施法之外的一切控制：
+    写全局 / 读状态导出 / 移动 / 目标 / 界面操作。
+    通道：flash_tap call --str → shellcode argmode=3 → RunScript(源码 TString)。
+    """
+    print(f'=== RunScript: {lua_code[:80]!r} ===')
+    r = py(PRECHECK, str(pid), 'RunScript', quiet=True)
+    out = r.stdout or ''
+    clo = None
+    for line in out.splitlines():
+        if 'cf_rva=0x13a74f0' in line and 'clo=0x' in line:
+            clo = int(line.split('clo=')[1].split()[0], 16)
+            break
+    if not clo:
+        raise SystemExit('[!!] RunScript 闭包未找到（未进世界 / rva 漂移——看预检输出）')
+    if '→ OK' not in out and not force:
+        print('[!!] RunScript 靶未入实测白名单（UNVERIFIED）。')
+        print('     首次活体验证请加 --force（RunScript 自带 pcall 保护）')
+        print('     建议首验代码: FTD_TEST=42 → 成功后 pbread 读 FTD_TEST 应=42 → 入册')
+        raise SystemExit(1)
+    ensure_arm(pid)
+    print(f'[+] run → RunScript closure={clo:#x}')
+    r = py(FT, str(pid), 'call', lua_code, hex(clo), '--str', timeout=60)
+    out = r.stdout or ''
+    ok = 'stage=0x21' in out and 'errcode=0x0' in out
+    if not proc_alive(pid):
+        print('[!!] 进程已死——读最新 dump 定因')
+        d = latest_dump()
+        if d:
+            print(f'     {d[0]}')
+        return False
+    print(f'[{"OK" if ok else "!"}] RunScript {"干净返回" if ok else "未干净返回（stage 见上）"}')
+    return ok
+
+
 def op_disarm(pid):
     st = load_state()
     if not st:
@@ -339,6 +379,7 @@ def main():
     pid = int(sys.argv[1])
     cmd = sys.argv[2]
     rest = sys.argv[3:]
+    raw = rest                   # run 需要原始 argv（Lua 代码可含 -- 注释片段）
     force = '--force' in rest
     rest = [a for a in rest if not a.startswith('--')]
 
@@ -368,6 +409,14 @@ def main():
         return 0
     if cmd == 'verify':
         return 0 if op_verify(pid) else 1
+    if cmd == 'run':
+        # 万能执行器：Lua 代码为单个 argv（raw 保留 -- 片段，不过滤）
+        assert raw, 'run 需要 Lua 代码'
+        try:
+            return 0 if op_run(pid, raw[0], force=force) else 1
+        finally:
+            print('--- 会话收尾：disarm ---')
+            op_disarm(pid)
     if cmd == 'disarm':
         return 0 if op_disarm(pid) else 1
     if cmd == 'session':

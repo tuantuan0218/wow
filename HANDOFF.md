@@ -1869,3 +1869,43 @@ pbrotate_tap dry → run --max 1（有人看）→ DoTimer/aura 落地差分 →
    _drive_login.py（Enter 盲驱）在用户输完凭证后可辅助选服/选人段。
    mihomo_conns.py 留档（verge-mihomo 命名管道 \\.\pipe\verge-mihomo，
    external-controller 关闭，secret=set-your-secret）。
+
+════════════════════════════════════════════════════════
+### ★ 增量 37（2026-11-26）——v4.6 string 通道：解锁器补齐万能执行原语（RunScript）
+
+**第一性原理定案**：「彻底控制游戏」= 对游戏 Lua VM 的读写能力。读已闭环
+（pbread/aura_reader/hp_stream）；写的缺口不在机制（v4 偷梁换柱已 511+ 次零击杀），
+在**参数形态**——shellcode 只能传 number（argmode 0/1/2），而游戏全部能力
+（移动/目标/拾取/界面/写全局）都要靠字符串参数调 RunScript。
+补上 argmode=3 即万能执行：任意 Lua = 任意控制。
+
+**改动（三处，零游戏侧部署）**：
+1. `flash_tap.py` shellcode v4.6：argmode 分支链 0/1/2/3 四级；
+   3=string 单参（arg1.value=[cb+0x18] 预置 TString*、tt=4、**top=func+0x30**
+   ——单参必须重设 top，否则 gettop=2 严格校验型 API argerror→longjmp 杀哨兵帧）。
+   531B→577B < 0x400 界。
+2. `flash_tap.py call --str <lua_code> <closure>`：code page 数据区 @0x600 放
+   **假 TString**（GC 头 0x20B + tt@0x10=0x14 + len@0x18 + data@0x20，WPM 每次重写
+   幂等）。GC 不认识它，但窗口 ~21ms 内 loadstring 只读 len/data——安全。
+3. `unlocker.py run "<lua>" [--force]`：precheck 找 RunScript 闭包（cf_rva=0x13a74f0，
+   HANDOFF 增量 6 实测 rva）→ ensure_arm → call --str → stage=0x21 判定。
+   未入册 UNVERIFIED 默认拒（--force 放行首验）。
+
+**离线验证已过**（tools/_verify_v46.py，不需要游戏进程）：
+长度断言 / tt=4、tt=3 特征 / top=0x30、0x18 唯一性 / capstone 全量反汇编 129 条
+指令零溢出 / 全部跳转目标落在指令边界 / rel8 je=5（3 mode+2 nosec）+ rel8 jmp=2。
+
+**活体验证清单（等 08:00 开服，verify_chain 已在跑）**：
+1. `python tools/unlocker.py <pid> run "FTD_TEST=42" --force` → stage=0x21
+2. pbread 读 FTD_TEST == 42 → RunScript 入册 wowtap_whitelist.json（附 evidence）
+3. `python tools/unlocker.py <pid> run "print('PBRUN_OK')"` → 聊天框出现
+4. 之后一切控制 = run 任意 Lua（CastSpellByID/移动/目标/读状态导出）
+
+**二阶影响（已推演）**：① run 通后 pixelbridge 视觉通道彻底退居旁证（决策链早已
+切 pbread，增量 36）；② aura_reader 10Hz 高频读不可被 run 替代（每次 call 要
+arm+21ms 窗口），两者共存：低频控制走 run，高频读走内存直读；③ 施法保留 cast
+直调（白名单靶更快），run 只补施法之外的控制面。
+**三阶风险**：控制面单点集中于 tap 机制——若游戏更新改校验器/strfind 分发，全部
+控制失效且无 fallback；缓解 = 白名单多靶冗余 + RunScript 副本存在多表（走查已
+按三表扫）。
+
