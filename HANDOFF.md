@@ -1622,3 +1622,28 @@ v2.8 已部署。哨兵待验证（23852 上尚未 arm）。
 **v4.3b（回读修复版）已落库未跑**：res0 = L->top - nres*0x18（无分支
   4 指令），Python 侧按 nres 决定打印 res0/res1。下轮 call GetGameTime
   实验时即用此版本。
+
+════════════════════════════════════════════════════════
+### ★★★★★★★★★★★★★交接（2026-11-25 会话八）——GetGameTime 隔离实验轮：换柱抛错杀哨兵实锤；v4.4+驱动v2.9 就绪等 /reload
+
+**一句话**：call GetGameTime(0)（number 双参）→ stage=0x20 抛错（游戏存活）→ **哨兵帧永久死亡**
+（counter 冻结 5495、闭包地址未变、重挂 1.2s 零增量）——「抛错无害」作废，抛错与 AV 是两个独立失败面。
+本轮未烧一次游戏重启。
+
+**产出（全部已验证，commit 27086aa→ebd9cdb→35e84fe）**：
+- v4.4 shellcode：cb+0x40=argmode（0=number/1=keep/2=zero top=func+0x18）；CB_OFF→0x400；
+  修 dec/test 差一 + **nosec2 标签错位**（潜伏：sec_ctx==NULL 时连 v4.3 还原一起跳过）；
+  验证器 _exp9_verify_v44.py = capstone 序列断言全绿（0→number@0x10d0 / 1→keep@0x10f0 / nosec2→0x1183）
+- 驱动 v2.9：pcall 错误 → db.last_err + 聊天 [FTD-ERR]（**截屏可读**）；双侧 md5 一致部署，TOC 2.9
+- flash_tap call 顺序修：清残留先于重挂 c.f + finally 清 flag/target（超时残留 flag=1+target=SitStand
+  误触发雷已排；**SitStandOrDescendStart 禁作 tap 靶**——体内门2 div-trap 0x1a8a289）
+- 现场 byte-exact 还原（c.f/slot1 复核贴证），state 已 rm
+- 新工具 9 件 _exp9_*（gitignore L41 `_*.py` 误伤，git add -f 入库——第三次踩）
+- **自动登录通道**：选人界面 PostMessage VK_RETURN ×3 → 1s 进世界（_exp9_login.py）
+
+**下轮程序（严格按序）**：①rm stale state（已做）②arm（v4.4 壳）③**call strlen --keep**
+（c.f rva 0x4428200，参数=哨兵自己的 (SENT,SENT)）→ 预期 stage=0x21 nresults=1 res0=tt=4(len=8)
+= poscall+回读+还原全链首验 ④截屏看 [FTD-ERR] + 观察 ≥15min ⑤call GetGameTime --zero 复验
+（干净=number 双参是抛错因，GCD 读回路线复活）⑥全绿才碰 call 1006。
+判定树：stdlib 干净→机制无恙，转路线1（patch taint，0x68a070 长路径）/路线3；stdlib 也 AV→tap 重设计。
+详见 vault：HANDOFF-wow-解锁器-会话八.md
