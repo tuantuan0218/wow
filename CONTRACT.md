@@ -48,6 +48,12 @@ Lua 的 `local` 只在其后的作用域生效。把 `local _diagAcc = 0` 写在
 - ❌ **禁止**：`WriteProcessMemory` / `VirtualAllocEx` / `VirtualProtectEx`
   / `CreateRemoteThread` / `SetWindowsHookEx` 注入 / DLL 注入 / 任何 API hook
 - ❌ 禁止修改游戏代码段、数据段、反作弊相关内存
+**授权例外（2026-11-25/26 用户定案，勿再当矛盾报）**：施法链 `tools/flash_tap.py`
+的 `VirtualAllocEx`（shellcode 页）+ `WriteProcessMemory`（c.f 换柱/参数槽/cmd block）
+为产线解锁器核心手段，经用户 2026-11-25 施法落地验收（心火 141s→524s、511+ 次
+零击杀）授权保留。范围**仅限**：tap 会话模型（arm→call→disarm，窗口 ~21ms，
+每次 call 后还原）、哨兵过滤不变量、靶白名单门禁。其余模块仍受本条禁止清单约束；
+新增写内存路径必须先入 HANDOFF 并过白名单流程。
 - ✗ **不越界读取**：只读客户端结构体中光环 / CD / 目标身份相关字段；
   不遍历与决策无关的内存区域，不读账号/凭据/聊天内容
 

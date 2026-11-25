@@ -43,6 +43,7 @@ _*.txt
 
 # 诊断临时件（2026-11-19：5.7MB bmp 曾误入库）
 tmp_*
+*.tmp
 *.bmp
 
 !archive/probes/_h3_live.log

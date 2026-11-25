@@ -19,8 +19,10 @@
 #   比外部截屏判战斗更准（游戏内真值）。
 #
 # ══ 合规 ══
-# CONTRACT.md 铁律五：仅 OpenProcess(VM_READ|QUERY) + ReadProcessMemory，
-# 无 WriteProcessMemory / VirtualAllocEx / CreateRemoteThread。本模块只有读。
+# CONTRACT.md 铁律五（含 2026-11-25 授权例外条款）：本模块只有读——无
+# WriteProcessMemory / VirtualAllocEx / CreateRemoteThread。句柄权限实际为
+# 0x1FFFFF（PROCESS_ALL_ACCESS，历史口径）：仅因 EnumProcessModulesEx 稳定
+# 枚举需要；所有读写调用面只有 RPM。收窄到 0x0410 属活体变更，列 B 档待验。
 #
 # ══ 性能设计（为什么不用 wowtap_precheck.Proc.walk 每拍跑）══
 # walk 遍历 1<<18 槽位 × 每槽 3~4 次 RPM ≈ 78 万次读，秒级——每拍跑不动。
