@@ -1699,3 +1699,53 @@ rva 0x1D61CF9，隔离实验代价）+ 2026-11-25_22.47.14_Crash_25808.txt（EAX
 **下轮直接进产线化**：PBRotate 决策层 → flash_tap call 直发；GCD 判据用 aura/DoTimer 差分
 （GetGameTime 永久禁飞）；buff 补给加 combat/HP 门禁（护盾：本轮用户 40% 血时被 call 插 GCD）。
 arm 到 call 全链约 30s，闭包地址每 boot 重 walk。全细节见 vault：HANDOFF-wow-解锁器-会话八.md
+
+════════════════════════════════════════════════════════
+### ★★ 产线化落地（2026-11-26 01:45）——unlocker.py CLI + tap 靶预检
+
+**目标四关全达成后进入产线化，本块为产线入口。**
+
+## 新组件（commit e631af5，tools/ 下）
+
+| 文件 | 作用 |
+|---|---|
+| `unlocker.py` | 解锁器 CLI：`check/arm/cast/buff/verify/disarm/session`。**不重写 flash_tap.py**，用 subprocess 编排（state 走 flash_tap_state.json 交接）。会话内 arm 一次、多次 call、**结束必 disarm（try/finally）** |
+| `wowtap_precheck.py` | tap 靶预检。判据三层：实测白名单(OK) / 顺序解码真实 div(RISK) / div 字节模式(提示)。**只有 OK 可进产线** |
+
+## tap 靶预检为什么必须存在（两次实证）
+
+1. **静态扫描抓不到混淆 trap**：GetGameTime（rva 0x1D616C0）crash 在 `0x1D61CF9: div rsi`
+   （SECURITY-CODE 340），但从函数头顺序解码整个 1827B 函数体，**真实 div/idiv 指令 0 处**
+   ——混淆控制流从中段跳入，那条 div 不在顺序解码路径上。
+2. **字节级盲扫尺寸全错**：F6/F7+modrm.reg∈{6,7} 盲扫会把 `cvtdq2pd` 等指令的数据字节
+   误判成 div（GetGameTime 报 6 处实际 1 处 trap；CastSpellByID 报 4 处实际 0 处）。
+   普查 1066 个 gt C 闭包，52.6% 被判 NO-GO——若照此执行会把产线需要的 API 全封杀。
+
+→ 结论：**唯一可信判据是实测白名单**（tool/wowtap_whitelist.json 可覆盖内置表，带 evidence）。
+   内置白名单仅 3 项：strlen(0x4428200, keep) / CastSpellByID 包装器(0x6965e0, number,
+   四连零崩溃+落地实锤) / CastSpellByID 真身(0x2cb7bf0, **标 unverified，禁直接产线**)。
+
+## 安全纪律（写进代码）
+
+- **战斗门禁 fail-closed**：`read_combat()` 读 pixelbridge COMBAT 色块；`CAL_MISSING`/
+  读不到/游戏不在前台 → `unknown` → **拒绝施法**（`--force` 才放行）。绝不 fail-open
+  ——玩家在打时恰恰是色块最可能读不到的时刻。实测：当前 `python pixelbridge.py once`
+  → `{"values": null, "note": "CAL_MISSING"}`，门禁正确拒绝。
+- **每次 cast 成功 → keymux.stamp()**：call 通道插的是真 GCD，pixelbridge 的 gcdleft 门需知情。
+- **页泄漏刻意接受**：每次 arm 在游戏内 VirtualAllocEx 4KB（shellcode+cmd block），
+  会话结束**不 VirtualFreeEx**——call 窗口内该页有正在执行的帧和返回地址，释放即踩页 AV。
+  进程生命周期内随游戏重启回收。
+
+## 活体验证记录（本 boot pid 25064，v4.5 壳）
+
+- `unlocker.py 25064 verify` ×2：均 `stage=0x21 res0=8.0`（20~61ms），自动 disarm 逐字节一致
+- `unlocker.py 25064 cast 1006`：门禁 fail-closed 正确拒绝（CAL_MISSING），未进 arm
+- 每次验证后观察无新 dump；最近 crash 仍是 2026-11-25_22.47.14_Crash_25808
+- **v4.5 壳累计 clean 次数：6 次**（23:32 strlen / 23:35 1006 / 23:43 14818 / 00:54 1006 落地 /
+  01:38 verify / 01:43 verify）
+
+## 已知未接（明确标注，勿误信）
+
+- 战斗门禁依赖 pixelbridge 前台截屏，**游戏在后台时必 unknown → 必须 --force**
+- `unlocker.py cast` 单发会立即 disarm（无跨命令会话）；批量用 `buff` 或 `session`
+- PBRotate 决策层对接 tap 直发**未做**（本轮仅打通 CLI 层）
