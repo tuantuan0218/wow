@@ -1426,3 +1426,62 @@ _sec_gate_check.py（门1 读数）、_addon_loaded_check.py、_key_strfind_prob
 崩溃本回合零次。flash_tap 无残留 patch（两次 arm 都 assert 退出，未写 state）。
 旧 _forensics.py（36452）已杀。DoTimer 显示 buff：韧 891s / 心灵之火 / 神圣之灵
 在场——buff_keeper 可作为参考基线。
+
+### ★★★★★★★★★交接（2026-11-25 会话六）——✅✅✅ 路线 2 完成：v2.7 哨兵复活，tap 通道重开，call 1006 全链走通
+
+**一句话**：v2.7（哨兵 strfind 挪独立 frame + CastSpellByID 低频独立 frame）部署后
+`/reload`，哨兵以 ~60Hz 稳跑（arm 探测 0.4s 命中 24 帧，v2.6 时代全程零），
+tap 通道复活；`call 1006` 经偷梁换柱直调 CastSpellByID 包装器 c.f，
+**stage=0x21 errcode=0 20ms 干净完成**，游戏零崩溃零卡死。
+
+**v2.7 与 v2.6 的本质差异（已实证）**：
+- v2.6：单 tick = pcall(CastSpellByID) + pcall(strfind) 顺序执行，前者每次触发
+  ADDON_ACTION_FORBIDDEN taint 异常打断整个 tick → strfind 永远执行不到 → 通道死
+- v2.7：哨兵独立 frame（OnUpdate 每帧、纯 strfind、零 taint 面）+ 施法独立 frame
+  （0.5s、被拦只丢自己）→ 哨兵永活。**会话五的「taint 打断链」推断被本轮证实。**
+
+**call 通道证据链（本轮实测 pid 23848）**：
+1. arm：strfind closure=0x2b615693850 活跃（24 帧/0.4s）→ 挂 tap 成功
+2. call 1006 → target=CastSpellByID closure 0x2b692b5f630（c.f rva 0x6965e0）→
+   **done=1 errcode=0 stage=0x21 耗时 20ms**（stage 0x21 = c.f 已返回，poscall 正常收算）
+3. disarm 逐字节还原，游戏 Responding=True 全程
+
+**施法「真发生」判据状态：未最终定案**。call 的 c.f 干净返回 ≠ 施法必然落体
+（c.f 内部可能 silent-bail——真实现 0x68a070 的拦截分支未反汇编）。辅助证据：
+DoTimer 显示 6 buff 全在场（含心灵之火/1006），但该 buff 本来就在场
+（buff_keeper 常补），无差分信息。**下一步的权威判据 = GCD 读回**：
+flash_tap call 机制当前只回 errcode 不回传返回值——路线 1 前置。
+
+**本轮新事实（有工具佐证）**：
+- **WM_CHAR/PostMessage 的 /reload 全部失败**（5 次尝试：后台/前台/慢速/Esc清框/
+  Ctrl+V 粘贴，L 均未换）——**PostMessage 键驱通道从未真正通过**，历史上 DB 落盘
+  全是用户手动 /reload。会话五 forensics_v2 的「阶段4 发 /reload」实为无效操作。
+  v2.7 生效靠的是用户 09:05 左右自己 /reload（L 0x2b5b10ef0d8 → 0x2b5cd47c228）。
+- **SwitchToThisWindow(hwnd, True) 可以抢前台**（SetForegroundWindow+AttachThreadInput
+  失败时用）——但用户在用 AnzoCapital 看盘，慎用。
+- **窗口被遮挡时 BitBlt 截屏截到的是遮挡物**（游戏窗口曾被 hs-script 面板盖半屏）。
+- 包装器 0x6965e0 结构已反汇编：`调 0x42c01c0(取参个数)→0x42bf620/0x42c11c0(栈调整)
+  →0x42bf0d0(-10003 读 ci->func)×多轮取 upvalue[1]=真身→call 0x68a070(真实现)`。
+  「-10003 读 ci->func 拿 upvalue」与 v4 换柱协议吻合——这就是 call 通道成立的机理。
+- L_ANCHOR 仍有效（0x2b5cd47c228）；BASE=0x7ff7bff20000 本轮。
+- strfind 闭包全局仅 1 副本（会话五说法为多副本，本轮 scan ×1）。
+- aura_reader_v11 本轮热点全丢（present empty，DoTimer 却显示 6 buff）——
+  池结构/KNOWN ID 漂移，待重标。
+
+**下一步（按推荐顺序）**：
+1. **call 返回值读回**：扩展 flash_tap shellcode——c.f 返回后把栈顶 1~2 个 TValue
+   拷回 cmd block（+0x60/+0x70 区），call GetSpellCooldown(1006) 即可拿 GCD 权威判据。
+   有了它，call 1006 → 立 call GetSpellCooldown → cd_start>0 = 施法闭环实锤。
+2. **路线 1（永久解）**：反汇编 0x68a070（CastSpellByID 真实现）找 silent-bail 分支
+   （ADDON_ACTION_FORBIDDEN 检查在 engine 内，message 模板串在 .rdata 反查），
+   patch「插件上下文」判定。与路线 2 互补：路线 2 管通道，路线 1 让插件原生施法合法。
+3. 产线化：PBRotate 决策 → flash_tap call 直发（会话四终局形态）。
+
+**触发器注意**：v2.7 每次游戏重启需用户手动 /reload 一次（驱动文件已部署，
+SaveVariables 即落 DB）；PostMessage /reload 不可用——需要用户配合或改键驱方案。
+
+**环境快照（会话六结束时）**：pid 23848 存活已进世界，零崩溃，disarm 已还原
+（closure c.f / slot1 逐字节一致），游戏侧 FlashTapDriver.lua 与仓库 deploy match。
+工具零新增（复用会话五 5 件 + flash_tap.py）。game_now.png 临时截图已清理。
+
+**本会话 commit**：v2.7 driver（game_addons/FlashTapDriver/FlashTapDriver.lua）+ 本 HANDOFF 增量。
