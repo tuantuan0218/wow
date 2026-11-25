@@ -1647,3 +1647,24 @@ v2.8 已部署。哨兵待验证（23852 上尚未 arm）。
 （干净=number 双参是抛错因，GCD 读回路线复活）⑥全绿才碰 call 1006。
 判定树：stdlib 干净→机制无恙，转路线1（patch taint，0x68a070 长路径）/路线3；stdlib 也 AV→tap 重设计。
 详见 vault：HANDOFF-wow-解锁器-会话八.md
+
+════════════════════════════════════════════════════════
+### ★★★★★★★★★★★★★★交接（2026-11-25 会话八终版 23:50）——✅ 三次 AV 根因定案：shellcode 返回时 EAX 被覆写；v4.5 修复实证四连零崩溃
+
+**终极根因（寄存器铁证）**：22:47 crash（pid 25808，strlen clean call 后数秒 AV）反汇编 poscall
+(rva 0x42c2de0) 全解：copy loop @0x42c2eb0 `rax=firstResult; cmp rax,L->top; jae; mov rax,[rax]`；
+R14=RAX+0x10、RSI=R15=0xFFFFFFFF(MULTRET=pcall 内调 strfind)、RDI=RCX=L。precallC 站点
+(0x42c32c6) 公式 `firstResult = L->top - movsxd(eax)*0x18`。**我们的 shellcode 在 call rax 后把
+eax 当 scratch 用光（读结果/gate 还原/帧还原），返回时 eax=func TValue 指针低 32 位≈0x2Dxxxxxx
+→ precallC 当 nresults → firstResult 野指针 → poscall AV**。jae 检查有时救场（跳过搬运→脏状态
+延迟引爆 = 09:21/17:34 的 1~12min 变体）。**09:21/17:34/22:47 三 AV 归一**。GetGameTime div-trap
+(rva 0x1D61CF9 调用点校验，trap_scan 漏扫混淆区) 是独立失败面，20:26 crash 即它。
+
+**v4.5 修复 = 返回前重载 `mov eax,[rsi+0x68]`**（一行）。离线验证器加尾部序列断言全绿（534B）。
+**活体实证（pid 25064）：strlen --keep / call 1006 / call 14818 四连全 stage=0x21 零崩溃零 dump，
+含用户实时战斗+死亡混乱**——「每次 call 1006 崩一次」魔咒解除。module_base 8 槽地雷同步修（2048）。
+
+**未闭环**：施法落地（1006 后心火未刷新，用户战斗中 GCD 嫌疑；用户后来阵亡打精英，选自己补 buff）。
+下轮：等角色空闲站定 → 三连 1006/14818/2791 → DoTimer 计时跳变 = 落地实锤 → 产线化 PBRotate 对接。
+坑新增：补 buff 需战斗态门禁；call 后 counter 冻结=正常（finally 还原 c.f）；EnumProcessModulesEx
+8 槽进世界后必炸。全细节见 vault：HANDOFF-wow-解锁器-会话八.md

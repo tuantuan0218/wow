@@ -73,6 +73,32 @@ else:
     else:
         print(f'nosec2 → {t2:#x}（v4.3 还原块首）✓')
 
+# ---- v4.5：返回前 eax 重载检查 ----
+# swap 路径 ret 前必须是 mov eax,[rsi+0x68]（8B 46 68），且其后不得再写 eax
+iret = None
+for k, ins in enumerate(insns):
+    if ins.mnemonic == 'ret':
+        iret = k
+        break
+if iret is None:
+    fails.append('未找到 swap 路径 ret')
+else:
+    # ret 前的指令序列应为 add rsp,0x28 / pop rsi / pop rbx / ret，再往前是 mov eax,[rsi+0x68]
+    tail = insns[max(0, iret-3):iret+1]
+    ops = [(i.mnemonic, i.op_str) for i in tail]
+    if ops != [('add', 'rsp, 0x28'), ('pop', 'rsi'), ('pop', 'rbx'), ('ret', '')] and ops != [('add', 'rsp, 0x28'), ('pop', 'rsi'), ('pop', 'rbx'), ('ret', None)]:
+        fails.append(f'swap 路径尾部非预期: {ops}')
+    else:
+        e = insns[iret-4]
+        if (e.mnemonic, e.op_str) != ('mov', 'eax, dword ptr [rsi + 0x68]'):
+            fails.append(f'ret 前 4 条非 eax 重载: {e.mnemonic} {e.op_str}')
+        else:
+            # 重载之后到 ret 之间不得再写 eax
+            for i in insns[iret-3:iret]:
+                if i.op_str.startswith('eax') and i.mnemonic not in ('pop',):
+                    fails.append(f'eax 重载后被覆写: {i.mnemonic} {i.op_str}')
+    print('v4.5 eax 重载 ✓' if not fails else '')
+
 # ---- 零修正跳转残留 + 长度 ----
 for ins in insns:
     if ins.mnemonic in ('jmp', 'je', 'jne') and ins.op_str == '0x1000':

@@ -68,9 +68,9 @@ assert h, 'OpenProcess fail'
 def module_base():
     class MI(ctypes.Structure):
         _fields_ = [('lpBaseOfDll', ctypes.c_void_p), ('SizeOfImage', ctypes.c_uint32), ('EntryPoint', ctypes.c_void_p)]
-    mods = (ctypes.c_void_p * 8)(); need = ctypes.c_uint32(0)
+    mods = (ctypes.c_void_p * 2048)(); need = ctypes.c_uint32(0)
     psapi.EnumProcessModulesEx(h, ctypes.byref(mods), ctypes.sizeof(mods), ctypes.byref(need), 3)
-    assert mods[0], 'EnumProcessModulesEx 空——进程已死？'
+    assert mods[0], 'EnumProcessModulesEx 空——进程已死或模块枚举被剥（8槽地雷已修：进世界后模块数>8 时旧版整体失败）'
     mi = MI()
     psapi.GetModuleInformation(h, ctypes.c_void_p(mods[0]), ctypes.byref(mi), ctypes.sizeof(mi))
     return mi.lpBaseOfDll
@@ -320,6 +320,11 @@ def build_shellcode_v4(code_page):
     skip_restore = len(sc)
     sc += b'\xc7\x46\x30\x21\x00\x00\x00'                # mov dword [rsi+0x30], 0x21  stage=已返回
     sc += b'\x48\xc7\x46\x20\x01\x00\x00\x00'            # mov qword [rsi+0x20], 1 done=1
+    # ---- v4.5 ★关键修复：重载 eax=nresults 再返回----
+    # 22:47 AV 根因（register 铁证）：上方还原块把 eax 当 scratch 用光（读结果/查 gate/帧还原），
+    # 返回时 eax=func TValue 指针低 32 位≈0x2Dxxxxxx；precallC 用 movsxd(eax) 当 nresults
+    # 算 firstResult=top-nres*0x18 → 野指针 → poscall AV（09:21/17:34/22:47 三 AV 归一此因）
+    sc += b'\x8b\x46\x68'                                # mov eax, [rsi+0x68]     eax = nresults
     # ---- 换柱路径返回：eax = nresults 交还 precall ----
     sc += b'\x48\x83\xc4\x28'                            # add rsp, 0x28
     sc += b'\x5e'                                        # pop rsi
