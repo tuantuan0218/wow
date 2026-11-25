@@ -1841,3 +1841,31 @@ FlashTapDriverDB 之谜挂起（哨兵实跑 counter=29 但 DB 名不在两表�
 pbrotate_tap dry → run --max 1（有人看）→ DoTimer/aura 落地差分 → disarm 零残留 → commit+vault。
 
 **用户请求：重启客户端 → 进世界 → 打怪进战斗，其余自动。**
+
+════════════════════════════════════════════════════════
+### ★ 重启执行记录 + 开服自动编排（2026-11-26 05:30，commit cb45fc0+）
+
+**重启链已由 agent 全程执行**，结论修订如下：
+
+1. **旧客户端已优雅关闭**（WM_CLOSE → 04:51 全量 SavedVariables 落盘 04:51:14），
+   新 boot pid 44932 → 44932 后连着三个 boot（44932/18788/33924）都在登录界面
+   **干净自退**（Glues Shutdown，无 dump，87s/120s/26s 不定）。
+2. **自退真因修订**：登录界面系统公告——服务器 11/26 凌晨 05:00 起维护 ~3 小时
+   （至 ~08:00）。三次自退=认证连不上→放弃退出；与 idle 定时器、代理均无关
+   （代理假说已证伪：mihomo_conns 经命名管道观测，Wow 只连 127.0.0.1:7897；
+   CONNECT 隧道测 47.96.139.53/116.62.141.255:3724 经 7897 全 200，直连也通）。
+3. **额外挡路弹窗**：Intel 13/14 代微码警告（i7-14790F，微码 0x107<0x12F），
+   每次启动都弹，**WM_CLOSE 无效，必须真鼠标点击**「确定」（弹窗内相对位置
+   ~(0.875, 0.92) 稳定）；适龄提示屏再点一次 (0.5, 0.946) → 到登录界面。
+   登录界面账号/密码字段为空——_drive_login.py「密码已存」注释与现状不符，
+   **需要用户手动输一次凭证**（能勾记住密码就勾）。
+4. **已部署（后台 pid 4264，tools/verify_chain.py，日志 tools/verify_chain.log）**：
+   07:50 boot_once.py 拉客户端（微码弹窗真点击+适龄屏驱动+DIB 截图）→
+   等用户登录 → 轮询决策源就位（PBRNextSpellID 存在）→ unlocker verify →
+   pbrotate_tap check → dry×5 → run --max 1（20min 超时即补 disarm）→
+   disarm 零残留。Wow 自退则限频 3min 重拉 boot_once。
+   **用户唯一动作：08:00 后在登录界面手动登录进世界，其余全自动。**
+5. 备忘：wait_world.py 守望曾挂（已死勿依赖，verify_chain 取代其职能）；
+   _drive_login.py（Enter 盲驱）在用户输完凭证后可辅助选服/选人段。
+   mihomo_conns.py 留档（verge-mihomo 命名管道 \\.\pipe\verge-mihomo，
+   external-controller 关闭，secret=set-your-secret）。
