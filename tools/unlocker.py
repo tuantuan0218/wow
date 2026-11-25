@@ -34,6 +34,8 @@
 #   python unlocker.py <pid> check                     # 环境体检（L/驱动/白名单/state）
 #   python unlocker.py <pid> arm                       # 开 patch 窗口（会话开始）
 #   python unlocker.py <pid> cast <spellId>            # 施法一次（内部确保已 arm）
+#   python unlocker.py <pid> cast-d <spellId>          # 决策驱动施法（跳过战斗门禁，
+#                                                      #   仅限 PBRotate 决策源路径）
 #   python unlocker.py <pid> buff                      # 脱战补 buff（心火/韧/神圣）
 #   python unlocker.py <pid> verify                    # 零副作用验证靶 strlen --keep
 #   python unlocker.py <pid> disarm                    # 关窗口（会话结束）
@@ -152,11 +154,18 @@ def ensure_arm(pid):
     return load_state()
 
 
-def cast_once(pid, spell_id, argmode=None, force=False, cast_clo=None):
+def cast_once(pid, spell_id, argmode=None, force=False, cast_clo=None, gate=True):
     """施法一次。返回 True=通道干净返回。
 
     cast_clo: 可传入已解析的闭包地址，避免重复 gt 走查（78 万次内存读，重活）。
     若为 None 则本次自行解析一次（门禁预检 + 闭包解析合并为一次调用）。
+
+    gate: True=走战斗门禁（fail-closed，盲补 buff 等无决策路径必须用）
+          False=跳过战斗门禁 —— **仅限决策驱动路径**（pbrotate_tap）：
+                决策源 _G.PBRNextSpellID != 0 已由 PBRotate 在游戏内用
+                UnitAffectingCombat 判定过（PBRotate.lua:726：脱战/无目标/
+                目标死则导出 0），比外部截屏判战斗更准。色块读不到
+                （CAL_MISSING）也不再是阻塞。
     """
     if cast_clo is None:
         # 一次预检同时完成「白名单门禁」与「闭包地址解析」，不跑两遍 gt 走查
@@ -171,16 +180,19 @@ def cast_once(pid, spell_id, argmode=None, force=False, cast_clo=None):
                 break
         if not cast_clo:
             raise SystemExit('[!!] 找不到 CastSpellByID 包装器闭包')
-    # 战斗门禁（fail-closed）：读不到色块 = 未知 = 拒
-    state = read_combat(pid)
-    if state == 'combat' and not force:
-        print('[!] COMBAT=1（战斗中）——拒绝施法。真需强行插队请加 --force')
-        return False
-    if state == 'unknown' and not force:
-        print('[!] 战斗态未知（色块读不到：CAL_MISSING / 游戏不在前台）——fail-closed 拒绝施法。')
-        print('    确认已脱战后可加 --force 放行')
-        return False
-    print(f'[=] 战斗门禁: {state}')
+    if gate:
+        # 战斗门禁（fail-closed）：读不到色块 = 未知 = 拒
+        state = read_combat(pid)
+        if state == 'combat' and not force:
+            print('[!] COMBAT=1（战斗中）——拒绝施法。真需强行插队请加 --force')
+            return False
+        if state == 'unknown' and not force:
+            print('[!] 战斗态未知（色块读不到：CAL_MISSING / 游戏不在前台）——fail-closed 拒绝施法。')
+            print('    确认已脱战后可加 --force 放行')
+            return False
+        print(f'[=] 战斗门禁: {state}')
+    else:
+        print('[=] 战斗门禁: 跳过（决策驱动，PBRotate 内部已判 inCombat）')
     ensure_arm(pid)
     print(f'[+] cast {spell_id} → closure={cast_clo:#x}')
     r = py(FT, str(pid), 'call', str(spell_id), hex(cast_clo), timeout=60)
@@ -339,6 +351,15 @@ def main():
         assert rest, 'cast 需要 spellId'
         try:
             return 0 if cast_once(pid, int(rest[0], 0), force=force) else 1
+        finally:
+            print('--- 会话收尾：disarm ---')
+            op_disarm(pid)
+    if cmd == 'cast-d':
+        # 决策驱动施法：跳过战斗门禁（PBRotate 已判 inCombat），供 pbrotate_tap 复用
+        assert rest, 'cast-d 需要 spellId'
+        try:
+            return 0 if cast_once(pid, int(rest[0], 0), force=force,
+                                  gate=False) else 1
         finally:
             print('--- 会话收尾：disarm ---')
             op_disarm(pid)
