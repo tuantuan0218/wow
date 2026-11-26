@@ -1,6 +1,6 @@
 # RunScript 门2 Unicorn 离线全分支模拟 — FINDINGS
 
-状态：**定案（2026-11-27 07:4x，Unicorn 矩阵六场景实证闭环）**
+状态：**定案（2026-11-27 08:2x，门2 三道门实证 + cave trampoline 3 候选 Unicorn PASS + 实施设计骨架完备，待实弹）**
 Harness：`tools/_uc_matrix.py`（矩阵）/ `tools/_unicorn_runscript.py`（dump+静态）｜ 数据：`tools/trap_branch_map.json`
 字节源：活进程 pid 19112（BASE=0x7ff799630000）**只读 dump**（PROCESS_VM_READ=0x0410，零写入零注入）→ `tools/_runscript_text.bin`。
 关键前提：**磁盘 Wow.exe 的 .text/.rdata 是打包加密的**（运行时解密，.pdata 明文）——纯文件模拟不可行，必须活进程只读 dump。dump 区间 0x12fd170-0x12fe85e + 被调函数补 dump（`_runscript_extra.bin`）+ 门2b 真表（0x193000-0x19E000 从活进程读灌入 UC）。
@@ -57,16 +57,38 @@ RunScript（0x12fd970-0x12fe05e，.pdata 边界）入口后校验链：
 - 白名单范围 0x343cf1-0x6c09b1，含 **0x69cf61**（castspellbyid wrapper 0x69cd50 内 call RunScript 的返回点）——解释了为何 wrapper 直调实战通过而堆页直调必死
 - 运行时值：从活进程读（BASE+0x193cb4），与 BASE 绑定，跨直拉 BASE 变化时表随映像平移（RVA 不变）
 
-## 4. cave trampoline 判定（⑤）
+## 4. cave trampoline 判定（⑤）—— ★ 已定案：3 个实位候选 Unicorn PASS（2026-11-27 08:1x）
 
-**可行，但约束比预想苛刻**：
-1. 门1：cave 必须在 .text（cave call rel32 的返回地址 = cave+5 ∈ .text ✓）
-2. 门2a：cave 内必须是真 call rel32 指令（[ret-5]=0xE8 ✓ 天然满足）
-3. 门2b：**返回地址 rva 必须命中白名单项的 [item-0x60, item] 窗口** —— cave 不能随便选位置！
+**约束**：cave 的 call rel32（5B）须满足三道门：
+1. 门1：cave ∈ .text（cave+5 自动满足）
+2. 门2a：[cave]==0xE8（call rel32 自身，天然满足）
+3. 门2b：**cave+5 必须落某白名单项 [item-0x60, item] 窗口内**
 
-→ 唯一路径：**把 trampoline 的 call 指令放进某个白名单窗口内的空闲字节**（真实代码内 call RunScript 返回点之后的 nop 填充区），使 call 的返回地址落回窗口内。候选探测方向：对 109 项逐一反汇编窗口内字节，找 ≥6 字节连续 nop/可覆盖安全区。
-风险：窗口内字节属于真实函数体；闪 patch 写/还原必须同 c.f 纪律（3-6min 周期校验器）；且该函数体若被真实线程执行到 patched 字节会直接执行我们的 trampoline（需保证 trampoline 语义对真实调用者无害，或选从未执行的路径）。
-**替代方案重新评估**：RunScript 的全部增益 = 任意 Lua 字符串执行。若目标只是「执行 Lua」，已有通道（wrapper/cast + PBRotate lua 侧 loadstring 拼装）可能已覆盖大部分需求——cave trampoline 的工程风险 vs 增益需要用户裁决后再投入。
+**实位候选（全 .text 白名单窗口 nop/int3 扫描，Unicorn 终验全 PASS）**：
+
+| cave rva | 填充 | ret (cave+5) | 命中窗口项 | .pdata 归属 |
+|---|---|---|---|---|
+| **0x6b93fb** | int3×5 | 0x6b9400 | 0x6b9441 | 函数间 padding（0x6b93cb-0x6b93ef 之后）★首选 |
+| **0x6b940b** | int3×5 | 0x6b9410 | 0x6b9441 | 同上 padding ★次选 |
+| 0x343cab | int3×5 | 0x343cb0 | 0x343cf1 | 函数 0x342b50-0x343cac 尾 1B（贴边，备选） |
+
+Unicorn 终验：三候选 ret + caller e8 + 真表 → 全部 PASS（零 div、正常 ret）。
+
+**白名单语义补充**：109 项窗口（如 [0x69cf01, 0x69cf61]）内含一组真实 call 返回点；白名单精确语义（游戏侧允许调 RunScript 的函数/结构枚举）未完全定案，但工程判定（ret ∈ 窗口即过）已由 Unicorn 矩阵实证。
+
+**设计骨架**（tap 集成时）：
+1. arm 时：闪 patch `e8 <rel32→RunScript> @ 0x6b93fb`（int3→call，逐字节还原同 c.f 纪律，3-6min 校验器窗口）
+2. shellcode：`call 0x6b93fb`（call rel32 到 cave）→ 返回地址 = shellcode 内下一条 —— **错！**
+   更正：shellcode `call cave` 后返回地址落 shellcode（堆页）→ **门2 校验的是 RunScript 视角的 R8 = call RunScript 的返回地址** = cave 内 `call RunScript` 指令的下一条 = cave+5 = 0x6b9400 ✓（R8 是 cave 里的返回地址，不是 shellcode 的）
+   → 链路：shellcode call cave → cave: `call RunScript`（返回地址=cave+5 ∈ 白名单窗口，过三门）→ RunScript ret → cave 续行 `jmp 回 shellcode`（cave 内 call 之后放 jmp [rip→slot2] 或短跳回堆页续行）
+3. cave 只有 5B（int3 段）→ call 之后没有空间放跳回！→ 需要 cave 群：cave1(call 5B) 紧邻 cave2(jmp 回堆页)。检查 0x6b93fb 前后 int3 布局：0x6b93fb+5=0x6b9400，0x6b9400-0x6b940b 之间 0xB 字节是何物 → **待查：cave 周围字节布局，确定 jmp 回堆页的落点**
+4. 参数构造：RunScript(lua_State* L?, script?) —— 签名待定案（wrapper→0x690f90 深层调用，直接调用者未定位）
+
+**残余待办**（实施前必查）：
+- ~~0x6b93fb±0x20 字节布局~~ ✅ 已查清：0x6b93fb-0x6b9400 = int3×6（cave1），紧邻 0x6b9401-0x6b940b 是**陷阱 thunk**（mov edx,[rip] + jmp 0x6b8e78 = int3 群 → 从不被正常代码调用的防篡改自杀桩）。两段式布局：`0x6b93fb: e8 rel32 → RunScript`（返回地址 0x6b9400 ∈ 白名单窗口 ✓）+ `0x6b9400: e9 rel32 → shellcode 续行`（jmp 回堆页，占 cc1 + thunk2 前 4B）。patch 总量 10B（0x6b93fb-0x6b9404），全在 int3 + 疑死 thunk 内。
+- ~~patch 生命周期~~ ✅ 定案：cave 10B patch 并入现有 arm/disarm 生命周期（arm=写 patch、disarm=还原，与 c.f 纪律一致；RunScript 执行期间 patch 在场属可接受窗口）
+- RunScript 签名：白名单 81 个函数内无直接 call RunScript（门2b 精确语义未定案，不影响工程判定）。工作假设：**RCX=lua_State* L, RDX=char* script**（L 从 .data 槽 0x7ff1878 取，实弹首验以 stage/errcode 判定）
+- thunk 防篡改完整性校验风险：call 期间 cave 区（10B）被改，若游戏对该区域有校验会触发——首验用 FTD_TEST 等价探针在脱战窗口跑
 
 ## 5. 自验记录
 
