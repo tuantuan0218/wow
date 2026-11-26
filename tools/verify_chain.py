@@ -126,6 +126,19 @@ def main():
         log('[!!] verify 失败，停止链（不做 run）')
         return 2
 
+    # 阶段 3b：v4.6 RunScript 通道首验（string 参数形态 + 万能执行原语）
+    # 判据：stage=0x21 干净返回 = shellcode argmode=3 分支正确、假 TString 布局可用。
+    # 入参用零副作用赋值（FTD_TEST=42），不触发任何游戏行为。
+    log('[=] run 通道首验（RunScript: FTD_TEST=42，--force 因靶未入册）')
+    r = subprocess.run([sys.executable, os.path.join(HERE, 'unlocker.py'), str(pid),
+                        'run', 'FTD_TEST=42', '--force'],
+                       cwd=ROOT, capture_output=True, text=True, timeout=300)
+    log('[run-string] rc=%d\n%s%s' % (r.returncode, r.stdout[-2000:], r.stderr[-500:]))
+    if r.returncode == 0 and 'stage=0x21' in (r.stdout or ''):
+        log('[OK] RunScript string 通道验证通过 —— v4.6 万能执行原语可用')
+    else:
+        log('[!] RunScript 通道未通过（不影响后续施法链，但需人工看上面 stage）')
+
     log('[=] pbrotate_tap check')
     r = subprocess.run([sys.executable, os.path.join(HERE, 'pbrotate_tap.py'), str(pid), 'check'],
                        cwd=ROOT, capture_output=True, text=True, timeout=120)
