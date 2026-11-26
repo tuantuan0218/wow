@@ -126,19 +126,6 @@ def main():
         log('[!!] verify 失败，停止链（不做 run）')
         return 2
 
-    # 阶段 3b：v4.6 RunScript 通道首验（string 参数形态 + 万能执行原语）
-    # 判据：stage=0x21 干净返回 = shellcode argmode=3 分支正确、假 TString 布局可用。
-    # 入参用零副作用赋值（FTD_TEST=42），不触发任何游戏行为。
-    log('[=] run 通道首验（RunScript: FTD_TEST=42，--force 因靶未入册）')
-    r = subprocess.run([sys.executable, os.path.join(HERE, 'unlocker.py'), str(pid),
-                        'run', 'FTD_TEST=42', '--force'],
-                       cwd=ROOT, capture_output=True, text=True, timeout=300)
-    log('[run-string] rc=%d\n%s%s' % (r.returncode, r.stdout[-2000:], r.stderr[-500:]))
-    if r.returncode == 0 and 'stage=0x21' in (r.stdout or ''):
-        log('[OK] RunScript string 通道验证通过 —— v4.6 万能执行原语可用')
-    else:
-        log('[!] RunScript 通道未通过（不影响后续施法链，但需人工看上面 stage）')
-
     log('[=] pbrotate_tap check')
     r = subprocess.run([sys.executable, os.path.join(HERE, 'pbrotate_tap.py'), str(pid), 'check'],
                        cwd=ROOT, capture_output=True, text=True, timeout=120)
@@ -165,6 +152,24 @@ def main():
         except Exception as ee:
             log(f'[!!] 补 disarm 失败: {ee}')
         return 1
+
+
+    # 阶段 4b：v4.6 RunScript 通道首验 —— **刻意排在施法链之后**（2026-11-26 定位）：
+    # HANDOFF 增量 23 trap 普查把 RunScript 列入"2-4 处陷阱"名单，本次 --force 是打
+    # 未验证靶。放前面一旦真炸，check/dry×5/run 全作废、白烧一轮珍贵登录窗口；
+    # 放这里失败至多赔一条命令，施法主链成果已落袋。
+    log('[=] run 通道首验（RunScript: FTD_TEST=42，--force 因靶未入册）')
+    try:
+        r = subprocess.run([sys.executable, os.path.join(HERE, 'unlocker.py'), str(pid),
+                            'run', 'FTD_TEST=42', '--force'],
+                           cwd=ROOT, capture_output=True, text=True, timeout=300)
+        log('[run-string] rc=%d\n%s%s' % (r.returncode, r.stdout[-2000:], r.stderr[-500:]))
+        if r.returncode == 0 and 'stage=0x21' in (r.stdout or ''):
+            log('[OK] RunScript string 通道通过 —— v4.6 万能执行原语可用')
+        else:
+            log('[!] RunScript 通道未通过（施法链已验完，见上面 stage）')
+    except subprocess.TimeoutExpired:
+        log('[!!] RunScript 首验超时（300s）')
 
     # 阶段 4：零残留收尾
     r = subprocess.run([sys.executable, os.path.join(HERE, 'unlocker.py'), str(pid), 'disarm'],
