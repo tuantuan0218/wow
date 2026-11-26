@@ -2059,3 +2059,44 @@ cast 验证必须脱战窗口跑。心火 586→502s 自然衰减证明 3 次 ca
 **待办**：① 用户点头后 relaunch 实弹验证（判据：新 pid + WorkingSet>2.5GB +
 precheck L 存在 + strlen 复验）② cast 1006 脱战验证 → wrapper 入册
 ③ RunScript cave trampoline 设计（Unicorn 先行，禁裸打）
+
+════════════════════════════════════════════════════════
+### ★ 增量 41（2026-11-27 04:0x）——relaunch 实弹通过 + 不在场调试闭环 + arm 自环事故定案
+
+**待办① 完成（实弹四判据全达成）**：杀旧游戏 → `relaunch_game.py` 直拉
+（新 pid + WorkingSet>2.5GB + Intel 弹窗自动关）→ 停在**选人界面** →
+`_drive_login.py` Enter 盲驱 **7 秒进世界**（判据 L 可寻址 + CastSpellByID +
+非白屏 white=0.03）→ rm stale state → arm → precheck 拿 strlen 白名单闭包 →
+注入 state.call_target → `call --keep` → **stage=0x21 errcode=0x0 res0=8.0**。
+
+**登录链路定案（回答「换战网能不能登录牧师号」）**：能，与战网客户端无关。
+- `-launcherlogin -uid wowf` 免密直进实锤：账号密码登录层整层跳过，只停选人
+- 票据在 `HKCU\...\Battle.net\UnifiedAuth`：2 个 DPAPI blob 按 uid 哈希分键
+  **共存**（客户端换号不覆盖他号 token）；DPAPI 绑 Windows 用户不绑客户端登录态
+- 残余不确定：票据服务端有效期（未测长期闲置）；换号动作本身是否重写注册表（未测）
+
+**不在场调试闭环（tools/auto_recover.py 新工具，前台 watchdog 勿做计划任务）**：
+监控循环：游戏死（连续 2 轮迟滞确认）→ 恢复链；在世界但 tap 未挂 → arm+复验；
+不世界（登录/选人/掉线）→ 盲驱。铁律内置：死进程 state 直接 rm 勿 disarm；
+在世界绝不发 Enter（开聊天框）。日志 auto_recover.log。
+_drive_login.py 修 `__file__` 注入；auto_recover subprocess 全部显式
+`encoding='utf-8'`（GBK 默认坑：子进程中文输出炸 reader thread）。
+
+**★ arm 自环事故（游戏冻死实锤，已修）**：03:47 arm（pid 21056）探针增量
+393040781（垃圾）+ orig cf 与 gadget 同址（rva 0x431d85d）——候选闭包真 c.f
+恰为 gadget 地址 → `closure+0x30=gadget` 自环：调用→gadget→页→
+`jmp [cb+0x48]`=g1→gadget→页…**jmp 死循环不压栈不崩只烧 CPU**；探针 0.4s
+窗口扛过去了（增量假高即自环计数），终态永久挂上后游戏首次真实调用 strfind
+（战斗日志解析）即冻死，用户报「游戏卡死」，Fatal Error 收尾。
+修复（flash_tap.py）：①探针跳过 `orig == g1` 候选 ②拒绝增量 >1e6（loop 阈值）
+③终态挂载前断言 `best_orig != g1`。健康探针增量 ≈24。
+**教训**：探针增量异常高 = 自环计数不是热度；live 进程 arm 后勿 rm state 重 arm
+（孤儿 tap 仍在场，须先 disarm）；rm-only 仅适用于死进程。
+
+**BASE 观测修正**：战网自动重启 BASE 不变（增量 36）；**手动直拉可变**
+（0x7ff778000000 → 0x7ff799630000，pid 21732/21056/19112 三代同 BASE）。
+锚点全 RVA 不受影响；任何硬编码绝对地址跨直拉即失效。
+
+**待办**：① cast 1006 脱战验证 → wrapper 入册 ② RunScript cave trampoline
+设计（Unicorn 先行，禁裸打）③ 换战网账号实弹（换号后 reg query 对比 + 直拉）
+④ auto_recover.py 长时无人值守验证（用户离开前 `python tools/auto_recover.py`）

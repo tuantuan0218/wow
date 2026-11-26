@@ -584,12 +584,22 @@ elif CMD == 'arm':
                 rnd += 1
                 for nm, v, cf in cands[:8]:
                     orig = q(v + 0x30)
+                    if orig == g1:
+                        # 2026-11-27 03:47 事故：候选真 c.f 恰为 gadget 地址 → patch 自环
+                        # （jmp [cb+0x48]=g1 → gadget → 页 → jmp g1 死循环，烧 CPU 不崩，
+                        #  终态永久挂上后游戏首次调用该闭包即冻死）。自环候选直接跳过。
+                        print(f'  [!] 跳过 {nm} closure={v:#x}: orig cf == gadget（自环候选）')
+                        continue
                     wpq(cb, 0)
                     wpq(cb + 0x48, orig)  # 透传目标（缺失 = tap 命中后 jmp 0 = AV！）
                     wpq(v + 0x30, g1)     # 闪 patch（c.f → gadget → [slot1] → 页）
                     time.sleep(0.4)
                     delta = q(cb)
                     wpq(v + 0x30, orig)   # 立即还原
+                    if delta > 1_000_000:
+                        # jmp 自环型垃圾增量（真实 Lua 调用 0.4s 不可能超百万）——防误选
+                        print(f'  [!] 跳过 {nm} closure={v:#x}: 增量 {delta} 超 loop 阈值（自环/计数异常）')
+                        continue
                     if delta > 0:
                         print(f'  probe r{rnd} {nm:14s} closure={v:#x}: 0.4s 增量 {delta}')
                     if delta > best_delta:
@@ -601,6 +611,7 @@ elif CMD == 'arm':
         finally:
             wpq(SLOT1_VA, orig_slot1)     # 探测结束还原 slot1（终态再挂）
     assert best is not None and best_delta > 0, '无活跃 tap 候选（世界内未被调用；若 FlashTapDriver 未升级 v2 哨兵版，counter 恒 0——游戏内 /reload 并 /ftd 确认 ticks 增长）'
+    assert best_orig != g1, f'选定候选 orig cf == gadget（自环，挂上即死循环）closure={best:#x}'
     print(f'[+] 选定 {best_nm} closure={best:#x}（{best_delta}/0.4s），orig cf={best_orig:#x} (rva {best_orig - BASE:#x})')
     # 终态：c.f → gadget；slot1 → 页
     if not tap_override:

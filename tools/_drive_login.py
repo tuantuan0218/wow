@@ -13,7 +13,7 @@ g32 = ctypes.WinDLL('gdi32')
 TOOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flash_tap.py')
 src = open(TOOL, encoding='utf-8').read()
 head = src.split('L = find_L()')[0]
-ns = {'__name__': 'ftx'}
+ns = {'__name__': 'ftx', '__file__': TOOL}
 exec(head, ns)
 
 def get_hwnd():
