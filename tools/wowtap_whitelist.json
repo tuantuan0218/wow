@@ -1,8 +1,14 @@
 {
-  "0x42a7420": {
-    "name": "strlen",
-    "build": "1.60.1.71139",
-    "evidence": "2026-11-27 02:4x pid 9004 stage=0x21 errcode=0x0 res0=8.0（--keep 哨兵自参，123ms，零崩溃）；函数体全文反汇编 63B 无校验无 div",
-    "argmode": "keep"
-  }
+ "0x42a7420": {
+  "name": "strlen",
+  "build": "1.60.1.71139",
+  "evidence": "2026-11-27 02:4x pid 9004 stage=0x21 errcode=0x0 res0=8.0（--keep 哨兵自参，123ms，零崩溃）；函数体全文反汇编 63B 无校验无 div",
+  "argmode": "keep"
+ },
+ "0x69cd50": {
+  "name": "CastSpellByID_wrapper",
+  "build": "1.60.1.71139",
+  "evidence": "2026-11-27 增量40：pid 9004 战斗中 3×cast 1006 全 stage=0x20（GCD longjmp）零崩溃零 dump=通道无损；70959 同构 wrapper 0x6965e0 四连零崩溃+00:54 落地实锤（心灵之火 141→524s）。71139 脱战落地复验进行中，通过后回填本条",
+  "argmode": "number"
+ }
 }

@@ -120,7 +120,6 @@ class Sim:
         import unicorn.x86_const as xc
         self.xc = xc
         self.uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_64)
-        self.uc = Uc(UC_ARCH_X86, UC_MODE_64)
         self.blob = Blob()
         self.mapped = set()
         self.trace = []          # (rva, mnemonic, op_str)
@@ -294,7 +293,6 @@ def cmd_run():
             except Exception:
                 print(f'{rva:#x}: (dump 外/解码失败)')
 
-    show(sims and None or None) if False else None
     return sims, s6, md, b
 
 

@@ -1,0 +1,52 @@
+{
+ "L1 ret=0x638781(真实邻域字节)": {
+  "verdict": "PASS",
+  "steps": 20,
+  "err": null
+ },
+ "L2 ret=0x699af1(真实邻域字节)": {
+  "verdict": "PASS",
+  "steps": 48,
+  "err": null
+ },
+ "L3 ret=0x69aab1(真实邻域字节)": {
+  "verdict": "PASS",
+  "steps": 41,
+  "err": null
+ },
+ "L4 ret=0x343cf1(真实邻域字节)": {
+  "verdict": "PASS",
+  "steps": 20,
+  "err": null
+ },
+ "C1 ret=0x300000(伪造E8→RunScript)": {
+  "verdict": "DIV@0x12fde9a",
+  "steps": 30,
+  "err": "UcError()"
+ },
+ "C2 ret=0x123456(伪造E8→RunScript)": {
+  "verdict": "DIV@0x12fde9a",
+  "steps": 30,
+  "err": "UcError()"
+ },
+ "C3 ret=0x69eaa1(伪造E8→RunScript,紧邻L2)": {
+  "verdict": "PASS",
+  "steps": 69,
+  "err": null
+ },
+ "P1 产线形态 ret=0x699af1(call@0x699aec+E9回堆)": {
+  "verdict": "PASS",
+  "steps": 48,
+  "err": null
+ },
+ "P2 产线形态 ret=0x699af1(仅call,ret处真实nop)": {
+  "verdict": "PASS",
+  "steps": 48,
+  "err": null
+ },
+ "N1 产线形态@坏地址 ret=0x300000(call@0x2ffffb)": {
+  "verdict": "DIV@0x12fde9a",
+  "steps": 30,
+  "err": "UcError()"
+ }
+}
