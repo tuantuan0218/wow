@@ -2030,3 +2030,32 @@ strlen/wrapper 恢复产线基本盘；RunScript 属增强，设计验证完备�
 **封禁措施**：build_anchors.json 加 `door2_protected`（71139: 0x12fd970）；
 unlocker op_run 对名单内 rva **连 --force 都拒**（compile+实测验证拦住）。
 cave trampoline 设计课题见上文。
+
+════════════════════════════════════════════════════════
+### ★ 增量 40（2026-11-27 03:0x）——strlen 产线闭环 + cast 判定方法修正 + 登录链路情报
+
+**strlen 71139 首验通过并复核**（pid 9004）：flash_tap call --keep → stage=0x21
+errcode=0x0 res0=8.0（123ms）→ wowtap_whitelist.json 建 71139 条目（0x42a7420，
+evidence 齐全）→ unlocker verify 白名单路径复核通过。tap 基础设施在新 build
+完整可用（arm/call/disarm/白名单/门禁/读回全链）。
+
+**cast stage=0x20 判定修正（重要）**：用户战斗中 3 次 cast 1006 全 stage=0x20
+——截图时间线证明是 **GCD 报错**（longjmp，游戏无恙），非通道问题。教训：
+**stage=0x20 有两种含义**（门2 trap → 模态对话框杀进程 vs 普通 lua error →
+longjmp 游戏存活），区分判据 = 进程是否存活 + 有无新 dump + 是否弹对话框。
+cast 验证必须脱战窗口跑。心火 586→502s 自然衰减证明 3 次 cast 均未落地。
+
+**用户界面反馈通道建立**：shot_wow.py（PrintWindow）截图 → Read 看图，
+游戏状态（战斗/buff/聊天框）可视——比色块通道直感。验证循环：截图→判断→行动。
+
+**登录链路（deep-research 定案 + 本地盘点）**：
+- relaunch_game.py 已具备免战网直拉能力（Wow.exe -launcherlogin -uid wowf，
+  票据在 HKCU UnifiedAuth 注册表，游戏自行读；deep-research 三重交叉核验 +
+  国服 71139 本机 DPAPI 解密实测）。实弹验证待用户点头（需杀当前游戏）。
+- 战网 wowf 页面截图确认：「游戏可升级」绿按钮（约 864,613@1025x909）是升级
+  入口非启动按钮；启动按钮不在首屏视口（需滚动）。
+- CEF UIA 门控定案：图像识别（模板本机自截）或 --force-renderer-accessibility。
+
+**待办**：① 用户点头后 relaunch 实弹验证（判据：新 pid + WorkingSet>2.5GB +
+precheck L 存在 + strlen 复验）② cast 1006 脱战验证 → wrapper 入册
+③ RunScript cave trampoline 设计（Unicorn 先行，禁裸打）
