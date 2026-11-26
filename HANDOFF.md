@@ -1935,3 +1935,11 @@ pid 14260 进阶段 2 决策源轮询。**教训：常驻编排的存活检查�
 工作全失的单点风险）；② B9 flash_tap 顶层副作用收进 main()（14 个 exec 源码切片
 下游依赖，需活体窗口）；③ B10 luaenv.py 合并（消 164 份 rd）。
 
+**登录前置体检（08:02-08:06）**：① 活体 AddOns 已部署 FlashTapDriver v2.9（SENT=PbTap5v4
+与 flash_tap.py 一致）+ PBRotate: enabled + PixelBridge: enabled（02:52 改动早于本 boot，
+启动时已读）——但 **FlashTapDriver 行不在角色 AddOns.txt**（缺行语义未定：可能=默认
+enabled，23:05 boot 哨兵 24 帧/0.4s 实测旁证）。**登录后 30s 内先 /ftd 确认 sent_ticks
+增长**；若恒 0 → 游戏内插件列表勾选 FlashTapDriver → /reload。② mihomo_conns 观测
+3min 0 新连接——登录界面客户端不自动重试认证，**需要用户手动点登录**（服务器是否
+真开以登录结果为准）。③ 活体目录 bak_v1/bak_v28 保留作回滚基线（.bak 不加载，无害）。
+
