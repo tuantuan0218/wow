@@ -18,32 +18,32 @@
     "gadget_scan_rva": "0x449e798"
   },
   "1.60.1.71139": {
-    "status": "部分派生（2026-11-26 登录界面 glue VM，主 VM 待进世界标定）",
+    "status": "产线就绪（2026-11-27 pid 512 进世界主 VM 实测派生；validator/lua_d_call/setjmp 未定位——v4 偷梁换柱路径不依赖，见 notes）",
     "usage_rva": "0x564d448",
     "castspellbyid_lea_rva": "0x2b354ca",
-    "castspellbyid_real": null,
-    "castspellbyid_wrapper": null,
+    "castspellbyid_real": "0x2b34fc0",
+    "castspellbyid_wrapper": "0x69cd50",
     "strfind_cf": "0x42a7d30",
     "strfind_real": "0x42a9770",
-    "runscript_cf": null,
-    "strlen_cf": null,
+    "runscript_cf": "0x12fd970",
+    "strlen_cf": "0x42a7420",
     "validator_rva": null,
-    "validator_sig_85100086": "未命中（错误码常量形态可能变了，需用 .rdata 常量 xref 重找）",
     "text_vsize": "0x435471c",
     "L_slots_login_vm": ["0x7ff1878"],
-    "L_slots_main_vm": [],
-    "slot1_rva": null,
+    "L_slots_main_vm": ["0x7ff1878"],
+    "slot1_rva": "0x84a9bb8",
     "lua_d_call_rva": null,
     "setjmp_rva": null,
-    "gadget_scan_rva": null,
+    "gadget_scan_rva": "0x431d85d",
     "image_size": "0x889b000",
+    "door2_protected": ["0x12fd970"],
     "notes": [
-      "strfind_cf 0x42a7d30 为 0x28B 薄包装（call luaL辅助 + jmp 真身）；真身 0x42a9770",
-      "verified_by: 2026-11-26 pid 22496（登录界面 glue VM）derive_anchors_71139.py / _walk_71139.py / _dump_gt_71139.py",
-      "函数重排非整体平移：usage delta=-0x181330 / lea delta=-0x182C34 / strfind delta=-0x180DE0 互不相同",
-      "VM 结构布局未变：tt@+0x10、node@+0x28、lsizenode@+0x13、Node val在前 stride48、TString len@0x18/data@0x20、closure c.f@+0x30 全部复验通过",
-      "登录 VM gt 只有 strfind/forceinsecure（1748 键），CastSpellByID/RunScript/UnitHealth/GetTime 全 MISS——与 70959 时代行为一致，API env 表进世界才挂",
-      "白名单三条（strlen/wrapper/真身）全部失效，wowtap_whitelist 重置待重验"
+      "主 VM 与 glue VM 共用同一 .data 槽位 0x7ff1878：进世界后槽值从 glue L 换成主 VM L（find_l2 + .data 全扫唯一命中）",
+      "runscript_cf 0x12fd970 / strlen_cf 0x42a7420 / castspellbyid 两闭包（0x69cd50 wrapper 参数循环形态、0x2b34fc0 real 含 usage lea 差 -0x50a，70959 同构差 -0x50e）均为 pid 512 主 VM gt 走查实测",
+      "冷槽 0x84a9bb8 / gadget 0x431d85d：cold_slot_scan 931 thunk→133 .data 槽，gcount=1、槽值∈.text(0x2e29a0)、与 70959 slot1 形态同构（thunk 群 0x431d85d-0x431db9d 连续 → 同一占位函数）；watch 180s×90 采样 0 变化",
+      "validator：magic 0x85100086 全 .text 63 处命中，70959 唯一签名法失效，需深逆向挑选；v4 路径不依赖（校验器放行 c.f∈映像，gadget 链已实证），门禁降为警告项",
+      "lua_d_call/setjmp：v4 偷梁换柱不接触（无嵌套调用、无手工 setjmp），仅 flash_tap v3 legacy 断言引用；高段平移先验窗口特征命中过宽（269/28），定位不划算，门禁降为警告项",
+      "白名单三条（strlen/wrapper/真身）rva 全变失效；71139 实测条目待 FTD_TEST/施法实跑后入册"
     ]
   }
 }

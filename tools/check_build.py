@@ -56,14 +56,21 @@ def main(pid=None):
         print(f'[!!] build {ver} 锚点已标作废 → 禁止 arm/call/run')
         return 3
 
-    # 关键锚点完整性：真身/包装器/strlen 至少一个非空 + validator 非空才算"派生齐"
-    need = ['castspellbyid_real', 'castspellbyid_wrapper', 'validator_rva',
-            'lua_d_call_rva', 'setjmp_rva', 'gadget_scan_rva']
+    # 关键锚点完整性 = 产线写入路径（flash_tap v4 偷梁换柱 + unlocker cast/run）
+    # 真依赖集。validator_rva / lua_d_call_rva / setjmp_rva 是 v3 legacy（v4 不依赖：
+    # 无嵌套 luaD_call、无手工 setjmp、校验器规则仅逆向参考），缺了只警告不拦。
+    # fail-closed 原则不变：产线真依赖缺一即拒写。
+    need = ['castspellbyid_real', 'castspellbyid_wrapper', 'runscript_cf',
+            'strlen_cf', 'gadget_scan_rva', 'slot1_rva']
+    legacy = ['validator_rva', 'lua_d_call_rva', 'setjmp_rva']
     missing = [k for k in need if not entry.get(k)]
     if missing:
         print(f'[!] build {ver} 锚点未派生齐，缺: {missing}')
         print('    允许只读操作（pbread/aura_reader/precheck），禁止 arm/call/run')
         return 4
+    legacy_missing = [k for k in legacy if not entry.get(k)]
+    if legacy_missing:
+        print(f'[~] v3 legacy 锚点未定位（v4 路径不依赖，不拦）: {legacy_missing}')
 
     print(f'[OK] build {ver} 锚点齐备，可继续产线流程')
 

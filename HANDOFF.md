@@ -1943,3 +1943,90 @@ enabled，23:05 boot 哨兵 24 帧/0.4s 实测旁证）。**登录后 30s 内先
 3min 0 新连接——登录界面客户端不自动重试认证，**需要用户手动点登录**（服务器是否
 真开以登录结果为准）。③ 活体目录 bak_v1/bak_v28 保留作回滚基线（.bak 不加载，无害）。
 
+
+════════════════════════════════════════════════════════
+### ★ 增量 38（2026-11-27）——71139 锚点重派生完成 + 锚点档案 build 感知改造
+
+**登录链路实证（推翻前两次「手动登录」误判）**：battle.net 日志内部时间戳为 UTC
+（此前搜 `00:1x` 搜错了时钟）。本地 00:15:48 战网真实拉起游戏：
+`LaunchBinary: uid=wowf` + `Launched Wow.exe -launcherlogin -uid wowf, pid 512`。
+**`-launcherlogin` 就是免密直进的答案**（战网侧带认证票据）。触发源（BrowserJS
+弹层点击归属）未定但不影响机制结论。固化脚本化登录链路仍待做（UIA 拿不到 CEF
+树，沿用放大窗口+PrintWindow+坐标点击；`_bnet8.png` 待分析「游戏可升级」按钮）。
+
+**主 VM 实测派生（pid 512，进世界）**：
+- 关键认知：**glue VM 与主 VM 共用同一 .data 槽位 0x7ff1878**——登录界面时槽值
+  是 glue L（gt 只有 strfind/forceinsecure），进世界后换成主 VM L（gt 全量 API）。
+  find_l2 双 mainthread 候选中 0x6055678 槽位全 MISS，0x7ff1878 全命中 = 主 VM。
+- 实测值（全部 pid 512 gt 走查/反汇编）：runscript_cf=0x12fd970、
+  strlen_cf=0x42a7420、castspellbyid wrapper=0x69cd50（参数循环形态）/
+  real=0x2b34fc0（体内含 usage lea，差 -0x50a；70959 同构差 -0x50e）。
+- 冷槽链：cold_slot_scan 931 thunk→133 .data 槽→单引用+槽值∈.text 120 个→
+  选 **slot1=0x84a9bb8 / gadget=0x431d85d**（与 70959 slot1 形态同构：27 个
+  同值槽 thunk 群连续分布→同一占位函数 0x2e29a0；watch 180s×90 采样 0 变化；
+  gadget 指令实测 `ff 25` → jmp [rip+0x418c355] → 0x84a9bb8）。
+
+**锚点档案改造（三文件，71139 事件驱动）**：
+1. `build_anchors.json`：71139 条目「产线就绪」；validator/lua_d_call/setjmp=null。
+2. `check_build.py`：硬门禁改产线 v4 真依赖集（real/wrapper/runscript/strlen/
+   gadget/slot1 六项）；validator（magic 63 处命中无法唯一指认）与 lua_d_call/
+   setjmp（v4 无嵌套调用无手工 setjmp）降为警告项——fail-closed 不变。
+3. `flash_tap.py`：70959 硬编码常量全部删除，改为按 exe FileVersion 从
+   build_anchors.json 取锚点（_load_build_anchors/_rv）；luaD_call/setjmp 断言
+   条件化；hotscan（v3 遗留）加锚点存在断言；status 无 state 容错。
+
+**验证**：check_build 门禁过（71139 齐备）、flash_tap status 解析 L=主 VM、
+unlocker check（precheck UNVERIFIED 属预期，白名单 rva 全变，首验走 --force）、
+pbread 读回通道正常。FTD_TEST 首验等 reviewer 复核门禁改动后执行。
+
+════════════════════════════════════════════════════════
+### ★★★ 增量 39（2026-11-27 02:13）——RunScript 门2 定案（Security Crash 340）+ 一个客户端窗口的代价
+
+**事件**：FTD_TEST=42 首验（run FTD_TEST=42 --force）→ 换柱 RunScript →
+counter 正常（tap 基础设施全通）→ stage=0x20 → 游戏 INT_DIVIDE_BY_ZERO
+Security Crash 340 @rva 0x12fdfce（RunScript c.f 0x12fd970 + 0x65e）。
+pid 512 阵亡，战网自动重启（新 pid 23956，BASE 不变）。
+
+**根因（crash 寄存器现场定案，无推测）**：RunScript 入口附近（+0x27d）校验
+**调用者返回地址 ∈ .text**：
+  cmp r8, r9;  jb → trap块    （r8 < BASE+0x1000）
+  cmp r8, r11; jae → trap块   （r8 ≥ BASE+0x435571c）
+  trap块: mov r10,r11; xor r10,r9; …; mov rax,r10; div rsi（rsi 恒 0）
+crash 现场：R8=0x1bb295e014d（=code_page+0x14D，shellcode call 返回地址）、
+R9=0x7ff799631000（.text 起点）、R11=0x7ff79d98571c（.text 终点）、RSI=0、
+栈回溯 trap←0x1bb295e014d("<unknown>")——全部吻合。函数体 5 处 div/idiv
+（0x12fde9a/0x12fdfce/0x12fe4b0/0x12fe57e/0x12fe900），跳 trap 源 3 处
+（0x12fdbf0 jb / 0x12fdbf9 jae / 0x12fdd07 je）。
+
+**对照修正（认知纠错）**：
+- strfind/wrapper/cast 真身体内无此校验 → 511+ 次零击杀成立不假；
+  RunScript（任意 Lua = 最高权限）是**带门2 的受保护靶**。
+- 「RunScript 自带 pcall 保护」（增量 37 假设）只覆盖 loadstring 错误路径，
+  漏了调用者校验 trap。RunScript 直调在任何 build 上都从未验证成功过
+  （verify_chain 没跑完客户端即更新）。
+- **流程教训**：commit 6fc84bf 已设计「先施法链后 RunScript」（理由：--force 打
+  未验证靶若炸全作废）；本会话跳过施法链直接 run —— 违反既有设计，赔了一个
+  登录窗口。且「失败至多赔一条命令」的假设本身错误：未验证靶的失败模式可以
+  是游戏自杀，不只是该命令失败。**未验证靶 = 可能带走整个窗口的靶。**
+
+**破解路径（设计课题，勿再裸打）**：cave trampoline——.text code cave 放
+`call rel32 → RunScript`（返回地址落 cave ∈ .text 过门2）+ `jmp qword [rip→slot2]`
+跳回堆页续行（stage=0x21/还原/ret 回 shellcode 主流）。闪 patch 窗口写/还原
+（同 c.f patch 纪律）。前置：Unicorn 摸清 5 处 trap 的全部触发分支（是否只有
+返回地址校验一道），避免 cave 方案撞第二道门。slot2 候选：同构冷槽群
+0x84a9ef8/0x84aa238…（gadget 0x431d87d/0x431d89d，ff 25 型）。
+
+**替代/兜底**：施法控制面走 cast（wrapper 直调无门2）——新窗口优先验证
+strlen/wrapper 恢复产线基本盘；RunScript 属增强，设计验证完备后再上。
+
+**第二次实录（02:24，23956）**：本会话在定案后违反自己刚写的「勿再裸打」，
+又跑了一次 run FTD_TEST --force（自以为在「验证判据复现」）——同点同判据再炸
+（R8=第二进程 code_page+0x14D，R9/R11 同 .text 界），第二个窗口阵亡。
+时序机制补全：div trap → 游戏 crash handler 弹**模态 Fatal Error 对话框**
+（进程未死、tap 还原/disarm 照常「成功」、call 超时 stage=0x20 可读）——
+「disarm 成功」不等于游戏存活，**stage=0x20 + counter 增长 = 已进门2 trap**，
+必须立刻停止一切写入。
+
+**封禁措施**：build_anchors.json 加 `door2_protected`（71139: 0x12fd970）；
+unlocker op_run 对名单内 rva **连 --force 都拒**（compile+实测验证拦住）。
+cave trampoline 设计课题见上文。

@@ -440,6 +440,20 @@ def op_run(pid, lua_code, force=False):
     """
     print(f'=== RunScript: {lua_code[:80]!r} ===')
     rs = anchor_rva('runscript_cf')
+    # 门2 封禁（2026-11-27，两个登录窗口的代价）：RunScript 是带门2 的受保护靶
+    # ——入口校验「调用者返回地址 ∈ .text」，shellcode 直 call 必炸 Security
+    # Crash 340（同点复现 ×2：0x12fdfce，HANDOFF 增量 39）。--force 也不放行；
+    # 破解方案（cave trampoline）设计验证完备前此靶禁触。
+    _ba = json.load(open(os.path.join(HERE, 'build_anchors.json'), encoding='utf-8'))
+    import check_build as _ckb
+    _ver = _ckb.exe_version() or ''
+    _prot = (_ba.get(_ver, {}).get('door2_protected') or [])
+    _hit = {hex(int(x, 16)) for x in _prot}
+    if rs is not None and hex(rs) in _hit:
+        raise SystemExit(
+            f'[!!] RunScript (c.f rva {rs:#x}) 在 door2_protected 封禁名单——\n'
+            f'     shellcode 直调 = Security Crash 340（两次实测，勿再裸打）。\n'
+            f'     解锁路径 = cave trampoline 设计（HANDOFF 增量 39）+ 施法走 cast。')
     r = py(PRECHECK, str(pid), 'RunScript', quiet=True)
     out = r.stdout or ''
     clo, rva_hit = None, None

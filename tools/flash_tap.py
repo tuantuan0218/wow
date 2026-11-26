@@ -46,12 +46,52 @@ ARGS = sys.argv[3:]
 CMD = sys.argv[2] if len(sys.argv) > 2 else 'arm'
 PID = int(sys.argv[1])
 
-LUA_D_CALL_RVA = 0x42c2a10
-SETJMP_RVA = 0x446fa00
-GADGET_SCAN_RVA = 0x449e798
-SLOT1_RVA = 0x874a708
-L_ANCHOR_RVAS = (0x65481b0, 0x65481e0, 0x828b6f8)
 STATE = 'flash_tap_state.json'
+
+# ══ build 感知锚点（2026-11-27，71139 事件驱动）══
+# 旧版在此硬编码 70959 rva（lua_d_call=0x42c2a10 / setjmp=0x446fa00 /
+# gadget=0x449e798 / slot1=0x874a708 / L 槽三件套）——只在磁盘 exe 恰为 70959
+# 时正确；客户端自动更新后每条都可能变（71139 实证：全部漂移，L 槽也换）。
+# 改为启动时按 exe FileVersion 从 build_anchors.json 取值；门禁（check_build，
+# unlocker 写路径已强制）保证产线锚点非空。v3 legacy 锚点（lua_d_call/setjmp）
+# 可为 None——v4 偷梁换柱路径不依赖。
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I 下脚本目录不入 path
+import check_build as _cb
+
+
+def _load_build_anchors():
+    ver = _cb.exe_version()
+    assert ver, 'exe FileVersion 读取失败——不猜 build，拒跑'
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_anchors.json')
+    table = json.load(open(path, encoding='utf-8'))
+    entry = table.get(ver)
+    assert entry, f'build {ver} 不在 build_anchors.json——先跑 check_build 门禁/派生'
+    return entry
+
+
+_A = None
+_A_ERR = None
+
+
+def _anchors():
+    """build 档案懒加载（reviewer 2026-11-27 问题1）：disarm/status 等安全还原
+    路径不得因档案缺失/exe 版本读取失败而崩溃——已 patch 的 c.f 必须永远可关。
+    写路径（arm/call/hotscan/cfswap/gtswap）入口必须 assert 加载成功。"""
+    global _A, _A_ERR
+    if _A is None and _A_ERR is None:
+        try:
+            _A = _load_build_anchors()
+        except Exception as ee:
+            _A_ERR = ee
+    return _A
+
+
+def _rv(name):
+    a = _anchors()
+    v = a.get(name) if a else None
+    return int(v, 16) if v else None
+
+
 CB_OFF = 0x400
 # 哨兵魔法串：与 FlashTapDriver.lua 的 SENT 必须一致（前 8 字节参与比较）
 SENTINEL = b'PbTap5v4'
@@ -111,7 +151,16 @@ def process_alive():
     return code.value == 259, hex(code.value)
 
 def find_L():
-    for rva in L_ANCHOR_RVAS:
+    """槽位表 = main_vm ∪ login_vm（进世界前后两态都找得到）。
+    档案加载失败 → 空表 → 返回 None（不抛——disarm/status 不得被档案问题拦死）。"""
+    a = _anchors() or {}
+    rvas = []
+    for key in ('L_slots_main_vm', 'L_slots_login_vm'):
+        for x in (a.get(key) or []):
+            v = int(x, 16)
+            if v not in rvas:
+                rvas.append(v)
+    for rva in rvas:
         cand = q(BASE + rva)
         if not (0x100000000 < cand < 0x800000000000):
             continue
@@ -123,6 +172,7 @@ def find_L():
     return None
 
 def find_gadget1():
+    assert GADGET_SCAN_RVA and SLOT1_RVA, 'gadget/slot1 锚点未加载（仅限已 assert 档案的写路径调用）'
     d = rd(BASE + GADGET_SCAN_RVA, 0x20)
     for i in range(len(d) - 6):
         if d[i] == 0xff and d[i + 1] == 0x25:
@@ -460,9 +510,10 @@ def build_shellcode_v3(code_page, setjmp_va, call_va):
     return bytes(sc)
 
 L = find_L()
-assert L, 'L 未找到（角色可能未进世界）'
-print(f'[+] L = {L:#x}')
-SLOT1_VA = BASE + SLOT1_RVA
+if L:
+    print(f'[+] L = {L:#x}')
+# SLOT1_RVA/SLOT1_VA/legacy 锚点改为各写路径分支内取值（懒加载，reviewer 问题1）；
+# disarm/status 不取——安全路径零档案依赖。
 
 if CMD == 'scan':
     cands = walk_gt_all(b'strfind')
@@ -475,10 +526,27 @@ elif CMD == 'arm':
     if os.path.exists(STATE):
         print(f'[!] 已有状态文件 {STATE}，先 disarm')
         sys.exit(1)
-    d = rd(BASE + LUA_D_CALL_RVA, 5)
-    assert d == bytes.fromhex('48895c2410'), f'luaD_call 首字节漂移: {d.hex()}'
-    d = rd(BASE + SETJMP_RVA, 3)
-    assert d == bytes.fromhex('488911'), f'setjmp 首字节漂移: {d.hex()}'
+    assert L, 'L 未找到（角色可能未进世界）'
+    # 活体门禁（reviewer 2026-11-27 问题2）：磁盘 exe 版本可能 ≠ 活体进程 build
+    #（预下载热更窗口），arm 直接写活体——必须活体校验 BASE+usage 串。
+    _rc = _cb.main(pid=PID)
+    if _rc != 0:
+        print(f'[!!] 活体门禁未过 rc={_rc}——拒 arm')
+        sys.exit(_rc)
+    assert _anchors() is not None, f'锚点档案不可用: {_A_ERR}'
+    LUA_D_CALL_RVA = _rv('lua_d_call_rva')
+    SETJMP_RVA = _rv('setjmp_rva')
+    GADGET_SCAN_RVA = _rv('gadget_scan_rva')
+    SLOT1_RVA = _rv('slot1_rva')
+    SLOT1_VA = BASE + SLOT1_RVA
+    # v3 legacy 锚点断言：锚点在档案里才校验（71139 起可为 null，v4 不依赖）
+    if LUA_D_CALL_RVA is not None:
+        d = rd(BASE + LUA_D_CALL_RVA, 5)
+        assert d == bytes.fromhex('48895c2410'), f'luaD_call 首字节漂移: {d.hex()}'
+    if SETJMP_RVA is not None:
+        d = rd(BASE + SETJMP_RVA, 3)
+        assert d == bytes.fromhex('488911'), f'setjmp 首字节漂移: {d.hex()}'
+    assert GADGET_SCAN_RVA and SLOT1_RVA, 'gadget/slot1 锚点缺失——v4 路径必需，check_build 门禁应已拦'
     g1 = find_gadget1()
     assert g1, 'gadget 定位失败'
     cands = []
@@ -504,6 +572,7 @@ elif CMD == 'arm':
     tap_override = int(ARGS[0], 16) if ARGS and not ARGS[0].startswith('--') else None
     if tap_override:
         best, best_orig, best_nm, best_delta = tap_override, q(tap_override + 0x30), 'override', 999
+        orig_slot1 = None
         print(f'[+] 覆盖 tap 目标: closure={tap_override:#x} orig cf={best_orig:#x}')
     else:
         orig_slot1 = q(SLOT1_VA)
@@ -541,12 +610,16 @@ elif CMD == 'arm':
     print(f'[+] tap 已挂: closure+0x30 → gadget {g1:#x} → [slot1] → 页')
     json.dump({'pid': PID, 'L': L, 'code_page': code_page, 'gadget1': g1,
                'tap_closure': best, 'orig_cf': best_orig, 'orig_slot1': orig_slot1,
-               'probe_delta': best_delta},
+               'probe_delta': best_delta, 'slot1': SLOT1_VA,
+               'build': _cb.exe_version()},
               open(STATE, 'w'), indent=1)
     print('[OK] arm 完成（patch 窗口已开启，记得 call 后 disarm）')
 
 elif CMD == 'status':
-    st = json.load(open(STATE))
+    st = json.load(open(STATE)) if os.path.exists(STATE) else None
+    if not st:
+        print('[=] 无 state（未 arm）')
+        sys.exit(0)
     cp = st['code_page']; cb = cp + CB_OFF
     alive, ec = process_alive()
     patched = q(st['tap_closure'] + 0x30) == st['gadget1']
@@ -555,6 +628,9 @@ elif CMD == 'status':
     print(f"done={q(cb + 0x20)}  errcode={q(cb + 0x28):#x}  stage={q(cb + 0x30):#x}")
 
 elif CMD == 'call':
+    assert _anchors() is not None, f'锚点档案不可用: {_A_ERR}'
+    SLOT1_RVA = _rv('slot1_rva')
+    SLOT1_VA = BASE + SLOT1_RVA
     nums = [a for a in ARGS if not a.startswith('--')]
     STRMODE = '--str' in ARGS
     ARGMODE = 3 if STRMODE else (2 if '--zero' in ARGS else (1 if '--keep' in ARGS else 0))
@@ -656,6 +732,12 @@ elif CMD == 'call':
 elif CMD == 'hotscan':
     """全 gt C 闭包热点普查：分组批量 patch → 命中组二分 → 报告热函数。"""
     import math
+    assert _anchors() is not None, f'锚点档案不可用: {_A_ERR}'
+    assert L, 'L 未找到（角色可能未进世界）'
+    LUA_D_CALL_RVA = _rv('lua_d_call_rva')
+    SETJMP_RVA = _rv('setjmp_rva')
+    SLOT1_RVA = _rv('slot1_rva')
+    SLOT1_VA = BASE + SLOT1_RVA
     gt = q(L + 0x90)
     node = q(gt, 0x28)
     closures = []
@@ -678,6 +760,8 @@ elif CMD == 'hotscan':
         nm = rd(kptr + 0x20, 32).split(b'\x00')[0].decode('utf-8', 'replace')
         closures.append((nm, v, q(v, 0x30)))
     print(f'[+] gt C 闭包（去重）: {len(closures)}')
+    assert LUA_D_CALL_RVA and SETJMP_RVA, \
+        'hotscan 走 v3 壳，需 lua_d_call/setjmp 锚点（当前 build 未定位——v4 产线用 arm/call）'
     code_page = k32.VirtualAllocEx(h, None, 0x1000, 0x3000, 0x40)
     sc = build_shellcode_v3(code_page, BASE + SETJMP_RVA, BASE + LUA_D_CALL_RVA)
     wpm(code_page, sc)
@@ -728,10 +812,20 @@ elif CMD == 'hotscan':
     json.dump([[nm, hex(v), c] for nm, v, c, _ in hot], open('flash_tap_hot.json', 'w'), indent=1)
 
 elif CMD == 'disarm':
+    if not os.path.exists(STATE):
+        print('[=] 无 state，无需 disarm')
+        sys.exit(0)
     st = json.load(open(STATE))
     wpq(st['tap_closure'] + 0x30, st['orig_cf'])
-    if st.get('orig_slot1'):
-        wpq(BASE + SLOT1_RVA, st['orig_slot1'])
+    # slot1 还原优先取 state（arm 时存入）——安全路径零档案依赖；旧 state 无
+    # slot1 字段时才 fallback 档案（档案也坏则跳过 slot1 还原并明示，c.f 还原不受阻）
+    slot1_va = st.get('slot1')
+    if not slot1_va and st.get('orig_slot1') and _anchors() and _rv('slot1_rva'):
+        slot1_va = BASE + _rv('slot1_rva')
+    if st.get('orig_slot1') and slot1_va:
+        wpq(slot1_va, st['orig_slot1'])
+    elif st.get('orig_slot1'):
+        print('[!] slot1 未还原（state 无 slot1 且档案不可用）——多态引擎秒级清零 slot，残留无害')
     os.remove(STATE)
     print('[OK] 已还原（closure c.f / slot1），与原状态逐字节一致')
 
@@ -744,6 +838,7 @@ elif CMD == 'cfswap':
     import threading
     name = ARGS[0].encode() if ARGS else b'SitStandOrDescendStart'
     DUR = float(ARGS[1]) if len(ARGS) > 1 else 2.5
+    assert L, 'L 未找到（角色可能未进世界）'
     sec = q(L + 0xE0)
     assert sec, 'sec_ctx 空'
     orig_sec0 = q(sec)
@@ -796,6 +891,7 @@ elif CMD == 'gtswap':
     import threading
     name = ARGS[0].encode() if ARGS else b'SitStandOrDescendStart'
     DUR = float(ARGS[1]) if len(ARGS) > 1 else 2.5
+    assert L, 'L 未找到（角色可能未进世界）'
     sec = q(L + 0xE0)
     assert sec, 'sec_ctx 空'
     orig_sec0 = q(sec)
