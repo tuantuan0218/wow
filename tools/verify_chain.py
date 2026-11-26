@@ -14,7 +14,7 @@ sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 LOG = os.path.join(HERE, 'verify_chain.log')
 
 BOOT_AT = '07:50:00'      # 拉客户端时刻
-GIVEUP_AT = '10:00:00'    # 放弃时刻（服务器还没好/没人登录）
+GIVEUP_AT = '23:00:00'    # 放弃时刻（2026-11-26 10:00 实测太早：用户晚登录直接被放弃，放宽到 23:00）
 
 def log(m):
     line = f'{time.strftime("%H:%M:%S")} {m}'
