@@ -45,7 +45,9 @@ TT = {0: 'nil', 1: 'bool', 2: 'lightud', 3: 'number', 4: 'string',
       5: 'table', 6: 'function', 7: 'userdata', 8: 'thread', 20: 'proto'}
 
 # 三张全局表的探测顺序（与 wowtap_precheck.Proc.tables 一致）
-_ANCHOR_RVAS = (0x65481b0, 0x65481e0, 0x828b6f8)
+# L 锚槽：0x7ff1878 = 1.60.1.71139 实测（find_l2 mainthread，2026-11-26）；
+# 后三个是 70959 的旧锚（71139 读 0，保留作回滚兼容）
+_ANCHOR_RVAS = (0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8)
 
 
 class GlobalReader:
@@ -114,7 +116,14 @@ class GlobalReader:
         return code.value == 259
 
     # ── L 定位 ───────────────────────────────────────────────
-    def find_L(self):
+    def find_L(self, require_main_vm=False):
+        """找 L。71139 已知坑：锚槽 0x7ff1878 装的是**登录 VM** 的 L，进世界后
+        主 VM 换槽（新槽待标定），若不校验会拿到登录 VM → 读不到任何 API 全局
+        （表现为 present 恒空而非报错，勿误判成数据系统坏）。
+        require_main_vm=True 时额外要求 gt 里能命中主 VM 标记键之一
+        （UnitHealth/CastSpellByID/RunScript——登录 glue VM 只有 strfind/forceinsecure），
+        找不到返回 None 并打印原因。verify_chain/wait_ready 的就绪判据建议用它。"""
+        import time as _t
         for rva in _ANCHOR_RVAS:
             cand = self.q(self.BASE + rva)
             if not (0x100000000 < cand < 0x800000000000):

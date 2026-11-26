@@ -1,0 +1,13 @@
+{
+ "build": "1.60.1.71139",
+ "pid": 21600,
+ "base": "0x7ff799630000",
+ "usage_rva": "0x564d448",
+ "usage_ok": true,
+ "text_lo": "0x1000",
+ "text_hi": "0x435571c",
+ "castspellbyid_lea_rvas": [
+  "0x2b354ca"
+ ],
+ "validator_sig_rvas": []
+}

@@ -107,6 +107,7 @@ class Proc:
         psapi.GetModuleInformation(self.h, ctypes.c_void_p(mods[0]), ctypes.byref(mi),
                                    ctypes.sizeof(mi))
         self.BASE = mi.lpBaseOfDll
+        self.SizeOfImage = mi.SizeOfImage
 
     def rd(self, va, size):
         buf = ctypes.create_string_buffer(size)
@@ -125,7 +126,8 @@ class Proc:
         return d[0] if d else None
 
     def find_L(self):
-        for rva in (0x65481b0, 0x65481e0, 0x828b6f8):
+        # 0x7ff1878 = 1.60.1.71139 实测槽（2026-11-26 find_l2）；后三个 70959 旧锚保留回退
+        for rva in (0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8):
             cand = self.q(self.BASE + rva)
             if not (0x100000000 < cand < 0x800000000000):
                 continue
@@ -211,7 +213,9 @@ def judge(proc, ranges, whitelist, closure, cf):
     rva = cf - proc.BASE
     detail = {'rva': rva, 'struct_ok': False, 'in_img': False}
     detail['struct_ok'] = (proc.b1(closure + 0x10) == 6 and proc.b1(closure + 0x12) == 1)
-    detail['in_img'] = proc.BASE < cf < proc.BASE + 0x10000000
+    # 映像上界用真实 SizeOfImage（老代码写死 BASE+0x10000000 会放过堆地址）
+    img_end = getattr(proc, 'SizeOfImage', 0x10000000)
+    detail['in_img'] = proc.BASE < cf < proc.BASE + img_end
     if not detail['struct_ok'] or not detail['in_img']:
         detail['reason'] = '结构/映像校验失败'
         return 'RISK', detail
@@ -285,30 +289,44 @@ def main():
             for ln in fmt_detail(d):
                 print(ln)
         return
+    want_json = '--json' in args
+    args = [a for a in args if a != '--json']
     names = [n.encode() for n in args]
-    assert names, '需要 API 名（或 --list / --clo）'
+    assert names, '需要 API 名（或 --list / --clo / --json）'
     L = proc.find_L()
     assert L, 'L 未找到（角色未进世界）'
     print(f'L={L:#x}')
     found = proc.walk(L, names)
-    worst = 'OK'
-    rank = {'OK': 0, 'UNVERIFIED': 1, 'RISK': 2}
+    rows, worst, found_any = [], 'OK', False
+    rank = {'OK': 0, 'UNVERIFIED': 1, 'RISK': 2, 'NOT-FOUND': 3}
     for nm in names:
         lst = found.get(nm, [])
         if not lst:
             print(f'{nm.decode()}: ×0（表中不存在）')
+            rows.append({'name': nm.decode(), 'verdict': 'NOT-FOUND', 'entries': []})
             continue
+        found_any = True
         print(f'{nm.decode()}:')
+        entries = []
         for table, clo, cf in lst:
             v, d = judge(proc, ranges, wl, clo, cf)
             print(f'  {table:12s} clo={clo:#x} cf_rva={d["rva"]:#x} → {v}')
             for ln in fmt_detail(d):
                 print(ln)
+            entries.append({'table': table, 'clo': hex(clo), 'cf_rva': hex(d['rva']), 'verdict': v})
             if rank[v] > rank[worst]:
                 worst = v
+        rows.append({'name': nm.decode(), 'entries': entries})
+    if not found_any:
+        worst = 'NOT-FOUND'
     print(f'=== 总结: {worst} ===')
+    if want_json:
+        print('@@JSON@@' + json.dumps(rows, ensure_ascii=False))
     if worst != 'OK':
         print('    （只有 OK 可进产线；RISK/UNVERIFIED 需先用 strlen 式零副作用流程实测）')
+    # 退出码语义：0=OK 可进产线；2=判据性失败（RISK/UNVERIFIED）；
+    # 3=NOT-FOUND（= 没进世界/表中无此键，非判据失败——verify_chain 等上游勿当致命错）
+    sys.exit(0 if worst == 'OK' else (3 if worst == 'NOT-FOUND' else 2))
 
 
 if __name__ == '__main__':

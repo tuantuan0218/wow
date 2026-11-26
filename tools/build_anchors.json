@@ -1,0 +1,49 @@
+{
+  "_说明": "build → 锚点档案。check_build.py 启动时比对 Wow.exe FileVersion 与锚点 build 是否一致；不一致 = 全部锚点作废，禁止 arm/call/run。新增 build 时重跑 derive_anchors_71139.py / _gen_pdata / find_l2 并把新锚点追加进本文件。",
+  "1.60.1.70959": {
+    "status": "作废（2026-11-26 18:58 客户端自动更新到 71139）",
+    "usage_rva": "0x57ce778",
+    "castspellbyid_lea_rva": "0x2cb80fe",
+    "castspellbyid_real": "0x2cb7bf0",
+    "castspellbyid_wrapper": "0x6965e0",
+    "strfind_cf": "0x4428b10",
+    "runscript_cf": "0x13a74f0",
+    "strlen_cf": "0x4428200",
+    "validator_rva": "0x4402f0",
+    "text_vsize": "0x44d52ec",
+    "L_slots": ["0x65481b0", "0x65481e0", "0x828b6f8"],
+    "slot1_rva": "0x874a708",
+    "lua_d_call_rva": "0x42c2a10",
+    "setjmp_rva": "0x446fa00",
+    "gadget_scan_rva": "0x449e798"
+  },
+  "1.60.1.71139": {
+    "status": "部分派生（2026-11-26 登录界面 glue VM，主 VM 待进世界标定）",
+    "usage_rva": "0x564d448",
+    "castspellbyid_lea_rva": "0x2b354ca",
+    "castspellbyid_real": null,
+    "castspellbyid_wrapper": null,
+    "strfind_cf": "0x42a7d30",
+    "strfind_real": "0x42a9770",
+    "runscript_cf": null,
+    "strlen_cf": null,
+    "validator_rva": null,
+    "validator_sig_85100086": "未命中（错误码常量形态可能变了，需用 .rdata 常量 xref 重找）",
+    "text_vsize": "0x435471c",
+    "L_slots_login_vm": ["0x7ff1878"],
+    "L_slots_main_vm": [],
+    "slot1_rva": null,
+    "lua_d_call_rva": null,
+    "setjmp_rva": null,
+    "gadget_scan_rva": null,
+    "image_size": "0x889b000",
+    "notes": [
+      "strfind_cf 0x42a7d30 为 0x28B 薄包装（call luaL辅助 + jmp 真身）；真身 0x42a9770",
+      "verified_by: 2026-11-26 pid 22496（登录界面 glue VM）derive_anchors_71139.py / _walk_71139.py / _dump_gt_71139.py",
+      "函数重排非整体平移：usage delta=-0x181330 / lea delta=-0x182C34 / strfind delta=-0x180DE0 互不相同",
+      "VM 结构布局未变：tt@+0x10、node@+0x28、lsizenode@+0x13、Node val在前 stride48、TString len@0x18/data@0x20、closure c.f@+0x30 全部复验通过",
+      "登录 VM gt 只有 strfind/forceinsecure（1748 键），CastSpellByID/RunScript/UnitHealth/GetTime 全 MISS——与 70959 时代行为一致，API env 表进世界才挂",
+      "白名单三条（strlen/wrapper/真身）全部失效，wowtap_whitelist 重置待重验"
+    ]
+  }
+}

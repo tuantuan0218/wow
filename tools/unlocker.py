@@ -15,8 +15,10 @@
 #
 # ══ 三条安全纪律（血泪教训，勿省）══
 # 1) 靶必须先过 wowtap_precheck 且判 OK（实测白名单）：
-#    GetGameTime 是禁飞靶——体内 div-trap @rva 0x1D61CF9 在混淆控制流里，
-#    静态顺序解码看不见，实测必炸（SECURITY-CODE 340 烧进程）。
+#    GetGameTime 是禁飞靶——体内 div-trap @rva 0x1D61CF9（70959 实测；71139 上
+#    该 rva 作废）在混淆控制流里，静态顺序解码看不见，实测必炸（SECURITY-CODE 340）。
+#    ★2026-11-26：客户端已自动更新 70959→71139，全部硬编码 rva 作废，
+#    本文件所有 rva 改从 tools/build_anchors.json 按当前 build 动态取，缺项=拒写。
 # 战斗态门禁：fail-closed（读不到 = 未知 = 拒施法，除非 --force）
 #   数据源：pixelbridge.py once 解出的 COMBAT 色块（CONTRACT.md 第 4 格）
 #   实测限制：CAL_MISSING（钟点被飞行/UI 遮挡、游戏不在前台用 mss 抳不到）
@@ -53,8 +55,70 @@ sys.path.insert(0, HERE)
 
 # 脱战补给清单（spellId, 名字）——顺序即优先级
 BUFF_PLAN = [(1006, '心灵之火'), (2791, '真言术：韧'), (14818, '神圣之灵')]
-# 已实测白名单的施法靶 c.f rva（CastSpellByID 包装器）
-CAST_CF_RVA = 0x6965e0
+
+# ══ 锚点动态来源（71139 事件后：禁止硬编码 rva）══
+# 所有 cf rva 从 tools/build_anchors.json 当前 build 条目取；缺项 = None = 拒写。
+# build 变更需重派生锚点——见 HANDOFF 增量 38。
+_ANCHORS_CACHE = None
+
+
+def current_build():
+    """当前 Wow.exe FileVersion；读不到返回 None（勿猜）"""
+    try:
+        import check_build
+        return check_build.exe_version()
+    except Exception as ee:
+        print(f'[!!] 当前 build 读取失败: {ee}')
+        return None
+
+
+def current_anchors():
+    """当前 build 的锚点档案条目 dict；未知 build / 读取失败 = {}（一切 rva 缺失）"""
+    global _ANCHORS_CACHE
+    if _ANCHORS_CACHE is None:
+        try:
+            ver = current_build()
+            prof = json.load(open(os.path.join(HERE, 'build_anchors.json'), encoding='utf-8'))
+            _ANCHORS_CACHE = (prof.get(ver) or {}) if ver else {}
+        except Exception as ee:
+            print(f'[!!] 锚点档案读取失败: {ee}')
+            _ANCHORS_CACHE = {}
+    return _ANCHORS_CACHE
+
+
+def anchor_rva(key):
+    """取锚点 rva（int）；未派生/未知 build 返回 None（调用方必须拒写）"""
+    v = current_anchors().get(key)
+    if isinstance(v, int):
+        return v
+    if isinstance(v, str):
+        try:
+            return int(v, 16)
+        except ValueError:
+            return None
+    return None
+
+
+def precheck_json(pid, name):
+    """跑 wowtap_precheck --json <name>，返回结构化 rows（list[dict]）。
+
+    只读 @@JSON@@ 字段，不解析人类可读文本——杜绝「白名单按旧 rva 命中、
+    匹配串按新 rva 拼」的两层文本耦合。quiet=True（不把 @@JSON@@ 打给用户）。
+    解析失败 = precheck 输出格式异常，返回 [] 并打印区分性报错（勿与 NOT-FOUND 混淆）。
+    precheck 退出码语义：0=OK 可产线 / 2=RISK或UNVERIFIED / 3=NOT-FOUND（非致命）。
+    """
+    r = py(PRECHECK, str(pid), name, '--json', quiet=True)
+    raw = (r.stdout or '')
+    for line in raw.splitlines():
+        if line.startswith('@@JSON@@'):
+            try:
+                return json.loads(line[len('@@JSON@@'):])
+            except Exception:
+                break
+    print('[!!] precheck --json 输出格式异常（未找到 @@JSON@@ 行）——'
+          'precheck 可能崩了，勿当 NOT-FOUND 处理')
+    print(raw[-800:])
+    return []
 
 
 def run(cmd, timeout=180, quiet=False):
@@ -81,13 +145,20 @@ def load_state():
 
 
 def stale_state(pid):
-    """按 HANDOFF 规矩处理 stale state：pid 不匹配 → 直接删（旧地址写新进程=灾难）"""
+    """按 HANDOFF 规矩处理 stale state：pid 不匹配 → 直接删（旧地址写新进程=灾难）；
+    同一 pid 不同 build 也删（pid 可能被复用且 build 已变——71139 事件同款灾难）"""
     st = load_state()
     if not st:
         return None
     if st.get('pid') != pid:
         print(f'[!] state 属于旧 pid {st.get("pid")}（当前 {pid}）——直接删除'
               f'（地址已失效，勿对新进程 disarm）')
+        os.remove(STATE)
+        return None
+    ver = current_build()
+    if ver and st.get('build') != ver:
+        print(f'[!] state 属于旧 build {st.get("build")}（当前 {ver}）——直接删除'
+              f'（rva/L 全部随 build 作废）')
         os.remove(STATE)
         return None
     return st
@@ -136,7 +207,10 @@ def check(pid):
     else:
         print('state: 无（未 arm）')
     r = py(PRECHECK, str(pid), 'CastSpellByID', quiet=True)
-    ok = CAST_CF_RVA and '→ OK' in (r.stdout or '')
+    wrap = anchor_rva('castspellbyid_wrapper')
+    ok = wrap is not None and f'cf_rva={wrap:#x}' in (r.stdout or '') and '→ OK' in (r.stdout or '')
+    if wrap is None:
+        print('[!] 当前 build 未派生 castspellbyid_wrapper 锚点——build 变更需重派生，见 HANDOFF 增量 38')
     print(f'施法靶预检: {"OK（白名单实测过）" if ok else "未通过——见 wowtap_precheck 输出"}')
     if not ok:
         print((r.stdout or '')[-1500:])
@@ -153,7 +227,14 @@ def ensure_arm(pid):
     r = py(FT, str(pid), 'arm', timeout=200)
     if 'arm 完成' not in (r.stdout or ''):
         raise SystemExit('[!!] arm 失败——见上方输出')
-    return load_state()
+    st = load_state()
+    # flash_tap 不写 build 字段——由 unlocker 补写（不改产线 flash_tap）
+    if st and not st.get('build'):
+        ver = current_build()
+        if ver:
+            st['build'] = ver
+            json.dump(st, open(STATE, 'w', encoding='utf-8'), indent=1)
+    return st
 
 
 def cast_once(pid, spell_id, argmode=None, force=False, cast_clo=None, gate=True):
@@ -171,17 +252,21 @@ def cast_once(pid, spell_id, argmode=None, force=False, cast_clo=None, gate=True
     """
     if cast_clo is None:
         # 一次预检同时完成「白名单门禁」与「闭包地址解析」，不跑两遍 gt 走查
+        wrap = anchor_rva('castspellbyid_wrapper')
+        if wrap is None:
+            raise SystemExit('[!!] 当前 build 未派生 castspellbyid_wrapper 锚点——'
+                             'build 变更需重派生锚点，见 HANDOFF 增量 38')
         r = py(PRECHECK, str(pid), 'CastSpellByID', quiet=True)
         out = r.stdout or ''
         if '→ OK' not in out:
             raise SystemExit('[!!] CastSpellByID 靶未过预检，拒绝施法（见 wowtap_precheck.py）')
         cast_clo = None
         for line in out.splitlines():
-            if 'cf_rva=0x6965e0' in line and 'clo=0x' in line:
+            if f'cf_rva={wrap:#x}' in line and 'clo=0x' in line:
                 cast_clo = int(line.split('clo=')[1].split()[0], 16)
                 break
         if not cast_clo:
-            raise SystemExit('[!!] 找不到 CastSpellByID 包装器闭包')
+            raise SystemExit(f'[!!] 找不到 CastSpellByID 包装器闭包（期望 c.f rva={wrap:#x}）')
     if gate:
         # 战斗门禁（fail-closed）：读不到色块 = 未知 = 拒
         state = read_combat(pid)
@@ -221,14 +306,32 @@ def cast_once(pid, spell_id, argmode=None, force=False, cast_clo=None, gate=True
 
 
 def find_cast_closure(pid, st=None):
-    """走 gt 找 CastSpellByID 包装器（c.f rva 0x6965e0）闭包
+    """走 gt 找 CastSpellByID 包装器闭包。以 precheck 实际输出为准（clo + → OK），
+    锚点 rva 只作交叉校验：漂移时打警告（提示更新 build_anchors.json），不硬匹配。
 
     注意：这是一次全 gt 走查（重活）。调用方应优先复用 cast_once 的合并预检结果。
     """
     r = py(PRECHECK, str(pid), 'CastSpellByID', quiet=True)
+    wrap = anchor_rva('castspellbyid_wrapper')
+    best = None
     for line in (r.stdout or '').splitlines():
-        if 'cf_rva=0x6965e0' in line and 'clo=0x' in line:
-            return int(line.split('clo=')[1].split()[0], 16)
+        if 'clo=0x' not in line or 'cf_rva=' not in line:
+            continue
+        clo = int(line.split('clo=')[1].split()[0], 16)
+        try:
+            rva = int(line.split('cf_rva=')[1].split()[0], 16)
+        except (ValueError, IndexError):
+            continue
+        if '→ OK' in line:
+            if wrap is None or rva == wrap:
+                return clo
+            best = clo
+    if best is not None:
+        print(f'[!] 预检 OK 闭包的 c.f rva 与档案不符（漂移）——请核实后更新 '
+              f'build_anchors.json（档案 {wrap}）')
+        return best
+    if wrap is None:
+        print('[!] 当前 build 未派生 castspellbyid_wrapper 锚点——见 HANDOFF 增量 38')
     return None
 
 
@@ -302,13 +405,19 @@ def op_verify(pid):
         if '→ OK' not in (r.stdout or ''):
             print('[!!] strlen 未过预检')
             return False
-        clo = None
+        sl = anchor_rva('strlen_cf')
+        clo, rva_hit = None, None
         for line in (r.stdout or '').splitlines():
-            if 'cf_rva=0x4428200' in line and 'clo=0x' in line:
+            if '→ OK' in line and 'clo=0x' in line and 'cf_rva=' in line:
                 clo = int(line.split('clo=')[1].split()[0], 16)
+                rva_hit = int(line.split('cf_rva=')[1].split()[0], 16)
                 break
+        if clo and sl is not None and rva_hit != sl:
+            print(f'[!] strlen c.f rva 漂移：实测 {rva_hit:#x} vs 档案 {sl:#x}——'
+                  f'请核实后更新 build_anchors.json')
         if not clo:
-            print('[!!] strlen 闭包未找到')
+            print('[!!] strlen 闭包未找到或未过预检'
+                  + ('（rva 漂移=需重派生，勿误读为机制坏）' if sl is None else ''))
             return False
         r = py(FT, str(pid), 'call', '0', hex(clo), '--keep', timeout=60)
         out = r.stdout or ''
@@ -330,15 +439,24 @@ def op_run(pid, lua_code, force=False):
     通道：flash_tap call --str → shellcode argmode=3 → RunScript(源码 TString)。
     """
     print(f'=== RunScript: {lua_code[:80]!r} ===')
+    rs = anchor_rva('runscript_cf')
     r = py(PRECHECK, str(pid), 'RunScript', quiet=True)
     out = r.stdout or ''
-    clo = None
+    clo, rva_hit = None, None
     for line in out.splitlines():
-        if 'cf_rva=0x13a74f0' in line and 'clo=0x' in line:
+        if 'clo=0x' in line and 'cf_rva=' in line:
             clo = int(line.split('clo=')[1].split()[0], 16)
+            try:
+                rva_hit = int(line.split('cf_rva=')[1].split()[0], 16)
+            except (ValueError, IndexError):
+                rva_hit = None
             break
+    if clo and rs is not None and rva_hit is not None and rva_hit != rs:
+        print(f'[!] RunScript c.f rva 漂移：实测 {rva_hit:#x} vs 档案 {rs:#x}——'
+              f'请核实后更新 build_anchors.json')
     if not clo:
-        raise SystemExit('[!!] RunScript 闭包未找到（未进世界 / rva 漂移——看预检输出）')
+        raise SystemExit('[!!] RunScript 闭包未找到（未进世界 / rva 漂移——看预检输出；'
+                         'build 变更需重派生，见 HANDOFF 增量 38）')
     if '→ OK' not in out and not force:
         print('[!!] RunScript 靶未入实测白名单（UNVERIFIED）。')
         print('     首次活体验证请加 --force（RunScript 自带 pcall 保护）')
@@ -382,6 +500,19 @@ def main():
     raw = rest                   # run 需要原始 argv（Lua 代码可含 -- 注释片段）
     force = '--force' in rest
     rest = [a for a in rest if not a.startswith('--')]
+
+    # ══ build 门禁（2026-11-26 71139 事件后新增）══
+    # 写入路径全部过门禁；check（预检本就该在未知 build 上跑）与 disarm
+    # （build 变了也必须允许收尾还原，否则残留 patch 没人清）例外。
+    # fail-closed：锚点未派生齐 = 拒写，宁拦勿炸。
+    _WRITE_CMDS = {'arm', 'cast', 'cast-d', 'buff', 'run', 'verify', 'session'}
+    if cmd in _WRITE_CMDS:
+        import check_build
+        _rc = check_build.main()
+        if _rc != 0:
+            print('[!!] build 门禁未通过 → 拒绝写入类命令（check/disarm 仍可用）')
+            print('     处置：见 tools/build_anchors.json 与 HANDOFF 增量 38 重派生清单')
+            return _rc
 
     if cmd == 'check':
         return 0 if check(pid) else 1
