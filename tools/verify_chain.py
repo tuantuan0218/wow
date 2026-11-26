@@ -164,8 +164,39 @@ def main():
                             'run', 'FTD_TEST=42', '--force'],
                            cwd=ROOT, capture_output=True, text=True, timeout=300)
         log('[run-string] rc=%d\n%s%s' % (r.returncode, r.stdout[-2000:], r.stderr[-500:]))
-        if r.returncode == 0 and 'stage=0x21' in (r.stdout or ''):
-            log('[OK] RunScript string 通道通过 —— v4.6 万能执行原语可用')
+        # ★判据必须双向：stage=0x21 只证明 shellcode 干净返回；RunScript 内部
+        # loadstring 失败会被它自己的 pcall 吞掉，同样干净返回。必须读回副作用。
+        # ★数值形态双解释（2026-11-26）：read_number 只认 tt==3 并按 double 解包。
+        # 若本 VM 是 5.1 语义（flash_tap 的 `and 0x0F; cmp 4` 掩码、TT 表 20=proto
+        # 写法都是 5.1 痕迹），42 与 42.0 同为 tt=3 → 读到 42.0；
+        # 若真为 5.4（整数 tt=19），read_number 会返回 None。故用 read() 取原始
+        # TValue 双路判：tt=3 按 double 解，tt=19 按 int64 解。两种都认 42，
+        # 顺带把真实语义写进日志（这是本轮唯一能确定 VM 数值语义的免费探针）。
+        got_raw = None
+        try:
+            g = pbread.GlobalReader(pid, verbose=False)
+            tt, raw = g.read('FTD_TEST')
+            log(f'[=] pbread FTD_TEST tt={tt} raw={raw:#x}')
+            if tt == 3:
+                import struct as _st
+                got_raw = _st.unpack('<d', _st.pack('<Q', raw))[0]
+                log(f'[=] 解为 double = {got_raw!r}（VM 数值语义 = 5.1 全 double）')
+            elif tt == 19:
+                got_raw = float(raw if raw < (1 << 63) else raw - (1 << 64))
+                log(f'[=] 解为 int64 = {got_raw!r}（VM 数值语义 = 5.4 整数/浮点分离）')
+            elif tt is None:
+                log('[!] FTD_TEST 不存在（loadstring 失败/赋值未生效）')
+            else:
+                log(f'[!] FTD_TEST tt={tt} 非数值（预期 3 或 19）')
+        except Exception as ee:
+            log(f'[!] pbread 读回失败: {ee}')
+        clean = r.returncode == 0 and 'stage=0x21' in (r.stdout or '')
+        if clean and got_raw == 42.0:
+            log('[OK] RunScript string 通道**双向**通过（stage=0x21 + FTD_TEST==42）'
+                ' —— v4.6 万能执行原语可用')
+        elif clean:
+            log('[!] 通道干净返回但副作用未落地（loadstring 被 pcall 吞？）'
+                f'—— 不可判 v4.6 已验证（got={got_raw!r}），需人工看 stage/output')
         else:
             log('[!] RunScript 通道未通过（施法链已验完，见上面 stage）')
     except subprocess.TimeoutExpired:
