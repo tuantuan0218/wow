@@ -10,6 +10,11 @@
 #   ②删 Escape 前置键（聊天框没开时会打开游戏菜单，副作用大于收益）
 #   ③每次按键前校验窗口存活，游戏重启自动重探 hwnd/PID
 import ctypes, ctypes.wintypes as wt, json, time, sys, os
+import sys as _sys
+try:
+    _sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+except Exception:
+    pass
 import keymux   # 跨进程发键协调（pixelbridge 1.4s 内发过键则让路）
 
 def find_wow_pid():
