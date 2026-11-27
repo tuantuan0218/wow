@@ -2100,3 +2100,32 @@ _drive_login.py 修 `__file__` 注入；auto_recover subprocess 全部显式
 **待办**：① cast 1006 脱战验证 → wrapper 入册 ② RunScript cave trampoline
 设计（Unicorn 先行，禁裸打）③ 换战网账号实弹（换号后 reg query 对比 + 直拉）
 ④ auto_recover.py 长时无人值守验证（用户离开前 `python tools/auto_recover.py`）
+
+════════════════════════════════════════════════════════
+### ★★★ 增量 42（2026-11-27 09:2x）——RunScript 用户态封存定案（cave trampoline 实弹阵亡 + 三件套 Unicorn PASS / 实弹拒 + 全路径闭合论证）
+
+**背景**：用户离场授权「直接实施完，然后验证」。P0 终裁配方（P1 @0x699aec .text cave patch）实弹第一步即 WPM 硬拒。
+
+**实弹发现（Unicorn 盲区）**：.text 全区 `PAGE_EXECUTE_READ(0x20)` + NtProtect/WPM 一律 `0xC0000045`（PAGE_PROTECTION_FAULT_TYPE）——内核/AC 级 MEM_IMAGE 写保护。三保护值（0x40/0x80）×VirtualProtectEx/NtProtect/NtWrite×全页扫描（0x1000/0x300000/0x699000/0x12f000/0x4350000）全部一致硬拒。
+
+**三件套替代设计（Unicorn T1-T4 全 PASS，实弹又拒）**：
+- ① 私有 cave 页 VirtualAllocEx(0x690000, 0x10000)（低地址成功，R8 low32=0x699af1 伪装 gate2b 实证通过点；FF15 call@0x9aeb → 页内槽@0x9b00=RunScript 绝对地址 + FF25 jmp@0x9af1 → 页内 cont 槽@0x9b08——全部私有页永久在场零还原）
+- ② 门1 界槽闪改（0x540e778 u64→1 / 0x540e780 u32→max）——**实弹拒：界槽在 .rdata（rva<0x5c9e000），与 .text 同级 MEM_IMAGE 写保护**
+- ③ 假闭包 @code_page+0x500（tt=6/marked=4/isC=1，c.f=cave）→ tap 偷梁换柱直调
+
+**闭合论证（用户态死刑）**：门1 64 位区间（`cmp r8,r9` REX.W）→ call 指令须在 .text 内 → .text/.rdata 全部不可写 → 堆地址 high32≠BASE high32 必炸门1 → 区间内 0x699af1 等地址属映像占用不可分配 → **用户态（无内核驱动）RunScript 直调不可达**。gate2b 通过点=游戏自身固定调用流，无外部触发面（D 路线不可控）。
+
+**已实施**：flash_tap.py `flash_runscript` v2——三件套完整代码保留 + 双预检 fail-closed（界槽可写性预检 + cave 页幂等复用：State=0x1000/Protect=0x40/Type=0x20000/AllocBase 校验后沿用）。未来 build 若解除 MEM_IMAGE 加固，命令入口自动放行；否则立即拒并指明原因。
+
+**T 系列 Unicorn 脚本**（tools/_t1_3piece.py / _t2_ff15.py / _t3_final.py / _t4_mirror.py）：门2b 谓词按精确地址判（0x699af1 PASS / 0x699af2 FAIL——FF15 6B call 须 @0x9aeb 使 R8 恰落 0x699af1）。
+
+**侧发现（纪律入册）**：
+- tap closure 会被 GC 回收：state 里闭包地址 tt 变 0（本次 19112 实测）→ arm 后长间隔再 call 前必须校验闭包活性（tt==6）
+- stale state（死 pid 23576 根目录残留）按纪律 rm 勿 disarm（WPM 到死进程地址直接 assert 崩）
+- 游戏最小化（IsIconic）时 Lua OnUpdate 停摆 → tap 探针 0 命中，arm 前先恢复窗口
+- 界槽值 watch 5s 稳定（重定位产物，加载期写入运行期锁死）
+
+**残余路径（立项候选，超用户态边界）**：内核驱动改 .rdata 界槽（一次 12B 写=全通道打开）或改进程页保护；游戏自身 RunScript 调用流触发面逆向。
+
+**待办**：① cast 1006 脱战验证 → wrapper 入册（需用户在场）② pbrotate_tap run 产线复验 ③ auto_recover 长时验证 ④ RunScript 驱动路线立项与否（用户裁决）
+════════════════════════════════════════════════════════
