@@ -108,9 +108,12 @@ def scan_regions(regions):
             # dur==0：无时长可比（暗影形态类），存在即算（用户自管）
             m &= (arr[:, 3] == 0) | ((arr[:, 4] > now)
                                      & (arr[:, 4] <= now + arr[:, 3] + END_SLACK))
-            # ★心火家族形状规则：sid∉KNOWN 但 dur≈600000ms（10min）+ 其余形状有效 → 心火
-            # （私服 20 层强化心火每次施法 sid 都变：8914/10952/… 实锤；10min dur 是唯一稳定指纹）
-            m_fire = (~m) & (arr[:, 5] == 1) & (arr[:, 6] >= SERIAL_MIN) & (arr[:, 6] <= SERIAL_MAX)                      & (np.abs(arr[:, 3].astype(np.int64) - 600000) <= 5000)                      & (arr[:, 4] > now) & (arr[:, 4] <= now + arr[:, 3] + END_SLACK)
+            # ★心火家族形状规则（2026-11-27 二次修订——用户裁决「按状态算不按时值算」）：
+            # 真心火记录与神圣之灵同构（32B 槽：sid/dur/end/u5==1/serial），家族 sid 动态变。
+            # serial 是记录分配序号，真记录集群实测 ∈[2.8M,4.0M]（两代实锤 2883599/3932175 +
+            # 神圣之灵 2949134/3014671）；浮点垃圾（0x3f800000 序列）serial≈1.07e9 天然分离。
+            # dur≈600000 保留作必要条件（心火 10min），serial 集群窗为「状态真值」判据。
+            m_fire = (~m) & (arr[:, 5] == 1) & (arr[:, 6] >= 2_500_000) & (arr[:, 6] <= 4_500_000)                      & (np.abs(arr[:, 3].astype(np.int64) - 600000) <= 5000)                      & (arr[:, 4] > now) & (arr[:, 4] <= now + arr[:, 3] + END_SLACK)
             if m_fire.any():
                 # 推断的心火：临时改写 arr 的 sid 列视图不可行（只读）——单独处理
                 for i in np.nonzero(m_fire)[0]:
