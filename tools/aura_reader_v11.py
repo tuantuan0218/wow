@@ -16,14 +16,19 @@ import ctypes, ctypes.wintypes as wt, struct, sys, json, time, threading
 import numpy as np
 
 OUT = r"D:\tdsh\wow\tools\aura_data.json"
-SWEEP_EVERY = 120.0     # 全堆扫周期（发现新区域）
+SWEEP_EVERY = 25.0      # 全堆扫周期（池搬家实锤后提频：buff 刷新即重建池）
 WIN = 1 << 20           # 热点窗口半径 1MB
 
-KNOWN = {1006: '心灵之火', 2791: '真言术：韧', 14818: '神圣之灵', 15473: '暗影形态',
+# 2026-11-27 考古修正（45636 进程实锤，serial/end 跟踪铁证）：
+#   私服 buff 记录 sid ≠ 施法法术 id！心火 buff=8914（施法 1006）、
+#   神圣之灵 buff=2791（施法 14818）、韧 buff=19852（群施法同 id）。
+#   旧表把施法 id 当 buff id（1006/14818）→ reader 全程瞎。
+# 心火家族（私服 20 层强化：每次施法 buff sid 会变——8914/10952 已实锤，家族 id 动态增长）
+# 追加方式：keeper 确认失败时人工把新 sid 加进来；或后续在 reader 里加「10min 玩家自体 buff」形状规则。
+KNOWN = {8914: '心灵之火', 10952: '心灵之火', 2791: '神圣之灵', 19852: '真言术：韧', 15473: '暗影形态',
          20762: '灵魂石复活', 429959: '精神饱满', 1248406: '进食充分',
-         589: '暗言术：痛', 2944: '瘟疫', 15286: '吸血鬼的拥抱',
-         19852: '真言术：韧(群)'}   # 群体版韧：全堆扫实锤（05:4x），单体 2791 不产生
-ALIAS = {19852: 2791}               # 群体版在场 = 单体韧在场
+         589: '暗言术：痛', 2944: '瘟疫', 15286: '吸血鬼的拥抱'}
+ALIAS = {}  # 2026-11-27 修：不再映射（原 {8914:1006} 致 present 出现 KNOWN 没有的键→打印 KeyError）。keeper KEYMAP 直接用 buff id。
 KNOWN_IDS = np.array(sorted(KNOWN.keys()), dtype='<u4')
 SERIAL_MIN, SERIAL_MAX = 1000, 2**31 - 1
 DUR_MAX = 7200000                   # 时长上限 2h（垃圾记录巨 dur 出局）
@@ -103,6 +108,17 @@ def scan_regions(regions):
             # dur==0：无时长可比（暗影形态类），存在即算（用户自管）
             m &= (arr[:, 3] == 0) | ((arr[:, 4] > now)
                                      & (arr[:, 4] <= now + arr[:, 3] + END_SLACK))
+            # ★心火家族形状规则：sid∉KNOWN 但 dur≈600000ms（10min）+ 其余形状有效 → 心火
+            # （私服 20 层强化心火每次施法 sid 都变：8914/10952/… 实锤；10min dur 是唯一稳定指纹）
+            m_fire = (~m) & (arr[:, 5] == 1) & (arr[:, 6] >= SERIAL_MIN) & (arr[:, 6] <= SERIAL_MAX)                      & (np.abs(arr[:, 3].astype(np.int64) - 600000) <= 5000)                      & (arr[:, 4] > now) & (arr[:, 4] <= now + arr[:, 3] + END_SLACK)
+            if m_fire.any():
+                # 推断的心火：临时改写 arr 的 sid 列视图不可行（只读）——单独处理
+                for i in np.nonzero(m_fire)[0]:
+                    u = arr[i]
+                    out.setdefault(8914, []).append({
+                        'addr': hex(base + off + int(i) * 32),
+                        'dur_ms': int(u[3]), 'end_left_ms': int(u[4]) - now,
+                        'serial': int(u[6])})
             for i in np.nonzero(m)[0]:
                 u = arr[i]
                 sid = int(u[0])
@@ -174,6 +190,9 @@ def main():
                     hot.append(w)
                     print(f'[hot] +窗口 {w[0]:#x}-{w[1]:#x}（sid={sid}）', flush=True)
         # 全堆扫：发现新区域（游戏重启/池搬家）
+        # 2026-11-27 池搬家实锤：每次 buff 刷新 aura 池整个重分配（0x15d7a3ce→新地址），
+        # 1MB 热点窗口 + 120s sweep 追不上 → sweep 提频到 25s 且 sweep 结果直接作为本轮 found
+        # （sweep 本身就是全量真相，热点窗口只做 sweep 之间的快通道）。
         if now - last_sweep > SWEEP_EVERY or not hot:
             last_sweep = now
             t = time.time()
@@ -185,7 +204,22 @@ def main():
                         hot.append((a - WIN, a + WIN))
                         print(f'[sweep] +热点 {a:#x}（sid={sid}）', flush=True)
             print(f'[sweep] {len(hot)} 热点窗口, 用时 {time.time()-t:.1f}s', flush=True)
-            found = scan_regions([(lo, hi - lo) for lo, hi in hot])   # 扫完立即用全量结果（同上类型混淆修复）
+            found = fs   # sweep 全量真相直接采用（池搬家免疫）
+            pruned = []
+            for lo, hi in hot:
+                keep = False
+                for sid, recs in fs.items():
+                    for r in recs:
+                        aa = int(r['addr'], 16)
+                        if lo <= aa <= hi:
+                            keep = True
+                            break
+                    if keep:
+                        break
+                if keep:
+                    pruned.append((lo, hi))
+            hot = pruned[:6]   # 只留仍活着的窗口（旧池窗口丢弃）
+        # 心火家族形状规则已下沉到 scan_regions（INFER_FIRE）。
         # present 从零重算（无任何缓存语义）
         present = {}
         auras = []
