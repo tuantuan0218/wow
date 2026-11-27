@@ -96,6 +96,25 @@ CB_OFF = 0x400
 # 哨兵魔法串：与 FlashTapDriver.lua 的 SENT 必须一致（前 8 字节参与比较）
 SENTINEL = b'PbTap5v4'
 
+# ══ cave trampoline（RunScript 门2 破解，2026-11-27 终裁配方）══
+# 终裁依据：UNICORN_RUNSCRIPT_FINDINGS.md（终版）+ _gate2b_verdict.json P1 实证 PASS。
+# 门2b 表区是运行期状态（桶键含 low32(BASE)）→ 每 boot 选点必须重验（flash_runscript）。
+# 选点（本 boot pid19112 BASE=0x7ff799630000 实证）：
+#   call_at=0x699aec（函数 0x699a80 的 nop 雪橇尾 5B，控制流不可达）
+#   ret=0x699af1（gate2b 实证通过点；门2a 靠 [ret-5]=E8 天然满足）
+#   FF25@ret 6B 落 junk 区（f8 8a c9 73 29 56，不可达）→ slot2 .data 槽回堆页续行
+CAVE_CALL_RVA = 0x699aec
+CAVE_RET_RVA = 0x699af1          # = CAVE_CALL_RVA + 5
+CAVE_SLOT2_RVA = 0x84aa238       # slot2（.data 冷槽群第 2 槽，gadget 0x431d89d 同构；
+                                 #  群内各槽当前全指 ret0 桩 0x2e29a0，避开 slot1 0x84a9bb8 邻对；
+                                 #  每次调用快照原值、finally 还原——窗口内该 gadget 若被真实
+                                 #  调用会跳堆页续行（cold_slot_scan 定案占位群 watch 零变化，
+                                 #  概率≈0，接受）
+RUNSCRIPT_CF_RVA_NAME = 'runscript_cf'  # build_anchors 键
+FAKE_CLO_OFF = 0x500             # 假闭包 @code page+0x500（STR_OFF=0x600 之前）
+NOP_SLED_SIG = bytes.fromhex('0f1f40006666660f1f84000000000090')
+# ↑ 0x699ae1 起 16B 特征（nop dword + nop word + nop）——每 boot RO 校验选点未漂移
+
 k32 = ctypes.WinDLL('kernel32')
 psapi = ctypes.WinDLL('psapi')
 k32.OpenProcess.restype = ctypes.c_void_p
@@ -821,6 +840,184 @@ elif CMD == 'hotscan':
     finally:
         print(f'[+] 热点清单: {[(nm, hex(v), c) for nm, v, c, _ in hot]}')
     json.dump([[nm, hex(v), c] for nm, v, c, _ in hot], open('flash_tap_hot.json', 'w'), indent=1)
+
+
+elif CMD == 'flash_runscript':
+    """cave trampoline v2（三件套）：RunScript(任意 Lua) 直调——零 .text 写。
+    2026-11-27 实弹定案链（UNICORN_RUNSCRIPT_FINDINGS.md 终版 + 环境死刑修正）：
+      .text 全区 PAGE_EXECUTE_READ，NtProtect/VirtualProtectEx 一律 0xC0000045 拒绝
+      → .text patch 死刑。替代三件套：
+      ① 私有 cave 页：VirtualAllocEx(0x690000, 0x10000)（低地址，R8 low32=0x699af1
+        伪装成 gate2b 实证通过点）；cave@页内 0x9aec：E8→RunScript（R8=0x9af1+页基）
+        + FF25→页内自槽 0x9b00（cont_va）——cave 页是我们自己的，永久在场零还原
+      ② 门1 界槽闪改：0x540e778 u64→1 / 0x540e780 u32→0xFFFFFFFF（.data 可写实证；
+        watch 5s 稳定，call 前写 finally 还原，同 slot 纪律）
+      ③ 假闭包 @code_page+0x500（tt=6/marked=4/isC=1，c.f=cave）→ tap 偷梁换柱直调
+      Unicorn 实证：tools/_t1_3piece.py T1 PASS（界改后 + low32 伪装 + E8 + 真表全过）。
+    生命周期：cave 页 arm 时分配常驻；界槽/cont 槽 call 前写 finally 还原。
+    用法: flash_tap.py <pid> flash_runscript <lua 源码...>
+    """
+    assert _anchors() is not None, f'锚点档案不可用: {_A_ERR}'
+    assert L, 'L 未找到（角色可能未进世界）'
+    assert os.path.exists(STATE), '无 state（未 arm）——flash_runscript 复用 tap 基础设施'
+    st = json.load(open(STATE))
+    RUNSCRIPT_CF_RVA = _rv(RUNSCRIPT_CF_RVA_NAME)
+    assert RUNSCRIPT_CF_RVA, 'build_anchors.json 缺 runscript_cf——71139 之外 build 拒绝'
+    code = ' '.join(ARGS).encode('utf-8')
+    assert code, '用法: flash_runscript <lua 源码>'
+
+    CAVE_PAGE_LO32 = 0x00690000      # 页基 low32（选点绑定：R8 low32 = 0x699af1）
+    CAVE_PAGE_SIZE = 0x10000
+    CAVE_OFF = 0x9aeb                # FF15 call 页内偏移（6B，ret=0x9af1 low32=0x699af1 绑定通过点）
+    CAVE_CONT_OFF = 0x9b08           # 页内自槽（cont_va qword，0x9af1 处 FF25 jmp [0x9b08]）
+    cave_call_va = CAVE_PAGE_LO32 + CAVE_OFF
+    cave_cont_va = CAVE_PAGE_LO32 + CAVE_CONT_OFF
+    runscript_va = BASE + RUNSCRIPT_CF_RVA
+
+    # ---- 门1 界槽原值快照 ----
+    g1_lo_rva, g1_hi_rva = 0x540e778, 0x540e780
+    gate_lo_orig = q(BASE + g1_lo_rva)
+    gate_hi_orig = struct.unpack('<I', rd(BASE + g1_hi_rva, 4))[0]
+    print(f'[+] 门1 界槽: 下界[{g1_lo_rva:#x}]={gate_lo_orig:#x} 上界[{g1_hi_rva:#x}]={gate_hi_orig:#x}')
+    # ---- 界槽可写性预检（2026-11-27 实弹定案：界槽在 .rdata（rva<0x5c9e000），
+    #      与 .text 同样 PAGE_EXECUTE_READ + NtProtect 0xC0000045 硬拒——内核/AC 级
+    #      MEM_IMAGE 写保护。三件套②不可实施 → 本命令 fail-closed。
+    #      未来 build 若 .rdata 可写（无加固），此处自动放行。）
+    _w_ok = False
+    try:
+        import ctypes as _ct
+        _k = _ct.WinDLL('kernel32')
+        _h2 = _k.OpenProcess(0x1FFFFF, False, PID)
+        _probe = struct.pack('<Q', gate_lo_orig)
+        _ok = _k.WriteProcessMemory(_h2, _ct.c_void_p(BASE + g1_lo_rva), _probe, 8, None)
+        _w_ok = bool(_ok)   # 原值回写（幂等）：可写则无副作用，不可写即 False
+    except Exception:
+        _w_ok = False
+    assert _w_ok, (
+        '门1 界槽（.rdata 0x540e778/0x540e780）不可写（NtProtect/WPM 硬拒，'
+        '与 .text 同级 MEM_IMAGE 写保护）——cave trampoline v2 三件套在此环境不可实施。'
+        'RunScript 用户态封存（详见 UNICORN_RUNSCRIPT_FINDINGS.md §终局）。')
+
+
+    # ---- ① 分配私有 cave 页（0x690000，低地址伪装）----
+    cave_page = k32.VirtualAllocEx(h, ctypes.c_void_p(CAVE_PAGE_LO32), CAVE_PAGE_SIZE, 0x3000, 0x40)
+    if not cave_page:
+        # 幂等复用：页已存在（上一次调用泄漏/常驻）→ 校验是 RWX 私有页后沿用
+        class _MBI(ctypes.Structure):
+            _fields_ = [('BaseAddress', ctypes.c_void_p), ('AllocationBase', ctypes.c_void_p),
+                        ('AllocationProtect', wt.DWORD), ('PartitionId', wt.DWORD),
+                        ('RegionSize', ctypes.c_size_t), ('State', wt.DWORD),
+                        ('Protect', wt.DWORD), ('Type', wt.DWORD)]
+        _mbi = _MBI()
+        k32.VirtualQueryEx(h, ctypes.c_void_p(CAVE_PAGE_LO32), ctypes.byref(_mbi), ctypes.sizeof(_mbi))
+        assert (_mbi.State == 0x1000 and _mbi.Protect == 0x40 and _mbi.Type == 0x20000
+                and _mbi.AllocationBase == CAVE_PAGE_LO32), (
+            f'cave 页 0x690000 被非预期占用: State={_mbi.State:#x} Protect={_mbi.Protect:#x} '
+            f'Type={_mbi.Type:#x} AllocBase={_mbi.AllocationBase:#x}')
+        print(f'[~] cave 页已存在（复用）')
+        cave_page = CAVE_PAGE_LO32
+    assert cave_page == CAVE_PAGE_LO32, (
+        f'cave 页分配失败/非期望基址: {cave_page:#x}（选点绑定 0x690000——'
+        f'换页基需重算 call 偏移保持 R8 low32=0x699af1）')
+    print(f'[+] cave 页 @ {cave_page:#x}（{CAVE_PAGE_SIZE // 1024}KB，R8 伪装 low32=0x699af1）')
+
+    # ---- cave 页布局（T3 终验：tools/_t3_final.py PASS）----
+    #   0x9aeb: FF 15 0F 00 00 00   call [rip+0xF] → RunScript 槽（gate2a FF/2 形态，
+    #           [R8-6..R8-1] 全落在本指令内；R8=0x9af1+页基 low32=0x699af1 绑定实证通过点）
+    #   0x9af1: E9 <rel32>          jmp cont_va（RunScript ret 落此处——R8 恰是本指令地址）
+    #   0x9b00: RunScript 绝对地址（qword，FF15 间接槽）
+    #   0x9b08: cont_va（qword，E9 目标——arm 后每次 call 前写，finally 清）
+    ff = b'\xff\x15' + struct.pack('<i', (CAVE_PAGE_LO32 + 0x9b00) - (CAVE_PAGE_LO32 + CAVE_RET_RVA))
+    wpm(CAVE_PAGE_LO32 + 0x9aeb, ff)
+    # E9 rel32 在 cont_va 写入时构造（call 前写）——这里先占位写 0
+    wpm(CAVE_RET_RVA,
+        b'\xff\x25' + struct.pack('<i', (CAVE_PAGE_LO32 + 0x9b08) - (CAVE_PAGE_LO32 + CAVE_RET_RVA + 6)))
+    wpm(CAVE_PAGE_LO32 + 0x9b00, struct.pack('<Q', runscript_va))
+    print(f'[+] cave 页布局写入（FF15@0x9aeb → 槽@0x9b00={runscript_va:#x}；E9@0x9af1 运行时填 cont）')
+
+    # ---- ③ 假闭包 @code_page+0x500 ----
+    cp = st['code_page']; cb = cp + CB_OFF
+    fake_clo = cp + FAKE_CLO_OFF
+    wpm(fake_clo, b'\x00' * 0x40)
+    wpm(fake_clo + 0x10, bytes([6, 4, 1, 0]))            # tt=6 marked=4 isC=1
+    wpq(fake_clo + 0x30, cave_call_va)                   # c.f 槽 = cave
+    assert b1(fake_clo + 0x10) == 6 and b1(fake_clo + 0x12) == 1, '假闭包写入失败'
+
+    # ---- 续行地址（shellcode call rax 下一条）----
+    sc = rd(cp, 0x400)
+    SEQ = bytes([0x48, 0x89, 0xD9, 0xFF, 0xD0])
+    off = sc.find(SEQ)
+    assert off >= 0, 'shellcode 内未找到直调段（build 不符）'
+    assert sc.find(SEQ, off + 1) < 0, '直调段序列不唯一'
+    cont_va = cp + off + len(SEQ)
+    print(f'[+] 直调段 @shellcode+{off:#x}，续行 = {cont_va:#x}')
+
+    # ---- TString @code_page+0x600（argmode=3）----
+    STR_OFF = 0x600
+    assert 0 < len(code) <= 0x1000 - STR_OFF - 0x20, f'code 过长: {len(code)}B'
+    ARG = cp + STR_OFF
+    wpm(ARG, struct.pack('<QQ', 0, 0) + struct.pack('<B7x', 0x14)
+        + struct.pack('<Q', len(code)) + code)
+
+    # ---- cb 就绪 ----
+    wpm(cb + 8, b'\x00'); wpq(cb + 0x10, 0); wpq(cb + 0x18, 0)
+    wpq(cb + 0x20, 0); wpq(cb + 0x28, 0); wpq(cb + 0x30, 0)
+    wpq(cb + 0x40, 3)
+    wpq(BASE + _rv('slot1_rva'), cp)
+    wpq(st['tap_closure'] + 0x30, st['gadget1'])
+    wpq(cb + 0x10, fake_clo)
+    wpq(cb + 0x18, ARG & 0xFFFFFFFFFFFFFFFF)
+    t0 = time.time()
+    ok = False
+    try:
+        # ★② 门1 界槽闪改（最后写=最小在场窗）+ 页内自槽
+        wpm(cave_cont_va, struct.pack('<Q', cont_va))
+        wpq(BASE + g1_lo_rva, 1)                          # 下界 → 1
+        wpm(BASE + g1_hi_rva, struct.pack('<I', 0xFFFFFFFF))  # 上界 → max
+        print(f'[+] 门1 界已闪改 + cont 槽就绪')
+        wpm(cb + 8, b'\x01')
+        while time.time() - t0 < 1.5:
+            time.sleep(0.02)
+            if q(cb + 0x20) == 1:
+                err = q(cb + 0x28)
+                print(f'[OK] 通道完成: counter={q(cb)} errcode={err:#x} stage={q(cb + 0x30):#x} '
+                      f'耗时{(time.time() - t0) * 1000:.0f}ms')
+                nres = q(cb + 0x68) & 0xffffffff
+                def _tv(off_):
+                    v = q(cb + off_); t = q(cb + off_ + 8) & 0xff
+                    if t == 3:
+                        return struct.unpack('<d', struct.pack('<Q', v))[0]
+                    return f'raw({v:#x},tt={t})'
+                if nres == 0:
+                    print('    nresults=0')
+                elif nres == 1:
+                    print(f'    nresults=1  res0={_tv(0x70)}')
+                else:
+                    print(f'    nresults={nres}  res0={_tv(0x70)}  res1={_tv(0x88)}')
+                ok = True
+                break
+            alive, ec = process_alive()
+            if not alive:
+                print(f'[!!] 进程终止 退出码={ec} stage={q(cb + 0x30):#x}')
+                sys.exit(2)
+        if not ok:
+            stg = q(cb + 0x30)
+            hint = ('swap 后抛错（longjmp，游戏存活）' if stg == 0x20
+                    else 'strfind 未被调用（驱动停？）')
+            print(f'[!] 1.5s 未命中: stage={stg:#x}（{hint}）counter={q(cb)}')
+    finally:
+        # 无条件还原：门1 界槽 → cont 槽（cave 页私有可不还但保持干净）→ c.f → flag/target
+        try:
+            wpq(BASE + g1_lo_rva, gate_lo_orig)
+            wpm(BASE + g1_hi_rva, struct.pack('<I', gate_hi_orig))
+            wpm(cave_cont_va, struct.pack('<Q', 0))
+            wpq(st['tap_closure'] + 0x30, st['orig_cf'])
+            wpm(cb + 8, b'\x00'); wpq(cb + 0x10, 0); wpq(cb + 0x18, 0)
+            print(f'[+] 界槽/cont/c.f 已还原（窗口 {(time.time() - t0) * 1000:.0f}ms）'
+                  f'  界槽现值: {q(BASE + g1_lo_rva):#x}/{struct.unpack("<I", rd(BASE + g1_hi_rva, 4))[0]:#x}')
+        except Exception as ee:
+            print(f'[!!] 还原异常（界槽可能残留！手工检查 0x540e778/0x540e780）: {ee!r}')
+    print('[done] flash_runscript v2 单发结束')
 
 elif CMD == 'disarm':
     if not os.path.exists(STATE):

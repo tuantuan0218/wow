@@ -62,3 +62,23 @@ python tools/_gate_verify.py       # 门结构容错反汇编（活体 dump 字�
 python tools/_chunks_decode.py     # extra.bin 五分块判读（已证非子数组，留档）
 ```
 字节档案：`_runscript_text.bin`（函数体 ±0x800，pid 19112 base 0x7ff799630000）、`_table_raw.bin`（0x193cb4+1MB）、`_walk_targets.json`（0x1f3504/0x1f3506 各 4KB）。
+
+
+---
+
+## 6. 实弹终局（2026-11-27 09:1x，用户离场授权实施）：用户态全路径闭合——**RunScript 封存**
+
+Unicorn「可行」与 OS 现实之间隔着**进程内存保护**（模拟器看不见的墙）：
+
+| 尝试 | 结果 | 根因 |
+|---|---|---|
+| A. .text cave patch（终裁配方 P1 @0x699aec） | **WPM 拒** | 全 .text `PAGE_EXECUTE_READ(0x20)`，`NtProtectVirtualMemory`→`0xC0000045`（PAGE_PROTECTION_FAULT）、`NtWriteVirtualMemory`→`0x8000000D`；`VirtualProtectEx` 同拒（err 87），`PAGE_EXECUTE_WRITECOPY(0x80)` 亦拒——内核/AC 级 MEM_IMAGE 写保护，任意页/任意新保护值一律硬拒 |
+| B. 三件套（低地址伪装页 0x690000 + FF15 call + 门1 界槽闪改） | Unicorn T1/T2/T3/T4 全 PASS → 实弹 **WPM 拒** | 门1 界槽 0x540e778/0x540e780 在 **.rdata**（rva<0x5c9e000），同 MEM_IMAGE 硬拒；界为 RunScript 函数内从槽装载（S5 已证非调用者传参） |
+| C. 高地址堆页 low32 伪装 | 逻辑死刑 | 门1 64 位区间比较（`cmp r8,r9`=REX.W），堆地址 high32≠BASE high32 必炸；区间内 0x7ff799630000+0x699af1 是映像占用不可分配 |
+| D. 诱导游戏自身调用点 | 不可控 | 通过点=游戏内部固定调用流，无外部触发面 |
+
+**闭合论证**：门1 要求 R8 ∈ .text 64 位区间 → call 指令须在 .text 内 → .text/.rdata 全部不可写（实验覆盖 WPM/NtWrite/NtProtect×3 保护值/全页扫描）→ 唯一可写 = 堆 + .data → 堆地址必炸门1 → **用户态（无内核驱动）RunScript 直调不可达**。
+
+**已实施**（flash_tap.py `flash_runscript` v2）：三件套代码保留 + 双预检 fail-closed（界槽可写性 + cave 页幂等复用）——未来 build 若解除 MEM_IMAGE 加固，命令自动可用；否则入口即拒并指明原因。
+
+**残余路径（超出用户态项目边界，立项候选）**：内核驱动改 .rdata 界槽（一次 12B 写）或改进程页保护；或游戏自身 RunScript 调用流的触发面逆向（如聊天宏/插件 API 间接达 RunScript）。
