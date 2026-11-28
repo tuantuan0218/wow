@@ -66,6 +66,7 @@ END_SLACK = 60000
 k32 = ctypes.WinDLL('kernel32')
 k32.GetTickCount.restype = ctypes.c_uint32
 k32.OpenProcess.restype = ctypes.c_void_p
+k32.GetExitCodeProcess.argtypes = [ctypes.c_void_p, ctypes.POINTER(wt.DWORD)]
 
 
 class MBI(ctypes.Structure):
@@ -98,18 +99,37 @@ def find_wow_pid():
 
 PID = find_wow_pid()
 h = None
+_h_lock = threading.RLock()      # 保护 h/PID 的换代（游戏重启时 sweep 线程与主循环并发）
 
 
 def reopen():
+    """重探游戏进程。加锁：sweep 线程可能正在用 h，绝不能与 CloseHandle 并发。"""
     global PID, h
-    newpid = find_wow_pid()
-    if h:
-        k32.CloseHandle(h)
-        h = None
-    if newpid:
-        PID = newpid
-        h = k32.OpenProcess(0x0410, False, PID)
-    return h
+    with _h_lock:
+        newpid = find_wow_pid()
+        if h:
+            k32.CloseHandle(h)
+            h = None
+        if newpid:
+            PID = newpid
+            h = k32.OpenProcess(0x0410, False, PID)
+        return h
+
+
+def ensure_alive():
+    """每轮探活：游戏崩溃/重启 → 换句柄。返回 (ok, 是否刚刚换了进程)。"""
+    with _h_lock:
+        cur = find_wow_pid()
+        if not cur:
+            return False, False          # 游戏没在跑
+        if cur == PID and h:
+            # 句柄仍有效？用 GetExitCodeProcess 快速验活（259=STILL_ACTIVE）
+            code = wt.DWORD(0)
+            k32.GetExitCodeProcess(ctypes.c_void_p(h), ctypes.byref(code))
+            if code.value == 259:
+                return True, False
+        reopen()
+        return bool(h), True
 
 
 k32.ReadProcessMemory.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
@@ -222,7 +242,7 @@ def main():
     print(f'reader v12 start pid={PID}', flush=True)
     n = 0
     hot = []            # [(lo,hi)] 曾出现真记录的可行区域（±WIN）
-    sweep_out = {'hot': [], 'done': 0.0, 'busy': False}
+    sweep_out = {'hot': [], 'done': 0.0, 'busy': False, 'swept': False}
 
     def sweep_worker():
         """后台全堆扫（45s）；完成后原子换 hot。绝不阻塞主循环。"""
@@ -246,9 +266,13 @@ def main():
                         merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
                     else:
                         merged.append((lo, hi))
-                if merged:
-                    sweep_out['hot'] = merged[:24]
-                    sweep_out['done'] = time.time()
+                # ★2026-11-28 审查修复：无条件替换 hot（含空），并置 swept 标志。
+                # 原实现 `if merged:` 导致「启动时身上恰好没目标 buff」→ hot 永不建立
+                # → 主循环无限等待 → 该补 buff 的场景下工具彻底不工作。
+                # 空 hot 也照常写盘，keeper 才能看到「三缺」去补。
+                sweep_out['hot'] = merged[:24]
+                sweep_out['swept'] = True
+                sweep_out['done'] = time.time()
                 print(f'[sweep] {len(merged)} 热点, {time.time()-t0w:.1f}s', flush=True)
             except Exception as e:
                 print(f'[sweep-err] {e!r}', flush=True)
@@ -257,10 +281,15 @@ def main():
 
     sweep_thread = threading.Thread(target=sweep_worker, daemon=True)
     sweep_thread.start()
-    # 首轮等一次 sweep 建好热点
-    while not sweep_out['hot']:
+    # 首轮等一次 sweep 完成（不再以 hot 非空为条件——冷启动身上无 buff 时 hot 合法为空）
+    _w0 = time.time()
+    while not sweep_out.get('swept'):
+        if time.time() - _w0 > 180:
+            print('[!] 首次全堆扫 180s 未完成——继续运行但先报 stale', flush=True)
+            break
         time.sleep(0.5)
     hot = sweep_out['hot']
+    prev_ok = False          # 上次是否成功读到数据（供 stale 判定）
 
     # ★失联宽限（2026-11-28 端到端验收暴露）：点掉/施放任一 buff 时 aura 池整体
     # 重建，hot 窗口 1-2 秒扫不到已在身的其他 buff。若不宽限，keeper 会读到
@@ -271,6 +300,24 @@ def main():
     last_seen = {}      # bsid → {'end_tick': int, 'ts': float, 'rec': dict}
     while True:
         t = time.time()
+        # ★探活（2026-11-28 审查修复）：游戏崩溃/重启后必须换句柄，
+        # 否则对死句柄读全失败 → 报「三缺」→ keeper 对已死的游戏盲发键。
+        alive, switched = ensure_alive()
+        if not alive:
+            # 游戏不在跑：报 stale，keeper 看到 stale 会停手
+            if prev_ok or True:
+                write_atomic({'ts': time.time(), 'stale': True, 'reason': 'no_game',
+                              'count': 0, 'pid': PID, 'auras': [], 'present': []})
+            prev_ok = False
+            time.sleep(3)
+            continue
+        if switched:
+            print(f'[reopen] 游戏进程变更 → pid={PID}，清空热点与历史', flush=True)
+            last_seen.clear()
+            sweep_out['hot'] = []
+            sweep_out['swept'] = False
+            time.sleep(2)
+            continue
         hot = sweep_out['hot']          # 后台线程随时原子更新
         found = scan_regions([(lo, hi - lo) for lo, hi in hot])
         now_tick = k32.GetTickCount()
@@ -321,7 +368,18 @@ def main():
                 'instances': best['instances'],
             })
         auras.sort(key=lambda e: e['spellId'])
-        write_atomic({'ts': time.time(), 'stale': False, 'count': len(auras),
+        # stale 判定：本轮扫过 hot 却一条记录都没有，且历史也空 → 可能失明。
+        # 但只要 hot 本身为空（冷启动/池搬走），sweep 会重建，不算 stale。
+        # 真正失明的信号是「有 hot 但读不到任何字节」——用读失败计数判。
+        read_ok = True
+        if hot and not found:
+            # 有热点却零命中：抽样验证一处能否读出（区分「真没 buff」和「句柄失效」）
+            lo, hi = hot[0]
+            read_ok = len(rd(lo, 16)) > 0 or (hi - lo) < 16
+        stale = (not read_ok)
+        if not stale:
+            prev_ok = True
+        write_atomic({'ts': time.time(), 'stale': stale, 'count': len(auras),
                       'pid': PID, 'auras': auras, 'present': sorted(present)})
         n += 1
         if n % 20 == 0:

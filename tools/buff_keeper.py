@@ -137,6 +137,14 @@ class _INPUT(_ct.Structure):
 
 user32.SendInput.argtypes = [wt.UINT, ctypes.POINTER(_INPUT), ctypes.c_int]
 user32.SendInput.restype = wt.UINT
+# HWND 是 64 位指针，不声明 restype 会被截断成 c_int → 前台比较永远失败
+user32.GetForegroundWindow.restype = wt.HWND
+user32.GetForegroundWindow.argtypes = []
+user32.SetForegroundWindow.argtypes = [wt.HWND]
+user32.SetForegroundWindow.restype = wt.BOOL
+user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
+user32.GetWindowThreadProcessId.restype = wt.DWORD
+user32.BringWindowToTop.argtypes = [wt.HWND]
 
 
 def _focus_game():
@@ -277,13 +285,32 @@ def main():
             time.sleep(SCAN_INTERVAL)
             continue
         sent = press_char(ch)
-        if sent:
-            keymux.stamp()   # 登记：pixelbridge 的 gcdleft 门由此知情
+        # ★2026-11-28 审查修复：press_char 返回 False（焦点获取失败/ SendInput 失败）
+        # 表示一个键都没发出去。原实现只在日志里加个「投递失败」字样，却照常
+        # 更新 ok_time、打 ✓、清 fail_streak——失败被静默记成成功，且熔断器
+        # 永远收不到信号。SendInput 换通道后焦点失败概率显著上升，必须硬处理。
+        if not sent:
+            fail_streak += 1
+            if fail_streak >= 6:
+                wait = 300
+                if fail_streak == 6:
+                    log('⚠ 连续6次投递失败（窗口抢不到前台？）——全部键转低频探测')
+                for s in ORDER:
+                    backoff_until[s] = time.time() + wait
+            else:
+                wait = min(30 * (2 ** (fail_streak - 1)), 600)
+                backoff_until[target] = time.time() + wait
+            key_last[target] = time.time() + wait - KEY_CD
+            last_target = target      # 仍轮转，避免卡死单个键
+            log(f'✗ {name} 投递失败（连续{fail_streak}次），退避 {wait}s')
+            time.sleep(GCD)
+            continue
+        keymux.stamp()   # 登记：pixelbridge 的 gcdleft 门由此知情
         key_last[target] = now
         last_press = now
         last_target = target        # 公平轮转：下次从它的下一个开始
         is_refresh = target not in missing_detect   # 例行刷新（buff 其实在身上）
-        log(f'补 {name}（按 {ch}{"，投递失败" if not sent else ""}）{"·例行刷新" if is_refresh else "→ 等待确认"}')
+        log(f'补 {name}（按 {ch}）{"·例行刷新" if is_refresh else "→ 等待确认"}')
         if is_refresh:
             # 例行刷新：本来就在身上，重按只会刷新持续时间，无需确认
             ok_time[target] = time.time()
