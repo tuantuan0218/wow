@@ -30,6 +30,8 @@ SWEEP_EVERY = 90.0      # 全堆扫周期（全堆扫本身要 ~45s，周期必�
 WIN = 1 << 20
 
 # 施法 spellId → 名字（记录里 dur-0x0C 处）
+# ★2026-11-28 修正：10938 曾被误映射为心灵之火，但实测其 dur=3600s——
+#   真心灵之火是 600s / 施法 1006。10938 是另一技能，不能当心火。
 CASTER_NAME = {
     1006: '心灵之火',
     14818: '神圣之灵',
@@ -37,17 +39,23 @@ CASTER_NAME = {
     11334: '精神饱满',
     15473: '暗影形态',
     21562: '真言术：韧',   # 群体韧变体
-    10938: '心灵之火',
 }
 # 施法 id → reader/keeper 用的 buff id（沿用既有 buff id 体系）
 CASTER_TO_BUFFID = {
     1006: 8914,
-    10938: 8914,
     14818: 2791,
     2791: 19852,
     21562: 19852,
     11334: 429959,
     15473: 15473,
+}
+# 施法 id → 期望 dur_ms（用于交叉校验，防止同名不同时长的技能混入）
+CASTER_DUR = {
+    1006: 600000,
+    14818: 3600000,
+    2791: 3600000,
+    21562: 3600000,
+    11334: 900000,
 }
 KNOWN_CASTER_IDS = np.array(sorted(CASTER_NAME.keys()), dtype='<u4')
 
@@ -167,6 +175,10 @@ def scan_regions(regions):
                 caster_id = struct.unpack('<I', cb)[0]
                 if caster_id not in CASTER_NAME:
                     continue
+                # 交叉校验：dur 必须匹配该施法 id 的期望时长（防同名不同时长技能混入）
+                exp_dur = CASTER_DUR.get(caster_id)
+                if exp_dur is not None and abs(int(dur[i]) - exp_dur) > 5000:
+                    continue
                 bsid = CASTER_TO_BUFFID.get(caster_id, caster_id)
                 out.setdefault(bsid, []).append({
                     'addr': hex(dur_va),
@@ -250,14 +262,53 @@ def main():
         time.sleep(0.5)
     hot = sweep_out['hot']
 
+    # ★失联宽限（2026-11-28 端到端验收暴露）：点掉/施放任一 buff 时 aura 池整体
+    # 重建，hot 窗口 1-2 秒扫不到已在身的其他 buff。若不宽限，keeper 会读到
+    # 「三个全没」→ 一口气全补（实测 20:28:12 心火缺失导致灵/韧被误刷）。
+    # 规则：上轮还在、本轮扫不到 → 保留 GRACE 秒（用 end_tick 继续推算剩余），
+    # 超时才真正移除。代价：用户真点掉 buff 时，报告会晚 GRACE 秒。
+    GRACE = 5.0
+    last_seen = {}      # bsid → {'end_tick': int, 'ts': float, 'rec': dict}
     while True:
         t = time.time()
         hot = sweep_out['hot']          # 后台线程随时原子更新
         found = scan_regions([(lo, hi - lo) for lo, hi in hot])
+        now_tick = k32.GetTickCount()
         present = {}
         auras = []
-        for bsid, recs in found.items():
-            best = max(recs, key=lambda r: r['end_left_ms'])
+        for bsid in list(last_seen.keys()) + [b for b in found if b not in last_seen]:
+            recs = found.get(bsid)
+            if recs:
+                best = dict(max(recs, key=lambda r: r['end_left_ms']))
+                best['instances'] = len(recs)
+                last_seen[bsid] = {'end_tick': now_tick + best['end_left_ms'],
+                                   'ts': t, 'rec': best}
+            else:
+                ent = last_seen.get(bsid)
+                if not ent:
+                    continue
+                # 宽限期内：保留（剩余用 end_tick 实时推算，不冻结）
+                if (t - ent['ts']) > GRACE:
+                    last_seen.pop(bsid, None)
+                    continue
+                best = dict(ent['rec'])
+                best['end_left_ms'] = ent['end_tick'] - now_tick
+                if best['end_left_ms'] <= 0:
+                    last_seen.pop(bsid, None)
+                    continue
+                # 失联立刻复核：池搬家时旧记录消失但新地址仍有同施法id记录，
+                # 在 ±4MB 大范围重扫一次（只 1 轮，命中即认）。真点掉则扫不到。
+                a0 = int(ent['rec']['addr'], 16)
+                verify = scan_regions([(a0 - 4 * WIN, 8 * WIN)])
+                vrecs = verify.get(bsid)
+                if vrecs:
+                    vbest = dict(max(vrecs, key=lambda r: r['end_left_ms']))
+                    vbest['instances'] = len(vrecs)
+                    last_seen[bsid] = {'end_tick': now_tick + vbest['end_left_ms'],
+                                       'ts': t, 'rec': vbest}
+                    best = vbest
+                else:
+                    best['instances'] = 0   # 标记：宽限中（本轮未扫到）
             present[bsid] = True
             auras.append({
                 'spellId': bsid,
@@ -267,7 +318,7 @@ def main():
                 'dur_ms': best['dur_ms'],
                 'end_left_ms': best['end_left_ms'],
                 'serial': best['serial'],
-                'instances': len(recs),
+                'instances': best['instances'],
             })
         auras.sort(key=lambda e: e['spellId'])
         write_atomic({'ts': time.time(), 'stale': False, 'count': len(auras),

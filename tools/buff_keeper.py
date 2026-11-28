@@ -103,14 +103,76 @@ def ensure_hwnd():
 _VK = {'/': 0xBF, ',': 0xBC, '.': 0xBE}
 _SC = {'/': 0x35, ',': 0x33, '.': 0x34}   # 扫描码（OEM 键）
 
+# ★2026-11-28 换通道：PostMessage 被客户端拦（消息级不过），改用 SendInput。
+#   关键教训：SendInput 的 INPUT 结构体在 x64 必须是 40 字节（type + union），
+#   旧实现只有 32 字节 → SendInput 返回 0 静默失败，曾被误判为"客户端拦截"。
+#   实弹验收：心火 420s → 595s（满值刷新）。
+import ctypes as _ct
+
+_ULONG_PTR = _ct.c_ulonglong if _ct.sizeof(_ct.c_void_p) == 8 else _ct.c_ulong
+
+
+class _MOUSEINPUT(_ct.Structure):
+    _fields_ = [('dx', wt.LONG), ('dy', wt.LONG), ('mouseData', wt.DWORD),
+                ('dwFlags', wt.DWORD), ('time', wt.DWORD), ('dwExtraInfo', _ULONG_PTR)]
+
+
+class _KEYBDINPUT(_ct.Structure):
+    _fields_ = [('wVk', wt.WORD), ('wScan', wt.WORD), ('dwFlags', wt.DWORD),
+                ('time', wt.DWORD), ('dwExtraInfo', _ULONG_PTR)]
+
+
+class _HARDWAREINPUT(_ct.Structure):
+    _fields_ = [('uMsg', wt.DWORD), ('wParamL', wt.WORD), ('wParamH', wt.WORD)]
+
+
+class _INPUTUNION(_ct.Union):
+    _fields_ = [('mi', _MOUSEINPUT), ('ki', _KEYBDINPUT), ('hi', _HARDWAREINPUT)]
+
+
+class _INPUT(_ct.Structure):
+    _anonymous_ = ('u',)
+    _fields_ = [('type', wt.DWORD), ('u', _INPUTUNION)]
+
+
+user32.SendInput.argtypes = [wt.UINT, ctypes.POINTER(_INPUT), ctypes.c_int]
+user32.SendInput.restype = wt.UINT
+
+
+def _focus_game():
+    """SendInput 需要游戏窗口在前台，否则键进别的窗口"""
+    fg = user32.GetForegroundWindow()
+    k32 = _ct.WinDLL('kernel32')
+    cur = k32.GetCurrentThreadId()
+    fg_tid = user32.GetWindowThreadProcessId(fg, None)
+    tgt_tid = user32.GetWindowThreadProcessId(hwnd, None)
+    user32.AttachThreadInput(cur, fg_tid, True)
+    user32.AttachThreadInput(cur, tgt_tid, True)
+    user32.SetForegroundWindow(hwnd)
+    user32.BringWindowToTop(hwnd)
+    user32.AttachThreadInput(cur, tgt_tid, False)
+    user32.AttachThreadInput(cur, fg_tid, False)
+    time.sleep(0.3)
+    return user32.GetForegroundWindow() == hwnd
+
+
+def _send_vk(vk, down):
+    inp = _INPUT(type=1)
+    inp.ki.wVk = vk
+    inp.ki.wScan = user32.MapVirtualKeyW(vk, 0)
+    inp.ki.dwFlags = 0 if down else 0x0002
+    return user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_INPUT)) == 1
+
+
 def press_char(ch):
-    """PostMessage WM_KEYDOWN/UP 发虚拟键（B 键背包测试验证过的同款格式），返回是否投递成功"""
+    """SendInput 硬件级发键（2026-11-28 换通道）。返回是否发送成功。"""
     vk = _VK[ch]
-    sc = _SC[ch] << 16
-    r1 = user32.PostMessageW(hwnd, 0x0100, vk, 1 | sc | (1 << 30))          # KEYDOWN
+    if not _focus_game():
+        return False
+    ok1 = _send_vk(vk, True)
     time.sleep(0.06)
-    r2 = user32.PostMessageW(hwnd, 0x0101, vk, 1 | sc | (1 << 30) | (1 << 31))  # KEYUP
-    return bool(r1 and r2)
+    ok2 = _send_vk(vk, False)
+    return ok1 and ok2
 
 def read_state():
     """读 aura_data → (missing 列表 或 None, 池是否为空)。None = 数据不可信（陈旧/stale）不动作
