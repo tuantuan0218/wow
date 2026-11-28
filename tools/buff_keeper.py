@@ -199,7 +199,6 @@ class State(NamedTuple):
     urgent: list              # 需要立即补/续的 buff id（缺失 + 快到期）
     left: dict                # spellId -> 剩余秒
     trust: bool               # 数据是否可信（False 时其余字段无意义）
-    dead: bool = False        # 角色已死（游戏真值）——死了绝不补，避免给尸体按键
 
 
 def read_state() -> State:
@@ -211,10 +210,6 @@ def read_state() -> State:
     """
     try:
         d = json.load(open(AURA, encoding='utf-8'))
-        # ★死亡门禁（2026-11-29）：角色死亡时 buff 全消失、内存残留记录不可信。
-        #   dead=true → 返回不可信状态，主循环据此完全停手（不补、不抢前台）。
-        if d.get('dead'):
-            return State(None, False, [], {}, False, dead=True)
         if time.time() - d['ts'] > 5 or d.get('stale'):
             return State(None, False, [], {}, False)
         present = set(d.get('present') or [a['spellId'] for a in d['auras']])
@@ -263,7 +258,6 @@ def main():
     empty_streak = 0      # 连续「池为空」计数（≥3 次才信真空，防池漂移误按）
     ok_time = {sid: time.time() for sid in ORDER}   # 最近一次确认/刷新成功的时刻（例行刷新计时基准）
     last_target = None      # 公平轮转游标：上次尝试的键（修 2026-11-28 饿死 bug）
-    _was_dead = [False]     # 死亡状态变化检测（只在切换时打日志，避免刷屏）
     while time.time() - t0 < dur:
         st = read_state()                 # 具名结构：改字段不再怕解包错位
         missing_detect = st.missing       # 原始缺失（仅真缺失，不含快到期）——T0 打点用
@@ -271,11 +265,7 @@ def main():
         now = time.time()
         if missing is None:
             empty_streak = 0
-            # 死亡时打一次日志（状态变化才打，避免刷屏）
-            if st.dead != _was_dead[0]:
-                log('💀 角色已死亡 → 暂停补 buff（复活后自动恢复）' if st.dead else '💚 已复活 → 恢复补 buff')
-                _was_dead[0] = st.dead
-            time.sleep(SCAN_INTERVAL if not st.dead else 0.2)
+            time.sleep(SCAN_INTERVAL)
             continue
         if pool_empty:
             empty_streak += 1
@@ -349,6 +339,12 @@ def main():
             continue
         # 紧急 = 真缺失 或 快到期；其余才是可跳过的例行刷新
         is_refresh_pre = (target not in missing_detect) and (target not in urgent_list)
+        # ★2026-11-29 关键修复：记录按键前的剩余时间，用于「续期」类补挂的真实确认。
+        # 旧确认判据是「target not in missing」——但快到期续期时它本来就在 present 里，
+        # 死亡时残留记录也在 present 里 → 按键根本没生效也立即判「确认成功」。
+        # 实测：神圣之灵掉到 428s 后被每 5 秒「补上」40 次，剩余时间却没涨过（僵尸记录）。
+        # 新判据：续期必须看到剩余时间实际增加，才能算成功。
+        _left_before = left_sec.get(target)   # None=真缺失（不在 present）
         _t_press = time.perf_counter()
         sent = press_char(ch, urgent=not is_refresh_pre)
         _press_ms = (time.perf_counter() - _t_press) * 1000
@@ -405,13 +401,26 @@ def main():
         # ★2026-11-28 提速：原 30×0.5s=15s 窗口。reader 现 25ms 刷新，实测施法
         # 落地到记录可读约 200-600ms（客户端内部处理），故改 25ms 轮询、上限 3s，
         # 平均确认延迟从 ~1s 降到 ~300ms；超时仅作兜底。
+        # ★2026-11-29 新判据（见 _left_before 注释）：
+        #   - 真缺失（_left_before is None）：present 里出现 target 即成功。
+        #   - 续期（_left_before 有值）：剩余必须比按键前明显增加（>+0.5s，容忍 reader 抖动），
+        #     否则视为按键没生效（游戏不在前台/死亡/僵直）——不能再盲目判成功。
         t_ok0 = time.time()
         while time.time() - t_ok0 < 3.0:
             time.sleep(0.025)
             st2 = read_state()
-            if st2.missing is not None and target not in st2.missing:
-                ok = True
-                break
+            if st2.missing is None:
+                continue
+            if target not in st2.missing:
+                if _left_before is None:
+                    ok = True                 # 真缺失 → 出现了就算补上
+                    break
+                _now_left = st2.left.get(target, 0.0)
+                # 续期成功 = 剩余时间确实跳涨（施法刷新了持续时间）
+                if _now_left > _left_before + 0.5:
+                    ok = True
+                    break
+                # 否则：还在 present 但剩余没涨 → 按键无效，继续等（最终超时判失败）
         if ok:
             if target in _trace:
                 _total = (time.time() - _trace[target]['seen']) * 1000

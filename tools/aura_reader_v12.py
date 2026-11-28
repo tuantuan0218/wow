@@ -65,33 +65,6 @@ KNOWN_CASTER_IDS = np.array(sorted(CASTER_NAME.keys()), dtype='<u4')
 
 SERIAL_LO, SERIAL_HI = 2_800_000, 4_000_000
 DUR_LO, DUR_HI = 5000, 7200000
-
-# ══ 死亡检测（2026-11-29 复盘定案）══
-# 死亡时 buff 全消失，但内存里残留的 aura 记录照常被扫到、剩余时间照常递减——
-# 纯内存判据无法区分生死（实测：死后 reader 仍报「神圣之灵 2748s / 心火 110s」，
-# 差点让 keeper 给尸体补 buff）。唯一可靠信号是游戏自己的 UnitIsDead("player")。
-# BuffProbe 插件每 0.5s 把它写进数字全局 _G.BPDead（1=死/0=活）——数字型全局
-# 外部 pbread.read_number 能直读（table/string 型走查失败，实测 node=None）。
-# reader 低频读它并写进 aura_data；keeper 见 dead=true 整体停手。
-BPDEAD_GLOBAL = 'BPDead'
-_dead_reader = None      # 懒加载的 pbread.GlobalReader（只在读死亡状态时用）
-
-
-def read_dead_flag():
-    """读游戏真值 _G.BPDead：1=死 / 0=活 / None=读不到（插件没 reload 或已下）。
-    读不到时返回 None，调用方按「未知」处理——不能默认活（否则死在错误面上）。"""
-    global _dead_reader
-    try:
-        if _dead_reader is None:
-            import pbread
-            _dead_reader = pbread.GlobalReader(PID)
-        v = _dead_reader.read_number(BPDEAD_GLOBAL)
-        if v is None:
-            return None
-        return 1 if int(round(v)) == 1 else 0
-    except Exception:
-        _dead_reader = None
-        return None
 END_SLACK = 60000
 
 k32 = ctypes.WinDLL('kernel32')
@@ -337,8 +310,6 @@ def main():
     # 改为「扫不到立即 ±2MB 复核」：搬家场景 13ms 内就能找到新地址，
     # 真点掉则复核也找不到、立刻上报。零宽限、零误判。
     last_seen = {}      # bsid → {'end_tick': int, 'ts': float, 'rec': dict}
-    _dead = 0           # 缓存死亡状态（0=活/1=死/-1=未知）；每 0.5s 刷新一次
-    _dead_ts = 0.0
     while True:
         t = time.time()
         # ★探活（2026-11-28 审查修复）：游戏崩溃/重启后必须换句柄，
@@ -358,20 +329,6 @@ def main():
             sweep_out['hot'] = []
             sweep_out['swept'] = False
             time.sleep(2)
-            continue
-        # ★死亡检测（低频，每 0.5s 读一次 _G.BPDead，避免每轮走查全局的开销）
-        if t - _dead_ts >= 0.5:
-            _dead_ts = t
-            d = read_dead_flag()
-            _dead = -1 if d is None else d
-        if _dead == 1:
-            # 已死：内存里的 aura 残留记录不可信，一律不报（清空 present）。
-            # 写 dead=true 让 keeper 停手；stale=False 表示「读取正常，只是人死了」。
-            last_seen.clear()
-            write_atomic({'ts': time.time(), 'stale': False, 'dead': True,
-                          'count': 0, 'pid': PID, 'auras': [], 'present': []})
-            prev_ok = True
-            time.sleep(0.05)
             continue
         hot = sweep_out['hot']          # 后台线程随时原子更新
         found = scan_regions([(lo, hi - lo) for lo, hi in hot])
@@ -430,7 +387,7 @@ def main():
         stale = (not read_ok)
         if not stale:
             prev_ok = True
-        write_atomic({'ts': time.time(), 'stale': stale, 'dead': (_dead == 1),
+        write_atomic({'ts': time.time(), 'stale': stale,
                       'count': len(auras),
                       'pid': PID, 'auras': auras, 'present': sorted(present)})
         n += 1

@@ -75,21 +75,12 @@ f:SetScript("OnUpdate", function(_, dt)
   else
     BuffProbeDB.err = "ERR:" .. tostring(res):sub(1, 60)
   end
-  -- ★死亡检测（2026-11-29）：死亡时 buff 全部消失且内存残留僵尸记录，
-  --   外部 reader 无法从记录判断死活（剩余时间照常递减）。这里把游戏真值
-  --   UnitIsDead("player") 写进全局，reader/keeper 读它做门禁——死了就不补。
-  local okD, isDead = pcall(UnitIsDead, "player")
-  BuffProbeDB.dead = (okD and isDead == true) or false
-  -- ★外部可读的独立数字全局：pbread 的 read_number 只可靠读「数字型全局」，
-  --   table/string 型（BuffProbeDB）外部走查失败（实测 node=None）。
-  --   故把死亡状态单独写一个 number 全局 BPDead（1=死 / 0=活），供外部进程直读。
-  _G.BPDead = (okD and isDead == true) and 1 or 0
 end)
 
 SLASH_BUFFPROBE1 = "/bprobe"
 SlashCmdList["BUFFPROBE"] = function()
   local d = BuffProbeDB
-  print(string.format("[BuffProbe] fire=%ds spirit=%ds fort=%ds dead=%s err=%s",
-    math.floor(d.fire or 0), math.floor(d.spirit or 0), math.floor(d.fort or 0), tostring(d.dead), tostring(d.err or "")))
+  print(string.format("[BuffProbe] fire=%ds spirit=%ds fort=%ds err=%s",
+    math.floor(d.fire or 0), math.floor(d.spirit or 0), math.floor(d.fort or 0), tostring(d.err or "")))
   print("seen: " .. tostring(d.seen or ""))
 end

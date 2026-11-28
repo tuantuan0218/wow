@@ -123,18 +123,16 @@ try:
 except Exception as e:
     ok(False, f'AST 检查异常: {e}')
 
-# ══ 5c. 死亡门禁（2026-11-29：既有的最大盲区——死后给尸体补 buff）══
-print('\n[5c] 死亡门禁')
-ok('dead: bool' in src, 'State 有 dead 字段')
-ok("d.get('dead')" in src, 'read_state 检查 json.dead')
-_deadsrc = open(os.path.join(HERE, 'aura_reader_v12.py'), encoding='utf-8').read()
-ok('BPDead' in _deadsrc, 'reader 读 BPDead 全局')
-ok('read_dead_flag' in _deadsrc, 'reader 有 read_dead_flag 函数')
-ok("'dead': True" in _deadsrc and "'dead': (_dead == 1)" in _deadsrc, 'reader 死亡时清空 auras 并写 dead')
-# 死亡门禁优先级：dead 判定要在 stale 之前
-_db = _deadsrc.index("if _dead == 1:")
-_sw = _deadsrc.index("hot = sweep_out['hot']", _db)
-ok(_db < _sw, '死亡判定在主扫描之前')
+# ══ 5c. 续期确认判据（2026-11-29：给尸体补 buff 的根因）══
+# 旧判据「target not in missing」：快到期续期本就在 present，死亡残留也在 present
+# → 按键没生效也判「成功」，实测神圣之灵 5 秒补 40 次剩余却没涨。
+print('\n[5c] 续期确认判据')
+ok('_left_before' in src, '记录按键前剩余时间 _left_before')
+ok('_now_left > _left_before + 0.5' in src, '续期成功要求剩余确实增加（而非仅 present）')
+ok('if _left_before is None' in src, '真缺失与续期分别判定')
+# 不该再有裸「present 即成功」的旧判据
+ok("if st2.missing is not None and target not in st2.missing:\n                ok = True" not in src,
+   '旧的无条件 present 即成功判据已移除')
 
 # ══ 6. stdout 编码模板 ══
 print('\n[6] 子进程 stdout 编码')
