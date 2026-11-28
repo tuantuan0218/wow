@@ -252,8 +252,10 @@ def main():
         """后台全堆扫（45s）；完成后原子换 hot。绝不阻塞主循环。"""
         while True:
             if sweep_out['busy']:
-                time.sleep(SWEEP_EVERY)
+                time.sleep(SWEEP_EVERY / 2)
                 continue
+            # 进程换代后主循环置 swept=False：立即重扫，不等 90s 周期
+            need_now = not sweep_out.get('swept')
             sweep_out['busy'] = True
             try:
                 t0w = time.time()
@@ -282,6 +284,13 @@ def main():
                 print(f'[sweep-err] {e!r}', flush=True)
             finally:
                 sweep_out['busy'] = False
+            # ★2026-11-28 修复：原循环无 sleep → 扫完立刻再扫，全程霸占 GIL，
+            # 主循环的 25ms 周期被拖到 64ms。这里显式间隔（每次扫 ~45s，
+            # 加 45s 间隔 → 约 90s 一轮，符合 SWEEP_EVERY）。
+            # need_now（进程换代）时跳过等待，立刻重扫。
+            if not need_now:
+                time.sleep(SWEEP_EVERY / 2)
+            need_now = False
 
     sweep_thread = threading.Thread(target=sweep_worker, daemon=True)
     sweep_thread.start()
