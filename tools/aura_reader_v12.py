@@ -366,11 +366,12 @@ def main():
                     continue
                 # ★2026-11-29 去时间宽限（原 GRACE=5s 导致真缺失迟报 5 秒，
                 # 用户实测「点掉心火后 5.1 秒才补上」）。
-                # 改为「立即复核」：本轮热点没扫到 → 马上在 ±2MB 大范围重扫
-                # 一次（约 13ms），命中即认（池搬家），确实没有才判缺失。
-                # 这样搬家误判仍被覆盖，而真缺失只需 <50ms 就上报。
+                # 改为「立即复核」：本轮热点没扫到 → 马上大范围重扫一次，命中即认。
+                # ★2026-11-29 扩到 ±16MB：过地图时整个 aura 池搬很远（实测 hot 从 2 涨到
+                # 20 个碎片窗口，±2MB 复核覆盖不到新地址）→ 误判缺失 → keeper 反复补。
+                # 32MB 复核约 100ms，仅缺失时触发，可接受。
                 a0 = int(ent['rec']['addr'], 16)
-                verify = scan_regions([(a0 - 2 * 1024 * 1024, 4 * 1024 * 1024)])
+                verify = scan_regions([(a0 - 16 * 1024 * 1024, 32 * 1024 * 1024)])
                 vrecs = verify.get(bsid)
                 if vrecs:
                     vbest = dict(max(vrecs, key=lambda r: r['end_left_ms']))
@@ -379,8 +380,14 @@ def main():
                                        'ts': t, 'rec': vbest}
                     best = vbest
                 else:
-                    # 复核也找不到 → 真没了，立刻移除（不等宽限）
+                    # 复核(±16MB)也找不到 → 两种可能：①真被你点掉了 ②过地图记录搬到
+                    # 很远的新池（超出 16MB）。无法区分，故判缺失（让 keeper 补），
+                    # 同时触发一次全堆扫——若只是搬家，sweep 会把新地址纳入 hot，
+                    # 下次你“补”的时候其实它还在，确认判据(剩余不涨)会识别为无效补。
+                    # 过地图碎片化会让 hot 涨到 20+ 窗口，全堆扫能重新合并回收。
                     last_seen.pop(bsid, None)
+                    if not sweep_out['busy']:
+                        sweep_out['swept'] = False      # 触发后台立即全堆扫
                     continue
             present[bsid] = True
             auras.append({
