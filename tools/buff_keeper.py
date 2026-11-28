@@ -148,8 +148,12 @@ user32.BringWindowToTop.argtypes = [wt.HWND]
 
 
 def _focus_game():
-    """SendInput 需要游戏窗口在前台，否则键进别的窗口"""
+    """SendInput 需要游戏窗口在前台，否则键进别的窗口。
+    返回 (是否成功, 原前台窗口)。调用方应在发完键后 _restore_focus 还原——
+    否则用户在别的程序打字时，补 buff 会把焦点永久抢走（真实使用里最烦人的点）。"""
     fg = user32.GetForegroundWindow()
+    if fg == hwnd:
+        return True, None          # 本来就在前台，无需还原
     k32 = _ct.WinDLL('kernel32')
     cur = k32.GetCurrentThreadId()
     fg_tid = user32.GetWindowThreadProcessId(fg, None)
@@ -161,7 +165,14 @@ def _focus_game():
     user32.AttachThreadInput(cur, tgt_tid, False)
     user32.AttachThreadInput(cur, fg_tid, False)
     time.sleep(0.3)
-    return user32.GetForegroundWindow() == hwnd
+    return user32.GetForegroundWindow() == hwnd, fg
+
+
+def _restore_focus(prev):
+    """发完键把焦点还给用户原来的窗口"""
+    if prev:
+        user32.SetForegroundWindow(prev)
+
 
 
 def _send_vk(vk, down):
@@ -172,14 +183,22 @@ def _send_vk(vk, down):
     return user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_INPUT)) == 1
 
 
-def press_char(ch):
-    """SendInput 硬件级发键（2026-11-28 换通道）。返回是否发送成功。"""
+def press_char(ch, urgent=True):
+    """SendInput 硬件级发键（2026-11-28 换通道）。返回是否发送成功。
+    焦点策略（不打扰用户）：
+    - urgent=True（真缺失）：抢前台发键，发完立即还原原窗口
+    - urgent=False（例行刷新）：仅当游戏本来就在前台才发，不抢焦点
+    """
     vk = _VK[ch]
-    if not _focus_game():
+    if not urgent and user32.GetForegroundWindow() != hwnd:
+        return False                    # 例行刷新不打扰用户
+    focused, prev = _focus_game()
+    if not focused:
         return False
     ok1 = _send_vk(vk, True)
     time.sleep(0.06)
     ok2 = _send_vk(vk, False)
+    _restore_focus(prev)
     return ok1 and ok2
 
 def read_state():
@@ -284,7 +303,15 @@ def main():
             log('让路 pixelbridge（1.4s 内有发键），稍后重试')
             time.sleep(SCAN_INTERVAL)
             continue
-        sent = press_char(ch)
+        is_refresh_pre = target not in missing_detect
+        sent = press_char(ch, urgent=not is_refresh_pre)
+        if not sent and is_refresh_pre:
+            # 例行刷新时用户不在游戏 → 主动不打扰，这不是失败，静默跳过即可
+            # （不能让 fail_streak 增长，否则会把整个 keeper 推进熔断）
+            log(f'跳过 {name} 例行刷新（游戏不在前台）')
+            key_last[target] = now          # 不推进冷却：用户回游戏后随时可刷
+            time.sleep(SCAN_INTERVAL)
+            continue
         # ★2026-11-28 审查修复：press_char 返回 False（焦点获取失败/ SendInput 失败）
         # 表示一个键都没发出去。原实现只在日志里加个「投递失败」字样，却照常
         # 更新 ok_time、打 ✓、清 fail_streak——失败被静默记成成功，且熔断器
