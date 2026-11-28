@@ -260,6 +260,7 @@ def main():
     last_target = None      # 公平轮转游标：上次尝试的键（修 2026-11-28 饿死 bug）
     while time.time() - t0 < dur:
         st = read_state()                 # 具名结构：改字段不再怕解包错位
+        missing_detect = st.missing       # 原始缺失（仅真缺失，不含快到期）——T0 打点用
         missing, pool_empty, urgent_list, left_sec = st.missing, st.pool_empty, st.urgent, st.left
         now = time.time()
         if missing is None:

@@ -83,6 +83,46 @@ ok('import wininput' in src, 'buff_keeper 走共享 wininput，不再各写结�
 ok('_wi.send_vk' in src, '_send_vk 委托给 wininput.send_vk')
 ok('== 1' in src or 'ensure_input_size' in src, '检查 SendInput 返回值/尺寸')
 
+# ══ 5b. 未定义名字静态检查（2026-11-29 亲历：重构把 missing_detect 改名后漏改 4 处引用，
+#        preflight 全绿但运行即 NameError 崩——AST 名字分析能抓，运行时才能抓就太晚）══
+print('\n[5b] 未定义名字静态检查（NameError 预演）')
+try:
+    import ast as _ast
+    _tree = _ast.parse(src)
+    # 收集所有被绑定的名字：赋值/import/函数/类/参数/for/with/comprehension
+    _defined = set(dir(__builtins__)) if not isinstance(__builtins__, dict) else set(__builtins__)
+    _defined |= {'__name__', '__file__', 'self'}
+    for _n in _ast.walk(_tree):
+        if isinstance(_n, (_ast.FunctionDef, _ast.AsyncFunctionDef, _ast.ClassDef)):
+            _defined.add(_n.name)
+            if hasattr(_n, 'args'):
+                for _a in getattr(_n.args, 'args', []) + getattr(_n.args, 'posonlyargs', []) + \
+                        getattr(_n.args, 'kwonlyargs', []):
+                    _defined.add(_a.arg)
+                for _a in (_n.args.vararg, _n.args.kwarg):
+                    if _a:
+                        _defined.add(_a.arg)
+        elif isinstance(_n, _ast.Name) and isinstance(_n.ctx, (_ast.Store, _ast.Del)):
+            _defined.add(_n.id)
+        elif isinstance(_n, _ast.arg):
+            _defined.add(_n.arg)
+        elif isinstance(_n, _ast.Import):
+            for _al in _n.names:
+                _defined.add((_al.asname or _al.name).split('.')[0])
+        elif isinstance(_n, _ast.ImportFrom):
+            for _al in _n.names:
+                _defined.add(_al.asname or _al.name)
+        elif isinstance(_n, _ast.ExceptHandler) and _n.name:
+            _defined.add(_n.name)
+        elif isinstance(_n, (ast.AnnAssign,)) and isinstance(_n.target, _ast.Name):
+            _defined.add(_n.target.id)
+    _undefined = sorted({n.id for n in _ast.walk(_tree)
+                         if isinstance(n, _ast.Name) and isinstance(n.ctx, _ast.Load)
+                         and n.id not in _defined and not n.id.startswith('_ct')})
+    ok(not _undefined, f'无未定义名字引用' + (f' —— 可疑: {_undefined[:8]}' if _undefined else ''))
+except Exception as e:
+    ok(False, f'AST 检查异常: {e}')
+
 # ══ 6. stdout 编码模板 ══
 print('\n[6] 子进程 stdout 编码')
 ok('reconfigure(encoding' in src, 'buff_keeper 有 stdout utf-8 reconfigure（GBK 崩溃坑）')

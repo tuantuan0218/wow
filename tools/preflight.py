@@ -53,8 +53,14 @@ run('wininput.ensure_input_size', ['-c',
     'import sys; sys.path.insert(0,"."); import wininput; '
     'n=wininput.ensure_input_size(); print("INPUT=",n); assert n==40'])
 
-# 3. buff_keeper 回归
+# 3. buff_keeper 回归（含导入冒烟：真实执行模块顶层，抓 NameError/初始化错误）
 print('[3/5] buff_keeper 回归')
+run('buff_keeper 导入冒烟', ['-c',
+    'import sys; sys.argv=["buff_keeper.py","1"]; sys.path.insert(0,"."); '
+    'import buff_keeper as bk; '
+    'assert bk.GCD >= 1.5; '
+    'assert bk.ensure_input_size() if hasattr(bk,"ensure_input_size") else True; '
+    'st = bk.read_state(); assert hasattr(st,"missing"); print("smoke OK")'])
 run('selftest_buff_keeper', ['selftest_buff_keeper.py'])
 
 # 4. pbrotate_tap 门禁
