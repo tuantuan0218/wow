@@ -340,6 +340,24 @@ def main():
             if recs:
                 best = dict(max(recs, key=lambda r: r['end_left_ms']))
                 best['instances'] = len(recs)
+                # ★2026-11-29 治本：buff 被重施时记录会搬到新地址，hot 窗口可能仍指向
+                # 旧地址的那条残留记录（剩余时间短）。表现：游戏里心火满值598s，
+                # reader 却报25s → keeper 以为要补 → 狂补无效（游戏已满）→ 判未确认。
+                # 判据：若本轮读到的剩余比上次骤降 >8s（正常每轮只掉不到1s），
+                # 说明读到的可能是错误/旧记录 → 在旧地址±2MB 复核一次，取剩余最大。
+                _prev = last_seen.get(bsid)
+                if _prev is not None:
+                    _prev_left = _prev['rec']['end_left_ms'] / 1000.0
+                    _now_left = best['end_left_ms'] / 1000.0
+                    if _prev_left - _now_left > 8.0:   # 骤降，疑似记录搬家
+                        a0 = int(_prev['rec']['addr'], 16)
+                        verify = scan_regions([(a0 - 2 * 1024 * 1024, 4 * 1024 * 1024)])
+                        vrecs = verify.get(bsid)
+                        if vrecs:
+                            vbest = dict(max(vrecs, key=lambda r: r['end_left_ms']))
+                            if vbest['end_left_ms'] > best['end_left_ms']:
+                                vbest['instances'] = len(vrecs)
+                                best = vbest          # 复核找到更长剩余 → 用新的（搬家成功）
                 last_seen[bsid] = {'end_tick': now_tick + best['end_left_ms'],
                                    'ts': t, 'rec': best}
             else:
