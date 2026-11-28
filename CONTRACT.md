@@ -67,9 +67,11 @@ Lua 的 `local` 只在其后的作用域生效。把 `local _diagAcc = 0` 写在
 - 用户承担全部账号风险
 
 **回退方式**：删除本条铁律 → 恢复原约束（不读进程内存）。
-实现侧对应：`tools/hp_stream.py`、`tools/aura_reader_v8.py`（仅
+实现侧对应：`tools/aura_reader_v12.py`（仅
 `OpenProcess(VM_READ|QUERY)` + `ReadProcessMemory` 只读链，无写/注入 API）。
-（2026-11-22 勘误：原稿引用的 `pixelbridge.py PB_MEM_READ` 开关并不存在。）
+（2026-11-22 勘误：原稿引用的 `pixelbridge.py PB_MEM_READ` 开关并不存在。
+2026-11-29 更新：原引用的 `hp_stream.py`/`aura_reader_v8.py` 已随旧代 reader 与零消费者血量层清理，
+现役只读链为 v12。）
 
 ## 1. 几何
 

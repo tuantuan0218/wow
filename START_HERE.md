@@ -10,10 +10,9 @@
 | pixelbridge.py | 根目录（约 3800 行） | 像素桥主程序：截屏→解码→规则→发键。`auto` 模式全自动 |
 | PixelBridge 插件 | game_addons/PixelBridge/ | 游戏内色块渲染（机密值 SetText 到固定锚点） |
 | PBRotate 插件 | game_addons/PBRotate/ | 决策导出：算下一技能 → 写宏 PBRNEXT（当前 v11-gcd） |
-| aura_reader_v11.py | tools/ | 光环真值：直接读进程内存，10Hz 写 aura_data.json |
-| buff_keeper.py | tools/ | 自动补 buff：读 aura_data.json → PostMessage 按键（/=心火 ,=神圣 .=韧） |
-| hp_stream.py | tools/ | 血量数据层：10Hz 写 pb_data.json（**地址表硬编码，重启失效**） |
-| lua_probe20.c/.dll | tools/ | 现役进程内探针（校验器旁路 tap v3，解锁器用） |
+| aura_reader_v12.py | tools/ | 光环真值：v12 新布局，~25ms 热窗口 + 全堆扫，写 aura_data.json |
+| buff_keeper.py | tools/ | 自动补 buff：读 aura_data.json → SendInput 按键（/=心火 ,=神圣 .=韧） |
+| auto_recover.py | tools/ | 游戏/tap 看门狗：崩溃→relaunch→盲驱→arm 复验 |
 | CONTRACT.md | 根目录 | 色块协议唯一事实来源（12 格 = 4×3） |
 | CD_CHANNEL_SPEC.md | 根目录 | CDMUX/SWDCD/TGTHASH 三格规范 |
 
@@ -32,7 +31,7 @@
 |---|---|---|
 | README.md | 描述的是 PBFinal + v10.1 时代，早已过时（有横幅） | 本文件 + CONTRACT.md |
 | QUICKSTART.md | 同上，早期工作流 | `python pixelbridge.py --help` / HANDOFF 末尾增量 |
-| tools/aura_reader.py 及 v8/v9/v10 | 三代前的老古董，头部硬编码死 PID | tools/aura_reader_v11.py |
+| tools/aura_reader.py 及 v8/v9/v10 | 已在 2026-11-29 二次考古中删除（旧代） | tools/aura_reader_v12.py |
 | HANDOFF.md 旧增量 | 乱序、部分结论已被后续推翻 | 只读末尾增量 25/26 + 顶部索引 |
 
 ## 两周时间线（2026-11-11 ~ 11-23）
@@ -46,15 +45,15 @@
 ## 常驻进程启动
 
 ```bash
-# 1. 光环真值（常驻，自动探 PID）
-I:\Python314\python.exe -X utf8 -u tools/aura_reader_v11.py
+# 1. 光环真值（常驻，自动探 PID）——v12
+I:\Python314\python.exe -X utf8 -u tools/aura_reader_v12.py
 
-# 2. 自动补 buff（读 aura_data.json）
+# 2. 自动补 buff（读 aura_data.json，SendInput 发键）
 I:\Python314\python.exe -X utf8 -u tools/buff_keeper.py
 
-# 3. 血量数据层（重启后地址失效，需 hp_lock.py 重锁）
-I:\Python314\python.exe -X utf8 -u tools/hp_stream.py <pid>
+# 3. 游戏/tap 看门狗
+I:\Python314\python.exe -X utf8 -u tools/auto_recover.py 30
 
-# 4. 像素桥主程序
+# 4. 像素桥主程序（施法链每拍经 unlocker.read_combat 调 once；hp_stream 已删）
 I:\Python314\python.exe -X utf8 -u pixelbridge.py auto
 ```

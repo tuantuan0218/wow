@@ -12,7 +12,8 @@ src = open(os.path.join(HERE, 'flash_tap.py'), encoding='utf-8').read()
 # 顶层 find_L 读真进程；本 python 进程没有 Lua VM——替假 L（nosuch 命令不触达）
 src = src.replace("L = find_L()\nassert L, 'L 未找到（角色可能未进世界）'",
                   "L = 0x1234")
-ns = {'__name__': 'flash_tap_verify'}
+ns = {'__name__': 'flash_tap_verify',
+      '__file__': os.path.join(HERE, 'flash_tap.py')}  # flash_tap 顶层用 __file__ 定位脚本目录
 exec(compile(src, 'flash_tap.py', 'exec'), ns)
 
 sc = ns['build_shellcode_v4'](0x7ff600000000)
