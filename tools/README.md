@@ -14,6 +14,7 @@
 | `flash_tap.py` | v4.6 偷梁换柱 shellcode：argmode 0=number/1=keep/2=zero/**3=string**；`call --str` = RunScript 通道 | 由 unlocker 编排，勿直调 |
 | `wowtap_precheck.py` | 靶预检：实测白名单为主 + 静态 div 扫描；只有 OK 可进产线 | `python wowtap_precheck.py <pid> <API名>` |
 | `keymux.py` | 跨进程发键互斥（库）：pixelbridge ↔ keeper stamp/free | 库 |
+| `wininput.py` | SendInput 硬件级发键共享层（库）：x64 INPUT 结构体 40B + 尺寸自检 + 返回值检查 | 库 |
 | `aura_reader_v12.py` | 光环真值：v12 新布局（施法id@dur-0xC、状态位@dur+8、serial 2.8M~4.0M），~25ms 热窗口 + ~90s 全堆扫，原子写 `aura_data.json` | 常驻 |
 | `buff_keeper.py` | 自动补 buff：读 aura_data.json → **SendInput**（2026-11-28 由 PostMessage 换道；INPUT 必须 40B） | 常驻 |
 | `auto_recover.py` | 游戏/tap 看门狗：崩溃→relaunch→盲驱→arm→strlen 复验（不监控 reader/keeper） | 常驻 |
@@ -29,8 +30,10 @@
 
 | 文件 | 作用 |
 |---|---|
-| `_verify_v46.py` | shellcode v4.6 离线验证（不需游戏进程）：长度/特征/capstone 跳转边界 |
+| `preflight.py` | **产线改动后先跑这个**：串起全部离线自测（语法/结构体/keeper 回归/门禁/shellcode），全绿再上游戏。已挂 pre-commit |
+| `selftest_buff_keeper.py` | buff_keeper 回归 16 项（GCD 硬约束/比例顺序/具名返回/轮转/发键/编码） |
 | `selftest_pbrotate_tap.py` | 主环门禁 11 项断言（stub 注入，零进程） |
+| `_verify_v46.py` | shellcode v4.6 离线验证（不需游戏进程）：长度/特征/capstone 跳转边界 |
 
 ## 运行时产物（勿手编）
 

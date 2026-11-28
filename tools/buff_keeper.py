@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # buff_keeper.py - 自动补 buff（pixelbridge 复活版，独立轻量）
-# 检测：tools\aura_data.json（aura_reader 内存真值，10Hz）
-# 补挂：PostMessage WM_KEYDOWN/UP（虚拟键；B 键背包测试验证格式）
+# 检测：tools\aura_data.json（aura_reader_v12 内存真值，~25ms 热窗口）
+# 补挂：SendInput 硬件级发键（2026-11-28 由 PostMessage 换道；走 tools/wininput.py）
 # 键位（2026-11-17 用户定案）：/=心灵之火 ,=神圣之灵 .=真言术：韧（暗影形态用户自管）
 # 优先序：心火 > 神圣 > 韧；单键冷却 180s；确认成功后按键独立长冷却
 # 2026-11-23 修复（reviewer 复核）：
@@ -10,6 +10,7 @@
 #   ②删 Escape 前置键（聊天框没开时会打开游戏菜单，副作用大于收益）
 #   ③每次按键前校验窗口存活，游戏重启自动重探 hwnd/PID
 import ctypes, ctypes.wintypes as wt, json, time, sys, os
+from typing import NamedTuple
 import sys as _sys
 try:
     _sys.stdout.reconfigure(encoding='utf-8', errors='replace')
@@ -121,36 +122,11 @@ _SC = {'/': 0x35, ',': 0x33, '.': 0x34}   # 扫描码（OEM 键）
 #   关键教训：SendInput 的 INPUT 结构体在 x64 必须是 40 字节（type + union），
 #   旧实现只有 32 字节 → SendInput 返回 0 静默失败，曾被误判为"客户端拦截"。
 #   实弹验收：心火 420s → 595s（满值刷新）。
-import ctypes as _ct
+#   2026-11-29：结构体与发键实现已抽到 tools/wininput.py（共享，带尺寸自检），
+#   本文件不再各写一份——避免同一坑在多个发键方各踩一次。
+import wininput as _wi
+_wi.ensure_input_size()          # 启动即自检 INPUT==40B，错了立刻炸而不是静默失败
 
-_ULONG_PTR = _ct.c_ulonglong if _ct.sizeof(_ct.c_void_p) == 8 else _ct.c_ulong
-
-
-class _MOUSEINPUT(_ct.Structure):
-    _fields_ = [('dx', wt.LONG), ('dy', wt.LONG), ('mouseData', wt.DWORD),
-                ('dwFlags', wt.DWORD), ('time', wt.DWORD), ('dwExtraInfo', _ULONG_PTR)]
-
-
-class _KEYBDINPUT(_ct.Structure):
-    _fields_ = [('wVk', wt.WORD), ('wScan', wt.WORD), ('dwFlags', wt.DWORD),
-                ('time', wt.DWORD), ('dwExtraInfo', _ULONG_PTR)]
-
-
-class _HARDWAREINPUT(_ct.Structure):
-    _fields_ = [('uMsg', wt.DWORD), ('wParamL', wt.WORD), ('wParamH', wt.WORD)]
-
-
-class _INPUTUNION(_ct.Union):
-    _fields_ = [('mi', _MOUSEINPUT), ('ki', _KEYBDINPUT), ('hi', _HARDWAREINPUT)]
-
-
-class _INPUT(_ct.Structure):
-    _anonymous_ = ('u',)
-    _fields_ = [('type', wt.DWORD), ('u', _INPUTUNION)]
-
-
-user32.SendInput.argtypes = [wt.UINT, ctypes.POINTER(_INPUT), ctypes.c_int]
-user32.SendInput.restype = wt.UINT
 # HWND 是 64 位指针，不声明 restype 会被截断成 c_int → 前台比较永远失败
 user32.GetForegroundWindow.restype = wt.HWND
 user32.GetForegroundWindow.argtypes = []
@@ -168,7 +144,7 @@ def _focus_game():
     fg = user32.GetForegroundWindow()
     if fg == hwnd:
         return True, None          # 本来就在前台，无需还原
-    k32 = _ct.WinDLL('kernel32')
+    k32 = ctypes.WinDLL('kernel32')
     cur = k32.GetCurrentThreadId()
     fg_tid = user32.GetWindowThreadProcessId(fg, None)
     tgt_tid = user32.GetWindowThreadProcessId(hwnd, None)
@@ -192,11 +168,7 @@ def _restore_focus(prev):
 
 
 def _send_vk(vk, down):
-    inp = _INPUT(type=1)
-    inp.ki.wVk = vk
-    inp.ki.wScan = user32.MapVirtualKeyW(vk, 0)
-    inp.ki.dwFlags = 0 if down else 0x0002
-    return user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_INPUT)) == 1
+    return _wi.send_vk(vk, down)
 
 
 def press_char(ch, urgent=True):
@@ -217,22 +189,29 @@ def press_char(ch, urgent=True):
     _restore_focus(prev)
     return ok1 and ok2
 
-def read_state():
-    """读 aura_data → (missing 列表 或 None, 池是否为空, 紧急列表)。
-    None = 数据不可信（陈旧/stale）不动作。
-    ★2026-11-28：新增紧急判定。原实现只区分「在/不在」，导致快到期（如心火剩 14s）
-    被当作「例行刷新」→ 游戏不在前台时被跳过 → 白白掉 buff 再补。
-    现在三档：
+class State(NamedTuple):
+    """read_state 的返回结构。
+    ★2026-11-29 复盘：此函数返回值曾在 2 天内被扩了 2 次（2→3→4 元组），
+    每次都漏改某个调用点的解包 → ValueError 崩死 keeper（d98dbf4/faf229d）。
+    改用具名结构：新增字段只加属性，调用方按名取，不再依赖位置解包。"""
+    missing: list | None      # None = 数据不可信（陈旧/stale），不动作
+    pool_empty: bool          # auras 列表本身为空（池漂移/真空）
+    urgent: list              # 需要立即补/续的 buff id（缺失 + 快到期）
+    left: dict                # spellId -> 剩余秒
+    trust: bool               # 数据是否可信（False 时其余字段无意义）
+
+
+def read_state() -> State:
+    """读 aura_data，返回具名 State（见上）。
+    三档判定：
       - 缺失（present 里没有）     → 紧急，抢焦点补
-      - 快到期（剩余 < 阈值）      → 紧急，抢焦点续（掉之前续上，玩家无感）
-      - 到点（REFRESH_AT 超时）    → 例行，不打扰用户
+      - 快到期（剩余 < URGENT_LEFT）→ 紧急，抢焦点续（掉之前续上，玩家无感）
+      - 到点（剩余 < REFRESH_AT）  → 例行，不打扰用户
     """
     try:
         d = json.load(open(AURA, encoding='utf-8'))
-        if time.time() - d['ts'] > 5:
-            return None, False, [], {}
-        if d.get('stale'):
-            return None, False, [], {}
+        if time.time() - d['ts'] > 5 or d.get('stale'):
+            return State(None, False, [], {}, False)
         present = set(d.get('present') or [a['spellId'] for a in d['auras']])
         missing = [sid for sid in ORDER if sid not in present]
         left = {a['spellId']: a['end_left_ms'] / 1000.0 for a in d.get('auras', [])}
@@ -241,9 +220,9 @@ def read_state():
             thr = URGENT_LEFT.get(sid)
             if thr is not None and sid not in missing and left.get(sid, 1e9) < thr:
                 urgent.append(sid)            # 快到期：掉之前续上
-        return missing, len(d['auras']) == 0, urgent, left
+        return State(missing, len(d['auras']) == 0, urgent, left, True)
     except Exception:
-        return None, False, [], {}      # ★四元组（曾漏改致 ValueError 崩死）
+        return State(None, False, [], {}, False)
 
 def log(msg):
     """毫秒级时间戳（2026-11-28：秒级精度不足以定位延迟）"""
@@ -280,8 +259,8 @@ def main():
     ok_time = {sid: time.time() for sid in ORDER}   # 最近一次确认/刷新成功的时刻（例行刷新计时基准）
     last_target = None      # 公平轮转游标：上次尝试的键（修 2026-11-28 饿死 bug）
     while time.time() - t0 < dur:
-        missing_detect, pool_empty, urgent_list, left_sec = read_state()
-        missing = missing_detect
+        st = read_state()                 # 具名结构：改字段不再怕解包错位
+        missing, pool_empty, urgent_list, left_sec = st.missing, st.pool_empty, st.urgent, st.left
         now = time.time()
         if missing is None:
             empty_streak = 0
@@ -418,8 +397,8 @@ def main():
         t_ok0 = time.time()
         while time.time() - t_ok0 < 3.0:
             time.sleep(0.025)
-            m2, _pe, _urg, _lv = read_state()
-            if m2 is not None and target not in m2:
+            st2 = read_state()
+            if st2.missing is not None and target not in st2.missing:
                 ok = True
                 break
         if ok:

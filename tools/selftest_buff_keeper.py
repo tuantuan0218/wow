@@ -1,0 +1,98 @@
+# -*- coding: utf-8 -*-
+# selftest_buff_keeper.py — buff_keeper 回归自测（不需要游戏进程、不读真实内存）
+#
+# 为什么有这个文件（2026-11-29 复盘）：
+#   2026-11-27~29 三天里 buff_keeper 被修改 21 次，其中 4 个 bug 是「本可离线发现」的：
+#     1. read_state 返回值元组漏改 → ValueError 崩死 keeper（改了 2 次都没改全）
+#     2. INPUT 结构体 32B（应 40B）→ SendInput 返回 0 静默失败，被误判「客户端拦截」
+#     3. GCD 设成 50ms → 第二三个 buff 施法被游戏 1.5s 全局冷却吞掉
+#     4. 调度固定优先级 → 排尾的韧 25 分钟没被补过（饿死）
+#   这些都能在零进程下用断言守住。本文件就是那道护栏——每次改完先跑它。
+#
+# 用法: python selftest_buff_keeper.py     # 全过打印 ALL PASS
+import sys, os, time, json, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+
+PASS = 0
+FAIL = 0
+
+
+def ok(cond, msg):
+    global PASS, FAIL
+    if cond:
+        PASS += 1
+        print(f'  [PASS] {msg}')
+    else:
+        FAIL += 1
+        print(f'  [FAIL] {msg}')
+
+
+# ══ 1. wininput：INPUT 尺寸（x64=40B）——直接把 2026-11-28 血泪坑钉死 ══
+print('\n[1] wininput INPUT 结构体尺寸')
+import wininput
+try:
+    n = wininput.ensure_input_size()
+    ok(ctypes_size := (__import__('ctypes').sizeof(wininput.INPUT)), f'sizeof(INPUT)={n}')
+    if __import__('ctypes').sizeof(__import__('ctypes').c_void_p) == 8:
+        ok(n == 40, f'x64 下必须 40B，实际 {n}B')
+    # 键位：keybd part 至少 24B（wVk2+wScan2+dwFlags4+time4+dwExtraInfo8）
+    ok(__import__('ctypes').sizeof(wininput._KEYBDINPUT) == 24,
+       f'sizeof(KEYBDINPUT)={__import__("ctypes").sizeof(wininput._KEYBDINPUT)}（应 24）')
+except Exception as e:
+    ok(False, f'wininput 自检异常: {e}')
+
+# ══ 2. buff_keeper：GCD 必须 ≥ 1.5s（游戏全局冷却） ══
+print('\n[2] GCD 硬约束（≥1.5s 全局冷却）')
+import importlib.util
+
+# 不直接 import buff_keeper（它会探进程/开 hwnd）。用 AST 抽常量。
+import ast
+src = open(os.path.join(HERE, 'buff_keeper.py'), encoding='utf-8').read()
+tree = ast.parse(src)
+consts = {}
+for node in tree.body:
+    if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+        try:
+            consts[node.targets[0].id] = ast.literal_eval(node.value)
+        except Exception:
+            pass
+ok(consts.get('GCD', 0) >= 1.5, f'GCD={consts.get("GCD")} 必须 ≥1.5（游戏全局冷却）')
+ok(consts.get('SCAN_INTERVAL', 1) <= 0.1, f'SCAN_INTERVAL={consts.get("SCAN_INTERVAL")} 应 ≤0.1s')
+ok(0 < consts.get('URGENT_RATIO', 0) < consts.get('REFRESH_RATIO', 1) < 1,
+   f'0 < URGENT_RATIO={consts.get("URGENT_RATIO")} < REFRESH_RATIO={consts.get("REFRESH_RATIO")} < 1'
+   '（紧急阈值须小于例行阈值；坑：原注释写 35%/25% 代码是 20%/15%）')
+
+# ══ 3. read_state 返回具名结构（防元组漏改） ══
+print('\n[3] read_state 返回 NamedTuple（防解包漏改）')
+ok('class State(NamedTuple)' in src, 'read_state 返回具名 State，而非裸元组')
+_calls = src.count('= read_state()')          # 只数赋值调用，不含 def 定义行
+ok(_calls == 2, f'read_state 赋值调用点应 2 处（主循环+确认窗），实际 {_calls}')
+ok('st.missing' in src and 'st2.missing' in src, '两个调用点都按 .missing 属性取，不再位置解包')
+
+# ══ 4. 调度公平轮转（防饿死） ══
+print('\n[4] 调度公平轮转')
+ok('_start = (ORDER.index(last_target)' in src, '存在「从上次的下一个开始」的游标轮转')
+ok('last_target' in src, '维护 last_target 游标')
+
+# ══ 5. 发键走共享层，且检查返回值 ══
+print('\n[5] 发键路径')
+ok('import wininput' in src, 'buff_keeper 走共享 wininput，不再各写结构体')
+ok('_wi.send_vk' in src, '_send_vk 委托给 wininput.send_vk')
+ok('== 1' in src or 'ensure_input_size' in src, '检查 SendInput 返回值/尺寸')
+
+# ══ 6. stdout 编码模板 ══
+print('\n[6] 子进程 stdout 编码')
+ok('reconfigure(encoding' in src, 'buff_keeper 有 stdout utf-8 reconfigure（GBK 崩溃坑）')
+ac = open(os.path.join(HERE, 'auto_recover.py'), encoding='utf-8').read() if os.path.exists(os.path.join(HERE, 'auto_recover.py')) else ''
+ok('reconfigure(encoding' in ac, 'auto_recover 也有（同款坑曾二次踩）')
+
+print(f'\n{"="*50}')
+if FAIL == 0:
+    print(f'ALL PASS ({PASS} 项断言)')
+    sys.exit(0)
+else:
+    print(f'FAILED: {FAIL} 失败 / {PASS} 通过')
+    sys.exit(1)
