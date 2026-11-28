@@ -304,12 +304,11 @@ def main():
     hot = sweep_out['hot']
     prev_ok = False          # 上次是否成功读到数据（供 stale 判定）
 
-    # ★失联宽限（2026-11-28 端到端验收暴露）：点掉/施放任一 buff 时 aura 池整体
-    # 重建，hot 窗口 1-2 秒扫不到已在身的其他 buff。若不宽限，keeper 会读到
-    # 「三个全没」→ 一口气全补（实测 20:28:12 心火缺失导致灵/韧被误刷）。
-    # 规则：上轮还在、本轮扫不到 → 保留 GRACE 秒（用 end_tick 继续推算剩余），
-    # 超时才真正移除。代价：用户真点掉 buff 时，报告会晚 GRACE 秒。
-    GRACE = 5.0
+    # ★失联处理（2026-11-29 定案）：点掉/施放任一 buff 时 aura 池整体重建，
+    # hot 窗口会短暂扫不到已在身的其他 buff。但**不能用时间宽限**——
+    # 原 GRACE=5s 让真缺失也迟报 5 秒（实测点掉心火 5.1s 才补）。
+    # 改为「扫不到立即 ±2MB 复核」：搬家场景 13ms 内就能找到新地址，
+    # 真点掉则复核也找不到、立刻上报。零宽限、零误判。
     last_seen = {}      # bsid → {'end_tick': int, 'ts': float, 'rec': dict}
     while True:
         t = time.time()
@@ -347,19 +346,12 @@ def main():
                 ent = last_seen.get(bsid)
                 if not ent:
                     continue
-                # 宽限期内：保留（剩余用 end_tick 实时推算，不冻结）
-                if (t - ent['ts']) > GRACE:
-                    last_seen.pop(bsid, None)
-                    continue
-                best = dict(ent['rec'])
-                best['end_left_ms'] = ent['end_tick'] - now_tick
-                if best['end_left_ms'] <= 0:
-                    last_seen.pop(bsid, None)
-                    continue
-                # 失联立刻复核：池搬家时旧记录消失但新地址仍有同施法id记录，
-                # 在 ±4MB 大范围重扫一次（只 1 轮，命中即认）。真点掉则扫不到。
+                # ★2026-11-29 去时间宽限（原 GRACE=5s 导致真缺失迟报 5 秒，
+                # 用户实测「点掉心火后 5.1 秒才补上」）。
+                # 改为「立即复核」：本轮热点没扫到 → 马上在 ±2MB 大范围重扫
+                # 一次（约 13ms），命中即认（池搬家），确实没有才判缺失。
+                # 这样搬家误判仍被覆盖，而真缺失只需 <50ms 就上报。
                 a0 = int(ent['rec']['addr'], 16)
-                # 复核范围用固定的 4MB（不跟随 WIN 缩小——复核要覆盖池搬家距离）
                 verify = scan_regions([(a0 - 2 * 1024 * 1024, 4 * 1024 * 1024)])
                 vrecs = verify.get(bsid)
                 if vrecs:
@@ -369,7 +361,9 @@ def main():
                                        'ts': t, 'rec': vbest}
                     best = vbest
                 else:
-                    best['instances'] = 0   # 标记：宽限中（本轮未扫到）
+                    # 复核也找不到 → 真没了，立刻移除（不等宽限）
+                    last_seen.pop(bsid, None)
+                    continue
             present[bsid] = True
             auras.append({
                 'spellId': bsid,
