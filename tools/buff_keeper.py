@@ -130,6 +130,11 @@ _wi.ensure_input_size()          # 启动即自检 INPUT==40B，错了立刻炸�
 # HWND 是 64 位指针，不声明 restype 会被截断成 c_int → 前台比较永远失败
 user32.GetForegroundWindow.restype = wt.HWND
 user32.GetForegroundWindow.argtypes = []
+# PostMessage 发键（后台可用）：HWND 必须声明为 c_void_p，否则 64 位指针被截断 → 发错窗口
+user32.PostMessageW.argtypes = [ctypes.c_void_p, wt.UINT, ctypes.c_size_t, ctypes.c_void_p]
+user32.PostMessageW.restype = wt.BOOL
+user32.MapVirtualKeyW.argtypes = [wt.UINT, wt.UINT]
+user32.MapVirtualKeyW.restype = wt.UINT
 user32.SetForegroundWindow.argtypes = [wt.HWND]
 user32.SetForegroundWindow.restype = wt.BOOL
 user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
@@ -171,21 +176,51 @@ def _send_vk(vk, down):
     return _wi.send_vk(vk, down)
 
 
-def press_char(ch, urgent=True):
-    """SendInput 硬件级发键（2026-11-28 换通道）。返回是否发送成功。
-    焦点策略（不打扰用户）：
-    - urgent=True（真缺失）：抢前台发键，发完立即还原原窗口
-    - urgent=False（例行刷新）：仅当游戏本来就在前台才发，不抢焦点
+# PostMessage 发键参数（WM_KEYDOWN/WM_KEYUP）
+_WM_KEYDOWN = 0x0100
+_WM_KEYUP = 0x0101
+
+
+def post_char(ch):
+    """PostMessage 直接投递按键到游戏窗口——★不需要游戏在前台★。
+
+    ★2026-11-29 真机验证（用户实弹）：PostMessage 发 VK_OEM_2('/') 三次，
+    reader 报心火剩余 146s→598s，施法成功。这是绕开「后台抢前台发键失败」
+    （实测连续15次/105秒才成功）的关键突破。
+    PostMessage 原理是投递 WM_KEYDOWN/UP 到目标窗口的消息队列，与前台无关，
+    所以游戏在后台、你在别的程序打字时都能触发施法。
+
+    返回 True 表示消息投递成功（≠ 游戏一定执行，真实确认仍靠 read_state 看剩余是否涨）。
     """
     vk = _VK[ch]
-    if not urgent and user32.GetForegroundWindow() != hwnd:
-        return False                    # 例行刷新不打扰用户
+    scan = user32.MapVirtualKeyW(vk, 0)
+    lp_down = 1 | (scan << 16)
+    try:
+        ok1 = user32.PostMessageW(ctypes.c_void_p(hwnd), _WM_KEYDOWN, vk, ctypes.c_void_p(lp_down))
+        time.sleep(0.03)
+        ok2 = user32.PostMessageW(ctypes.c_void_p(hwnd), _WM_KEYUP, vk,
+                                  ctypes.c_void_p(lp_down | 0xC0000000))
+        return bool(ok1) and bool(ok2)
+    except Exception:
+        return False
+
+
+def press_char(ch, urgent=True):
+    """发键：PostMessage 优先（不需前台），失败兜底 SendInput（需抢前台）。
+    返回是否至少有一个通道投递成功。真实是否生效仍由调用方 read_state 确认。
+    - 不再因「游戏不在前台」而跳过——PostMessage 后台可用。
+    - SendInput 兜底仅在 PostMessage 投递失败时用（极少数窗口消息被拒的情况）。
+    """
+    # 通道1：PostMessage（后台可用、不打扰用户、不抢焦点）
+    if post_char(ch):
+        return True
+    # 通道2：SendInput 兜底（需前台，抢焦点后立刻还原）
     focused, prev = _focus_game()
     if not focused:
         return False
-    ok1 = _send_vk(vk, True)
-    time.sleep(0.004)          # keydown→keyup 只需几毫秒；原 60ms 是纯延迟
-    ok2 = _send_vk(vk, False)
+    ok1 = _send_vk(_VK[ch], True)
+    time.sleep(0.004)
+    ok2 = _send_vk(_VK[ch], False)
     _restore_focus(prev)
     return ok1 and ok2
 

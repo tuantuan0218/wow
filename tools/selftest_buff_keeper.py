@@ -143,6 +143,17 @@ ok('ALL_KEYS_STOP' not in src and 'for s in ORDER:\n                    backoff_
 ok('min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)' in src, '退避快重试：0.3s起、封顶8s（游戏不在前台时快速重抢前台）')
 ok('while time.time() - t_ok0 < 0.8' in src, '确认超时 0.8s（原3s浪费，补挂实测200ms内落地）')
 
+# ══ 5e. PostMessage 发键通道（2026-11-29 后台补挂突破）══
+print('\n[5e] PostMessage 发键')
+ok('def post_char' in src, '有 post_char（PostMessage 通道）')
+ok('PostMessageW' in src, '用 PostMessageW 直接投递按键')
+ok('user32.PostMessageW.argtypes' in src, 'PostMessageW 声明 argtypes（防 HWND 截断）')
+# press_char 体内：post_char 调用必须在 _focus_game() 调用之前
+_pc = src.index('def press_char')
+_body = src[_pc:_pc + 600]
+ok(_body.index('post_char(ch)') < _body.index('_focus_game()'), 'PostMessage 优先于 SendInput 抢前台')
+ok('_WM_KEYDOWN' in src and '_WM_KEYUP' in src, 'WM_KEYDOWN/UP 常量')
+
 # ══ 6. stdout 编码模板 ══
 print('\n[6] 子进程 stdout 编码')
 ok('reconfigure(encoding' in src, 'buff_keeper 有 stdout utf-8 reconfigure（GBK 崩溃坑）')
