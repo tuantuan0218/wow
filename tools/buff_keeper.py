@@ -57,22 +57,24 @@ KEY_CD_OK = {                        # 确认成功后冷却统一 60s（键=rea
     2791: 60.0,
     19852: 60.0,
 }
-GCD = 0.05                           # 全局施法间隔（毫秒级响应：确认后 50ms 即可下一次）
+# ★2026-11-28 关键教训：GCD 不能设成毫秒级！
+# 游戏施法有约 1.5 秒全局冷却，按键太快 → 第二、三个 buff 的施法被吞
+# → 确认失败 → 退避 30 秒 → 用户体感「等了半分钟才补上」（实测 22:43:10
+# 三个 buff 同时缺，韧 166ms 成功、灵 3 秒未确认、33 秒后才重试）。
+# 1.6 秒 = 1.5s GCD + 0.1s 余量。
+GCD = 1.6
 SCAN_INTERVAL = 0.05                 # 检测周期（reader 25ms 写一次，50ms 轮询足够）
-# 例行刷新间隔（2026-11-23：缓存池永不清理导致在场判定被污染——改为定时无脑刷新保底，
-# 检测只当快速通道。心火 10min 时长 → 5min 刷一次永不掉；韧/神圣 1h → 25min）
-REFRESH_AT = {
-    8914: 300.0,
-    2791: 1500.0,
-    19852: 1500.0,
-}
-# ★紧急续期阈值（秒）：剩余低于此值就抢焦点续上，不等它掉。
-# 心火 600s 时长 → 剩 90s 就该续；灵/韧 3600s → 剩 300s 续（留足 5 分钟余量）。
-URGENT_LEFT = {
-    8914: 90.0,
-    2791: 300.0,
-    19852: 300.0,
-}
+# ★2026-11-28 用户要求：三个 buff 用统一参数，不再分别配置。
+# 取最短时长（心火 600s）为基准，保证心火不掉档；对灵/韧（3600s）刷得更勤，
+# 代价是稍多耗蓝，但行为一致、可预测。
+# 例行刷新：每 240s（心火时长的 40%，留有充足提前量）
+REFRESH_EVERY = 240.0
+# 紧急续期：剩 150s 就抢焦点续（心火 600s 的 25%）
+URGENT_LEFT_ALL = 150.0
+REFRESH_AT = {sid: REFRESH_EVERY for sid in ORDER}
+# ★2026-11-28 用户要求：三 buff 统一阈值。
+# 剩 150s 就抢焦点续（以最短的心火 600s 为准，避免各 buff 行为不一致）。
+URGENT_LEFT = {sid: URGENT_LEFT_ALL for sid in ORDER}
 # 紧急续期后的短保护期（秒）：防止 reader 刷新前重复续同一 buff。
 # 施法落地到 reader 反映通常 <1s，5 秒足够宽裕。
 URGENT_CD = 5.0
@@ -242,13 +244,19 @@ def read_state():
         return None, False, []      # ★三元组：曾漏改致 ValueError 崩死
 
 def log(msg):
-    line = f"{time.strftime('%H:%M:%S')} {msg}"
+    """毫秒级时间戳（2026-11-28：秒级精度不足以定位延迟）"""
+    t = time.time()
+    line = f"{time.strftime('%H:%M:%S', time.localtime(t))}.{int(t % 1 * 1000):03d} {msg}"
     print(line, flush=True)
     try:
         with open(LOG, 'a', encoding='utf-8') as f:
             f.write(line + '\n')
     except Exception:
         pass
+
+
+# 延迟追踪：从「首次看到缺失」到「确认补上」的全链路打点
+_trace = {}
 
 def main():
     dur = float(sys.argv[1]) if len(sys.argv) > 1 else 1e18
@@ -290,6 +298,11 @@ def main():
             missing = list(ORDER)
         else:
             empty_streak = 0
+        # ★延迟追踪：真缺失首次被发现时打点（毫秒级）
+        for sid in missing_detect:
+            if sid not in _trace:
+                _trace[sid] = {'seen': now}
+                log(f'[T0] 检测到 {KEYMAP[sid][1]} 缺失')
         if not missing:
             # 检测层面全在：先看有没有「快到期」需要紧急续（掉之前续上），
             # 再看例行刷新到点（缓存池污染免疫的保底层）
@@ -298,6 +311,7 @@ def main():
                 missing = [sid for sid in ORDER
                            if now - ok_time.get(sid, 0) > REFRESH_AT[sid]]
             if not missing:
+                _trace.clear()      # 全员正常 → 清追踪
                 time.sleep(SCAN_INTERVAL)
                 continue
         if now - last_press < GCD:
@@ -342,12 +356,20 @@ def main():
             continue
         # 紧急 = 真缺失 或 快到期；其余才是可跳过的例行刷新
         is_refresh_pre = (target not in missing_detect) and (target not in urgent_list)
+        _t_press = time.perf_counter()
         sent = press_char(ch, urgent=not is_refresh_pre)
+        _press_ms = (time.perf_counter() - _t_press) * 1000
+        if target in _trace:
+            log(f'[T1] {name} 发键完成 {_press_ms:.0f}ms'
+                f'（距 T0 {(time.time()-_trace[target]["seen"])*1000:.0f}ms）')
         if not sent and is_refresh_pre:
-            # 例行刷新时用户不在游戏 → 主动不打扰，这不是失败，静默跳过即可
-            # （不能让 fail_streak 增长，否则会把整个 keeper 推进熔断）
-            log(f'跳过 {name} 例行刷新（游戏不在前台）')
-            key_last[target] = now          # 不推进冷却：用户回游戏后随时可刷
+            # 例行刷新时用户不在游戏 → 主动不打扰，静默跳过（不推进 fail_streak）。
+            # ★2026-11-28：但不能推进 ok_time 之外还什么都不做——心火 5 分钟
+            # 例行一次，跳过就浪费了一个周期，可能掉光。故记下「跳过时刻」，
+            # 下次例行提前到 1 分钟后重试（而不是等满 REFRESH_AT）。
+            log(f'跳过 {name} 例行刷新（游戏不在前台），静默重试')
+            ok_time[target] = time.time() - REFRESH_AT[target] + 60.0
+            key_last[target] = now
             time.sleep(SCAN_INTERVAL)
             continue
         # ★2026-11-28 审查修复：press_char 返回 False（焦点获取失败/ SendInput 失败）
@@ -363,7 +385,10 @@ def main():
                 for s in ORDER:
                     backoff_until[s] = time.time() + wait
             else:
-                wait = min(30 * (2 ** (fail_streak - 1)), 600)
+                # ★2026-11-28：改为短退避。原 30s×2^n 太粗暴——多数失败是
+                # 「游戏 GCD 还没转完」或「施法刚落地 reader 还没看到」，
+                # 1.6 秒（GCD）后再试就行。只有连续多次才逐步拉长。
+                wait = min(2.0 * (2 ** (fail_streak - 1)), 60)
                 backoff_until[target] = time.time() + wait
             key_last[target] = time.time() + wait - KEY_CD
             last_target = target      # 仍轮转，避免卡死单个键
@@ -396,6 +421,11 @@ def main():
                 ok = True
                 break
         if ok:
+            if target in _trace:
+                _total = (time.time() - _trace[target]['seen']) * 1000
+                log(f'[T2] {name} 确认补上 ← 全链路 {_total:.0f}ms'
+                    f'（其中发键 {_press_ms:.0f}ms、确认轮询 {(time.time()-t_ok0)*1000:.0f}ms）')
+                _trace.pop(target, None)
             log(f'✓ {name}（{KEY_CD_OK[target]/60:.0f} 分钟内不再补）')
             ok_time[target] = time.time()
             key_last[target] = time.time() + KEY_CD_OK[target] - KEY_CD   # 成功后长冷却
@@ -413,7 +443,10 @@ def main():
                 for s in ORDER:
                     backoff_until[s] = time.time() + wait
             else:
-                wait = min(30 * (2 ** (fail_streak - 1)), 600)
+                # ★2026-11-28：改为短退避。原 30s×2^n 太粗暴——多数失败是
+                # 「游戏 GCD 还没转完」或「施法刚落地 reader 还没看到」，
+                # 1.6 秒（GCD）后再试就行。只有连续多次才逐步拉长。
+                wait = min(2.0 * (2 ** (fail_streak - 1)), 60)
                 backoff_until[target] = time.time() + wait
             # 失败后 KEY_CD 不叠加：退避节奏独自把关
             key_last[target] = time.time() + wait - KEY_CD
