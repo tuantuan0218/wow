@@ -1,83 +1,96 @@
 # -*- coding: utf-8 -*-
-# scan RAM for CClosure objects: tt byte @+0x10 == 6, c.f @+0x30 in .text,
-# env @+0x20 pointer. Group by env table.
-import ctypes, ctypes.wintypes as wt, struct, json, time, collections
-import numpy as np
+# _find_closures.py — 用 flash_tap.py 的模块级基础设施走查 gt 表拿闭包地址
+# flash_tap.py 是 argv 驱动的脚本，不能 import——这里复制其 find_L/walk_gt_all
+# 最小实现（与 _errcode_e2e.py 同款样板）。
+# 用法: python -I _find_closures.py <pid> <name1> [name2 ...]
+import ctypes, ctypes.wintypes as wt, struct, sys
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-PID = int(__import__('sys').argv[1]) if len(__import__('sys').argv) > 1 else 32828
-import sys as _sys
-if len(_sys.argv) > 2:
-    BASE = int(_sys.argv[2], 16)
-else:
-    lc = json.load(open(r'D:\tdsh\wow\tools\l_current.json'))
-    BASE = int(lc['base'], 16)
-TEXT_LO, TEXT_HI = BASE + 0x1000, BASE + 0x44d7000
+PID = int(sys.argv[1])
+NAMES = sys.argv[2:]
 
 k32 = ctypes.WinDLL('kernel32')
+psapi = ctypes.WinDLL('psapi')
 k32.OpenProcess.restype = ctypes.c_void_p
-k32.ReadProcessMemory.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)]
-h = k32.OpenProcess(0x0410, False, PID)
+k32.ReadProcessMemory.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                                  ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)]
+h = k32.OpenProcess(0x1FFFFF, False, PID)
+assert h, 'OpenProcess fail'
 
-class MBI(ctypes.Structure):
-    _fields_ = [("BaseAddress", ctypes.c_void_p), ("AllocationBase", ctypes.c_void_p),
-                ("AllocationProtect", wt.DWORD), ("RegionSize", ctypes.c_size_t),
-                ("State", wt.DWORD), ("Protect", wt.DWORD), ("Type", wt.DWORD)]
-k32.VirtualQueryEx.restype = ctypes.c_size_t
-k32.VirtualQueryEx.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(MBI), ctypes.c_size_t]
+
+def module_base():
+    class MI(ctypes.Structure):
+        _fields_ = [('lpBaseOfDll', ctypes.c_void_p), ('SizeOfImage', ctypes.c_uint32),
+                    ('EntryPoint', ctypes.c_void_p)]
+    mods = (ctypes.c_void_p * 8)(); need = ctypes.c_uint32(0)
+    psapi.EnumProcessModulesEx(h, ctypes.byref(mods), ctypes.sizeof(mods), ctypes.byref(need), 3)
+    assert mods[0], 'EnumProcessModulesEx 空——进程已死？'
+    mi = MI()
+    psapi.GetModuleInformation(h, ctypes.c_void_p(mods[0]), ctypes.byref(mi), ctypes.sizeof(mi))
+    return mi.lpBaseOfDll
+
+
+BASE = module_base()
+
 
 def rd(va, size):
     buf = ctypes.create_string_buffer(size)
     got = ctypes.c_size_t(0)
-    k32.ReadProcessMemory(h, ctypes.c_void_p(va), buf, size, ctypes.byref(got))
-    return buf.raw[:got.value]
+    if k32.ReadProcessMemory(h, ctypes.c_void_p(va), buf, size, ctypes.byref(got)):
+        return buf.raw[:got.value]
+    return b''
 
-regions = []
-addr = 0; mbi = MBI()
-while addr < 0x7FFFFFF0000:
-    if not k32.VirtualQueryEx(h, ctypes.c_void_p(addr), ctypes.byref(mbi), ctypes.sizeof(mbi)):
+
+def q(va, off=0):
+    d = rd(va + off, 8)
+    return struct.unpack('<Q', d)[0] if len(d) == 8 else 0
+
+
+def b1(va, off=0):
+    d = rd(va + off, 1)
+    return d[0] if d else None
+
+
+L_ANCHOR_RVAS = (0x7ff1878,)   # build_anchors 1.60.1.71139 L_slots_main_vm/login_vm
+L = None
+for rva in L_ANCHOR_RVAS:
+    cand = q(BASE + rva)
+    if not (0x100000000 < cand < 0x800000000000):
+        continue
+    gt = q(cand + 0x90)
+    if not (0x100000000 < gt < 0x800000000000):
+        continue
+    if b1(gt + 0x10) == 5:
+        L = cand
         break
-    base = mbi.BaseAddress or addr
-    if mbi.State == 0x1000 and (mbi.Protect & 0xFF) in (0x02, 0x04, 0x08):
-        regions.append((base, mbi.RegionSize))
-    addr = base + max(mbi.RegionSize, 0x1000)
+print(f'[+] BASE={BASE:#x} L={L:#x}' if L else '[!] L 未找到（未进世界？）')
+assert L, 'L 未找到'
 
-CHUNK = 16 * 1024 * 1024
-closures = collections.defaultdict(list)
-t0 = time.time()
-n = 0
-for base, size in regions:
-    off = 0
-    while off < size:
-        nch = min(CHUNK, size - off)
-        data = rd(base + off, nch)
-        if not data:
-            off += nch; continue
-        cnt = (len(data) // 8) * 8
-        arr = np.frombuffer(data[:cnt], dtype='<u8')
-        u8 = np.frombuffer(data[:cnt], dtype='u1')
-        # tt byte at offset 0x10 of each 8-aligned candidate: byte index k*8+0x10
-        cand = np.nonzero(u8[0x10::8] == 6)[0]
-        cf_arr = arr[6:]   # arr[k+6] = +0x30
-        env_arr = arr[4:]  # arr[k+4] = +0x20
-        limit = len(arr) - 7
-        for k in cand:
-            if k >= limit: continue
-            cf = int(cf_arr[k])
-            if not (TEXT_LO <= cf <= TEXT_HI): continue
-            env = int(env_arr[k])
-            closures[env].append((base + off + int(k) * 8, cf))
-            n += 1
-        off += nch
-print('closures: %d (%.0fs), env groups: %d' % (n, time.time() - t0, len(closures)), flush=True)
-top = sorted(closures.items(), key=lambda kv: -len(kv[1]))[:10]
-out = []
-for env, lst in top:
-    print('env=%s count=%d' % (hex(env), len(lst)))
-    # verify env is a table (tt=5)
-    tt = rd(env + 0x10, 1) if 0x100000000 < env < 0x800000000000 else None
-    is_table = tt and tt[0] == 5
-    print('   env table?', bool(is_table))
-    out.append({'env': hex(env), 'count': len(lst), 'is_table': bool(is_table),
-                'sample_cf': [hex(cf - BASE) for _, cf in lst[:5]]})
-json.dump(out, open(r'D:\tdsh\wow\tools\closure_groups.json', 'w'), indent=1)
-print('saved closure_groups.json')
+
+def walk_gt_all(name):
+    gt = q(L + 0x90)
+    node = q(gt, 0x28)
+    res = []
+    want = name if isinstance(name, bytes) else name.encode()
+    for i in range(1 << 18):
+        nk = node + i * 48
+        kptr = q(nk, 24)
+        if not (0x100000000 < kptr < 0x800000000000):
+            continue
+        if b1(kptr + 0x10) not in (4, 20):
+            continue
+        nb = rd(kptr + 0x20, 32)
+        if nb.split(b'\x00')[0] != want:
+            continue
+        if b1(nk + 8) != 6:
+            continue
+        vptr = q(nk, 0)
+        res.append((vptr, q(vptr, 0x30)))
+    return res
+
+
+for nm in NAMES:
+    for v, cf in walk_gt_all(nm):
+        tt = b1(v + 0x10); isc = b1(v + 0x12); nup = b1(v + 0x13)
+        in_img = BASE < cf < BASE + 0x10000000
+        print(f'{nm}: closure={v:#x} cf={cf:#x} (rva {cf - BASE:#x}) tt={tt} isC={isc} nup={nup} in_image={in_img}')

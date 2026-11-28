@@ -154,6 +154,7 @@ def main():
     backoff_until = {sid: 0.0 for sid in ORDER}   # 退避按键独立（不冻结其他键）
     empty_streak = 0      # 连续「池为空」计数（≥3 次才信真空，防池漂移误按）
     ok_time = {sid: time.time() for sid in ORDER}   # 最近一次确认/刷新成功的时刻（例行刷新计时基准）
+    last_target = None      # 公平轮转游标：上次尝试的键（修 2026-11-28 饿死 bug）
     while time.time() - t0 < dur:
         missing_detect, pool_empty = read_state()
         missing = missing_detect
@@ -169,8 +170,10 @@ def main():
                 time.sleep(SCAN_INTERVAL)
                 continue
             # 连续 3 次池空 → 真空（buff 真没了）→ 全部视为缺失
+            # ★2026-11-28：此处原有无条件 fail_streak=0——池空时探测键必然失败
+            # → 下一轮又池空 → 退避/熔断永远归零（指数退避卡在 30s、熔断永不触发）。
+            # 池空只说明状态，不代表上次失败可原谅，故不再清零 fail_streak。
             missing = list(ORDER)
-            fail_streak = 0
         else:
             empty_streak = 0
         if not missing:
@@ -184,7 +187,14 @@ def main():
             time.sleep(0.2)
             continue
         target = None
-        for sid in missing:
+        # ★公平轮转（2026-11-28 修饿死 bug）：原按 ORDER 顺序取第一个不在退避期的，
+        # 但一次尝试 ~17s、失败退避才 30s → 排头的心火总比「轮到排尾的韧」先到期，
+        # 韧从 17:27 起 25 分钟一次没补过。改为从「上次尝试的下一个」开始轮，保证三键都轮到。
+        _start = (ORDER.index(last_target) + 1) if last_target in ORDER else 0
+        for _k in range(len(ORDER)):
+            sid = ORDER[(_start + _k) % len(ORDER)]
+            if sid not in missing:
+                continue                      # 本轮不缺（例行刷新列表里没有）
             if now < backoff_until[sid]:
                 continue                      # 该键在退避期，跳过（不阻塞其他键）
             # 真缺失（玩家点掉/死亡清除）不受 KEY_CD 冷却约束——立刻补；
@@ -209,6 +219,7 @@ def main():
             keymux.stamp()   # 登记：pixelbridge 的 gcdleft 门由此知情
         key_last[target] = now
         last_press = now
+        last_target = target        # 公平轮转：下次从它的下一个开始
         is_refresh = target not in missing_detect   # 例行刷新（buff 其实在身上）
         log(f'补 {name}（按 {ch}{"，投递失败" if not sent else ""}）{"·例行刷新" if is_refresh else "→ 等待确认"}')
         if is_refresh:
