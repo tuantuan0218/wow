@@ -366,18 +366,15 @@ def main():
         # 永远收不到信号。SendInput 换通道后焦点失败概率显著上升，必须硬处理。
         if not sent:
             fail_streak += 1
+            # ★2026-11-29 撤销「6次→全员停300秒」：那是基于「客户端拦截合成按键」的
+            # 错误假设（真因是 INPUT 结构体少写 union，已修）。现在失败几乎都是
+            # 「游戏不在前台/用户在打字/背包开着」——按累计次数温和拉长，封顶 60s，
+            # 绝不整体停摆。用户一回游戏，下一轮就能补上，不用等 5 分钟。
+            wait = min(2.0 * (2 ** (min(fail_streak, 6) - 1)), 60)
+            backoff_until[target] = time.time() + wait
             if fail_streak >= 6:
-                wait = 300
-                if fail_streak == 6:
-                    log('⚠ 连续6次投递失败（窗口抢不到前台？）——全部键转低频探测')
-                for s in ORDER:
-                    backoff_until[s] = time.time() + wait
-            else:
-                # ★2026-11-28：改为短退避。原 30s×2^n 太粗暴——多数失败是
-                # 「游戏 GCD 还没转完」或「施法刚落地 reader 还没看到」，
-                # 1.6 秒（GCD）后再试就行。只有连续多次才逐步拉长。
-                wait = min(2.0 * (2 ** (fail_streak - 1)), 60)
-                backoff_until[target] = time.time() + wait
+                log(f'⚠ {name} 连续{fail_streak}次补不上（游戏不在前台/在打字？）'
+                    f'——单键退避{wait:.0f}s，其余键照常')
             key_last[target] = time.time() + wait - KEY_CD
             last_target = target      # 仍轮转，避免卡死单个键
             log(f'✗ {name} 投递失败（连续{fail_streak}次），退避 {wait}s')
@@ -433,25 +430,17 @@ def main():
             fail_streak = 0
         else:
             fail_streak += 1
+            # ★2026-11-29 撤销「6次→全员停300秒」：见上方同款注释。基于已被证伪的
+            # 「客户端拦截」假设；现在失败几乎都是游戏不在前台/在打字。单键温和退避
+            # 封顶 60s，其余键照常，绝不整体停摆 5 分钟。
+            wait = min(2.0 * (2 ** (min(fail_streak, 6) - 1)), 60)
+            backoff_until[target] = time.time() + wait
             if fail_streak >= 6:
-                # 熔断 = 全局失败预算（2026-11-23 改）：连续 6 次未确认即判定客户端
-                # 在拦截合成按键，此时全部键一起转 5 分钟低频探测——
-                # 不再逐键各烧各的升级表（旧实现最坏 per-sid×3，18 次注入才全员停）
-                wait = 300
-                if fail_streak == 6:
-                    log('⚠ 连续6次未确认，疑似客户端拦截合成按键——'
-                        '全部键转低频探测（5分钟/次），重登游戏可复位')
-                for s in ORDER:
-                    backoff_until[s] = time.time() + wait
-            else:
-                # ★2026-11-28：改为短退避。原 30s×2^n 太粗暴——多数失败是
-                # 「游戏 GCD 还没转完」或「施法刚落地 reader 还没看到」，
-                # 1.6 秒（GCD）后再试就行。只有连续多次才逐步拉长。
-                wait = min(2.0 * (2 ** (fail_streak - 1)), 60)
-                backoff_until[target] = time.time() + wait
+                log(f'⚠ {name} 连续{fail_streak}次未确认（游戏不在前台/在打字？）'
+                    f'——单键退避{wait:.0f}s，其余键照常')
             # 失败后 KEY_CD 不叠加：退避节奏独自把关
             key_last[target] = time.time() + wait - KEY_CD
-            log(f'✗ {name} 未确认（连续{fail_streak}次），退避 {wait}s（可能你在打字/按键失效）')
+            log(f'✗ {name} 未确认（连续{fail_streak}次），退避 {wait:.0f}s（可能你在打字/按键失效）')
         time.sleep(GCD)
     log('buff_keeper exit')
 

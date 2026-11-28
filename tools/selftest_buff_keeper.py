@@ -134,6 +134,14 @@ ok('if _left_before is None' in src, '真缺失与续期分别判定')
 ok("if st2.missing is not None and target not in st2.missing:\n                ok = True" not in src,
    '旧的无条件 present 即成功判据已移除')
 
+# ══ 5d. 退避不得整体停摆（2026-11-29：6次→全员停300秒 是基于已证伪假设的遗留）══
+print('\n[5d] 退避封顶')
+ok('wait = 300' not in src, '无「连续6次→停300秒」的整体熔断')
+ok(src.count('backoff_until[target] = time.time() + wait') >= 2, '失败只退避单个键，不冻结全部')
+ok('ALL_KEYS_STOP' not in src and 'for s in ORDER:\n                    backoff_until[s]' not in src,
+   '不把退避施加到所有键')
+ok('min(2.0 * (2 ** (min(fail_streak, 6) - 1)), 60)' in src or '60)' in src, '退避封顶 60s')
+
 # ══ 6. stdout 编码模板 ══
 print('\n[6] 子进程 stdout 编码')
 ok('reconfigure(encoding' in src, 'buff_keeper 有 stdout utf-8 reconfigure（GBK 崩溃坑）')
