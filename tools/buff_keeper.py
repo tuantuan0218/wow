@@ -194,11 +194,12 @@ class State(NamedTuple):
     ★2026-11-29 复盘：此函数返回值曾在 2 天内被扩了 2 次（2→3→4 元组），
     每次都漏改某个调用点的解包 → ValueError 崩死 keeper（d98dbf4/faf229d）。
     改用具名结构：新增字段只加属性，调用方按名取，不再依赖位置解包。"""
-    missing: list | None      # None = 数据不可信（陈旧/stale），不动作
+    missing: list | None      # None = 数据不可信（陈旧/stale/死亡），不动作
     pool_empty: bool          # auras 列表本身为空（池漂移/真空）
     urgent: list              # 需要立即补/续的 buff id（缺失 + 快到期）
     left: dict                # spellId -> 剩余秒
     trust: bool               # 数据是否可信（False 时其余字段无意义）
+    dead: bool = False        # 角色已死（游戏真值）——死了绝不补，避免给尸体按键
 
 
 def read_state() -> State:
@@ -210,6 +211,10 @@ def read_state() -> State:
     """
     try:
         d = json.load(open(AURA, encoding='utf-8'))
+        # ★死亡门禁（2026-11-29）：角色死亡时 buff 全消失、内存残留记录不可信。
+        #   dead=true → 返回不可信状态，主循环据此完全停手（不补、不抢前台）。
+        if d.get('dead'):
+            return State(None, False, [], {}, False, dead=True)
         if time.time() - d['ts'] > 5 or d.get('stale'):
             return State(None, False, [], {}, False)
         present = set(d.get('present') or [a['spellId'] for a in d['auras']])
@@ -258,6 +263,7 @@ def main():
     empty_streak = 0      # 连续「池为空」计数（≥3 次才信真空，防池漂移误按）
     ok_time = {sid: time.time() for sid in ORDER}   # 最近一次确认/刷新成功的时刻（例行刷新计时基准）
     last_target = None      # 公平轮转游标：上次尝试的键（修 2026-11-28 饿死 bug）
+    _was_dead = [False]     # 死亡状态变化检测（只在切换时打日志，避免刷屏）
     while time.time() - t0 < dur:
         st = read_state()                 # 具名结构：改字段不再怕解包错位
         missing_detect = st.missing       # 原始缺失（仅真缺失，不含快到期）——T0 打点用
@@ -265,7 +271,11 @@ def main():
         now = time.time()
         if missing is None:
             empty_streak = 0
-            time.sleep(SCAN_INTERVAL)
+            # 死亡时打一次日志（状态变化才打，避免刷屏）
+            if st.dead != _was_dead[0]:
+                log('💀 角色已死亡 → 暂停补 buff（复活后自动恢复）' if st.dead else '💚 已复活 → 恢复补 buff')
+                _was_dead[0] = st.dead
+            time.sleep(SCAN_INTERVAL if not st.dead else 0.2)
             continue
         if pool_empty:
             empty_streak += 1

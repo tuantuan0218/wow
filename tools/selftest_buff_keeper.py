@@ -123,6 +123,19 @@ try:
 except Exception as e:
     ok(False, f'AST 检查异常: {e}')
 
+# ══ 5c. 死亡门禁（2026-11-29：既有的最大盲区——死后给尸体补 buff）══
+print('\n[5c] 死亡门禁')
+ok('dead: bool' in src, 'State 有 dead 字段')
+ok("d.get('dead')" in src, 'read_state 检查 json.dead')
+_deadsrc = open(os.path.join(HERE, 'aura_reader_v12.py'), encoding='utf-8').read()
+ok('BPDead' in _deadsrc, 'reader 读 BPDead 全局')
+ok('read_dead_flag' in _deadsrc, 'reader 有 read_dead_flag 函数')
+ok("'dead': True" in _deadsrc and "'dead': (_dead == 1)" in _deadsrc, 'reader 死亡时清空 auras 并写 dead')
+# 死亡门禁优先级：dead 判定要在 stale 之前
+_db = _deadsrc.index("if _dead == 1:")
+_sw = _deadsrc.index("hot = sweep_out['hot']", _db)
+ok(_db < _sw, '死亡判定在主扫描之前')
+
 # ══ 6. stdout 编码模板 ══
 print('\n[6] 子进程 stdout 编码')
 ok('reconfigure(encoding' in src, 'buff_keeper 有 stdout utf-8 reconfigure（GBK 崩溃坑）')
