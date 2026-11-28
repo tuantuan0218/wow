@@ -47,7 +47,17 @@ for f in glob.glob(os.path.join(HERE, '*.py')):
 results.append(('语法编译', not bad, f'{len(bad)} 个失败' if bad else ''))
 print(f"  {'[OK]  ' if not bad else '[FAIL]'} 语法编译" + (f' —— {bad}' if bad else ''))
 
-# 2. wininput 结构体
+# 2. luaenv 层级自洽（两个上层都继承它，原语一致）
+print('[2/5] luaenv 读取层')
+run('luaenv 继承自洽', ['-c',
+    'import sys; sys.path.insert(0,"."); '
+    'import luaenv, pbread, wowtap_precheck; '
+    'assert issubclass(pbread.GlobalReader, luaenv.MemReader); '
+    'assert issubclass(wowtap_precheck.Proc, luaenv.MemReader); '
+    'assert all(hasattr(luaenv.MemReader,m) for m in ("rd","q","b1","u32","alive","ptr_valid")); '
+    'print("inherit OK")'])
+
+# 2b. wininput 结构体
 print('[2/5] wininput INPUT 尺寸')
 run('wininput.ensure_input_size', ['-c',
     'import sys; sys.path.insert(0,"."); import wininput; '

@@ -8,7 +8,8 @@
 
 | 文件 | 作用 | 启动 |
 |---|---|---|
-| `pbread.py` | 内存只读层：直读 `_G` 全局（决策源 PBRNextSpellID），跨 tick 节点缓存 | 库（`from pbread import GlobalReader`） |
+| `luaenv.py` | 内存只读原语层（库，基类）：句柄/模块基址/rd-q-b1/alive，全库唯一实现 | 库（被 pbread/Proc 继承） |
+| `pbread.py` | 内存只读层：直读 `_G` 全局（决策源 PBRNextSpellID），跨 tick 节点缓存（继承 luaenv） | 库（`from pbread import GlobalReader`） |
 | `unlocker.py` | 解锁器 CLI：check/arm/cast/cast-d/**run(v4.6 任意 Lua)**/buff/verify/disarm/session | `python unlocker.py <pid> <cmd>` |
 | `pbrotate_tap.py` | 产线主环：轮询决策源 → unlocker cast（GCD 门禁 + 色块反否） | `python pbrotate_tap.py <pid> dry|run` |
 | `flash_tap.py` | v4.6 偷梁换柱 shellcode：argmode 0=number/1=keep/2=zero/**3=string**；`call --str` = RunScript 通道 | 由 unlocker 编排，勿直调 |

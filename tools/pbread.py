@@ -24,6 +24,11 @@
 # 0x1FFFFF（PROCESS_ALL_ACCESS，历史口径）：仅因 EnumProcessModulesEx 稳定
 # 枚举需要；所有读写调用面只有 RPM。收窄到 0x0410 属活体变更，列 B 档待验。
 #
+# ══ 分层 ══
+# 底层原语（开句柄/模块基址/rd-q-b1/alive）在 luaenv.MemReader，本类继承它，
+# 只实现「按名读 Lua 全局」的表走查与节点缓存。上层语义变（L 位置/表布局），
+# 底层读口径不变——这正是 luaenv 存在的意义（2026-11-29 复盘 R5）。
+#
 # ══ 性能设计（为什么不用 wowtap_precheck.Proc.walk 每拍跑）══
 # walk 遍历 1<<18 槽位 × 每槽 3~4 次 RPM ≈ 78 万次读，秒级——每拍跑不动。
 # 本模块走一次建缓存 (node, kptr, name)，之后每拍 3 次读即可：
@@ -39,6 +44,7 @@ import ctypes, struct, sys, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from luaenv import MemReader          # 句柄/模块基址/rd-q-b1 原语统一在此（见 luaenv.py 头注释）
 
 # TValue type tags（Lua 5.4 变体，本服实测口径）
 TT = {0: 'nil', 1: 'bool', 2: 'lightud', 3: 'number', 4: 'string',
@@ -50,70 +56,16 @@ TT = {0: 'nil', 1: 'bool', 2: 'lightud', 3: 'number', 4: 'string',
 _ANCHOR_RVAS = (0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8)
 
 
-class GlobalReader:
-    """Lua 全局变量只读访问器（跨 tick 缓存节点地址）"""
+class GlobalReader(MemReader):
+    """Lua 全局变量只读访问器（跨 tick 缓存节点地址）。
+    句柄/模块基址/rd-q-b1/alive 继承自 luaenv.MemReader；本类只管 Lua 表语义。"""
 
     def __init__(self, pid, verbose=False):
-        self.pid = pid
+        super().__init__(pid)         # 开句柄 + 取 BASE（luaenv）
         self.verbose = verbose
-        self._init_win32()
         self.L = None
         self._cache = {}          # name(bytes) -> (table_name, node_addr, kptr)
         self.refresh()
-
-    # ── 初始化 ───────────────────────────────────────────────
-    def _init_win32(self):
-        self.k32 = ctypes.WinDLL('kernel32')
-        self.psapi = ctypes.WinDLL('psapi')
-        k32 = self.k32
-        k32.OpenProcess.restype = ctypes.c_void_p
-        k32.ReadProcessMemory.argtypes = [ctypes.c_void_p, ctypes.c_void_p,
-                                          ctypes.c_void_p, ctypes.c_size_t,
-                                          ctypes.POINTER(ctypes.c_size_t)]
-        self.h = k32.OpenProcess(0x1FFFFF, False, self.pid)
-        assert self.h, f'OpenProcess 失败 pid={self.pid}'
-
-        class MI(ctypes.Structure):
-            _fields_ = [('lpBaseOfDll', ctypes.c_void_p),
-                        ('SizeOfImage', ctypes.c_uint32),
-                        ('EntryPoint', ctypes.c_void_p)]
-        mods = (ctypes.c_void_p * 2048)()
-        need = ctypes.c_uint32(0)
-        self.psapi.EnumProcessModulesEx(self.h, ctypes.byref(mods),
-                                        ctypes.sizeof(mods),
-                                        ctypes.byref(need), 3)
-        assert mods[0], ('EnumProcessModulesEx 空——进程已死或未进世界'
-                         '（2048 槽版，勿退回 8 槽）')
-        mi = MI()
-        self.psapi.GetModuleInformation(self.h, ctypes.c_void_p(mods[0]),
-                                        ctypes.byref(mi), ctypes.sizeof(mi))
-        self.BASE = mi.lpBaseOfDll
-
-    # ── 底层读 ───────────────────────────────────────────────
-    def rd(self, va, size):
-        buf = ctypes.create_string_buffer(size)
-        got = ctypes.c_size_t(0)
-        if self.k32.ReadProcessMemory(self.h, ctypes.c_void_p(va), buf, size,
-                                      ctypes.byref(got)):
-            return buf.raw[:got.value]
-        return b''
-
-    def q(self, va, off=0):
-        d = self.rd(va + off, 8)
-        return struct.unpack('<Q', d)[0] if len(d) == 8 else 0
-
-    def b1(self, va, off=0):
-        d = self.rd(va + off, 1)
-        return d[0] if d else None
-
-    def alive(self):
-        import ctypes.wintypes as wt
-        code = wt.DWORD(0)
-        hh = self.k32.OpenProcess(0x0400, False, self.pid)
-        if not hh:
-            return False
-        self.k32.GetExitCodeProcess(ctypes.c_void_p(hh), ctypes.byref(code))
-        return code.value == 259
 
     # ── L 定位 ───────────────────────────────────────────────
     def find_L(self, require_main_vm=False):

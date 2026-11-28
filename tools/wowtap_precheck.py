@@ -23,6 +23,8 @@ import ctypes, struct, sys, json, os
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from luaenv import MemReader       # 句柄/模块基址/rd-q-b1 原语统一在 luaenv（见其头注释）
 PDATA = os.path.join(HERE, 'pdata_funcs.json')
 WHITELIST_F = os.path.join(HERE, 'wowtap_whitelist.json')
 
@@ -84,46 +86,8 @@ def find_func_range(ranges, rva):
     return None
 
 
-class Proc:
-    def __init__(self, pid):
-        self.k32 = ctypes.WinDLL('kernel32')
-        psapi = ctypes.WinDLL('psapi')
-        self.k32.OpenProcess.restype = ctypes.c_void_p
-        self.k32.ReadProcessMemory.argtypes = [ctypes.c_void_p, ctypes.c_void_p,
-                                               ctypes.c_void_p, ctypes.c_size_t,
-                                               ctypes.POINTER(ctypes.c_size_t)]
-        self.h = self.k32.OpenProcess(0x1FFFFF, False, pid)
-        assert self.h, 'OpenProcess fail'
-
-        class MI(ctypes.Structure):
-            _fields_ = [('lpBaseOfDll', ctypes.c_void_p), ('SizeOfImage', ctypes.c_uint32),
-                        ('EntryPoint', ctypes.c_void_p)]
-        mods = (ctypes.c_void_p * 2048)()
-        need = ctypes.c_uint32(0)
-        psapi.EnumProcessModulesEx(self.h, ctypes.byref(mods), ctypes.sizeof(mods),
-                                   ctypes.byref(need), 3)
-        assert mods[0], 'EnumProcessModulesEx 空'
-        mi = MI()
-        psapi.GetModuleInformation(self.h, ctypes.c_void_p(mods[0]), ctypes.byref(mi),
-                                   ctypes.sizeof(mi))
-        self.BASE = mi.lpBaseOfDll
-        self.SizeOfImage = mi.SizeOfImage
-
-    def rd(self, va, size):
-        buf = ctypes.create_string_buffer(size)
-        got = ctypes.c_size_t(0)
-        if self.k32.ReadProcessMemory(self.h, ctypes.c_void_p(va), buf, size,
-                                      ctypes.byref(got)):
-            return buf.raw[:got.value]
-        return b''
-
-    def q(self, va, off=0):
-        d = self.rd(va + off, 8)
-        return struct.unpack('<Q', d)[0] if len(d) == 8 else 0
-
-    def b1(self, va, off=0):
-        d = self.rd(va + off, 1)
-        return d[0] if d else None
+class Proc(MemReader):
+    """进程只读访问 + Lua 表走查。句柄/模块基址/rd-q-b1 继承自 luaenv.MemReader。"""
 
     def find_L(self):
         # 0x7ff1878 = 1.60.1.71139 实测槽（2026-11-26 find_l2）；后三个 70959 旧锚保留回退
