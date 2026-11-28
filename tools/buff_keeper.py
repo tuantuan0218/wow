@@ -64,17 +64,19 @@ KEY_CD_OK = {                        # 确认成功后冷却统一 60s（键=rea
 # 1.6 秒 = 1.5s GCD + 0.1s 余量。
 GCD = 1.6
 SCAN_INTERVAL = 0.05                 # 检测周期（reader 25ms 写一次，50ms 轮询足够）
-# ★2026-11-28 用户要求：三个 buff 用统一参数，不再分别配置。
-# 取最短时长（心火 600s）为基准，保证心火不掉档；对灵/韧（3600s）刷得更勤，
-# 代价是稍多耗蓝，但行为一致、可预测。
-# 例行刷新：每 240s（心火时长的 40%，留有充足提前量）
-REFRESH_EVERY = 240.0
-# 紧急续期：剩 150s 就抢焦点续（心火 600s 的 25%）
-URGENT_LEFT_ALL = 150.0
-REFRESH_AT = {sid: REFRESH_EVERY for sid in ORDER}
-# ★2026-11-28 用户要求：三 buff 统一阈值。
-# 剩 150s 就抢焦点续（以最短的心火 600s 为准，避免各 buff 行为不一致）。
-URGENT_LEFT = {sid: URGENT_LEFT_ALL for sid in ORDER}
+# ★2026-11-29 用户反馈「buff 没到就补了」：原每 240s 无脑刷，
+# 心火 600s 时长 → 还剩 82% 就重施，纯浪费蓝。
+# 改为「按剩余比例」：不同时长用各自的比例阈值，行为一致但不浪费。
+#   例行刷新：剩余 < 时长 × 0.35（心火剩 210s、灵/韧剩 1260s）
+#   紧急续期：剩余 < 时长 × 0.25（心火剩 150s、灵/韧剩 900s）
+BUFF_DUR = {8914: 600.0, 2791: 3600.0, 19852: 3600.0}
+# ★2026-11-29 用户反馈「反复补」→ 比例调低，别太勤。
+# 例行 20%（心火剩 120s）、紧急 15%（心火剩 90s）。
+# 30 秒的窗口足够 close 掉（检测 50ms + 施法 ~200ms）。
+REFRESH_RATIO = 0.20
+URGENT_RATIO = 0.15
+REFRESH_AT = {sid: BUFF_DUR[sid] * REFRESH_RATIO for sid in ORDER}
+URGENT_LEFT = {sid: BUFF_DUR[sid] * URGENT_RATIO for sid in ORDER}
 # 紧急续期后的短保护期（秒）：防止 reader 刷新前重复续同一 buff。
 # 施法落地到 reader 反映通常 <1s，5 秒足够宽裕。
 URGENT_CD = 5.0
@@ -228,9 +230,9 @@ def read_state():
     try:
         d = json.load(open(AURA, encoding='utf-8'))
         if time.time() - d['ts'] > 5:
-            return None, False, []
+            return None, False, [], {}
         if d.get('stale'):
-            return None, False, []
+            return None, False, [], {}
         present = set(d.get('present') or [a['spellId'] for a in d['auras']])
         missing = [sid for sid in ORDER if sid not in present]
         left = {a['spellId']: a['end_left_ms'] / 1000.0 for a in d.get('auras', [])}
@@ -239,9 +241,9 @@ def read_state():
             thr = URGENT_LEFT.get(sid)
             if thr is not None and sid not in missing and left.get(sid, 1e9) < thr:
                 urgent.append(sid)            # 快到期：掉之前续上
-        return missing, len(d['auras']) == 0, urgent
+        return missing, len(d['auras']) == 0, urgent, left
     except Exception:
-        return None, False, []      # ★三元组：曾漏改致 ValueError 崩死
+        return None, False, [], {}      # ★四元组（曾漏改致 ValueError 崩死）
 
 def log(msg):
     """毫秒级时间戳（2026-11-28：秒级精度不足以定位延迟）"""
@@ -278,7 +280,7 @@ def main():
     ok_time = {sid: time.time() for sid in ORDER}   # 最近一次确认/刷新成功的时刻（例行刷新计时基准）
     last_target = None      # 公平轮转游标：上次尝试的键（修 2026-11-28 饿死 bug）
     while time.time() - t0 < dur:
-        missing_detect, pool_empty, urgent_list = read_state()
+        missing_detect, pool_empty, urgent_list, left_sec = read_state()
         missing = missing_detect
         now = time.time()
         if missing is None:
@@ -304,12 +306,13 @@ def main():
                 _trace[sid] = {'seen': now}
                 log(f'[T0] 检测到 {KEYMAP[sid][1]} 缺失')
         if not missing:
-            # 检测层面全在：先看有没有「快到期」需要紧急续（掉之前续上），
-            # 再看例行刷新到点（缓存池污染免疫的保底层）
+            # ★2026-11-29：按「剩余时间」判定，不再按「上次刷新经过多久」。
+            # 原按时间会在心火剩 82% 时就重刷（用户反馈「没到就补了」）。
+            # 现在：剩余 < 时长×0.35 才例行刷新，< 时长×0.25 才紧急抢焦点。
             missing = [sid for sid in ORDER if sid in urgent_list]
             if not missing:
                 missing = [sid for sid in ORDER
-                           if now - ok_time.get(sid, 0) > REFRESH_AT[sid]]
+                           if left_sec.get(sid, 1e9) < REFRESH_AT[sid]]
             if not missing:
                 _trace.clear()      # 全员正常 → 清追踪
                 time.sleep(SCAN_INTERVAL)
@@ -365,10 +368,9 @@ def main():
         if not sent and is_refresh_pre:
             # 例行刷新时用户不在游戏 → 主动不打扰，静默跳过（不推进 fail_streak）。
             # ★2026-11-28：但不能推进 ok_time 之外还什么都不做——心火 5 分钟
-            # 例行一次，跳过就浪费了一个周期，可能掉光。故记下「跳过时刻」，
-            # 下次例行提前到 1 分钟后重试（而不是等满 REFRESH_AT）。
-            log(f'跳过 {name} 例行刷新（游戏不在前台），静默重试')
-            ok_time[target] = time.time() - REFRESH_AT[target] + 60.0
+            # 2026-11-29：判定已改为「按剩余时间」，跳过本身无害——
+            # 只要下一次轮询剩余仍低于阈值，就会再尝试（用户回前台即刷上）。
+            log(f'跳过 {name} 例行刷新（游戏不在前台）')
             key_last[target] = now
             time.sleep(SCAN_INTERVAL)
             continue
@@ -416,7 +418,7 @@ def main():
         t_ok0 = time.time()
         while time.time() - t_ok0 < 3.0:
             time.sleep(0.025)
-            m2, _pe, _urg = read_state()
+            m2, _pe, _urg, _lv = read_state()
             if m2 is not None and target not in m2:
                 ok = True
                 break
