@@ -73,6 +73,9 @@ URGENT_LEFT = {
     2791: 300.0,
     19852: 300.0,
 }
+# 紧急续期后的短保护期（秒）：防止 reader 刷新前重复续同一 buff。
+# 施法落地到 reader 反映通常 <1s，5 秒足够宽裕。
+URGENT_CD = 5.0
 
 user32 = ctypes.WinDLL('user32')
 
@@ -309,9 +312,18 @@ def main():
                 continue                      # 本轮不缺（例行刷新列表里没有）
             if now < backoff_until[sid]:
                 continue                      # 该键在退避期，跳过（不阻塞其他键）
-            # 真缺失（玩家点掉/死亡清除）不受 KEY_CD 冷却约束——立刻补；
-            # 冷却只管例行刷新节奏（防 04:57 那种真缺失被例行冷却卡 47s）
-            if sid in missing_detect or now - key_last[sid] >= KEY_CD:
+            # ★2026-11-28：紧急（真缺失 或 快到期）不受 KEY_CD 冷却约束。
+            # 原实现只放行 missing_detect，快到期仍受 180s 冷却 → 刚补过的心火
+            # 到期前无法续期，只能等它掉光再补（实测 21:46 心火剩 77s 被跳过）。
+            # 但必须有「刚补过」的短保护：reader 25ms 刷新前 urgent_list 仍会报
+            # 旧值，导致 1 秒内连补两次（实测 21:48:10/11 心火补两遍）。
+            if sid in missing_detect:
+                target = sid                      # 真缺失：立刻补，无任何冷却
+                break
+            if sid in urgent_list and (now - ok_time.get(sid, 0)) >= URGENT_CD:
+                target = sid                      # 快到期：过了短保护期才续
+                break
+            if now - key_last[sid] >= KEY_CD:
                 target = sid
                 break
         if target is None:
