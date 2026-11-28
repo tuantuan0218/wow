@@ -159,10 +159,14 @@ def _focus_game():
     user32.BringWindowToTop(hwnd)
     user32.AttachThreadInput(cur, tgt_tid, False)
     user32.AttachThreadInput(cur, fg_tid, False)
-    # 实测 SetForegroundWindow 本身就要 350-600ms（Windows 内核行为，不可省）。
-    # 额外 sleep 只会更慢；5ms 足够让前台切换生效（实测成功）。
-    time.sleep(0.005)
-    return user32.GetForegroundWindow() == hwnd, fg
+    # ★2026-11-29 实测勘误：原来盲信 SetForegroundWindow 成功、只 sleep 5ms 就发键。
+    # 但抢前台是异步生效的，5ms 后游戏可能还没真正激活 → 键被丢弃（06:34 连续15次失败）。
+    # 改为轮询确认前台真的切过来（最多 300ms），没切到就明确返回 False 让上层退避重试。
+    for _ in range(30):
+        if user32.GetForegroundWindow() == hwnd:
+            return True, fg
+        time.sleep(0.01)
+    return False, fg
 
 
 def _restore_focus(prev):
@@ -206,18 +210,27 @@ def post_char(ch):
 
 
 def press_char(ch, urgent=True):
-    """发键：PostMessage 优先（不需前台），失败兜底 SendInput（需抢前台）。
-    返回是否至少有一个通道投递成功。真实是否生效仍由调用方 read_state 确认。
-    - 不再因「游戏不在前台」而跳过——PostMessage 后台可用。
-    - SendInput 兜底仅在 PostMessage 投递失败时用（极少数窗口消息被拒的情况）。
+    """发键：游戏在前台用 PostMessage（快、不打扰）；在后台必须抢前台再发。
+
+    ★2026-11-29 实测勘误（重要）：PostMessage 在游戏「后台」时投递返回成功
+    （WM 消息入队），但游戏不执行——连发5次心火仍缺失。我此前 commit 5d4d88d
+    断言「PostMessage 绕开前台锁」是错的：那次测试恰好游戏在前台。
+    正确语义：PostMessage 只在游戏已前台时可靠；后台仍需抢前台。
+    所以本函数：先抢前台（若已在则免抢），再 PostMessage；PostMessage 失败兜底 SendInput。
     """
-    # 通道1：PostMessage（后台可用、不打扰用户、不抢焦点）
-    if post_char(ch):
-        return True
-    # 通道2：SendInput 兜底（需前台，抢焦点后立刻还原）
+    already_fg = (user32.GetForegroundWindow() == hwnd)
+    if already_fg:
+        # 游戏在前台：直接 PostMessage，最快、不动焦点
+        if post_char(ch):
+            return True
+    # 游戏在后台（或 PostMessage 投递失败）：必须抢前台
     focused, prev = _focus_game()
     if not focused:
         return False
+    # 抢到前台后，优先 PostMessage（同一队列）；失败再 SendInput
+    if post_char(ch):
+        _restore_focus(prev)
+        return True
     ok1 = _send_vk(_VK[ch], True)
     time.sleep(0.004)
     ok2 = _send_vk(_VK[ch], False)

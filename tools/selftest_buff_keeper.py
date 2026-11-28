@@ -148,10 +148,12 @@ print('\n[5e] PostMessage 发键')
 ok('def post_char' in src, '有 post_char（PostMessage 通道）')
 ok('PostMessageW' in src, '用 PostMessageW 直接投递按键')
 ok('user32.PostMessageW.argtypes' in src, 'PostMessageW 声明 argtypes（防 HWND 截断）')
-# press_char 体内：post_char 调用必须在 _focus_game() 调用之前
-_pc = src.index('def press_char')
-_body = src[_pc:_pc + 600]
-ok(_body.index('post_char(ch)') < _body.index('_focus_game()'), 'PostMessage 优先于 SendInput 抢前台')
+# ★2026-11-29 修正：PostMessage 后台无效（实测连发5次心火不涨），
+#   所以 press_char 必须「后台先抢前台」——already_fg 判定必须存在
+ok('already_fg' in src and 'GetForegroundWindow() == hwnd' in src,
+   'press_char 先判是否已前台（后台必须抢，PostMessage 后台不生效）')
+ok('for _ in range(30)' in src and 'return False, fg' in src,
+   '_focus_game 轮询确认前台切换（不盲信 SetForegroundWindow 返回值）')
 ok('_WM_KEYDOWN' in src and '_WM_KEYUP' in src, 'WM_KEYDOWN/UP 常量')
 
 # ══ 6. stdout 编码模板 ══
