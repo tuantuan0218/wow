@@ -66,6 +66,13 @@ REFRESH_AT = {
     2791: 1500.0,
     19852: 1500.0,
 }
+# ★紧急续期阈值（秒）：剩余低于此值就抢焦点续上，不等它掉。
+# 心火 600s 时长 → 剩 90s 就该续；灵/韧 3600s → 剩 300s 续（留足 5 分钟余量）。
+URGENT_LEFT = {
+    8914: 90.0,
+    2791: 300.0,
+    19852: 300.0,
+}
 
 user32 = ctypes.WinDLL('user32')
 
@@ -202,17 +209,30 @@ def press_char(ch, urgent=True):
     return ok1 and ok2
 
 def read_state():
-    """读 aura_data → (missing 列表 或 None, 池是否为空)。None = 数据不可信（陈旧/stale）不动作
-    2026-11-23：缺失判定改用 reader 的 present 字段（事件驱动在场判定，
-    不受缓存镜像滞后影响——真身槽位清零即判不在，即时）"""
+    """读 aura_data → (missing 列表 或 None, 池是否为空, 紧急列表)。
+    None = 数据不可信（陈旧/stale）不动作。
+    ★2026-11-28：新增紧急判定。原实现只区分「在/不在」，导致快到期（如心火剩 14s）
+    被当作「例行刷新」→ 游戏不在前台时被跳过 → 白白掉 buff 再补。
+    现在三档：
+      - 缺失（present 里没有）     → 紧急，抢焦点补
+      - 快到期（剩余 < 阈值）      → 紧急，抢焦点续（掉之前续上，玩家无感）
+      - 到点（REFRESH_AT 超时）    → 例行，不打扰用户
+    """
     try:
         d = json.load(open(AURA, encoding='utf-8'))
         if time.time() - d['ts'] > 5:
-            return None, False      # 数据陈旧（aura_reader 死了），不动作
+            return None, False, []
         if d.get('stale'):
-            return None, False      # reader 定位失败，数据不可信，不动作
+            return None, False, []
         present = set(d.get('present') or [a['spellId'] for a in d['auras']])
-        return [sid for sid in ORDER if sid not in present], len(d['auras']) == 0
+        missing = [sid for sid in ORDER if sid not in present]
+        left = {a['spellId']: a['end_left_ms'] / 1000.0 for a in d.get('auras', [])}
+        urgent = list(missing)
+        for sid in ORDER:
+            thr = URGENT_LEFT.get(sid)
+            if thr is not None and sid not in missing and left.get(sid, 1e9) < thr:
+                urgent.append(sid)            # 快到期：掉之前续上
+        return missing, len(d['auras']) == 0, urgent
     except Exception:
         return None, False
 
@@ -245,7 +265,7 @@ def main():
     ok_time = {sid: time.time() for sid in ORDER}   # 最近一次确认/刷新成功的时刻（例行刷新计时基准）
     last_target = None      # 公平轮转游标：上次尝试的键（修 2026-11-28 饿死 bug）
     while time.time() - t0 < dur:
-        missing_detect, pool_empty = read_state()
+        missing_detect, pool_empty, urgent_list = read_state()
         missing = missing_detect
         now = time.time()
         if missing is None:
@@ -266,9 +286,12 @@ def main():
         else:
             empty_streak = 0
         if not missing:
-            # 检测层面全在：仍检查例行刷新到点（缓存池污染免疫的保底层）
-            missing = [sid for sid in ORDER
-                       if now - ok_time.get(sid, 0) > REFRESH_AT[sid]]
+            # 检测层面全在：先看有没有「快到期」需要紧急续（掉之前续上），
+            # 再看例行刷新到点（缓存池污染免疫的保底层）
+            missing = [sid for sid in ORDER if sid in urgent_list]
+            if not missing:
+                missing = [sid for sid in ORDER
+                           if now - ok_time.get(sid, 0) > REFRESH_AT[sid]]
             if not missing:
                 time.sleep(SCAN_INTERVAL)
                 continue
@@ -303,7 +326,8 @@ def main():
             log('让路 pixelbridge（1.4s 内有发键），稍后重试')
             time.sleep(SCAN_INTERVAL)
             continue
-        is_refresh_pre = target not in missing_detect
+        # 紧急 = 真缺失 或 快到期；其余才是可跳过的例行刷新
+        is_refresh_pre = (target not in missing_detect) and (target not in urgent_list)
         sent = press_char(ch, urgent=not is_refresh_pre)
         if not sent and is_refresh_pre:
             # 例行刷新时用户不在游戏 → 主动不打扰，这不是失败，静默跳过即可
@@ -336,7 +360,7 @@ def main():
         key_last[target] = now
         last_press = now
         last_target = target        # 公平轮转：下次从它的下一个开始
-        is_refresh = target not in missing_detect   # 例行刷新（buff 其实在身上）
+        is_refresh = is_refresh_pre        # 与 press_char 的紧急判定保持一致
         log(f'补 {name}（按 {ch}）{"·例行刷新" if is_refresh else "→ 等待确认"}')
         if is_refresh:
             # 例行刷新：本来就在身上，重按只会刷新持续时间，无需确认
