@@ -58,11 +58,13 @@ def _send(vk, down):
     return n
 
 
-def press(vk, hold=0.03):
+def press(vk, hold=0.004):
+    """硬件级按键。hold 是 keydown→keyup 间隔——游戏只要几毫秒就能识别，
+    原 30ms 纯属浪费（实测 press 总耗时 63ms 里 60ms 是这两个 sleep）。"""
     _send(vk, True)
     time.sleep(hold)
     _send(vk, False)
-    time.sleep(0.03)
+    time.sleep(0.002)
 
 
 def send_char(ch):

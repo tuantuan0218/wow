@@ -174,7 +174,9 @@ def _focus_game():
     user32.BringWindowToTop(hwnd)
     user32.AttachThreadInput(cur, tgt_tid, False)
     user32.AttachThreadInput(cur, fg_tid, False)
-    time.sleep(0.3)
+    # 实测 SetForegroundWindow 本身就要 350-600ms（Windows 内核行为，不可省）。
+    # 额外 sleep 只会更慢；5ms 足够让前台切换生效（实测成功）。
+    time.sleep(0.005)
     return user32.GetForegroundWindow() == hwnd, fg
 
 
@@ -206,7 +208,7 @@ def press_char(ch, urgent=True):
     if not focused:
         return False
     ok1 = _send_vk(vk, True)
-    time.sleep(0.06)
+    time.sleep(0.004)          # keydown→keyup 只需几毫秒；原 60ms 是纯延迟
     ok2 = _send_vk(vk, False)
     _restore_focus(prev)
     return ok1 and ok2
@@ -299,7 +301,7 @@ def main():
                 time.sleep(SCAN_INTERVAL)
                 continue
         if now - last_press < GCD:
-            time.sleep(0.2)
+            time.sleep(min(GCD, 0.02))      # 毫秒级：GCD 通常 50ms，睡 20ms 即可
             continue
         target = None
         # ★公平轮转（2026-11-28 修饿死 bug）：原按 ORDER 顺序取第一个不在退避期的，
