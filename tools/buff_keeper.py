@@ -370,7 +370,7 @@ def main():
             # 错误假设（真因是 INPUT 结构体少写 union，已修）。现在失败几乎都是
             # 「游戏不在前台/用户在打字/背包开着」——按累计次数温和拉长，封顶 60s，
             # 绝不整体停摆。用户一回游戏，下一轮就能补上，不用等 5 分钟。
-            wait = min(2.0 * (2 ** (min(fail_streak, 6) - 1)), 60)
+            wait = min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)
             backoff_until[target] = time.time() + wait
             if fail_streak >= 6:
                 log(f'⚠ {name} 连续{fail_streak}次补不上（游戏不在前台/在打字？）'
@@ -402,8 +402,11 @@ def main():
         #   - 真缺失（_left_before is None）：present 里出现 target 即成功。
         #   - 续期（_left_before 有值）：剩余必须比按键前明显增加（>+0.5s，容忍 reader 抖动），
         #     否则视为按键没生效（游戏不在前台/死亡/僵直）——不能再盲目判成功。
+        # ★2026-11-29 提速：原 3.0s 确认超时。实测施法落地到 reader 可读 ~150-200ms，
+        # 3 秒纯属浪费——游戏不在前台时第一次补失败要干等 3 秒才重试（实测 5 秒才补上）。
+        # 缩到 0.8s：正常补 200ms 内就确认；真失败 0.8s 后快速重试（抢前台 2-3 次内成功率高）。
         t_ok0 = time.time()
-        while time.time() - t_ok0 < 3.0:
+        while time.time() - t_ok0 < 0.8:
             time.sleep(0.025)
             st2 = read_state()
             if st2.missing is None:
@@ -433,7 +436,7 @@ def main():
             # ★2026-11-29 撤销「6次→全员停300秒」：见上方同款注释。基于已被证伪的
             # 「客户端拦截」假设；现在失败几乎都是游戏不在前台/在打字。单键温和退避
             # 封顶 60s，其余键照常，绝不整体停摆 5 分钟。
-            wait = min(2.0 * (2 ** (min(fail_streak, 6) - 1)), 60)
+            wait = min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)
             backoff_until[target] = time.time() + wait
             if fail_streak >= 6:
                 log(f'⚠ {name} 连续{fail_streak}次未确认（游戏不在前台/在打字？）'

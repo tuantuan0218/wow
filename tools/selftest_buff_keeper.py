@@ -140,7 +140,8 @@ ok('wait = 300' not in src, '无「连续6次→停300秒」的整体熔断')
 ok(src.count('backoff_until[target] = time.time() + wait') >= 2, '失败只退避单个键，不冻结全部')
 ok('ALL_KEYS_STOP' not in src and 'for s in ORDER:\n                    backoff_until[s]' not in src,
    '不把退避施加到所有键')
-ok('min(2.0 * (2 ** (min(fail_streak, 6) - 1)), 60)' in src or '60)' in src, '退避封顶 60s')
+ok('min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)' in src, '退避快重试：0.3s起、封顶8s（游戏不在前台时快速重抢前台）')
+ok('while time.time() - t_ok0 < 0.8' in src, '确认超时 0.8s（原3s浪费，补挂实测200ms内落地）')
 
 # ══ 6. stdout 编码模板 ══
 print('\n[6] 子进程 stdout 编码')
