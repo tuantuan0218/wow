@@ -27,7 +27,11 @@ import numpy as np
 
 OUT = r"D:\tdsh\wow\tools\aura_data.json"
 SWEEP_EVERY = 90.0      # 全堆扫周期（全堆扫本身要 ~45s，周期必须远大于它）
-WIN = 1 << 20
+# ★2026-11-28 提速：原 1MB 半径。实测三条 buff 记录全在同一 64KB 页内
+# （跨度 0KB），1MB 窗口 = 读 2MB × 3 窗口 = 6MB/轮（约 60ms）。
+# 降到 32KB 仍留足余量（池内记录通常同页），单轮读 128KB（约 13ms）。
+# 若未来记录分散，sweep 会重新合并出多个窗口，不依赖常量。
+WIN = 32 * 1024
 
 # 施法 spellId → 名字（记录里 dur-0x0C 处）
 # ★2026-11-28 修正：10938 曾被误映射为心灵之火，但实测其 dur=3600s——
@@ -346,7 +350,8 @@ def main():
                 # 失联立刻复核：池搬家时旧记录消失但新地址仍有同施法id记录，
                 # 在 ±4MB 大范围重扫一次（只 1 轮，命中即认）。真点掉则扫不到。
                 a0 = int(ent['rec']['addr'], 16)
-                verify = scan_regions([(a0 - 4 * WIN, 8 * WIN)])
+                # 复核范围用固定的 4MB（不跟随 WIN 缩小——复核要覆盖池搬家距离）
+                verify = scan_regions([(a0 - 2 * 1024 * 1024, 4 * 1024 * 1024)])
                 vrecs = verify.get(bsid)
                 if vrecs:
                     vbest = dict(max(vrecs, key=lambda r: r['end_left_ms']))
@@ -384,7 +389,10 @@ def main():
         n += 1
         if n % 20 == 0:
             print(f'[beat] round={n} hot={len(hot)} auras={len(auras)}', flush=True)
-        time.sleep(max(0.2, 1.0 - (time.time() - t)))
+        # ★2026-11-28 提速：热点扫描仅 13ms、JSON 写 0.5ms，原 1.0s 周期
+        # 纯属浪费——用户要求毫秒级响应。改为固定 25ms 周期（≈40Hz），
+        # 单轮实际开销约 14ms，CPU 占用可控。
+        time.sleep(max(0.005, 0.025 - (time.time() - t)))
 
 
 if __name__ == '__main__':

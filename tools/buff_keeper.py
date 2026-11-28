@@ -57,8 +57,8 @@ KEY_CD_OK = {                        # 确认成功后冷却统一 60s（键=rea
     2791: 60.0,
     19852: 60.0,
 }
-GCD = 2.0                            # 全局施法间隔
-SCAN_INTERVAL = 2.0                  # 检测周期
+GCD = 0.05                           # 全局施法间隔（毫秒级响应：确认后 50ms 即可下一次）
+SCAN_INTERVAL = 0.05                 # 检测周期（reader 25ms 写一次，50ms 轮询足够）
 # 例行刷新间隔（2026-11-23：缓存池永不清理导致在场判定被污染——改为定时无脑刷新保底，
 # 检测只当快速通道。心火 10min 时长 → 5min 刷一次永不掉；韧/神圣 1h → 25min）
 REFRESH_AT = {
@@ -234,7 +234,7 @@ def read_state():
                 urgent.append(sid)            # 快到期：掉之前续上
         return missing, len(d['auras']) == 0, urgent
     except Exception:
-        return None, False
+        return None, False, []      # ★三元组：曾漏改致 ValueError 崩死
 
 def log(msg):
     line = f"{time.strftime('%H:%M:%S')} {msg}"
@@ -371,10 +371,12 @@ def main():
             time.sleep(GCD)
             continue
         ok = False
-        for _ in range(30):
-            # 2026-11-23：实测施法落地+reader 确认最慢 ~25s（PostMessage 延迟
-            # + 新记录 pool-walk 发现 + 4 轮稳定），原 4s 窗口必误判
-            time.sleep(0.5)
+        # ★2026-11-28 提速：原 30×0.5s=15s 窗口。reader 现 25ms 刷新，实测施法
+        # 落地到记录可读约 200-600ms（客户端内部处理），故改 25ms 轮询、上限 3s，
+        # 平均确认延迟从 ~1s 降到 ~300ms；超时仅作兜底。
+        t_ok0 = time.time()
+        while time.time() - t_ok0 < 3.0:
+            time.sleep(0.025)
             m2, _pe, _urg = read_state()
             if m2 is not None and target not in m2:
                 ok = True
