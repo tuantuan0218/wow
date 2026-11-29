@@ -141,7 +141,26 @@ ok(src.count('backoff_until[target] = time.time() + wait') >= 2, '失败只退�
 ok('ALL_KEYS_STOP' not in src and 'for s in ORDER:\n                    backoff_until[s]' not in src,
    '不把退避施加到所有键')
 ok('min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)' in src, '退避快重试：0.3s起、封顶8s（游戏不在前台时快速重抢前台）')
-ok('while time.time() - t_ok0 < 0.8' in src, '确认超时 0.8s（原3s浪费，补挂实测200ms内落地）')
+# ★2026-11-30：确认窗 0.8→1.2s。体检 §2.3 实证 0.8s 漏判真落地
+# （07:12:00 心火真落地却判未确认、连打 21 次）。用常量而非裸字面量。
+ok('CONFIRM_TIMEOUT = 1.2' in src, '确认窗常量 CONFIRM_TIMEOUT=1.2s（0.8s 有漏判实证，见体检 §2.3）')
+ok('while time.time() - t_ok0 < 0.8' not in src, '旧 0.8s 裸字面量已移除')
+
+# ══ 5f. urgent 参数必须活着（2026-11-30：结构性回归——死参数便例行刷新照样抢前台）══
+print('\n[5f] urgent 语义（例行刷新不得抢前台）')
+_pc = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == 'press_char')
+_urgent_refs = [n for n in ast.walk(_pc) if isinstance(n, ast.Name) and n.id == 'urgent']
+ok(len(_urgent_refs) > 0, f'press_char 函数体引用 urgent（AST 实测 {len(_urgent_refs)} 处；曾为 0=死参数）')
+ok('if not urgent' in src, '非紧急键在后台直接返回 False（不抢前台）')
+ok('urgent=not is_refresh_pre' in src, '调用方按「非例行刷新=紧急」传参')
+ok('SKIP_RETRY = 30.0' in src, '例行刷新后台跳过后 30s 重试（非 180s KEY_CD 罚站）')
+
+# ══ 5g. 例行刷新必须走确认（交接 P1：旧「发完即✓」不可信）══
+print('\n[5g] 例行刷新确认')
+ok('例行刷新完成' not in src, '旧的「例行刷新完成」发完即✓短路已删')
+ok('例行刷新确认（剩余' in src, '例行刷新也走确认：✓ 需读到剩余真涨')
+# 确认循环不得再区分 is_refresh：两种路径同一窗同一判据
+ok(src.count('while time.time() - t_ok0 < CONFIRM_TIMEOUT') == 1, '确认窗统一（无例行/紧急分叉）')
 
 # ══ 5e. PostMessage 发键通道（2026-11-29 后台补挂突破）══
 print('\n[5e] PostMessage 发键')

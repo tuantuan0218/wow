@@ -65,6 +65,12 @@ KEY_CD_OK = {                        # 确认成功后冷却统一 60s（键=rea
 # 1.6 秒 = 1.5s GCD + 0.1s 余量。
 GCD = 1.6
 SCAN_INTERVAL = 0.05                 # 检测周期（reader 25ms 写一次，50ms 轮询足够）
+# ★2026-11-30：例行刷新确认窗 0.8s → 1.2s。体检 §2.3 实证 0.8s 会漏判：
+# 07:12:00 心火真落地（07:13:28 读数 511.6s 反推施法 07:11:59.6），0.8s 内没看见
+# → 判失败连打 21 次。reader 记录重建偶发慢于 0.8s；正常落地 150~200ms，多等 400ms 可接受。
+CONFIRM_TIMEOUT = 1.2
+# 例行刷新因「游戏在后台」被跳过后的重试间隔：30s 再瞄一眼（不能按 KEY_CD=180s 罚站）。
+SKIP_RETRY = 30.0
 # ★2026-11-29 用户反馈「buff 没到就补了」：原每 240s 无脑刷，
 # 心火 600s 时长 → 还剩 82% 就重施，纯浪费蓝。
 # 改为「按剩余比例」：不同时长用各自的比例阈值，行为一致但不浪费。
@@ -210,20 +216,34 @@ def post_char(ch):
 
 
 def press_char(ch, urgent=True):
-    """发键：游戏在前台用 PostMessage（快、不打扰）；在后台必须抢前台再发。
+    """发键：游戏在前台用 PostMessage（快、不打扰）；在后台按 urgent 分流。
 
     ★2026-11-29 实测勘误（重要）：PostMessage 在游戏「后台」时投递返回成功
     （WM 消息入队），但游戏不执行——连发5次心火仍缺失。我此前 commit 5d4d88d
     断言「PostMessage 绕开前台锁」是错的：那次测试恰好游戏在前台。
     正确语义：PostMessage 只在游戏已前台时可靠；后台仍需抢前台。
-    所以本函数：先抢前台（若已在则免抢），再 PostMessage；PostMessage 失败兜底 SendInput。
+
+    ★2026-11-30 恢复 urgent 语义：此前 urgent 是死参数（函数体从不引用，AST 验证
+    引用数 0），调用方 :397 传 `urgent=not is_refresh_pre` 完全无效——例行刷新在
+    后台照样抢前台（用户反馈「最烦人的点」）。现在：
+      · urgent=True（真缺失/快到期）：后台必须抢前台，发完还原焦点；
+      · urgent=False（例行刷新）：后台**绝不抢前台**，直接返回 False 让上层静默跳过。
+    例外：游戏已在前台时，例行刷新与紧急一样直接发（不打扰任何人）。
     """
     already_fg = (user32.GetForegroundWindow() == hwnd)
     if already_fg:
         # 游戏在前台：直接 PostMessage，最快、不动焦点
         if post_char(ch):
             return True
-    # 游戏在后台（或 PostMessage 投递失败）：必须抢前台
+        # 前台投递失败：SendInput 兜底（无需抢焦点，也就无需还原）
+        ok1 = _send_vk(_VK[ch], True)
+        time.sleep(0.004)
+        ok2 = _send_vk(_VK[ch], False)
+        return bool(ok1 and ok2)
+    if not urgent:
+        # 例行刷新 + 游戏在后台：静默跳过，绝不抢焦点（这就是 urgent 的本意）
+        return False
+    # 紧急类 + 游戏在后台：必须抢前台
     focused, prev = _focus_game()
     if not focused:
         return False
@@ -401,11 +421,11 @@ def main():
                 f'（距 T0 {(time.time()-_trace[target]["seen"])*1000:.0f}ms）')
         if not sent and is_refresh_pre:
             # 例行刷新时用户不在游戏 → 主动不打扰，静默跳过（不推进 fail_streak）。
-            # ★2026-11-28：但不能推进 ok_time 之外还什么都不做——心火 5 分钟
-            # 2026-11-29：判定已改为「按剩余时间」，跳过本身无害——
-            # 只要下一次轮询剩余仍低于阈值，就会再尝试（用户回前台即刷上）。
-            log(f'跳过 {name} 例行刷新（游戏不在前台）')
-            key_last[target] = now
+            # ★2026-11-30：press_char 恢复 urgent 语义后，后台例行刷新真的会走到这里
+            # （旧代码抢前台成功，这分支实际是死的）。重试间隔用 SKIP_RETRY=30s，
+            # 而不是 key_last=now 顺带吃满 KEY_CD=180s——用户回前台后 30s 内会再刷。
+            log(f'跳过 {name} 例行刷新（游戏在后台，不抢焦点）')
+            key_last[target] = now + SKIP_RETRY - KEY_CD
             time.sleep(SCAN_INTERVAL)
             continue
         # ★2026-11-28 审查修复：press_char 返回 False（焦点获取失败/ SendInput 失败）
@@ -434,15 +454,12 @@ def main():
         last_target = target        # 公平轮转：下次从它的下一个开始
         is_refresh = is_refresh_pre        # 与 press_char 的紧急判定保持一致
         log(f'补 {name}（按 {ch}）{"·例行刷新" if is_refresh else "→ 等待确认"}')
-        if is_refresh:
-            # 例行刷新：本来就在身上，重按只会刷新持续时间，无需确认
-            ok_time[target] = time.time()
-            key_last[target] = time.time() + KEY_CD_OK[target] - KEY_CD
-            log(f'✓ {name} 例行刷新完成')
-            fail_streak = 0
-            time.sleep(GCD)
-            continue
+        # ★2026-11-30：删掉「例行刷新发完即 ✓」的短路（交接 P1 首选）。
+        # 旧行为没落地也打 ✓（交接文档原话：✓ 不可信）；现在例行刷新与紧急续期走
+        # 同一条确认路径——buff 本就在 present，确认判据自然是「剩余真涨 >+0.5s」，
+        # 失败同样并入退避。这样两种路径的 ✓ 都代表「读到剩余确实增加了」。
         ok = False
+        _now_left = None
         # ★2026-11-28 提速：原 30×0.5s=15s 窗口。reader 现 25ms 刷新，实测施法
         # 落地到记录可读约 200-600ms（客户端内部处理），故改 25ms 轮询、上限 3s，
         # 平均确认延迟从 ~1s 降到 ~300ms；超时仅作兜底。
@@ -452,9 +469,9 @@ def main():
         #     否则视为按键没生效（游戏不在前台/死亡/僵直）——不能再盲目判成功。
         # ★2026-11-29 提速：原 3.0s 确认超时。实测施法落地到 reader 可读 ~150-200ms，
         # 3 秒纯属浪费——游戏不在前台时第一次补失败要干等 3 秒才重试（实测 5 秒才补上）。
-        # 缩到 0.8s：正常补 200ms 内就确认；真失败 0.8s 后快速重试（抢前台 2-3 次内成功率高）。
+        # 窗口 1.2s（CONFIRM_TIMEOUT）：正常补 200ms 内就确认；真失败 1.2s 后快速重试。
         t_ok0 = time.time()
-        while time.time() - t_ok0 < 0.8:
+        while time.time() - t_ok0 < CONFIRM_TIMEOUT:
             time.sleep(0.025)
             st2 = read_state()
             if st2.missing is None:
@@ -463,7 +480,7 @@ def main():
                 if _left_before is None:
                     ok = True                 # 真缺失 → 出现了就算补上
                     break
-                _now_left = st2.left.get(target, 0.0)
+                _now_left = st2.left.get(target, 0.0)   # 初始化在循环外，成功日志用
                 # 续期成功 = 剩余时间确实跳涨（施法刷新了持续时间）
                 if _now_left > _left_before + 0.5:
                     ok = True
@@ -475,7 +492,10 @@ def main():
                 log(f'[T2] {name} 确认补上 ← 全链路 {_total:.0f}ms'
                     f'（其中发键 {_press_ms:.0f}ms、确认轮询 {(time.time()-t_ok0)*1000:.0f}ms）')
                 _trace.pop(target, None)
-            log(f'✓ {name}（{KEY_CD_OK[target]/60:.0f} 分钟内不再补）')
+            if is_refresh and _now_left is not None:
+                log(f'✓ {name} 例行刷新确认（剩余 {_left_before:.0f}s→{_now_left:.0f}s）')
+            else:
+                log(f'✓ {name}（{KEY_CD_OK[target]/60:.0f} 分钟内不再补）')
             ok_time[target] = time.time()
             key_last[target] = time.time() + KEY_CD_OK[target] - KEY_CD   # 成功后长冷却
             fail_streak = 0
