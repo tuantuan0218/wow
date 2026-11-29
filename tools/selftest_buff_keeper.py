@@ -232,6 +232,24 @@ ok("last_done = sweep_out['done']" in _rsrc, '保鲜锄点=扫完时刻（首轮
 ac = open(os.path.join(HERE, 'auto_recover.py'), encoding='utf-8').read() if os.path.exists(os.path.join(HERE, 'auto_recover.py')) else ''
 ok('reconfigure(encoding' in ac, 'auto_recover 也有（同款坑曾二次踩）')
 
+# ══ 5j. 死亡门禁（2026-11-30：UnitHealth/UnitIsDead 直调双双拒外，
+#        唯一活路=色块网格 hp==0；fail-open 语义见 grid_dead_check docstring）══
+print('\n[5j] 死亡门禁（网格 hp==0 才拦，unknown fail-open）')
+ok('def grid_dead_check' in src, '有 grid_dead_check（色块死亡判据，子进程 pixelbridge once）')
+_gdc = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == 'grid_dead_check')
+_nones = [n for n in ast.walk(_gdc) if isinstance(n, ast.Return) and
+          (n.value is None or (isinstance(n.value, ast.Constant) and n.value.value is None))]
+ok(len(_nones) >= 2, f'grid_dead_check 内 return None ≥2 处（实测 {len(_nones)}；读不到/异常均放行）')
+ok('hp == 0' in src, '死亡判据精确为 hp == 0（非 <=0/模糊）')
+ok('timeout=20' in src, '子进程调用带 timeout=20（防挂死拖垮 50ms 主环）')
+_mainf = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == 'main')
+_mainsrc = ast.get_source_segment(src, _mainf) or ''
+_ok_at = _mainsrc.find('grid_dead_check(_dead_cache)')
+_press_at = _mainsrc.find('press_char(ch')
+ok(0 < _ok_at < _press_at, f'门禁调用在按键之前（{_ok_at} < {_press_at}）')
+ok('_dead_cache = {}' in _mainsrc, 'main 局部缓存 dict（死亡 10s/存活 5s 双 TTL）')
+ok("os.path.join(here, '..', 'pixelbridge.py')" in src, '子进程路径指向仓库根 pixelbridge.py')
+
 print(f'\n{"="*50}')
 if FAIL == 0:
     print(f'ALL PASS ({PASS} 项断言)')

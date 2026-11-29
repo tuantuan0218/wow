@@ -14,6 +14,7 @@
 #   ②删 Escape 前置键（聊天框没开时会打开游戏菜单，副作用大于收益）
 #   ③每次按键前校验窗口存活，游戏重启自动重探 hwnd/PID
 import ctypes, ctypes.wintypes as wt, json, time, sys, os
+import subprocess
 from typing import NamedTuple
 import sys as _sys
 try:
@@ -306,6 +307,52 @@ def read_state() -> State:
     except Exception:
         return State(None, False, [], {}, False)
 
+# ══ 死亡门禁（2026-11-30，接手待办「死亡/蓝量门禁」落地）══════════
+# 考古定案：UnitHealth/UnitIsDead 经 flash_tap 直调双双 stage=0x20（触发即
+# 抛错，argmode=3 假 TString 通道从未活体验证过、RunScript 又被门2封禁）
+# → API 直调路死。唯一活路 = 色块网格：死亡 ⇔ HP 格=0（死亡时
+# UnitHealth('player')=0，网格明文透传，9a5989d 锚劫持修复后可靠）。
+# fail-open 语义（重要，勿误读）：读不到（CAL_MISSING/游戏后台）≠死亡，
+# 是「宁误补不漏补」——漏补 buff 代价低于误判死亡永不补；死亡期的按键
+# 风暴由既有 4 道护栏（退避/震荡熔断/地图门禁/未确认风暴熔断）兑底。
+# 蓝量门禁：网格无蓝格、API 直调不可行 → 暂缺数据源，挂起（见交接）。
+_DEAD_TTL = 10.0      # 死亡判定缓存秒（死亡态不会瞬时消失）
+_ALIVE_TTL = 5.0      # 存活判定缓存秒（防子进程每按键都拉起）
+
+def grid_dead_check(cache):
+    """死亡判据（色块网格）：hp==0 → True；明确活 → False；读不到 → None。
+
+    数据源 = 子进程 `pixelbridge.py once`（截屏→CAL 多候选→格解码），
+    与 unlocker.read_combat 同款通道（CONTRACT §0 铁律范围：纯截屏零内存）。
+    cache: main 局部 dict，死亡/存活双 TTL 缓存（子进程 ~0.3-1s，不能每轮拉）。
+    """
+    now = time.time()
+    if now < cache.get('until', 0):
+        return True
+    if cache.get('alive_until', 0) > now:
+        return False
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        r = subprocess.run(
+            [sys.executable, os.path.join(here, '..', 'pixelbridge.py'), 'once'],
+            capture_output=True, text=True, timeout=20,
+            encoding='utf-8', errors='replace',
+            cwd=os.path.join(here, '..'))
+        line = [l for l in (r.stdout or '').splitlines() if l.startswith('{')]
+        if not line:
+            return None
+        vals = (json.loads(line[-1]) or {}).get('values')
+        hp = vals.get('hp') if isinstance(vals, dict) else None
+        if hp == 0:
+            cache['until'] = now + _DEAD_TTL
+            return True
+        if isinstance(hp, int) and hp > 0:
+            cache['alive_until'] = now + _ALIVE_TTL
+            return False
+        return None
+    except Exception:
+        return None
+
 def log(msg):
     """毫秒级时间戳（2026-11-28：秒级精度不足以定位延迟）
     ★2026-11-30：加 4MB 轮转（原无限增长，体感日志难查旧账）"""
@@ -350,6 +397,7 @@ def main():
     _osc = {sid: 0 for sid in ORDER}   # ★2026-11-30 震荡计数：补上后 OSCTT 秒内又缺失的次数
     map_gate_until = 0.0   # ★2026-11-30 地图门禁：≥2 同时真缺失 → 暂停发键（过地图指纹）
     map_gate_armed = True  # 门禁一次性武装：用掉后须等全员在身才重新武装（防门禁死循环）
+    _dead_cache = {}       # 死亡门禁缓存（grid_dead_check 传参，见上方 _DEAD_TTL）
     last_target = None      # 公平轮转游标：上次尝试的键（修 2026-11-28 饿死 bug）
     while time.time() - t0 < dur:
         st = read_state()                 # 具名结构：改字段不再怕解包错位
@@ -461,6 +509,12 @@ def main():
         ch, name = KEYMAP[target]
         if not keymux.free():
             log('让路 pixelbridge（1.4s 内有发键），稍后重试')
+            time.sleep(SCAN_INTERVAL)
+            continue
+        # ★2026-11-30 死亡门禁：hp==0（死亡/幽灵）连例行刷新也停；
+        # unknown → fail-open 放行（见 grid_dead_check docstring）。
+        if grid_dead_check(_dead_cache):
+            log('💀 网格 HP=0（死亡/幽灵）——暂停补 buff（死亡门禁）')
             time.sleep(SCAN_INTERVAL)
             continue
         # 紧急 = 真缺失 或 快到期；其余才是可跳过的例行刷新

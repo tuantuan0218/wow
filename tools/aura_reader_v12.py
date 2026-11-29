@@ -295,6 +295,12 @@ def main():
             if not need_now and not periodic:
                 time.sleep(2)
                 continue
+            # ★2026-11-30 最小间隔闸：活跃游玩时池漂移快于全堆扫（59s/8.5GB 追不上），
+            # 按需触发会连轴转烧满核（实测 99%）。扫完 90s 内不再扫——追不上就别狂奔，
+            # 期间 ±16MB 复核继续兜，CPU 封顶 ~40%。
+            if time.time() - last_done < 90:
+                time.sleep(5)
+                continue
             sweep_out['busy'] = True
             try:
                 t0w = time.time()
