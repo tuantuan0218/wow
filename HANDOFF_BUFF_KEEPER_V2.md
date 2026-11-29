@@ -191,6 +191,12 @@ I:\Python314\python.exe tools/auto_recover.py 30
 **★pbread Node 步长定案 56（勿改回 48）**：pid 39988 双表实证；48 会系统性漏读
 （PBRNextSpellID 曾因此读不到，修复后产线 PBRotate 通道恢复）。详见 HANDOFF.md 增量 47。
 
+**★增量 48（2026-11-30 05:xx）蓝量门禁双源落地**：网格 MANA 格已接入（PixelBridge
+Lua slot13 + pixelbridge CELLS + ANCHOR_H 240 + synth 实字形 + contract/test/selftest
+全绿），keeper grid_dead_check 子进程顺手带回（10s 缓存）+ v9 BPState 双源；
+都无数据 → dormant fail-open（/reload 前旧布局不误拦）。实弹 05:03-05:19 假缺失
+风暴消失（T0 仅 2 次且均秒级闭环）。详见 HANDOFF.md 增量 48。
+
 **新进程**：buffprobe_live（auto_recover 已看护，buffprobe.pid）。
 **v9 插件已部署未激活**：mana/dead/防护暗影（游戏内真名）剩余要等 /reload 或重启。
 **离线护栏**：selftest 93 项。

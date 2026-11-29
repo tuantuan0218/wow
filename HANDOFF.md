@@ -2251,3 +2251,36 @@ _drive_login.py 修 `__file__` 注入；auto_recover subprocess 全部显式
 - 白名单外 buff 仍无感（seen 名单可扩展，待用户对号）
 - 地图门禁、心跳频率、probe 长期健康率仍需用户日常使用继续检验
 ════════════════════════════════════════════════════════
+
+════════════════════════════════════════════════════════
+### ★ 增量 48（2026-11-30 05:0x-05:2x）——蓝量门禁数据源落地：网格 MANA 格（双源闭环）
+
+**承接增量 47 未竟的蓝量门禁**。目标用户给定案：蓝量门禁走「网格 MANA 格」（
+先于 v9 BPState.reload），/reload 前必须 fail-open。
+
+**落地**：
+- PixelBridge Lua：+MANA 格（slot13，bg 60,120,60），源 = `UnitPower("player")`
+  机密值 SetText 原样透传（pb_power 同款零运算）
+- pixelbridge.py：CELLS +MANA；ANCHOR_H 200→240（4 行覆盖 scale 1.0–2.0）；
+  synth_image 增 mana:8600 实字形；行数断言公式修正（CAL 占 slot1=row0col0，
+  数据格从 col1 续排——原 `-(-(len-1)//4)` 少算一行）
+- buff_keeper：grid_dead_check 子进程顺手带回 MANA 格读数（10s 缓存）；主环
+  蓝量门禁双源——BPState.mana 优先、网格 MANA 兜底；都无数据 → dormant
+  fail-open（/reload 前旧布局不误拦）
+- selftest 95→99 项；pixelbridge contract/test/selftest 全绿（13 cells、
+  12/12 字段含 mana 解码、geometry 64×22/4、截屏区 580×240）
+
+**实弹验收（05:03-05:19，keeper 20724 新代码）**：
+- **假缺失风暴消失**：11 分钟窗口 T0 仅 2 次，且均为「probe 恢复」后的真实缺失，
+  分别 1013ms 秒级补挂闭环；昨夜 03:20-03:33 每 2-5min 一轮的「心火假缺失」循环
+  不再出现
+- 例行刷新走确认：04:59 暗影防护 120s→600s ✓、05:04 心火 120s→600s ✓
+- 后台例行刷新静默跳过：05:07:22/52 暗影防护「跳过（不抢焦点）」✓
+- 四进程各一：reader 41860 / keeper 20724 / probe 19716 / recover 7944
+- blue gate 双源已接线（v9 未 reload → 网格 MANA 格待 /reload 后活跃），
+  当前 dormant fail-open 符合「/reload 前 fail-open」约定
+
+**未竟（增量 47 清单续）**：白名单外无感；MANA 格实际解码待用户 /reload 后
+活体验证（离线 synth 已证，活体注意 host 可拖拽位置漂移）；v9 其余字段
+（dead/combat/防护暗影剩余）仍待 reload。
+════════════════════════════════════════════════════════
