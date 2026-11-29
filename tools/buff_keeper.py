@@ -307,11 +307,14 @@ def read_state() -> State:
         return State(None, False, [], {}, False)
 
 def log(msg):
-    """毫秒级时间戳（2026-11-28：秒级精度不足以定位延迟）"""
+    """毫秒级时间戳（2026-11-28：秒级精度不足以定位延迟）
+    ★2026-11-30：加 4MB 轮转（原无限增长，体感日志难查旧账）"""
     t = time.time()
     line = f"{time.strftime('%H:%M:%S', time.localtime(t))}.{int(t % 1 * 1000):03d} {msg}"
     print(line, flush=True)
     try:
+        if os.path.exists(LOG) and os.path.getsize(LOG) > 4 * 1024 * 1024:
+            os.replace(LOG, LOG + '.1')
         with open(LOG, 'a', encoding='utf-8') as f:
             f.write(line + '\n')
     except Exception:
@@ -332,6 +335,11 @@ def main():
         print(f'game window not found (pid={PID}), retry 10s...', flush=True)
         time.sleep(10)
     log(f'buff_keeper start hwnd={hwnd:#x} pid={PID}')
+    try:
+        with open(r'D:\tdsh\wow\tools\keeper.pid', 'w') as f:
+            f.write(str(os.getpid()))   # ★2026-11-30：auto_recover 看护用
+    except Exception:
+        pass
     key_last = {sid: 0.0 for sid in ORDER}
     last_press = 0.0
     t0 = time.time()

@@ -211,6 +211,17 @@ print('\n[6] 子进程 stdout 编码')
 ok('reconfigure(encoding' in src, 'buff_keeper 有 stdout utf-8 reconfigure（GBK 崩溃坑）')
 _rsrc = open(os.path.join(HERE, 'aura_reader_v12.py'), encoding='utf-8').read()
 ok('reconfigure(encoding' in _rsrc, 'reader 也有（体检 §2.7：sweep/reopen 中文日志乱码）')
+
+# ══ 7. 日志轮转 + pid 文件 + auto_recover 看护（2026-11-30，体检 §2.7/§2.8）══
+print('\n[7] 日志轮转/看门狗')
+ok('_RLOG_MAX' in _rsrc and 'os.replace(RLOG, RLOG' in _rsrc, 'reader 诊断日志 4MB 轮转（beat 是体量大头，只进旋转文件）')
+ok("os.replace(LOG, LOG + '.1')" in src, 'keeper log() 4MB 轮转')
+ok('reader.pid' in _rsrc, 'reader 写 pid 文件（auto_recover 看护用，免 cmdline 解析）')
+ok('keeper.pid' in src, 'keeper 写 pid 文件')
+_acsrc = open(os.path.join(HERE, 'auto_recover.py'), encoding='utf-8').read()
+ok('_ensure_helpers' in _acsrc and 'reader.pid' in _acsrc, 'auto_recover 看护 reader/keeper（补盲区）')
+ok('CreateToolhelp32Snapshot' in _acsrc, 'auto_recover ctypes 枚举进程（废 powershell 30s 一发）')
+ok('_alive' in _acsrc, 'pid 活性检查带进程名校验（防 pid 复用误判）')
 ac = open(os.path.join(HERE, 'auto_recover.py'), encoding='utf-8').read() if os.path.exists(os.path.join(HERE, 'auto_recover.py')) else ''
 ok('reconfigure(encoding' in ac, 'auto_recover 也有（同款坑曾二次踩）')
 

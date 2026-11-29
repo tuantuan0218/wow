@@ -23,11 +23,68 @@ def log(msg):
     with open(LOG, 'a', encoding='utf-8') as f:
         f.write(line + '\n')
 
+def _enum_pys():
+    """★2026-11-30 体检 §2.8：原每 30s 起一个 powershell（累计 CPU 3.8%），废。
+    ctypes Toolhelp 直接枚举，返回 {pid: exe_name}（只含 python.exe / Wow.exe 调用方自筛）。"""
+    TH32CS_SNAPPROCESS = 0x2
+    class PE(ctypes.Structure):
+        _fields_ = [('dwSize', wt.DWORD), ('cntUsage', wt.DWORD),
+                    ('th32ProcessID', wt.DWORD), ('th32DefaultHeapID', ctypes.c_size_t),
+                    ('th32ModuleID', wt.DWORD), ('cntThreads', wt.DWORD),
+                    ('th32ParentProcessID', wt.DWORD), ('pcPriClassBase', ctypes.c_long),
+                    ('dwFlags', wt.DWORD), ('szExeFile', ctypes.c_char * 260)]
+    k32 = ctypes.WinDLL('kernel32')
+    snap = k32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+    pe = PE(); pe.dwSize = ctypes.sizeof(PE)
+    out = {}
+    ok = k32.Process32First(snap, ctypes.byref(pe))
+    while ok:
+        out[pe.th32ProcessID] = pe.szExeFile.decode(errors='ignore').lower()
+        ok = k32.Process32Next(snap, ctypes.byref(pe))
+    k32.CloseHandle(snap)
+    return out
+
+
 def wow_pids():
-    out = subprocess.run(['powershell', '-NoProfile', '-Command',
-        "Get-Process Wow -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id"],
-        capture_output=True, text=True).stdout.split()
-    return [int(x) for x in out]
+    return [p for p, exe in _enum_pys().items() if exe == 'wow.exe']
+
+
+def _alive(pid, want_exe='python.exe'):
+    """pid 活着且进程名匹配（防 pid 复用误判）"""
+    if not pid:
+        return False
+    return _enum_pys().get(int(pid)) == want_exe
+
+
+# ★2026-11-30 看护补盲区（体检 §2.8）：reader/keeper 挂了无人拉起。
+# 口径：pid 文件（reader.pid/keeper.pid）存在但进程死 → 重拉；文件不存在 →
+# 首启也拉（reader/keeper 起来后自己写 pid 文件）。每组件 60s 防抖。
+_helpers = {'reader': {'pid_file': os.path.join(TOOLS, 'reader.pid'),
+                       'args': [sys.executable, '-u', os.path.join(TOOLS, 'aura_reader_v12.py')],
+                       'last': 0.0},
+            'keeper': {'pid_file': os.path.join(TOOLS, 'keeper.pid'),
+                       'args': [sys.executable, '-u', os.path.join(TOOLS, 'buff_keeper.py'), '1e18'],
+                       'last': 0.0}}
+
+
+def _ensure_helpers(now):
+    for name, cfg in _helpers.items():
+        try:
+            pid = 0
+            if os.path.exists(cfg['pid_file']):
+                with open(cfg['pid_file']) as f:
+                    pid = int((f.read() or '0').strip() or 0)
+            if _alive(pid):
+                continue
+            if now - cfg['last'] < 60:      # 防抖：拉起失败不轰炸
+                continue
+            cfg['last'] = now
+            flags = 0x08000000  # CREATE_NO_WINDOW
+            subprocess.Popen(cfg['args'], cwd=TOOLS, creationflags=flags,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            log(f'[watchdog] {name} 不在（pid_file={"缺" if not pid else pid+"死"}）→ 已重拉')
+        except Exception as e:
+            log(f'[!] {name} 看护异常: {e!r}')
 
 def find_L_in(pid):
     """flash_tap 头部环境：返回 (ns, L) 或 (None, None)"""
@@ -162,7 +219,8 @@ while True:
                 if not os.path.exists(STATE):
                     log(f'pid={pid} 在世界但 tap 未挂 → arm+复验')
                     arm_and_verify(pid)
-                # 在世界 + tap 已挂 = 一切正常，静默
+                # 在世界 + tap 已挂 = 一切正常，静默；顺手看护 reader/keeper
+                _ensure_helpers(time.time())
     except Exception as e:
         log(f'[!] watchdog 异常: {e!r}')
     time.sleep(INTERVAL)

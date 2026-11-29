@@ -22,13 +22,27 @@
 #   3. end_tick 递减 = 真活数据；恒定不变 = 冻结镜像，必须丢弃
 #
 # 验收标准：present 正确 + end_left_ms 随时间递减。
-import ctypes, ctypes.wintypes as wt, struct, sys, json, time, threading
+import ctypes, ctypes.wintypes as wt, struct, sys, json, os, time, threading
 import numpy as np
 
 try:
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # ★2026-11-30：GBK 控制台导致 sweep/reopen 中文日志全乱码（体检 §2.7）
 except Exception:
     pass
+
+# ★2026-11-30 日志轮转（体检 P2：日志无限增长，beat 每 0.5s 一条是体量大头）。
+# 诊断行改写旋转文件，cap 4MB，满了换 .1；stdout 仍照常（兼容手动重定向）。
+RLOG = r"D:\tdsh\wow\tools\aura_reader_v12.log"
+_RLOG_MAX = 4 * 1024 * 1024
+
+def _rlog(msg):
+    try:
+        if os.path.exists(RLOG) and os.path.getsize(RLOG) > _RLOG_MAX:
+            os.replace(RLOG, RLOG + '.1')
+        with open(RLOG, 'a', encoding='utf-8', errors='replace') as f:
+            f.write(f'{time.strftime("%m-%d %H:%M:%S")} {msg}\n')
+    except Exception:
+        pass
 
 OUT = r"D:\tdsh\wow\tools\aura_data.json"
 SWEEP_EVERY = 90.0      # 全堆扫周期（全堆扫本身要 ~45s，周期必须远大于它）
@@ -252,6 +266,12 @@ def main():
         time.sleep(10)
         reopen()
     print(f'reader v12 start pid={PID}', flush=True)
+    _rlog(f'reader v12 start pid={PID}')
+    try:
+        with open(r'D:\tdsh\wow\tools\reader.pid', 'w') as f:
+            f.write(str(os.getpid()))   # ★2026-11-30：auto_recover 看护用（免 powershell/cmdline 解析）
+    except Exception:
+        pass
     n = 0
     hot = []            # [(lo,hi)] 曾出现真记录的可行区域（±WIN）
     sweep_out = {'hot': [], 'done': 0.0, 'busy': False, 'swept': False}
@@ -288,8 +308,10 @@ def main():
                 sweep_out['swept'] = True
                 sweep_out['done'] = time.time()
                 print(f'[sweep] {len(merged)} 热点, {time.time()-t0w:.1f}s', flush=True)
+                _rlog(f'[sweep] {len(merged)} 热点, {time.time()-t0w:.1f}s')
             except Exception as e:
                 print(f'[sweep-err] {e!r}', flush=True)
+                _rlog(f'[sweep-err] {e!r}')
             finally:
                 sweep_out['busy'] = False
             # ★2026-11-28 修复：原循环无 sleep → 扫完立刻再扫，全程霸占 GIL，
@@ -307,6 +329,7 @@ def main():
     while not sweep_out.get('swept'):
         if time.time() - _w0 > 180:
             print('[!] 首次全堆扫 180s 未完成——继续运行但先报 stale', flush=True)
+            _rlog('[!] 首次全堆扫 180s 未完成——先报 stale')
             break
         time.sleep(0.5)
     hot = sweep_out['hot']
@@ -333,6 +356,7 @@ def main():
             continue
         if switched:
             print(f'[reopen] 游戏进程变更 → pid={PID}，清空热点与历史', flush=True)
+            _rlog(f'[reopen] 游戏进程变更 → pid={PID}，清空热点与历史')
             last_seen.clear()
             sweep_out['hot'] = []
             sweep_out['swept'] = False
@@ -425,7 +449,7 @@ def main():
                       'pid': PID, 'auras': auras, 'present': sorted(present)})
         n += 1
         if n % 20 == 0:
-            print(f'[beat] round={n} hot={len(hot)} auras={len(auras)}', flush=True)
+            _rlog(f'[beat] round={n} hot={len(hot)} auras={len(auras)}')   # 体量大头，只进旋转文件不进 stdout
         # ★2026-11-28 提速：热点扫描仅 13ms、JSON 写 0.5ms，原 1.0s 周期
         # 纯属浪费——用户要求毫秒级响应。改为固定 25ms 周期（≈40Hz），
         # 单轮实际开销约 14ms，CPU 占用可控。
