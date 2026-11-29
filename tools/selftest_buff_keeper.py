@@ -162,6 +162,18 @@ ok('例行刷新确认（剩余' in src, '例行刷新也走确认：✓ 需读�
 # 确认循环不得再区分 is_refresh：两种路径同一窗同一判据
 ok(src.count('while time.time() - t_ok0 < CONFIRM_TIMEOUT') == 1, '确认窗统一（无例行/紧急分叉）')
 
+# ══ 5i. 第 4 buff：暗影防护（2026-11-30 实弹探针认出 caster=976, dur=600s）══
+print('\n[5i] 暗影防护接入')
+_apos = chr(39)                                    # 键位是单引号，避免引号嵌套地狱
+ok(('976: ("' + _apos) in src, 'KEYMAP 含暗影防护（键=单引号）')
+_rsrc = open(os.path.join(HERE, 'aura_reader_v12.py'), encoding='utf-8').read()
+ok('976: ' in _rsrc and '暗影防护' in _rsrc,
+   'reader CASTER 表含 976（实弹探针：dur=600s，三记录同款分布）')
+for _coll in ('ORDER', 'BUFF_DUR', 'KEY_CD_OK'):
+    _v = consts.get(_coll)
+    ok(_v is not None and 976 in _v, f'{_coll} 含 976')
+ok(('"' + _apos + '": 0xDE') in src, "键 ' 的 VK=0xDE（VK_OEM_7）")
+
 # ══ 5h. 地图门禁 + 未确认风暴熔断（2026-11-30：跨地图反复挂 buff，00:19 实测 21 连按）══
 print('\n[5h] 地图门禁 + 未确认风暴熔断')
 ok('map_gate_until' in src and '疑似过地图' in src, '地图门禁：≥2 同时真缺失 → 10s 不发键等复核/sweep')

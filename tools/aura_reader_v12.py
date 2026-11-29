@@ -43,6 +43,7 @@ CASTER_NAME = {
     11334: '精神饱满',
     15473: '暗影形态',
     21562: '真言术：韧',   # 群体韧变体
+    976: '暗影防护',       # ★2026-11-30 实弹探针认出（_probe_shadow_protection.py，dur=600s 三记录同款分布）
 }
 # 施法 id → reader/keeper 用的 buff id（沿用既有 buff id 体系）
 CASTER_TO_BUFFID = {
@@ -52,6 +53,7 @@ CASTER_TO_BUFFID = {
     21562: 19852,
     11334: 429959,
     15473: 15473,
+    976: 976,              # ★2026-11-30 暗影防护（buff id 沿用施法 id，同 15473 模式）
 }
 # 施法 id → 期望 dur_ms（用于交叉校验，防止同名不同时长的技能混入）
 CASTER_DUR = {
@@ -60,6 +62,7 @@ CASTER_DUR = {
     2791: 3600000,
     21562: 3600000,
     11334: 900000,
+    976: 600000,           # ★2026-11-30 实测 dur=600s（不是猜的，内存记录原值）
 }
 KNOWN_CASTER_IDS = np.array(sorted(CASTER_NAME.keys()), dtype='<u4')
 
