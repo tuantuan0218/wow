@@ -325,8 +325,8 @@ ok(parse_bpstate('v8|x') is None and parse_bpstate(None) is None
    and parse_bpstate('v9|bad') is None, '坏串/旧版本串拒收')
 
 # ⑧ 蓝量门禁：State.mana 低于 MANA_MIN 时主环不发键（源静态检查）
-ok('MANA_MIN = ' in src and 'st.mana is not None and st.mana < MANA_MIN' in src,
-   '蓝量门禁在按键路径前（v9 数据源，None=dormant fail-open）')
+ok('MANA_MIN = ' in src and 'isinstance(_mana, (int, float)) and _mana < MANA_MIN' in src,
+   '蓝量门禁在按键路径前（双数据源，None=dormant fail-open）')
 
 # ⑨ pbread stride 定案：NODE_STRIDE=56，不再有裸 48 步长
 _psrc = open(os.path.join(HERE, 'pbread.py'), encoding='utf-8').read()
@@ -345,6 +345,16 @@ ok('regions_all(private_only=True)' in _rsrc, 'sweep 只扫 MEM_PRIVATE（提速
 ok("'swept_done': sweep_out.get('done', 0.0)" in _rsrc, 'reader 写 swept_done 时间戳')
 ok("'reader_deaf'" in src and 'time.time() - _sd < 300.0' in src,
    'keeper：最近全堆扫 0 记录 → 聋静默（不盲按）')
+
+# ⑪c 蓝量门禁双数据源（2026-11-30 增量 48：v9 BPState + 网格 MANA 格）
+ok("cache['mana'] = float(m)" in src and "cache['mana_ts'] = now" in src,
+   'grid_dead_check 顺手带回 MANA 格读数（10s 缓存）')
+ok('_mana = st.mana' in src and "_dead_cache.get('mana')" in src,
+   '蓝量门禁双源回退：BPState 优先，网格 MANA 兑底')
+ok("isinstance(_mana, (int, float)) and _mana < MANA_MIN" in src,
+   '蓝量门禁仅在读到数值时拦（None=dormant fail-open，/reload 前旧布局不误拦）')
+ok('("MANA", (60, 120, 60))' in open(os.path.join(HERE, '..', 'pixelbridge.py'),
+   encoding='utf-8').read(), 'pixelbridge CELLS 含 MANA 格（bg 与 Lua 侧 contract 同步）')
 
 # ⑪ auto_recover 看护 probe
 ok("'probe': {'pid_file': os.path.join(TOOLS, 'buffprobe.pid')" in _acsrc,

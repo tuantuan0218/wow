@@ -32,7 +32,8 @@ PROBE = r"D:\tdsh\wow\tools\buffprobe_state.json"
 WALL_TTL = 3.0        # probe json 落后墙钟超过此秒数 → 视为不可用
 UNHEALTHY_SILENCE = 120.0   # probe fresh 但不健康（noAPI=无光环/读图/死亡）→ 静默上限
 PROBE_WINS_GRACE = 2.0      # probe 说缺失但 reader 说在身：等这么久再信 probe（中途施法斜坡）
-MANA_MIN = 60.0             # 蓝量门禁下限（v9 后才生效；低于则不发键，免白按）
+MANA_MIN = 60.0             # 蓝量门禁下限（双数据源：v9 BPState / 网格 MANA 格；
+                            # 都无数据时 dormant fail-open，宁误补不漏补）
 
 def find_wow_pid():
     """自动探测 Wow.exe PID（游戏重启后免手改；2026-11-22 22312→25444 事故根治）"""
@@ -460,6 +461,15 @@ def grid_dead_check(cache):
             return None
         vals = (json.loads(line[-1]) or {}).get('values')
         hp = vals.get('hp') if isinstance(vals, dict) else None
+        # ★2026-11-30 增量 48：蓝量门禁数据源（MANA 格）。/reload 前旧布局
+        # 无此格 → mana=None → 门禁 dormant（fail-open，宁误补不漏补不变）；
+        # /reload 后 MANA 格上线，低于 MANA_MIN 拒发键（蓝不够施法必败）。缓存
+        # 10s（蓝量回复慢，10s 内的读数足够门禁用）。
+        if isinstance(vals, dict):
+            m = vals.get('mana')
+            if isinstance(m, (int, float)):
+                cache['mana'] = float(m)
+                cache['mana_ts'] = now
         if hp == 0:
             cache['until'] = now + _DEAD_TTL
             return True
@@ -545,12 +555,17 @@ def main():
         if main._last_silent[0]:
             log(f'▶ 恢复（数据源 {_last_reason[0]}）')
             main._last_silent[0] = ''
-        # ★2026-11-30 蓝量门禁（v9 BPState 才有数据；None=dormant fail-open）：
-        # 蓝不够时施法必失败 → 未确认 → 退避风暴。低于阈值直接不发键。
-        if st.mana is not None and st.mana < MANA_MIN:
+        # ★2026-11-30 蓝量门禁：双数据源——①v9 BPState.mana（reload 后即有）；
+        # ②网格 MANA 格（grid_dead_check 子进程顺手带回，10s 缓存）。两者都无
+        # （v9 未激活 + /reload 前旧布局）→ dormant fail-open，绝不因无数据停摆。
+        _mana = st.mana
+        if _mana is None and time.time() - _dead_cache.get('mana_ts', 0) < 10:
+            _mana = _dead_cache.get('mana')
+        if isinstance(_mana, (int, float)) and _mana < MANA_MIN:
             if now - main._last_mana_log > 60:
                 main._last_mana_log = now
-                log(f'⚡ 蓝量不足（{st.mana:.0f} < {MANA_MIN:.0f}）——本轮不发键')
+                _src = 'BPState' if st.mana is not None else '网格MANA格'
+                log(f'⚡ 蓝量不足（{_mana:.0f} < {MANA_MIN:.0f}，源 {_src}）——本轮不发键')
             time.sleep(SCAN_INTERVAL)
             continue
         if pool_empty:

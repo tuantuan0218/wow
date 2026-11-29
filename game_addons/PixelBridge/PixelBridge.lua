@@ -7,7 +7,7 @@
 --   本插件只做 SetText 透传，零机密值运算。
 
 local CW, CH, GAP = 64, 22, 4
-local ROWS = 3      -- 2026-11-19：+DOTSECS 格（9 格 = 3 行；第 3 行只有 1 格）
+local ROWS = 4      -- 2026-11-30：+MANA 格（14 格 = 4 行；第 4 行只有 1 格）
 local COLS = 4
 
 -- 调试：每个 key 只打一次错误到聊天框（外部 OCR 定位根因用）
@@ -1688,6 +1688,11 @@ local CELLS = {
     fn = function() return pb_swd_cd() end },
   { slot = 12, id = "TGTHASH",   label = "名哈希", bg = {120,  60, 180},
     fn = function() return pb_tgt_hash() end },
+  -- ── 2026-11-30 增量 48：MANA 蓝量格（keeper 蓝量门禁数据源）──
+  -- UnitPower("player") 机密值 SetText 原样透传（pb_power 同款零运算）。
+  -- /reload 前旧布局无此格：Python 解码 None → 门禁 dormant fail-open。
+  { slot = 13, id = "MANA",      label = "法力",   bg = { 60, 120,  60},
+    fn = function() return pb_power("player") end },
 }
 
 local host = CreateFrame("Frame", "PixelBridgeHost", UIParent)

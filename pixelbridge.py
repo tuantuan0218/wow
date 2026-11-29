@@ -58,6 +58,10 @@ CELLS = [
     ("CDMUX", (30, 160, 160)),
     ("SWDCD", (150, 150, 30)),
     ("TGTHASH", (120, 60, 180)),
+    # ── 2026-11-30 增量 48：MANA 蓝量格（keeper 蓝量门禁数据源，/reload 前 fail-open）──
+    # 数据源 = UnitPower("player")（机密值 SetText 原样透传，pb_power 同款零运算）。
+    # 旧 12 格布局（/reload 前）解码 None → 门禁 dormant（宁误补不漏补不变）。
+    ("MANA", (60, 120, 60)),
 ]
 BOOL_CELLS = {"COMBAT", "TGTEXIST"}   # 2026-11-17 一行7格：仅保留现役布尔格
 
@@ -96,7 +100,7 @@ SLOTS = {name: divmod(i, 4) for i, (name, _bg) in enumerate(CELLS) if i > 0}
 ANCHOR_DX, ANCHOR_DY = 24, 24    # 校准锚 → 数据区偏移
 # 2026-11-19 3行×4列：阵列宽 = 4格×68-4 = 268逻辑px，高 = 3行×26-4 = 74
 # UI scale 1.75 → 实际 ≈ 469×130px。截屏区相应扩大（抓得少=更快）。
-ANCHOR_W, ANCHOR_H = 580, 200    # 覆盖 scale 1.0~2.0（4列×3行）
+ANCHOR_W, ANCHOR_H = 580, 240    # 覆盖 scale 1.0~2.0（4列×4行：2026-11-30 +MANA 第 4 行）
 
 # 2026-11-17 格子终位：一行 7 格放 UI 右侧（Lua host RIGHT -8,0），
 # 阵列 540×22 逻辑px × scale1.75 ≈ 945×40 实际px。grab() 从窗口右侧向左抓。
@@ -2716,7 +2720,7 @@ def synth_image(truth_override: dict | None = None):
              'tgtexist': False, 'skillmask': 0,
              'tgthpmax': 0,
              'tgthp': 0, 'dotsecs': 180024,
-             'cdmux': 12030, 'swdcd': 7, 'tgthash': 123456}
+             'cdmux': 12030, 'swdcd': 7, 'tgthash': 123456, 'mana': 8600}
     texts = {'HP': '287', 'HPMAX': '327', 'COMBAT': '0',
              'CASTING': '0', 'CASTLEFT': '0', 'BUFFMISS': '0',
              'WS': '0', 'PWFDUR': '0', 'IFDUR': '0',
@@ -2728,7 +2732,8 @@ def synth_image(truth_override: dict | None = None):
              'FAILCODE': '0', 'FAILSEQ': '0', 'DMGSEQ': '0',
              'KILLSEQ': '0', 'TGTSEQ': '0', 'TGTHP': '0',
              'PBRTGTPAIN': '0', 'DOTSECS': '180024',
-             'CDMUX': '012030', 'SWDCD': '7', 'TGTHASH': '123456'}
+             'CDMUX': '012030', 'SWDCD': '7', 'TGTHASH': '123456',
+             'MANA': '8600'}   # 2026-11-30 增量 48：蓝量格（4 位数实字形，同 HP 口径）
     if truth_override:
         truth.update(truth_override)
         for k, v in truth_override.items():
@@ -2856,10 +2861,11 @@ def selftest() -> int:
     # _soon_ok、_backoff）保留，回滚格时断言从 git 历史恢复。
 
 
-    # -- screenshot area coverage (1.0 ~ 2.0 scaling，4 列 3 行) --
+    # -- screenshot area coverage (1.0 ~ 2.0 scaling，4 列，行数自适应 CELLS) --
+    _rows_n = (len(CELLS) - 1) // 4 + 1   # 行数：CAL 占 slot1=row0col0，数据格从 col1 续排
     for scale in (1.0, 1.25, 1.5, 1.75, 2.0):
         need_w = ANCHOR_DX + 4 * (CELL_W + CELL_GAP) * scale
-        need_h = ANCHOR_DY + 3 * (CELL_H + CELL_GAP) * scale
+        need_h = ANCHOR_DY + _rows_n * (CELL_H + CELL_GAP) * scale
         assert ANCHOR_W >= need_w and ANCHOR_H >= need_h, (
             f'ANCHOR insufficient to cover scale={scale}: need {need_w:.0f}x'
             f'{need_h:.0f}, actual {ANCHOR_W}x{ANCHOR_H}')
@@ -3802,7 +3808,7 @@ def cmd_contract(lua_path: str | None = None) -> int:
         pass   # repo 副本不在旁边（独立部署场景）→ 跳过
 
     need_w = ANCHOR_DX + 4 * (CELL_W + CELL_GAP) * 2.0
-    need_h = ANCHOR_DY + 3 * (CELL_H + CELL_GAP) * 2.0
+    need_h = ANCHOR_DY + ((len(CELLS) - 1) // 4 + 1) * (CELL_H + CELL_GAP) * 2.0
     if ANCHOR_W < need_w or ANCHOR_H < need_h:
         bad.append(f'screenshot area insufficient: need {need_w:.0f}x'
                    f'{need_h:.0f}, actual {ANCHOR_W}x{ANCHOR_H}')
