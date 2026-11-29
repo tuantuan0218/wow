@@ -334,6 +334,8 @@ def main():
     empty_streak = 0      # 连续「池为空」计数（≥3 次才信真空，防池漂移误按）
     ok_time = {sid: time.time() for sid in ORDER}   # 最近一次确认/刷新成功的时刻（例行刷新计时基准）
     _osc = {sid: 0 for sid in ORDER}   # ★2026-11-30 震荡计数：补上后 OSCTT 秒内又缺失的次数
+    map_gate_until = 0.0   # ★2026-11-30 地图门禁：≥2 同时真缺失 → 暂停发键（过地图指纹）
+    map_gate_armed = True  # 门禁一次性武装：用掉后须等全员在身才重新武装（防门禁死循环）
     last_target = None      # 公平轮转游标：上次尝试的键（修 2026-11-28 饿死 bug）
     while time.time() - t0 < dur:
         st = read_state()                 # 具名结构：改字段不再怕解包错位
@@ -362,6 +364,26 @@ def main():
             if sid not in _trace:
                 _trace[sid] = {'seen': now}
                 log(f'[T0] 检测到 {KEYMAP[sid][1]} 缺失')
+        # ★2026-11-30 地图门禁（用户实测：跨地图反复挂 buff，00:19 那次 21 连按）。
+        # 过地图时整个 aura 池搬很远，±16MB 复核也够不着（交接实测 hot 2→20 窗），
+        # reader 判缺失 → keeper 开按 → 读图中键被吞 → 8s 封顶退避重试 → 45s sweep
+        # 期间连按 6-21 次。熔断 d8cd620 治不了它：那条指纹是「确认成功后又缺失」，
+        # 这里是「从未确认成功」。指纹：≥2 个 buff 同时真缺失——手动一次只能点掉一个，
+        # 同时多缺几乎只有过地图/传送。门禁 10s 不发键，等 ±16MB 复核/sweep 找回；
+        # 期间缺失缩到 1 个（复核命中）立即解除。一次性武装：门禁用掉后须等全员在身
+        # 才重新武装，否则「门禁到期仍缺」会无限门禁（那种交给未确认风暴熔断兑底）。
+        if len(missing_detect) >= 2:
+            if map_gate_armed and now >= map_gate_until:
+                map_gate_until = now + 10.0
+                map_gate_armed = False
+                log(f'⚡ {len(missing_detect)} 个 buff 同时缺失——疑似过地图/池重建，门禁 10s 不发键')
+        else:
+            map_gate_armed = True
+        if now < map_gate_until:
+            if len(missing_detect) >= 2:
+                time.sleep(SCAN_INTERVAL)
+                continue
+            map_gate_until = 0.0     # 缺失已缩到 ≤1：复核大概率已找回，提前解除
         if not missing:
             # ★2026-11-29：按「剩余时间」判定，不再按「上次刷新经过多久」。
             # 原按时间会在心火剩 82% 时就重刷（用户反馈「没到就补了」）。
@@ -524,9 +546,18 @@ def main():
         else:
             fail_streak += 1
             # ★2026-11-29 撤销「6次→全员停300秒」：见上方同款注释。基于已被证伪的
-            # 「客户端拦截」假设；现在失败几乎都是游戏不在前台/在打字。单键温和退避
-            # 封顶 60s，其余键照常，绝不整体停摆 5 分钟。
-            wait = min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)
+            # 「客户端拦截」假设；现在失败几乎都是游戏不在前台/在打字。单键温和退避，
+            # 其余键照常，绝不整体停摊 5 分钟。
+            # ★2026-11-30 未确认风暴熔断：连续 ≥4 次「键发出去了但没落地」= 读图中/
+            # 后台/僵直，8s 封顶重试只会对着读图屏空按（00:19 实测 21 连按就是它，
+            # 与 d8cd620 的震荡熔断互补：那条治「成功后又缺」，这条治「从未成功」）。
+            # 连续 4 次起改 60s 长退避，盖过 reader sweep 盲区（~45s）；单键退避，其余键照常。
+            if fail_streak >= 4:
+                wait = 60.0
+                if fail_streak == 4:
+                    log(f'⚡ {name} 连续{fail_streak}次未确认——疑似读图/僵直，改 60s 长退避等 sweep 重建')
+            else:
+                wait = min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)
             backoff_until[target] = time.time() + wait
             if fail_streak >= 6:
                 log(f'⚠ {name} 连续{fail_streak}次未确认（游戏不在前台/在打字？）'

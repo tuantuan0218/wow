@@ -162,6 +162,13 @@ ok('例行刷新确认（剩余' in src, '例行刷新也走确认：✓ 需读�
 # 确认循环不得再区分 is_refresh：两种路径同一窗同一判据
 ok(src.count('while time.time() - t_ok0 < CONFIRM_TIMEOUT') == 1, '确认窗统一（无例行/紧急分叉）')
 
+# ══ 5h. 地图门禁 + 未确认风暴熔断（2026-11-30：跨地图反复挂 buff，00:19 实测 21 连按）══
+print('\n[5h] 地图门禁 + 未确认风暴熔断')
+ok('map_gate_until' in src and '疑似过地图' in src, '地图门禁：≥2 同时真缺失 → 10s 不发键等复核/sweep')
+ok('map_gate_armed' in src, '门禁一次性武装（防「到期仍缺→再门禁」死循环）')
+ok('if fail_streak >= 4:' in src and 'wait = 60.0' in src, '未确认风暴熔断：连续4次→60s（治从未确认成功的空按风暴）')
+ok(src.count('wait = min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)') == 2, '短退避公式仅保留两处（投递失败+未确认前3次）')
+
 # ══ 5e. PostMessage 发键通道（2026-11-29 后台补挂突破）══
 print('\n[5e] PostMessage 发键')
 ok('def post_char' in src, '有 post_char（PostMessage 通道）')
