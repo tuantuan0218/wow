@@ -21,6 +21,9 @@
 > 11-29 23:39 游戏（Wow.exe pid 34540）被重新拉起，23:43 三进程重启、tap 已重新 arm
 > （state pid=34540）。另：P1「例行刷新确认」当晚已修（press_char 恢复 urgent 语义 +
 > 例行刷新走确认 + 确认窗 1.2s），keeper 已换新代码在跑，详见 §3/§5。
+> ★★ 11-30 凌晨追加：第 4 键暗影防护(976,' )已实弹接入并闭环（111s→600s 确认成功），
+> 跨地图门禁/双风暴熔断上线，四道护栏数值见现行交接 HANDOFF_BUFF_KEEPER_V2.md §4。
+> 本文件其余正文保留 11-29 快照原貌，不作回写。
 | 游戏 exe | `1.60.1.71139`，`build_anchors.json` 双 build 档案在 |
 
 **下次启动三进程**：
@@ -36,7 +39,7 @@ I:\Python314\python.exe tools/auto_recover.py 30
 ## 1. 系统是什么（30 秒版）
 
 `aura_reader_v12.py`（25ms 读游戏内存）→ 写 `tools/aura_data.json` →
-`buff_keeper.py`（50ms 轮询）→ 发键补 4 个 buff（2026-11-30 起含暗影防护）→ 下一轮 reader 确认「剩余时间真的涨了」才算成功。
+`buff_keeper.py`（50ms 轮询）→ 发键补 3 个 buff → 下一轮 reader 确认「剩余时间真的涨了」才算成功。
 
 **发键通道定案（33c5d5b）**：游戏前台 → PostMessage（快、不动焦点）；
 游戏后台 → 必须抢前台（AttachThreadInput + SetForegroundWindow，抢到后轮询确认 ≤300ms）。
@@ -89,7 +92,7 @@ I:\Python314\python.exe tools/auto_recover.py 30
 
 ## 4. 能力边界（不是 bug，是边界——用户问过「能不能判断我身上有没有 buff」）
 
-- **只能监控 4 个 buff**（★2026-11-30 起，此前 3 个）：心火(8914)/神圣之灵(2791)/真言术韧(19852)/暗影防护(976，键 '）。
+- **只能监控 3 个 buff**：心火(8914)/神圣之灵(2791)/真言术韧(19852)。
   内存实测有 **13-15 个 aura 施法 id**，其余 10+ 个 reader 不认识、掉了不补。
 - **无法区分「你的 buff」vs「别人的/环境的/残留」记录**——试过 serial 区间、地址区，
   都不能可靠区分。要扩展必须先解决「记录归属」考古。
