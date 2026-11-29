@@ -1,0 +1,218 @@
+# -*- coding: utf-8 -*-
+# buffprobe_live.py — BuffProbe 真值通道（UnitAura → 内存只读 → json）
+#
+# ══ 为什么存在（2026-11-30 定案）══
+# 内存 aura reader 的剩余时间/在场判定系统性失真（实测 pid 39988：
+# 心火 reader 590s vs 真值 597s、神圣之灵 2332s vs 真值 1438s——残留/镜像记录
+# 混入 max-remaining）。BuffProbe 插件（UnitAura 真值）今晚已随 auto_recover
+# 重启自动加载，SavedVariables 表经 pbread 内存只读可实时读（免 /reload）。
+#
+# ══ 与 reader 的关系（交叉验证，非替代）══
+#  - probe 健康（err=='' 且 seen 非空且 ts 推进）→ probe 赢：在场/剩余以它为准
+#  - probe 降级（err=='noAPI'/stale）→ 只说明「当下无光环/读图/死亡」，不说明
+#    通道坏 → 退回 reader；两源打架（probe 全缺 vs reader 4/4 present）→ keeper 静默
+#  - BuffProbeDB.dead 是历史脏数据（v8 无写入方，恒 True）——**绝不读取**；
+#    dead 只认 v9 BPState 版本门内字段
+#
+# ══ 通道 ══
+# v8（当前在跑）：BuffProbeDB 表字段 fire/spirit/fort/seen/ts/err
+# v9（下次 /reload 或游戏重启生效）：_G.BPState 打包字符串（版本门 v9|），
+#   增 加 防护暗影剩余/mana/manamax/hp/hpmax/dead/combat
+#
+# 输出：tools/buffprobe_state.json（原子写）
+#   {wall_ts, gt, healthy, fresh, src, fire, spirit, fort, shadow,
+#    mana, manamax, hp, hpmax, dead, combat, seen[], err}
+import ctypes, json, os, sys, time, struct
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+try:
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+except Exception:
+    pass
+
+OUT = os.path.join(HERE, 'buffprobe_state.json')
+LOG = os.path.join(HERE, 'buffprobe_live.log')
+_LOG_MAX = 2 * 1024 * 1024
+POLL = 0.5            # 轮询周期（插件 0.5s 一拍，对齐）
+FRESH_TTL = 4.0       # ts 不推进超过此秒数 → fresh=False
+WALL_TTL = 3.0        # json 落后墙钟超过此秒数 → keeper 视为 stale
+
+# v8 buff 字段 → keeper 的 buff id
+V8_FIELDS = {8914: 'fire', 2791: 'spirit', 19852: 'fort'}
+# seen 名字 → buff id（v8 无 shadow 字段时用 seen 判在场；v9 也有字段，双保险）
+SEEN_NAMES = {8914: '心灵之火', 2791: '神圣之灵', 19852: '真言术', 976: '防护暗影'}
+
+
+def log(msg):
+    t = time.time()
+    line = f"{time.strftime('%H:%M:%S', time.localtime(t))}.{int(t % 1 * 1000):03d} {msg}"
+    print(line, flush=True)
+    try:
+        if os.path.exists(LOG) and os.path.getsize(LOG) > _LOG_MAX:
+            os.replace(LOG, LOG + '.1')
+        with open(LOG, 'a', encoding='utf-8') as f:
+            f.write(line + '\n')
+    except Exception:
+        pass
+
+
+def find_wow_pid():
+    """psutil 找 Wow.exe（auto_recover 同款；ctypes Toolhelp 在 x64 Py3.14 结构错位已证伪）"""
+    try:
+        import psutil
+    except ImportError:
+        return 0
+    for p in psutil.process_iter(['name']):
+        try:
+            if (p.info['name'] or '').lower() == 'wow.exe':
+                return p.pid
+        except Exception:
+            continue
+    return 0
+
+
+def parse_bpstate(s):
+    """解析 v9 BPState 打包串 → dict 或 None（版本门：必须 v9| 开头）。
+    格式：v9|gt|fire|spirit|fort|shadow|mana|manamax|hp|hpmax|dead|combat|seen
+    """
+    if not isinstance(s, str) or not s.startswith('v9|'):
+        return None
+    parts = s.split('|')
+    if len(parts) < 13:
+        return None
+    try:
+        f = [float(x) for x in parts[1:12]]
+    except ValueError:
+        return None
+    return {'gt': f[0], 'fire': f[1], 'spirit': f[2], 'fort': f[3],
+            'shadow': f[4], 'mana': f[5], 'manamax': f[6], 'hp': f[7],
+            'hpmax': f[8], 'dead': bool(f[9]), 'combat': bool(f[10]),
+            'seen': parts[12]}
+
+
+def normalize(rec, last_gt):
+    """归一化一拍数据 → 输出 dict；附 fresh/healthy 判定。
+    last_gt: 上一拍的 gt（ts）；None=首拍。"""
+    now = time.time()
+    out = {'wall_ts': now, 'src': rec['src'], 'gt': rec.get('gt', 0.0),
+           'err': rec.get('err', ''), 'seen': rec.get('seen_list', []),
+           'mana': rec.get('mana'), 'manamax': rec.get('manamax'),
+           'hp': rec.get('hp'), 'hpmax': rec.get('hpmax'),
+           'dead': rec.get('dead'), 'combat': rec.get('combat'),
+           'fire': rec.get('fire'), 'spirit': rec.get('spirit'),
+           'fort': rec.get('fort'), 'shadow': rec.get('shadow')}
+    gt = out['gt']
+    advanced = last_gt is None or gt > last_gt + 0.05   # 至少推 50ms
+    out['fresh'] = bool(advanced)
+    # 健康 = 扫描确实工作过：err 空且 seen 非空（noAPI=当下无光环，通道可能在跑）
+    out['healthy'] = (out['err'] == '' and len(out['seen']) > 0 and out['fresh'])
+    return out, gt
+
+
+def poll_once(gr, last_gt=None):
+    """读一拍 → (归一化 dict 或 None, 原始gt)。gr 为 GlobalReader。
+    last_gt：上一拍 gt，用于 fresh 判定（None=首拍，视为新鲜）。"""
+    # ① v9 优先：BPState 打包串（一个 TString 读，最稳）
+    try:
+        bp = gr.read_string('BPState')
+        if bp:
+            d = parse_bpstate(bp)
+            if d:
+                names = [n for n in d['seen'].split(';') if n]
+                rec = {'src': 'BPState', 'gt': d['gt'], 'err': '',
+                       'seen_list': names, 'fire': d['fire'], 'spirit': d['spirit'],
+                       'fort': d['fort'], 'shadow': d['shadow'], 'mana': d['mana'],
+                       'manamax': d['manamax'], 'hp': d['hp'], 'hpmax': d['hpmax'],
+                       'dead': d['dead'], 'combat': d['combat']}
+                return normalize(rec, last_gt)
+    except Exception:
+        pass
+    # ② v8 兜底：BuffProbeDB 表字段（shadow 只能经 seen 判在场，无剩余）
+    try:
+        d = gr.read_table_fields('BuffProbeDB')
+        if d is None:
+            return None, None
+        names = [n for n in (d.get('seen') or '').split(';') if n]
+        rec = {'src': 'BuffProbeDB', 'gt': float(d.get('ts') or 0.0),
+               'err': d.get('err') if isinstance(d.get('err'), str) else 'bad',
+               'seen_list': names,
+               'fire': d.get('fire') if isinstance(d.get('fire'), float) else 0.0,
+               'spirit': d.get('spirit') if isinstance(d.get('spirit'), float) else 0.0,
+               'fort': d.get('fort') if isinstance(d.get('fort'), float) else 0.0,
+               # ★dead 只认 BPState；BuffProbeDB.dead 是脏数据，恒置 None
+               'shadow': 600.0 if '防护暗影' in names else 0.0,
+               'mana': None, 'manamax': None, 'hp': None, 'hpmax': None,
+               'dead': None, 'combat': None}
+        return normalize(rec, last_gt)
+    except Exception:
+        return None, None
+
+
+def write_atomic(obj):
+    tmp = OUT + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(obj, f, ensure_ascii=False)
+    for _ in range(10):
+        try:
+            os.replace(tmp, OUT)
+            return True
+        except OSError:
+            time.sleep(0.02)
+    return False
+
+
+def main():
+    dur = float(sys.argv[1]) if len(sys.argv) > 1 else 1e18
+    t0 = time.time()
+    from pbread import GlobalReader
+    gr = None
+    pid = 0
+    last_gt = None
+    fail_streak = 0
+    log(f'buffprobe_live start')
+    try:
+        with open(os.path.join(HERE, 'buffprobe.pid'), 'w') as f:
+            f.write(str(os.getpid()))
+    except Exception:
+        pass
+    while time.time() - t0 < dur:
+        try:
+            cur = find_wow_pid()
+            if not cur:
+                # 游戏不在：写 fresh=False 的空拍（消费方会视为不可用）
+                write_atomic({'wall_ts': time.time(), 'src': 'none', 'gt': 0.0,
+                              'fresh': False, 'healthy': False, 'err': 'no_game',
+                              'seen': [], 'fire': 0, 'spirit': 0, 'fort': 0,
+                              'shadow': 0, 'mana': None, 'manamax': None,
+                              'hp': None, 'hpmax': None, 'dead': None,
+                              'combat': None})
+                last_gt = None
+                time.sleep(2)
+                continue
+            if gr is None or cur != pid:
+                pid = cur
+                gr = GlobalReader(pid)
+                last_gt = None
+                log(f'GlobalReader attached pid={pid}')
+            rec, gt = poll_once(gr, last_gt)
+            if rec is None:
+                fail_streak += 1
+                if fail_streak == 1 or fail_streak % 20 == 0:
+                    log(f'× 读取失败（连续{fail_streak}）——L 变化/读图？')
+                gr.refresh()          # reload/换角色后 L 换槽，重定位
+                time.sleep(POLL)
+                continue
+            fail_streak = 0
+            last_gt = gt
+            write_atomic(rec)
+        except Exception as e:
+            log(f'loop-err {e!r}')
+            gr = None
+            time.sleep(2)
+        time.sleep(POLL)
+    log('buffprobe_live exit')
+
+
+if __name__ == '__main__':
+    main()

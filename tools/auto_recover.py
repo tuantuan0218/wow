@@ -64,7 +64,11 @@ _helpers = {'reader': {'pid_file': os.path.join(TOOLS, 'reader.pid'),
                        'last': 0.0},
             'keeper': {'pid_file': os.path.join(TOOLS, 'keeper.pid'),
                        'args': [sys.executable, '-u', os.path.join(TOOLS, 'buff_keeper.py'), '1e18'],
-                       'last': 0.0}}
+                       'last': 0.0},
+            # ★2026-11-30：BuffProbe 真值通道看护（同口径 pid 文件+防抖）
+            'probe': {'pid_file': os.path.join(TOOLS, 'buffprobe.pid'),
+                      'args': [sys.executable, '-u', os.path.join(TOOLS, 'buffprobe_live.py'), '1e18'],
+                      'last': 0.0}}
 
 
 def _ensure_helpers(now):
