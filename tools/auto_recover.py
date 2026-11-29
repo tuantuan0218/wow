@@ -80,9 +80,13 @@ def _ensure_helpers(now):
                 continue
             cfg['last'] = now
             flags = 0x08000000  # CREATE_NO_WINDOW
+            # ★2026-11-30：stdout/stderr 重定向到文件（原 DEVNULL 吐掉现场——
+            # 43840 静默死亡无 traceback 无法尸检）
+            out = open(os.path.join(TOOLS, f'{name}_stdout.log'), 'ab')
             subprocess.Popen(cfg['args'], cwd=TOOLS, creationflags=flags,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            log(f'[watchdog] {name} 不在（pid_file={"缺" if not pid else pid+"死"}）→ 已重拉')
+                             stdout=out, stderr=subprocess.STDOUT)
+            label = '缺' if not pid else f'{pid}死'
+            log(f'[watchdog] {name} 不在（pid_file={label}）→ 已重拉')
         except Exception as e:
             log(f'[!] {name} 看护异常: {e!r}')
 
