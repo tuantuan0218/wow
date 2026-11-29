@@ -70,13 +70,8 @@ KEYMAP = {
     976: ("'", '暗影防护'),      # ★2026-11-30 新增第 4 键（用户定案）
 }
 ORDER = [8914, 2791, 19852, 976]     # 补挂优先序：心火 > 神圣 > 韧 > 暗影防护
-KEY_CD = 180.0                       # 单键补挂冷却 3 分钟（防无限补）
-KEY_CD_OK = {                        # 确认成功后冷却统一 60s（键=reader 上报的 buff id）
-    8914: 60.0,
-    2791: 60.0,
-    19852: 60.0,
-    976: 60.0,
-}
+# ★2026-11-30 删 20% 例行刷新：KEY_CD/KEY_CD_OK/key_last 全部删除（只服务于 20% 档冷却记账）。
+# 防连按靠 URGENT_CD=5s 短保护（防 reader 刷新前旧值竞态）+ 震荡熔断 + 失败退避三道。
 # ★2026-11-28 关键教训：GCD 不能设成毫秒级！
 # 游戏施法有约 1.5 秒全局冷却，按键太快 → 第二、三个 buff 的施法被吞
 # → 确认失败 → 退避 30 秒 → 用户体感「等了半分钟才补上」（实测 22:43:10
@@ -88,20 +83,15 @@ SCAN_INTERVAL = 0.05                 # 检测周期（reader 25ms 写一次，50
 # 07:12:00 心火真落地（07:13:28 读数 511.6s 反推施法 07:11:59.6），0.8s 内没看见
 # → 判失败连打 21 次。reader 记录重建偶发慢于 0.8s；正常落地 150~200ms，多等 400ms 可接受。
 CONFIRM_TIMEOUT = 1.2
-# 例行刷新因「游戏在后台」被跳过后的重试间隔：30s 再瞄一眼（不能按 KEY_CD=180s 罚站）。
-SKIP_RETRY = 30.0
 # ★2026-11-29 用户反馈「buff 没到就补了」：原每 240s 无脑刷，
 # 心火 600s 时长 → 还剩 82% 就重施，纯浪费蓝。
 # 改为「按剩余比例」：不同时长用各自的比例阈值，行为一致但不浪费。
-#   例行刷新：剩余 < 时长 × 0.35（心火剩 210s、灵/韧剩 1260s）
-#   紧急续期：剩余 < 时长 × 0.25（心火剩 150s、灵/韧剩 900s）
+# ★2026-11-30 删 20% 例行刷新：只剩 probe 真值判定——
+#   真缺失（掉了）→ 补；快到期（在身且剩 <15%）→ 续；在身不到期 → 不碰。
 BUFF_DUR = {8914: 600.0, 2791: 3600.0, 19852: 3600.0, 976: 600.0}   # 暗影防护实。-测 600s
 # ★2026-11-29 用户反馈「反复补」→ 比例调低，别太勤。
-# 例行 20%（心火剩 120s）、紧急 15%（心火剩 90s）。
-# 30 秒的窗口足够 close 掉（检测 50ms + 施法 ~200ms）。
-REFRESH_RATIO = 0.20
+# 紧急 15%（心火剩 90s、灵/韧剩 540s）。
 URGENT_RATIO = 0.15
-REFRESH_AT = {sid: BUFF_DUR[sid] * REFRESH_RATIO for sid in ORDER}
 URGENT_LEFT = {sid: BUFF_DUR[sid] * URGENT_RATIO for sid in ORDER}
 # 紧急续期后的短保护期（秒）：防止 reader 刷新前重复续同一 buff。
 # 施法落地到 reader 反映通常 <1s，5 秒足够宽裕。
@@ -250,12 +240,11 @@ def press_char(ch, urgent=True):
     断言「PostMessage 绕开前台锁」是错的：那次测试恰好游戏在前台。
     正确语义：PostMessage 只在游戏已前台时可靠；后台仍需抢前台。
 
-    ★2026-11-30 恢复 urgent 语义：此前 urgent 是死参数（函数体从不引用，AST 验证
-    引用数 0），调用方 :397 传 `urgent=not is_refresh_pre` 完全无效——例行刷新在
-    后台照样抢前台（用户反馈「最烦人的点」）。现在：
-      · urgent=True（真缺失/快到期）：后台必须抢前台，发完还原焦点；
-      · urgent=False（例行刷新）：后台**绝不抢前台**，直接返回 False 让上层静默跳过。
-    例外：游戏已在前台时，例行刷新与紧急一样直接发（不打扰任何人）。
+    ★2026-11-30 删 20% 例行刷新后，调用方恒传 urgent=True（所有补挂都是紧急：
+    真缺失/快到期）。urgent 参数保留作通用接口：
+      · urgent=True：后台必须抢前台，发完还原焦点；
+      · urgent=False：后台绝不抢前台，返回 False 让上层静默跳过。
+    例外：游戏已在前台时，两种都直接发（不打扰任何人）。
     """
     already_fg = (user32.GetForegroundWindow() == hwnd)
     if already_fg:
@@ -517,13 +506,12 @@ def main():
             f.write(str(os.getpid()))   # ★2026-11-30：auto_recover 看护用
     except Exception:
         pass
-    key_last = {sid: 0.0 for sid in ORDER}
     last_press = 0.0
     t0 = time.time()
     fail_streak = 0       # 连续确认失败计数（防死循环：失败 → 指数退避）
     backoff_until = {sid: 0.0 for sid in ORDER}   # 退避按键独立（不冻结其他键）
     empty_streak = 0      # 连续「池为空」计数（≥3 次才信真空，防池漂移误按）
-    ok_time = {sid: time.time() for sid in ORDER}   # 最近一次确认/刷新成功的时刻（例行刷新计时基准）
+    ok_time = {sid: time.time() for sid in ORDER}   # 最近一次确认/刷新成功的时刻（续期保护基准）
     _osc = {sid: 0 for sid in ORDER}   # ★2026-11-30 震荡计数：补上后 OSCTT 秒内又缺失的次数
     map_gate_until = 0.0   # ★2026-11-30 地图门禁：≥2 同时真缺失 → 暂停发键（过地图指纹）
     map_gate_armed = True  # 门禁一次性武装：用掉后须等全员在身才重新武装（防门禁死循环）
@@ -608,12 +596,9 @@ def main():
             map_gate_until = 0.0     # 缺失已缩到 ≤1：复核大概率已找回，提前解除
         if not missing:
             # ★2026-11-29：按「剩余时间」判定，不再按「上次刷新经过多久」。
-            # 原按时间会在心火剩 82% 时就重刷（用户反馈「没到就补了」）。
-            # 现在：剩余 < 时长×0.35 才例行刷新，< 时长×0.25 才紧急抢焦点。
-            missing = [sid for sid in ORDER if sid in urgent_list]
-            if not missing:
-                missing = [sid for sid in ORDER
-                           if left_sec.get(sid, 1e9) < REFRESH_AT[sid]]
+            # ★2026-11-30 删 20% 例行刷新：missing 只剩 probe 真值判定——
+            # 真缺失（掉了）+ 快到期（在身且剩 <15%）。在身不到期 → 不碰。
+            missing = list(urgent_list)   # urgent_list 已含真缺失 + 快到期两类
             if not missing:
                 _trace.clear()      # 全员正常 → 清追踪
                 time.sleep(SCAN_INTERVAL)
@@ -629,14 +614,12 @@ def main():
         for _k in range(len(ORDER)):
             sid = ORDER[(_start + _k) % len(ORDER)]
             if sid not in missing:
-                continue                      # 本轮不缺（例行刷新列表里没有）
+                continue                      # 本轮不缺（不在 missing 列表里）
             if now < backoff_until[sid]:
                 continue                      # 该键在退避期，跳过（不阻塞其他键）
-            # ★2026-11-28：紧急（真缺失 或 快到期）不受 KEY_CD 冷却约束。
-            # 原实现只放行 missing_detect，快到期仍受 180s 冷却 → 刚补过的心火
-            # 到期前无法续期，只能等它掉光再补（实测 21:46 心火剩 77s 被跳过）。
-            # 但必须有「刚补过」的短保护：reader 25ms 刷新前 urgent_list 仍会报
-            # 旧值，导致 1 秒内连补两次（实测 21:48:10/11 心火补两遍）。
+            # ★2026-11-30 删 KEY_CD 统一门：missing 只剩真缺失/快到期两类，
+            # 前两条分支 break 即选，无需再查统一冷却。防连按靠 URGENT_CD=5s 短保护
+            #（防 reader 刷新前旧值竞态，实测 21:48:10/11 心火补两遍）+ 震荡熔断 + 退避。
             if sid in missing_detect:
                 # ★2026-11-30 风暴熔断：补上后 OSCTT 秒内又缺失 = 震荡（reader 失明
                 # 指纹，实测 00:08-00:25 心火 32 次连补全由此起）。补键治不了失明，
@@ -656,9 +639,6 @@ def main():
             if sid in urgent_list and (now - ok_time.get(sid, 0)) >= URGENT_CD:
                 target = sid                      # 快到期：过了短保护期才续
                 break
-            if now - key_last[sid] >= KEY_CD:
-                target = sid
-                break
         if target is None:
             time.sleep(SCAN_INTERVAL)
             continue
@@ -671,14 +651,11 @@ def main():
             log('让路 pixelbridge（1.4s 内有发键），稍后重试')
             time.sleep(SCAN_INTERVAL)
             continue
-        # ★2026-11-30 死亡门禁：hp==0（死亡/幽灵）连例行刷新也停；
-        # unknown → fail-open 放行（见 grid_dead_check docstring）。
+        # ★2026-11-30 死亡门禁：hp==0（死亡/幽灵）停补；unknown → fail-open 放行。
         if grid_dead_check(_dead_cache):
             log('💀 网格 HP=0（死亡/幽灵）——暂停补 buff（死亡门禁）')
             time.sleep(SCAN_INTERVAL)
             continue
-        # 紧急 = 真缺失 或 快到期；其余才是可跳过的例行刷新
-        is_refresh_pre = (target not in missing_detect) and (target not in urgent_list)
         # ★2026-11-29 关键修复：记录按键前的剩余时间，用于「续期」类补挂的真实确认。
         # 旧确认判据是「target not in missing」——但快到期续期时它本来就在 present 里，
         # 死亡时残留记录也在 present 里 → 按键根本没生效也立即判「确认成功」。
@@ -686,20 +663,12 @@ def main():
         # 新判据：续期必须看到剩余时间实际增加，才能算成功。
         _left_before = left_sec.get(target)   # None=真缺失（不在 present）
         _t_press = time.perf_counter()
-        sent = press_char(ch, urgent=not is_refresh_pre)
+        # 删 20% 例行刷新后，missing 全为真缺失/快到期 → 一律紧急（后台会抢前台）。
+        sent = press_char(ch, urgent=True)
         _press_ms = (time.perf_counter() - _t_press) * 1000
         if target in _trace:
             log(f'[T1] {name} 发键完成 {_press_ms:.0f}ms'
                 f'（距 T0 {(time.time()-_trace[target]["seen"])*1000:.0f}ms）')
-        if not sent and is_refresh_pre:
-            # 例行刷新时用户不在游戏 → 主动不打扰，静默跳过（不推进 fail_streak）。
-            # ★2026-11-30：press_char 恢复 urgent 语义后，后台例行刷新真的会走到这里
-            # （旧代码抢前台成功，这分支实际是死的）。重试间隔用 SKIP_RETRY=30s，
-            # 而不是 key_last=now 顺带吃满 KEY_CD=180s——用户回前台后 30s 内会再刷。
-            log(f'跳过 {name} 例行刷新（游戏在后台，不抢焦点）')
-            key_last[target] = now + SKIP_RETRY - KEY_CD
-            time.sleep(SCAN_INTERVAL)
-            continue
         # ★2026-11-28 审查修复：press_char 返回 False（焦点获取失败/ SendInput 失败）
         # 表示一个键都没发出去。原实现只在日志里加个「投递失败」字样，却照常
         # 更新 ok_time、打 ✓、清 fail_streak——失败被静默记成成功，且熔断器
@@ -715,17 +684,14 @@ def main():
             if fail_streak >= 6:
                 log(f'⚠ {name} 连续{fail_streak}次补不上（游戏不在前台/在打字？）'
                     f'——单键退避{wait:.0f}s，其余键照常')
-            key_last[target] = time.time() + wait - KEY_CD
             last_target = target      # 仍轮转，避免卡死单个键
             log(f'✗ {name} 投递失败（连续{fail_streak}次），退避 {wait}s')
             time.sleep(GCD)
             continue
         keymux.stamp()   # 登记：pixelbridge 的 gcdleft 门由此知情
-        key_last[target] = now
         last_press = now
         last_target = target        # 公平轮转：下次从它的下一个开始
-        is_refresh = is_refresh_pre        # 与 press_char 的紧急判定保持一致
-        log(f'补 {name}（按 {ch}）{"·例行刷新" if is_refresh else "→ 等待确认"}')
+        log(f'补 {name}（按 {ch}）→ 等待确认')
         # ★2026-11-30：删掉「例行刷新发完即 ✓」的短路（交接 P1 首选）。
         # 旧行为没落地也打 ✓（交接文档原话：✓ 不可信）；现在例行刷新与紧急续期走
         # 同一条确认路径——buff 本就在 present，确认判据自然是「剩余真涨 >+0.5s」，
@@ -764,12 +730,11 @@ def main():
                 log(f'[T2] {name} 确认补上 ← 全链路 {_total:.0f}ms'
                     f'（其中发键 {_press_ms:.0f}ms、确认轮询 {(time.time()-t_ok0)*1000:.0f}ms）')
                 _trace.pop(target, None)
-            if is_refresh and _now_left is not None:
-                log(f'✓ {name} 例行刷新确认（剩余 {_left_before:.0f}s→{_now_left:.0f}s）')
+            if _left_before is None:
+                log(f'✓ {name} 已补上')
             else:
-                log(f'✓ {name}（{KEY_CD_OK[target]/60:.0f} 分钟内不再补）')
+                log(f'✓ {name} 续期确认（剩余 {_left_before:.0f}s→{_now_left:.0f}s）')
             ok_time[target] = time.time()
-            key_last[target] = time.time() + KEY_CD_OK[target] - KEY_CD   # 成功后长冷却
             fail_streak = 0
         else:
             fail_streak += 1
@@ -790,8 +755,6 @@ def main():
             if fail_streak >= 6:
                 log(f'⚠ {name} 连续{fail_streak}次未确认（游戏不在前台/在打字？）'
                     f'——单键退避{wait:.0f}s，其余键照常')
-            # 失败后 KEY_CD 不叠加：退避节奏独自把关
-            key_last[target] = time.time() + wait - KEY_CD
             log(f'✗ {name} 未确认（连续{fail_streak}次），退避 {wait:.0f}s（可能你在打字/按键失效）')
         time.sleep(GCD)
     log('buff_keeper exit')

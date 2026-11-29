@@ -61,9 +61,9 @@ for node in tree.body:
             pass
 ok(consts.get('GCD', 0) >= 1.5, f'GCD={consts.get("GCD")} 必须 ≥1.5（游戏全局冷却）')
 ok(consts.get('SCAN_INTERVAL', 1) <= 0.1, f'SCAN_INTERVAL={consts.get("SCAN_INTERVAL")} 应 ≤0.1s')
-ok(0 < consts.get('URGENT_RATIO', 0) < consts.get('REFRESH_RATIO', 1) < 1,
-   f'0 < URGENT_RATIO={consts.get("URGENT_RATIO")} < REFRESH_RATIO={consts.get("REFRESH_RATIO")} < 1'
-   '（紧急阈值须小于例行阈值；坑：原注释写 35%/25% 代码是 20%/15%）')
+ok(0 < consts.get('URGENT_RATIO', 0) < 1, f'URGENT_RATIO={consts.get("URGENT_RATIO")} ∈ (0,1)（快到期续期阈值）')
+ok('REFRESH_RATIO' not in consts and 'REFRESH_AT' not in consts,
+   '20% 例行刷新已删（REFRESH_RATIO/REFRESH_AT 不再存在）')
 
 # ══ 3. read_state 返回具名结构（防元组漏改） ══
 print('\n[3] read_state 返回 NamedTuple（防解包漏改）')
@@ -146,19 +146,21 @@ ok('min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)' in src, '退避快重试：0
 ok('CONFIRM_TIMEOUT = 1.2' in src, '确认窗常量 CONFIRM_TIMEOUT=1.2s（0.8s 有漏判实证，见体检 §2.3）')
 ok('while time.time() - t_ok0 < 0.8' not in src, '旧 0.8s 裸字面量已移除')
 
-# ══ 5f. urgent 参数必须活着（2026-11-30：结构性回归——死参数便例行刷新照样抢前台）══
-print('\n[5f] urgent 语义（例行刷新不得抢前台）')
+# ══ 5f. urgent 参数保留为通用接口（2026-11-30 删 20% 例行刷新后，调用方恒传 True）══
+print('\n[5f] urgent 语义（API 完整性保留，当前调用方恒传 True）')
 _pc = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == 'press_char')
 _urgent_refs = [n for n in ast.walk(_pc) if isinstance(n, ast.Name) and n.id == 'urgent']
 ok(len(_urgent_refs) > 0, f'press_char 函数体引用 urgent（AST 实测 {len(_urgent_refs)} 处；曾为 0=死参数）')
-ok('if not urgent' in src, '非紧急键在后台直接返回 False（不抢前台）')
-ok('urgent=not is_refresh_pre' in src, '调用方按「非例行刷新=紧急」传参')
-ok('SKIP_RETRY = 30.0' in src, '例行刷新后台跳过后 30s 重试（非 180s KEY_CD 罚站）')
+ok('if not urgent' in src, '非紧急键在后台直接返回 False（不抢前台，接口保留）')
+ok('sent = press_char(ch, urgent=True)' in src,
+   '删 20% 后调用方恒传 urgent=True（所有补挂都是真缺失/快到期，紧急）')
+ok('SKIP_RETRY' not in src, '例行刷新后台跳过已删（SKIP_RETRY 不再存在）')
 
-# ══ 5g. 例行刷新必须走确认（交接 P1：旧「发完即✓」不可信）══
-print('\n[5g] 例行刷新确认')
+# ══ 5g. 确认判据统一（删 20% 后只剩真缺失/续期两条路径，同一确认窗同一判据）══
+print('\n[5g] 确认判据（真缺失/续期统一）')
 ok('例行刷新完成' not in src, '旧的「例行刷新完成」发完即✓短路已删')
-ok('例行刷新确认（剩余' in src, '例行刷新也走确认：✓ 需读到剩余真涨')
+ok('续期确认（剩余' in src, '续期走确认：✓ 需读到剩余真涨')
+ok('已补上' in src, '真缺失补挂确认日志（与续期分流）')
 # 确认循环不得再区分 is_refresh：两种路径同一窗同一判据
 ok(src.count('while time.time() - t_ok0 < CONFIRM_TIMEOUT') == 1, '确认窗统一（无例行/紧急分叉）')
 
@@ -169,9 +171,11 @@ ok(('976: ("' + _apos) in src, 'KEYMAP 含暗影防护（键=单引号）')
 _rsrc = open(os.path.join(HERE, 'aura_reader_v12.py'), encoding='utf-8').read()
 ok('976: ' in _rsrc and '暗影防护' in _rsrc,
    'reader CASTER 表含 976（实弹探针：dur=600s，三记录同款分布）')
-for _coll in ('ORDER', 'BUFF_DUR', 'KEY_CD_OK'):
+for _coll in ('ORDER', 'BUFF_DUR'):
     _v = consts.get(_coll)
     ok(_v is not None and 976 in _v, f'{_coll} 含 976')
+ok('URGENT_LEFT = {sid: BUFF_DUR[sid] * URGENT_RATIO for sid in ORDER}' in src,
+   'URGENT_LEFT 按 ORDER 推导式在位（运行时必含 976，字面量无法 AST 捕获）')
 ok(('"' + _apos + '": 0xDE') in src, "键 ' 的 VK=0xDE（VK_OEM_7）")
 
 # ══ 5h. 地图门禁 + 未确认风暴熔断（2026-11-30：跨地图反复挂 buff，00:19 实测 21 连按）══
