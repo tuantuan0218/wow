@@ -197,7 +197,14 @@ Lua slot13 + pixelbridge CELLS + ANCHOR_H 240 + synth 实字形 + contract/test/
 都无数据 → dormant fail-open（/reload 前旧布局不误拦）。实弹 05:03-05:19 假缺失
 风暴消失（T0 仅 2 次且均秒级闭环）。详见 HANDOFF.md 增量 48。
 
+**★增量 49（2026-11-30 06:1x）删 20% 例行刷新**：用户定案「20% 到点续（无论
+掉没掉都补一次）」删除，补 buff 只剩 probe 真值判定——真缺失补、快到期（在身
+且剩<15%）续、在身不到期不碰。连根清理 REFRESH_RATIO/REFRESH_AT/SKIP_RETRY/
+KEY_CD/KEY_CD_OK/key_last（只服务 20% 档），防连按靠 URGENT_CD=5s+震荡熔断+
+退避三道。实弹 06:15-06:21 例行刷新残留 0，真缺失补挂 1050/1008ms，暗影防护
+剩 67s 触发续期。详见 HANDOFF.md 增量 49。
+
 **新进程**：buffprobe_live（auto_recover 已看护，buffprobe.pid）。
 **v9 插件已部署未激活**：mana/dead/防护暗影（游戏内真名）剩余要等 /reload 或重启。
-**离线护栏**：selftest 93 项。
+**离线护栏**：selftest 101 项（增量 49 改写后）。
 **仍不彻底**：白名单外无感、地图门禁未实弹、v9 未激活——勿对用户宣称「彻底修好」。
