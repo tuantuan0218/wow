@@ -49,6 +49,15 @@ I:\Python314\python.exe -u tools/buff_keeper.py 1e18
 
 ---
 
+## 1.5 凌晨终局（03:20 合并补记，A+B 两会话成果）
+
+- **reader CPU 99%→34%**：sweep 三段改造（4ab91bf 背靠背删除→按需≤2s+600s 保鲜；41cca2c 最小间隔闸 90s——池漂移快于全堆扫时追不上就别狂奔）。
+- **游戏两崩两愈**：02:39 与 03:14 两次 INT_DIVIDE_BY_ZERO（私服客户端自身缺陷嫌疑，RPM 只读不可能致除零），auto_recover 恢复链两次全自动兜住（relaunch→盲驱→arm→strlen→回监控）。
+- **死亡门禁已由 B 会话落地**（9a5989d）：grid_dead_check 网格 HP==0 判据、fail-open 设计、死亡停手，selftest 75 项全绿；keeper 24328 已载入。
+- **池漂移根因量化**：活跃游玩时 aura 池反复搬出 ±16MB 复核范围（5 分钟 3 次按需全堆扫实测）=「reader 失明」实锤；根治需池级跟踪，已列读侧待办。
+- **悬案清单**（证据不足待复现）：15596 短命 keeper 来源不明；watchdog 重拉日志行缺失一次；自检命令假阴性 ×4（正斜杠过滤/tasklist 语法/自匹配/编辑中瞬时态）。
+- 产线终态：游戏 38208(二愈)+reader 17396+keeper 24328+auto_recover 35644，aura 4/4 fresh。
+
 ## 2. 还没修的（接手者优先看）
 
 | 级别 | 缺陷 | 说明 |
