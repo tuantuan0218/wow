@@ -103,9 +103,12 @@ ANCHOR_W, ANCHOR_H = 580, 200    # 覆盖 scale 1.0~2.0（4列×3行）
 PB_OFF_RIGHT = 500    # 距窗口右（469 阵列宽+余量）——默认位置
 PB_OFF_W = 500        # 抓屏宽（阵列+余量）
 PB_OFF_H = 150        # 抓屏高（3 行阵列 130 + 余量，2026-11-19 加 DOTSECS 行）
-# 2026-11-17 用户定案：格子可拖拽（Lua host RegisterForDrag），位置不定 →
-# grab() 失败时全帧搜品红锚一次，把锚点绝对坐标缓存，后续按锚点定位抓区。
-_dyn_anchor = None    # 全帧坐标 (x, y) 品红锚左上角；None=未发现
+# 2026-11-17 用户定案：格子可拖拽（Lua host RegisterForDrag），位置不定。
+# 2026-11-30 锚劫持根治：_dyn_anchor 单锚缓存整个废弃——旧版「品红最多的
+# y 带取 min x」会被游戏内其他品红 UI 劫持（实测动作条区 x≈944 处 ~2000px
+# 品红图标块 → 锚定 (944,930) 抓错区域 → CAL_MISSING）。现 grab() 返回整帧，
+# 候选选择下沉到 decode_screen 的 find_cal_candidates + build_templates
+# 10 字形终审（多候选逐个试解，第一个通过者胜）。
 ROWS = 6                         # [RECON] 历史遗留（6行27格时代），一行7格后仅作兼容
 
 
@@ -154,6 +157,32 @@ def _runs(cols: np.ndarray, min_w: int = 2, merge_gap=1) -> list:
         p = x
     segs.append((s, p + 1))
     return [(a, b) for a, b in segs if b - a >= min_w]
+
+
+def find_cal_candidates(img: np.ndarray) -> list[tuple[int, int, int, int]]:
+    """全帧枚举品红（CAL 色）候选框，按品红像素数降序返回 [(x0,y0,x1,y1),...]。
+
+    锚劫持根治的另一半（配 grab() 全帧化，2026-11-30）：网格 CAL 块与游戏内
+    其他品红 UI 同屏时，find_cell 的 median 三轮收敛假设"区里只有一个色块"
+    会被带偏。这里改用双 1-D 分割（行投影→y 带，带内列投影→x 段，复用
+    _runs），每段出候选框；真假由 build_templates 的 10 字形判据终审——
+    非法候选（动作条图标等）字形数≠10 直接淘汰，无需像素特征猜。
+    """
+    cal_bg = dict(CELLS)['CAL']
+    diff = np.abs(img.astype(np.int16) - np.array(cal_bg, dtype=np.int16))
+    m = diff.max(axis=2) <= BG_TOL
+    if int(m.sum()) < MIN_CELL_PX:
+        return []
+    out = []
+    for ry0, ry1 in _runs(m.any(axis=1), min_w=8, merge_gap=4):
+        band = m[ry0:ry1]
+        for cx0, cx1 in _runs(band.any(axis=0), min_w=12, merge_gap=6):
+            n = int(band[:, cx0:cx1].sum())
+            if n < MIN_CELL_PX * 3:
+                continue
+            out.append((n, (int(cx0), int(ry0), int(cx1), int(ry1))))
+    out.sort(key=lambda t: -t[0])
+    return [box for _, box in out]
 
 
 def _glyph_bmps(crop: np.ndarray) -> list:
@@ -446,13 +475,29 @@ def swdcd_left(vals):
 
 
 def decode_screen(img: np.ndarray):
-    """整屏解码：CAL 锚定 → 缩放推算 → 逐格解码。
+    """整屏解码：CAL 多候选试解 → 缩放推算 → 逐格解码。
 
     返回 (values, note)：values 为 {小写格名: 值或 None}；note 为 '' /
     'CAL_MISSING' / 'unknown:格名,...'。
+
+    2026-11-30 锚劫持根治：CAL 不再单选——find_cal_candidates 按品红像素
+    数降序出全部候选，逐个过 build_templates 的 10 字形终审，第一个通过者
+    胜；全不过才 CAL_MISSING。_cal_cached 命中时跳过枚举（快路径不变）。
     """
-    cal = _cal_cached(img) or find_cell(img, dict(CELLS)['CAL'])
-    if cal is None:
+    cands = []
+    cal = _cal_cached(img)
+    if cal is not None:
+        cands = [cal]
+    else:
+        cands = find_cal_candidates(img)
+    tpls = None
+    for cand in cands:
+        tpls = build_templates(img, cal_box=cand)
+        if tpls is not None:
+            cal = cand
+            break
+    if tpls is None:
+        _CAL_CACHE['cal'] = None
         return (None, 'CAL_MISSING')
     _CAL_CACHE['cal'] = cal
     _CAL_CACHE['shape'] = img.shape[:2]
@@ -461,10 +506,6 @@ def decode_screen(img: np.ndarray):
     scale = cw / float(CELL_W)
     pitch_x = (CELL_W + CELL_GAP) * scale
     pitch_y = (CELL_H + CELL_GAP) * scale
-    tpls = build_templates(img, cal_box=cal)
-    if tpls is None:
-        _CAL_CACHE['cal'] = None
-        return (None, 'CAL_MISSING')
     bgmap = dict(CELLS)
     out, miss = {}, []
     ih, iw = img.shape[:2]
@@ -516,43 +557,27 @@ _MSS = None
 
 
 def grab() -> np.ndarray:
-    """截取 WoW 窗口数据区（RGB ndarray）；找不到窗口则抓主显示器。"""
+    """截取主屏整帧（RGB ndarray）；无主屏则兜底最后一块显示器。
+
+    2026-11-30 锚劫持根治（全帧方案）：旧版「全帧搜品红→品红最多的 y 带
+    取 min x 单锚→按锚裁 500×150 小区」会被游戏内其他品红 UI 劫持（实测
+    动作条区 x≈944 处 ~2000px 品红图标块 → 锚定 (944,930) 抓错区域 →
+    CAL_MISSING，两次 once 复现；11-26「色块通道不可用」定案的根因回魂）。
+    现在整帧交 decode_screen 的 find_cal_candidates 多候选试解：真 CAL 由
+    build_templates 的 10 字形判据终审，锚选择不再依赖像素计数。
+    """
     global _MSS
     import mss
     if _MSS is None:
         _MSS = mss.mss()
-    global _dyn_anchor
-    if _dyn_anchor is None:
-        # 首帧/丢锚：全屏搜品红锚一次，锁定用户拖拽后的位置
-        # 2026-11-18：原写死 monitors[2]（扩展屏在、WoW 在主屏时的下标），
-        # 副屏掉线后 monitors 只剩 [0=合成屏, 1=主屏] → IndexError、
-        # 全链路抓帧失败。改为选带 is_primary 的屏，兜底最后一项。
-        _mons = _MSS.monitors
-        _pri = next((m for m in _mons[1:] if m.get('is_primary')),
-                    _mons[-1])
-        full = np.asarray(_MSS.grab(_pri))[:, :, :3]
-        b, g, r = (full[:, :, j].astype(np.int16) for j in range(3))
-        mag = (r > 200) & (b > 200) & (g < 80)
-        ys, xs = np.where(mag)
-        # 取品红像素最多的 y 带作为锚（排除零星 UI 红色干扰）
-        import collections
-        rows = collections.Counter(ys // 30 * 30)
-        if not rows:
-            return full[:, :, ::-1].copy()   # 主屏上没有锚（游戏可能在
-                                             # 掉线的副屏上/最小化）
-        by = rows.most_common(1)[0][0]
-        sel = (ys >= by) & (ys < by + 40)
-        if sel.sum() > 200:
-            _dyn_anchor = (int(xs[sel].min()), int(ys[sel].min()))
-            print(f'[PB] 锚定位：({_dyn_anchor[0]},{_dyn_anchor[1]})')
-        else:
-            return full[:, :, ::-1].copy()
-    ax, ay = _dyn_anchor
-    mon = {'left': max(0, ax - 8), 'top': max(0, ay - 8),
-           'width': PB_OFF_W, 'height': PB_OFF_H}
-    raw = _MSS.grab(mon)
-    arr = np.asarray(raw)[:, :, :3]
-    return arr[:, :, ::-1].copy()
+    # 主屏选择逻辑沿用旧 grab（2026-11-18 副屏掉线兼容）：
+    # 原写死 monitors[2]（扩展屏在、WoW 在主屏时的下标），副屏掉线后
+    # monitors 只剩 [0=合成屏, 1=主屏] → IndexError、全链路抓帧失败。
+    _mons = _MSS.monitors
+    _pri = next((m for m in _mons[1:] if m.get('is_primary')),
+                _mons[-1])
+    full = np.asarray(_MSS.grab(_pri))[:, :, :3]
+    return full[:, :, ::-1].copy()
 
 
 # ── 官方 DoT 倒计时条（2026-11-17 用户指认的图像真值）───────
@@ -1851,6 +1876,14 @@ def run_auto(interval=0.2, frames=None, dry=False,
     safe_print 都会丢 —— 用 --log 把每行同时追加写文件（含
     [KEEPER] ... cast OK 这类验收断言）。
     """
+    # ★2026-11-30 事故护栏（单点拦截）：发键路径 tap_skill→SEND_MODE='keybd'
+    # →keybd_event 直发**前台窗口**，不经过 press_macro.tap（探针 patch 不到）。
+    # 游戏未运行时前台是任意无关窗口（02:48:46 实弹事故：selftest 把 '.' 发
+    # 进了别的窗口）。实弹模式游戏不在即拒绝；dry=True（离线合成帧）放行。
+    if not dry and wow_window_rect() is None:
+        print('[!!] 游戏未运行——拒绝实弹轮询（会向前台窗口发真实按键）。'
+              '离线自检用: pixelbridge.py test / selftest 的 dry 探针')
+        return None
     logf = None
     if log:
         logf = open(log, 'a', encoding='utf-8', errors='replace')
@@ -2739,6 +2772,35 @@ def cmd_test() -> int:
         return 1
     n = len(truth) - 1
     print(f'[PASS] {n}/{n} fields all decoded correctly: {vals}')
+
+    # -- 2026-11-30 锚劫持回归（grab 全帧化 + find_cal_candidates 多候选）--
+    # 实测复现条件：动作条区 ~2000px 品红图标块与网格同屏同 y 带，旧单锚
+    # 「品红最多 y 带取 min x」被劫持 → CAL_MISSING（两次 once 复现）。
+    # ① 同帧干扰：诱饵品红块（像素数 > CAL、与 CAL 同 y 带、纯色无字 →
+    #    字形≠10）不得影响解码；诱饵放画布右侧 pad 区（网格外，避免物理
+    #    遮挡数据格——那测的是遮挡不是劫持）；先清 CAL 缓存强刷
+    #    find_cal_candidates 路径。
+    pil = Image.new('RGB', (img.shape[1] + 600, img.shape[0]), (10, 10, 10))
+    pil.paste(Image.fromarray(img), (0, 0))
+    ImageDraw.Draw(pil).rectangle(
+        [img.shape[1] + 100, 16, img.shape[1] + 460, 76],
+        fill=(255, 0, 255))   # 360×60=21600px > CAL 的 ~11k
+    _CAL_CACHE['cal'] = None
+    vals2, note2 = decode_screen(np.asarray(pil))
+    if vals2 != vals:
+        print(f'[FAIL] decoy 同帧干扰下解码漂移: note={note2} vals={vals2}')
+        return 1
+    print('[PASS] decoy 同帧干扰（品红像素>CAL）下解码不变')
+    # ② 只有诱饵没有网格：必须仍 CAL_MISSING（fail-closed 语义未破坏）。
+    H2, W2 = img.shape[0], img.shape[1]
+    pil3 = Image.new('RGB', (W2 + 600, H2), (10, 10, 10))
+    ImageDraw.Draw(pil3).rectangle(
+        [W2 + 100, 16, W2 + 460, 76], fill=(255, 0, 255))
+    vals3, note3 = decode_screen(np.asarray(pil3))
+    if vals3 is not None or note3 != 'CAL_MISSING':
+        print(f'[FAIL] 纯诱饵帧未 fail-closed: note={note3} vals={vals3}')
+        return 1
+    print('[PASS] 纯诱饵帧仍 CAL_MISSING（fail-closed）')
     return 0
 
 
@@ -3186,6 +3248,23 @@ def selftest() -> int:
     # 假 hwnd + 合成 28 格真值喂 run_auto：sm=4→0 抖动 + tgthpmax=None 帧，
     # 断言全程不抛、心爆硬门拦住抖动重发、held 斩杀线让灭可发。
     def _probe_run_auto():
+        # ★2026-11-30 事故护栏（探针侧）：本函数含 3 块 dry=False 实弹探针
+        # （tap_skill→keybd_event 直发前台，不经过 _pm.tap，patch 不到）。
+        # 游戏不在时整块跳过——实弹探针的语义就是"游戏在场时测真发键"，
+        # 离线跑没有意义且危险（02:48:46 事故：'.' 发进了无关前台窗口）。
+        # 与 main() 的 CLI 拒绝、run_auto 入口拒绝形成三层拦截。
+        # _LIVE 判定须含前台校验：探针把 focus patch 成 no-op，keybd_event
+        # 朝**当前前台**盲发——游戏"在运行"不够，必须真在前台（否则键落
+        # 进用户终端/任意窗口，02:52 事故2 即此形态）。
+        import press_macro as _pm0
+        _gw = wow_window_rect()
+        _gh = _pm0.find_wow() if _gw else None
+        _LIVE = bool(_gw) and bool(_gh) and bool(_pm0.foreground_is_wow(_gh))
+        if not _LIVE:
+            print('[skip] run_auto 实弹探针（游戏不在前台）——把游戏切到前台'
+                  '再跑；接线断言跳过，离线覆盖由 pixelbridge.py test + '
+                  'selftest_buff_keeper 提供')
+            return
         _saved_wow = _saved_fgw = _saved_tap = None
         _probe_dir = HERE / 'tmp_probe'
         _sv_here = _sv_grab = _sv_dec = None
@@ -3790,6 +3869,14 @@ def main() -> None:
     a = ap.parse_args()
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+
+    # ★2026-11-30 事故护栏：selftest 的 dry=False 探针/run/auto 会向**前台窗口**
+    # 发真实按键。游戏未运行时前台是任意无关窗口（02:48:46 实弹事故：游戏已关，
+    # selftest 把 '.' 发进了别的窗口）。实弹子命令先验游戏在位，不在则拒绝。
+    if a.cmd in ('run', 'auto', 'selftest') and wow_window_rect() is None:
+        print('[!!] 游戏未运行——拒绝实弹子命令 ' + a.cmd +
+              '（会向前台窗口发真实按键）。离线自检用: pixelbridge.py test')
+        sys.exit(2)
 
     if a.cmd == 'test':
         sys.exit(cmd_test())
