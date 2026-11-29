@@ -45,7 +45,10 @@ def _rlog(msg):
         pass
 
 OUT = r"D:\tdsh\wow\tools\aura_data.json"
-SWEEP_EVERY = 90.0      # 全堆扫周期（全堆扫本身要 ~45s，周期必须远大于它）
+SWEEP_EVERY = 90.0      # （旧）全堆扫周期——已被 SWEEP_KEEPALIVE 取代，保留常量防外部引用
+# ★2026-11-30 周期保鲜间隔：原实现「扫45s+睡45s」背靠背，池稳定时也常年 50%+ 单核
+# （实测 99%）。改后：按需（记录丢失）≤2s 立即重扫，周期保鲜 600s 一次。
+SWEEP_KEEPALIVE = 600.0
 # ★2026-11-28 提速：原 1MB 半径。实测三条 buff 记录全在同一 64KB 页内
 # （跨度 0KB），1MB 窗口 = 读 2MB × 3 窗口 = 6MB/轮（约 60ms）。
 # 降到 32KB 仍留足余量（池内记录通常同页），单轮读 128KB（约 13ms）。
@@ -277,13 +280,21 @@ def main():
     sweep_out = {'hot': [], 'done': 0.0, 'busy': False, 'swept': False}
 
     def sweep_worker():
-        """后台全堆扫（45s）；完成后原子换 hot。绝不阻塞主循环。"""
+        """后台全堆扫；★2026-11-30 改造：原「扫45s+睡45s」背靠背死循环，池稳定时也
+        常年 50%+ 单核（实测 99%）。改为 2s 轮询 need 标志：
+          ①按需（记录丢失→swept=False）→ ≤2s 立即重扫（原延迟 ≤45s，反而更好）；
+          ②周期保鲜 SWEEP_KEEPALIVE=600s（慢漂移兑底，期间由 ±16MB 复核+按需扫兜住）。
+        CPU 占比 ~50%+ → <15%。"""
+        last_done = 0.0
         while True:
             if sweep_out['busy']:
-                time.sleep(SWEEP_EVERY / 2)
+                time.sleep(1)
                 continue
-            # 进程换代后主循环置 swept=False：立即重扫，不等 90s 周期
             need_now = not sweep_out.get('swept')
+            periodic = (time.time() - last_done) >= SWEEP_KEEPALIVE
+            if not need_now and not periodic:
+                time.sleep(2)
+                continue
             sweep_out['busy'] = True
             try:
                 t0w = time.time()
@@ -307,6 +318,7 @@ def main():
                 sweep_out['hot'] = merged[:24]
                 sweep_out['swept'] = True
                 sweep_out['done'] = time.time()
+                last_done = sweep_out['done']
                 print(f'[sweep] {len(merged)} 热点, {time.time()-t0w:.1f}s', flush=True)
                 _rlog(f'[sweep] {len(merged)} 热点, {time.time()-t0w:.1f}s')
             except Exception as e:
@@ -314,13 +326,7 @@ def main():
                 _rlog(f'[sweep-err] {e!r}')
             finally:
                 sweep_out['busy'] = False
-            # ★2026-11-28 修复：原循环无 sleep → 扫完立刻再扫，全程霸占 GIL，
-            # 主循环的 25ms 周期被拖到 64ms。这里显式间隔（每次扫 ~45s，
-            # 加 45s 间隔 → 约 90s 一轮，符合 SWEEP_EVERY）。
-            # need_now（进程换代）时跳过等待，立刻重扫。
-            if not need_now:
-                time.sleep(SWEEP_EVERY / 2)
-            need_now = False
+            # ★2026-11-30：不再背靠背；下一轮由顶部 2s 轮询决定（need/保鲜到期才扫）
 
     sweep_thread = threading.Thread(target=sweep_worker, daemon=True)
     sweep_thread.start()

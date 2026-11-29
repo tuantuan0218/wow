@@ -222,6 +222,13 @@ _acsrc = open(os.path.join(HERE, 'auto_recover.py'), encoding='utf-8').read()
 ok('_ensure_helpers' in _acsrc and 'reader.pid' in _acsrc, 'auto_recover 看护 reader/keeper（补盲区）')
 ok('CreateToolhelp32Snapshot' in _acsrc, 'auto_recover ctypes 枚举进程（废 powershell 30s 一发）')
 ok('_alive' in _acsrc, 'pid 活性检查带进程名校验（防 pid 复用误判）')
+
+# ══ 8. reader sweep 节能改造（2026-11-30：实测 99% 单核 → 目标 <15%）══
+print('\n[8] reader sweep 节能')
+ok('SWEEP_KEEPALIVE = 600.0' in _rsrc, '周期保鲜 600s（原 90s 背靠背死循环）')
+ok('time.sleep(2)' in _rsrc, 'worker 2s 轮询 need（按需延迟 ≤45s→≤2s）')
+ok('time.sleep(SWEEP_EVERY / 2)' not in _rsrc, '旧背靠背 sleep 已删')
+ok("last_done = sweep_out['done']" in _rsrc, '保鲜锄点=扫完时刻（首轮 last_done=0 立即首扫）')
 ac = open(os.path.join(HERE, 'auto_recover.py'), encoding='utf-8').read() if os.path.exists(os.path.join(HERE, 'auto_recover.py')) else ''
 ok('reconfigure(encoding' in ac, 'auto_recover 也有（同款坑曾二次踩）')
 
