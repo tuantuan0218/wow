@@ -1,4 +1,4 @@
-# 自动补 buff 系统 — 可复审交接（2026-11-29 终版）
+# 自动补 buff 系统 — 可复审交接（2026-11-29 终版；★2026-11-30 增量 47 三层真值改造，见文末）
 
 > HEAD 基线：`64cef47`。前作 `HANDOFF_BUFF_KEEPER.md`（d8c8b47，01:20）。
 > **本文档每个结论都附「证据 + 复现命令」，复审者应能逐条独立验证。**
@@ -170,3 +170,28 @@ I:\Python314\python.exe tools/auto_recover.py 30
   111s→600s 确认成功），**不秒级发现**；白名单外仍无感（能力边界未变）。
 
 **结论**：这一轮修了 6 个具体 bug（证据见 §1），但「完整读取并判断你身上所有 buff」这个能力**尚不存在**（§4 限制 1&2）。不要宣称彻底修好。
+
+---
+
+## 9. ★增量 47（2026-11-30 04:xx）——三层真值改造（接手者先读这段，上文部分结论已被本轮推翻）
+
+**本轮之后的数据源优先级变了**：
+
+1. **BuffProbe（UnitAura 游戏真值）赢**：`tools/buffprobe_live.py` 长驻轮询（经 pbread
+   内存只读，**免 /reload**——插件已随 auto_recover 重启自动加载）→
+   `tools/buffprobe_state.json`。实测内存 reader 的剩余时间失真严重
+   （心火 590s vs 真值 597s、神圣之灵 2332s vs 真值 1438s）——§1/§4 的
+   「记录搬家/残留」问题在 probe 通道下不存在。
+2. **reader 退居二线**：probe 过期/不健康时才用；新增 `blind` 旗标（aura 池迁移
+   时整份置疑）+ 复核梯 ±16/±64/±192MB + probe 门控盲区触发全堆扫。
+3. **keeper read_state 重写**：probe 健康→赢；probe noAPI（无光环/读图/死亡）→
+   静默 ≤120s；两源打架→2s 宽限后信 probe；`blind`→静默。蓝量门禁（v9 BPState
+   才有数据）+ 死亡真值（只认 `src=='BPState'`，**BuffProbeDB.dead 是脏数据恒 True**）。
+
+**★pbread Node 步长定案 56（勿改回 48）**：pid 39988 双表实证；48 会系统性漏读
+（PBRNextSpellID 曾因此读不到，修复后产线 PBRotate 通道恢复）。详见 HANDOFF.md 增量 47。
+
+**新进程**：buffprobe_live（auto_recover 已看护，buffprobe.pid）。
+**v9 插件已部署未激活**：mana/dead/防护暗影（游戏内真名）剩余要等 /reload 或重启。
+**离线护栏**：selftest 93 项。
+**仍不彻底**：白名单外无感、地图门禁未实弹、v9 未激活——勿对用户宣称「彻底修好」。

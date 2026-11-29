@@ -250,6 +250,111 @@ ok(0 < _ok_at < _press_at, f'门禁调用在按键之前（{_ok_at} < {_press_at
 ok('_dead_cache = {}' in _mainsrc, 'main 局部缓存 dict（死亡 10s/存活 5s 双 TTL）')
 ok("os.path.join(here, '..', 'pixelbridge.py')" in src, '子进程路径指向仓库根 pixelbridge.py')
 
+# ══ 9. 三层真值：BuffProbe 优先 + 冲突静默 + blind 整份置疑（2026-11-30 定案）══
+print('\n[9] 三层真值合并（probe 赢 / 冲突静默 / blind 置疑）')
+import buff_keeper as BK
+import tempfile
+
+_tdir = tempfile.mkdtemp(prefix='bk_selftest_')
+_probe_path = os.path.join(_tdir, 'probe.json')
+_aura_path = os.path.join(_tdir, 'aura.json')
+_BK_PROBE, _BK_AURA = BK.PROBE, BK.AURA
+BK.PROBE, BK.AURA = _probe_path, _aura_path
+
+def _write_probe(d):
+    json.dump(d, open(_probe_path, 'w', encoding='utf-8'), ensure_ascii=False)
+
+def _write_aura(d):
+    json.dump(d, open(_aura_path, 'w', encoding='utf-8'), ensure_ascii=False)
+
+_now = time.time()
+# ① probe 健康 → probe 赢：reader 说在身，probe 说缺 → 缺失（真被点掉）
+_write_probe({'wall_ts': _now, 'fresh': True, 'healthy': True, 'err': '',
+              'seen': ['真言术：韧', '神圣之灵'], 'fire': 0.0, 'spirit': 1400.0,
+              'fort': 1300.0, 'shadow': 0.0, 'mana': None, 'dead': None})  # v8 语义:shadow 恒数值
+_write_aura({'ts': _now, 'stale': False, 'auras': [
+    {'spellId': 8914, 'end_left_ms': 500000}, {'spellId': 2791, 'end_left_ms': 1400000}],
+    'present': [8914, 2791]})
+BK._conflict_since.clear()
+BK._conflict_since[8914] = _now - BK.PROBE_WINS_GRACE - 1   # 宽限已过
+st = BK.read_state()
+ok(st.missing == [8914, 976], f'probe 健康时赢：missing={st.missing}（心火真缺+shadow经seen缺）')
+ok(8914 not in BK._conflict_since or time.time() - BK._conflict_since.get(8914, 0) >= BK.PROBE_WINS_GRACE,
+   '宽限已过的冲突不再放行')
+
+# ② 冲突宽限：probe 刚报缺（宽限期内）→ 按在身处理，不抢按
+BK._conflict_since.clear()
+BK._conflict_since[8914] = time.time()      # 刚开始冲突
+st = BK.read_state()
+ok(8914 not in (st.missing or []), f'宽限期内按在身处理（missing={st.missing}）')
+
+# ③ probe fresh 但不健康（noAPI=无光环/读图/死亡）→ 静默
+_write_probe({'wall_ts': _now, 'fresh': True, 'healthy': False, 'err': 'noAPI',
+              'seen': [], 'fire': 0.0, 'spirit': 0.0, 'fort': 0.0, 'shadow': None,
+              'mana': None, 'dead': None})
+BK._unhealthy_since[0] = time.time()
+st = BK.read_state()
+ok(st.missing is None and BK._last_reason[0] == 'probe_unhealthy',
+   f'probe 不健康 → 静默（reason={BK._last_reason[0]}）')
+
+# ④ probe 过期 → 退回 reader
+_write_probe({'wall_ts': _now - 99, 'fresh': True, 'healthy': True, 'err': '',
+              'seen': [], 'fire': 0, 'spirit': 0, 'fort': 0, 'shadow': None})
+st = BK.read_state()
+ok(st.missing is not None and BK._last_reason[0] == 'reader', f'probe 过期 → reader（reason={BK._last_reason[0]}）')
+
+# ⑤ reader blind → 整份置疑静默
+_write_aura({'ts': _now, 'stale': False, 'blind': True, 'auras': [], 'present': []})
+st = BK.read_state()
+ok(st.missing is None and BK._last_reason[0] == 'reader_blind', 'reader blind → 整份置疑静默')
+
+# ⑥ BuffProbeDB.dead 脏数据永不采用：probe 带 dead=True 但 src 无版本门 → 不置 dead
+_write_probe({'wall_ts': _now, 'fresh': True, 'healthy': True, 'err': '',
+              'seen': ['心灵之火'], 'fire': 500.0, 'spirit': 0.0, 'fort': 0.0,
+              'shadow': None, 'mana': None, 'dead': True})
+BK._conflict_since.clear()
+st = BK.read_state()
+ok(st.dead is False and st.missing is not None, f'无版本门的 dead=True 不生效（dead={st.dead}）')
+
+# ⑦ BPState 解析器（版本门 v9|）
+from buffprobe_live import parse_bpstate
+_good = parse_bpstate('v9|12345.6|597.0|1437.9|1428.9|300.0|8600|10000|15570|16000|0|1|心灵之火;真言术：韧;')
+ok(_good is not None and _good['fire'] == 597.0 and _good['dead'] is False
+   and _good['combat'] is True and _good['mana'] == 8600, f'v9 串解析正确（{_good is not None}）')
+ok(parse_bpstate('v8|x') is None and parse_bpstate(None) is None
+   and parse_bpstate('v9|bad') is None, '坏串/旧版本串拒收')
+
+# ⑧ 蓝量门禁：State.mana 低于 MANA_MIN 时主环不发键（源静态检查）
+ok('MANA_MIN = ' in src and 'st.mana is not None and st.mana < MANA_MIN' in src,
+   '蓝量门禁在按键路径前（v9 数据源，None=dormant fail-open）')
+
+# ⑨ pbread stride 定案：NODE_STRIDE=56，不再有裸 48 步长
+_psrc = open(os.path.join(HERE, 'pbread.py'), encoding='utf-8').read()
+ok('NODE_STRIDE = 56' in _psrc, 'pbread NODE_STRIDE=56（pid 39988 双表实证，48 会系统性漏读）')
+ok('i * 48' not in _psrc, '旧裸 48 步长已清（PBRNextSpellID 曾因此读不到）')
+
+# ⑩ reader 盲区/复核梯（源静态检查）
+ok('for rng in (16, 64, 192)' in _rsrc, '复核梯 ±16→±64→±192MB（缺失事件低频，最坏~3s）')
+ok("'blind': bool(blind_start[0])" in _rsrc, 'reader 写 blind 旗标（keeper 整份置疑）')
+ok('sweep_out[\'done\'] > blind_start[0]' in _rsrc, 'blind 清除=sweep 重建完成后首轮')
+ok('BLIND_FALLBACK = 180.0' in _rsrc, 'blind 180s 兕底（防 sweep 异常永久哑火）')
+ok('regions_all(private_only=True)' in _rsrc, 'sweep 只扫 MEM_PRIVATE（提速，不动 41cca2c CPU 妥协）')
+
+# ⑪b 聋 reader 静默（2026-11-30 04:25 实测：sweep 5s/0 热点，形状判据失效；
+#     probe 掉线>120s 回退 reader 时不得拿 pool_empty 当真空身盲按）
+ok("'swept_done': sweep_out.get('done', 0.0)" in _rsrc, 'reader 写 swept_done 时间戳')
+ok("'reader_deaf'" in src and 'time.time() - _sd < 300.0' in src,
+   'keeper：最近全堆扫 0 记录 → 聋静默（不盲按）')
+
+# ⑪ auto_recover 看护 probe
+ok("'probe': {'pid_file': os.path.join(TOOLS, 'buffprobe.pid')" in _acsrc,
+   'auto_recover 看护 buffprobe_live（同口径 pid 文件+防抖）')
+
+# 还原路径（防后续测试读到临时文件）
+BK.PROBE, BK.AURA = _BK_PROBE, _BK_AURA
+BK._conflict_since.clear()
+BK._unhealthy_since[0] = 0.0
+
 print(f'\n{"="*50}')
 if FAIL == 0:
     print(f'ALL PASS ({PASS} 项断言)')

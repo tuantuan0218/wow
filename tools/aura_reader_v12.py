@@ -166,7 +166,7 @@ k32.ReadProcessMemory.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_voi
 h = k32.OpenProcess(0x0410, False, PID) if PID else None
 
 
-def regions_all():
+def regions_all(private_only=False):
     rs = []
     addr = 0
     mbi = MBI()
@@ -174,7 +174,10 @@ def regions_all():
         if not k32.VirtualQueryEx(h, ctypes.c_void_p(addr), ctypes.byref(mbi), ctypes.sizeof(mbi)):
             break
         base = mbi.BaseAddress or addr
-        if mbi.State == 0x1000 and (mbi.Protect & 0xFF) not in (0x00, 0x01):
+        # ★2026-11-30：private_only=True 时只留 MEM_PRIVATE（0x40000）——
+        # aura 池全在私有堆，sweep 跳过 mapped/image 区提速（41cca2c CPU 妥协不动）
+        if mbi.State == 0x1000 and (mbi.Protect & 0xFF) not in (0x00, 0x01) \
+                and (not private_only or mbi.Type == 0x40000):
             rs.append((base, mbi.RegionSize))
         addr = base + max(mbi.RegionSize, 0x1000)
     return rs
@@ -304,7 +307,7 @@ def main():
             sweep_out['busy'] = True
             try:
                 t0w = time.time()
-                full = scan_regions(regions_all())
+                full = scan_regions(regions_all(private_only=True))
                 raw = []
                 for _bsid, recs in full.items():
                     for r in recs:
@@ -346,6 +349,8 @@ def main():
         time.sleep(0.5)
     hot = sweep_out['hot']
     prev_ok = False          # 上次是否成功读到数据（供 stale 判定）
+    _zero_streak = 0         # 连续全空计数（probe 门控盲区触发用）
+    _last_probe_sweep_log = [0.0]  # 盲区触发日志节流
 
     # ★失联处理（2026-11-29 定案）：点掉/施放任一 buff 时 aura 池整体重建，
     # hot 窗口会短暂扫不到已在身的其他 buff。但**不能用时间宽限**——
@@ -353,8 +358,15 @@ def main():
     # 改为「扫不到立即 ±2MB 复核」：搬家场景 13ms 内就能找到新地址，
     # 真点掉则复核也找不到、立刻上报。零宽限、零误判。
     last_seen = {}      # bsid → {'end_tick': int, 'ts': float, 'rec': dict}
+    blind_start = [0.0]   # ★盲区旗标（整份置疑）：0=非盲；非 0=进入盲区的墙钟
+    BLIND_FALLBACK = 180.0  # 180s 兕底：防 sweep 线程异常让 keeper 永久哑火
     while True:
         t = time.time()
+        # ★盲区清除：sweep 在进入盲区后完成过一轮 → 热窗已重建，置疑解除；
+        # 或 180s 兕底到期（sweep 异常时不能让 keeper 永久静默）
+        if blind_start[0] and (sweep_out['done'] > blind_start[0] or t - blind_start[0] > BLIND_FALLBACK):
+            _rlog('[blind] 解除（%s）' % ('sweep 重建完成' if sweep_out['done'] > blind_start[0] else '180s 兕底'))
+            blind_start[0] = 0.0
         # ★探活（2026-11-28 审查修复）：游戏崩溃/重启后必须换句柄，
         # 否则对死句柄读全失败 → 报「三缺」→ keeper 对已死的游戏盲发键。
         alive, switched = ensure_alive()
@@ -410,26 +422,37 @@ def main():
                     continue
                 # ★2026-11-29 去时间宽限（原 GRACE=5s 导致真缺失迟报 5 秒，
                 # 用户实测「点掉心火后 5.1 秒才补上」）。
-                # 改为「立即复核」：本轮热点没扫到 → 马上大范围重扫一次，命中即认。
-                # ★2026-11-29 扩到 ±16MB：过地图时整个 aura 池搬很远（实测 hot 从 2 涨到
-                # 20 个碎片窗口，±2MB 复核覆盖不到新地址）→ 误判缺失 → keeper 反复补。
-                # 32MB 复核约 100ms，仅缺失时触发，可接受。
+                # ★2026-11-30 复核梯：±16MB → ±64MB → ±192MB。缺失事件低频
+                # （只在 buff 掉落/迁移时触发），最坏 ~3s；命中即记迁移距离，
+                # 拿实测数据定梯长。梯尽仍未命中 → 见下方 blind 处理。
                 a0 = int(ent['rec']['addr'], 16)
-                verify = scan_regions([(a0 - 16 * 1024 * 1024, 32 * 1024 * 1024)])
-                vrecs = verify.get(bsid)
-                if vrecs:
-                    vbest = dict(max(vrecs, key=lambda r: r['end_left_ms']))
-                    vbest['instances'] = len(vrecs)
+                vbest = None
+                for rng in (16, 64, 192):
+                    verify = scan_regions([(a0 - rng * 1024 * 1024, 2 * rng * 1024 * 1024)])
+                    vrecs = verify.get(bsid)
+                    if vrecs:
+                        vbest = dict(max(vrecs, key=lambda r: r['end_left_ms']))
+                        vbest['instances'] = len(vrecs)
+                        try:
+                            _dist = abs(int(vbest['addr'], 16) - a0) // 1024 // 1024
+                            _rlog(f'[迁移] bsid={bsid} 复核梯 ±{rng}MB 命中，迁移距离 ~{_dist}MB')
+                        except Exception:
+                            pass
+                        break
+                if vbest is not None:
                     last_seen[bsid] = {'end_tick': now_tick + vbest['end_left_ms'],
                                        'ts': t, 'rec': vbest}
                     best = vbest
                 else:
-                    # 复核(±16MB)也找不到 → 两种可能：①真被你点掉了 ②过地图记录搬到
-                    # 很远的新池（超出 16MB）。无法区分，故判缺失（让 keeper 补），
-                    # 同时触发一次全堆扫——若只是搬家，sweep 会把新地址纳入 hot，
-                    # 下次你“补”的时候其实它还在，确认判据(剩余不涨)会识别为无效补。
-                    # 过地图碎片化会让 hot 涨到 20+ 窗口，全堆扫能重新合并回收。
+                    # 复核梯尽仍未命中 → 两种可能：①真被你点掉了 ②过地图记录搬到
+                    # 很远的新池。无法区分 → 置盲区旗（整份置疑，keeper 静默），
+                    # 同时触发一次全堆扫——sweep 完成后 blind 解除；若真被点掉，
+                    # keeper 恢复后按缺失补（代价：真点掉的补挂延迟一次 sweep，
+                    # 换取迁移期不再对镜像记录狂按——今夜实测心火每 2-5min 假风暴的根治）。
                     last_seen.pop(bsid, None)
+                    if not blind_start[0]:
+                        _rlog(f'[blind] 进入盲区：bsid={bsid} 复核梯(±192MB)未尽命中，触发全堆扫')
+                    blind_start[0] = blind_start[0] or t
                     if not sweep_out['busy']:
                         sweep_out['swept'] = False      # 触发后台立即全堆扫
                     continue
@@ -445,6 +468,30 @@ def main():
                 'instances': best['instances'],
             })
         auras.sort(key=lambda e: e['spellId'])
+        # ★probe 门控盲区触发（2026-11-30）：UnitAura 真值说有 buff、hot 窗口却全空
+        # → 必然是池搬家失明（不是玩家真空身）→ 触发按需全堆扫重建热点。
+        # probe 不健康（无光环/读图/死亡）时不触发，防真空身场景狂扫。
+        if not auras:
+            _zero_streak += 1
+        else:
+            _zero_streak = 0
+        if _zero_streak >= 80 and not sweep_out['busy']:   # 80×25ms = 2s 稳定全空
+            try:
+                _pj = json.load(open(r"D:\tdsh\wow\tools\buffprobe_state.json", encoding='utf-8'))
+                _seen = set(_pj.get('seen') or [])
+                # ★只认白名单 buff：玩家身上只有非目标 aura 时全空是正常的，不触发
+                _hit = (any(any(_k in _nm for _k in ('心灵之火', '神圣之灵', '真言术', '防护暗影'))
+                             for _nm in _seen)
+                        or any((_pj.get(_k) or 0) > 0
+                               for _k in ('fire', 'spirit', 'fort', 'shadow')))
+                if _pj.get('healthy') and _hit and time.time() - _pj.get('wall_ts', 0) < 5:
+                    if time.time() - _last_probe_sweep_log[0] > 10:   # 节流：worker 自有 90s 闸，日志别跟着刷
+                        _last_probe_sweep_log[0] = time.time()
+                        _rlog(f'[blind] probe 真值有白名单 buff 而 hot 全空 → 触发按需全堆扫（池搬家失明）')
+                    sweep_out['swept'] = False
+                    _zero_streak = 0
+            except Exception:
+                pass
         # stale 判定：本轮扫过 hot 却一条记录都没有，且历史也空 → 可能失明。
         # 但只要 hot 本身为空（冷启动/池搬走），sweep 会重建，不算 stale。
         # 真正失明的信号是「有 hot 但读不到任何字节」——用读失败计数判。
@@ -457,6 +504,8 @@ def main():
         if not stale:
             prev_ok = True
         write_atomic({'ts': time.time(), 'stale': stale,
+                      'blind': bool(blind_start[0]),
+                      'swept_done': sweep_out.get('done', 0.0),
                       'count': len(auras),
                       'pid': PID, 'auras': auras, 'present': sorted(present)})
         n += 1

@@ -23,6 +23,17 @@ except Exception:
     pass
 import keymux   # 跨进程发键协调（pixelbridge 1.4s 内发过键则让路）
 
+# ★2026-11-30 真值三层定案（详见交接）：
+#   ① BuffProbe（UnitAura 游戏真值，buffprobe_live.py 经 pbread 内存只读）——健康时赢；
+#   ② 内存 aura reader（aura_data.json）——probe 不可用时退回；blind 旗标=整份置疑；
+#   ③ 色块网格 HP==0 死亡门禁——兜底（grid_dead_check，不变）。
+# 冲突策略：两源打架 → 静默（绝不对着僵尸记录/读图屏抢前台按键）。
+PROBE = r"D:\tdsh\wow\tools\buffprobe_state.json"
+WALL_TTL = 3.0        # probe json 落后墙钟超过此秒数 → 视为不可用
+UNHEALTHY_SILENCE = 120.0   # probe fresh 但不健康（noAPI=无光环/读图/死亡）→ 静默上限
+PROBE_WINS_GRACE = 2.0      # probe 说缺失但 reader 说在身：等这么久再信 probe（中途施法斜坡）
+MANA_MIN = 60.0             # 蓝量门禁下限（v9 后才生效；低于则不发键，免白按）
+
 def find_wow_pid():
     """自动探测 Wow.exe PID（游戏重启后免手改；2026-11-22 22312→25444 事故根治）"""
     TH32CS_SNAPPROCESS = 0x2
@@ -277,24 +288,104 @@ class State(NamedTuple):
     ★2026-11-29 复盘：此函数返回值曾在 2 天内被扩了 2 次（2→3→4 元组），
     每次都漏改某个调用点的解包 → ValueError 崩死 keeper（d98dbf4/faf229d）。
     改用具名结构：新增字段只加属性，调用方按名取，不再依赖位置解包。"""
-    missing: list | None      # None = 数据不可信（陈旧/stale），不动作（死亡字段已删，28fd02c）
+    missing: list | None      # None = 数据不可信（陈旧/stale/blind/probe 异常），不动作
     pool_empty: bool          # auras 列表本身为空（池漂移/真空）
     urgent: list              # 需要立即补/续的 buff id（缺失 + 快到期）
     left: dict                # spellId -> 剩余秒
     trust: bool               # 数据是否可信（False 时其余字段无意义）
+    dead: bool = False        # ★v9 BPState 死亡真值（BuffProbeDB.dead 是脏数据，永不采用）
+    mana: float | None = None # ★v9 BPState 蓝量（None=无数据源，门禁 dormant fail-open）
 
 
-def read_state() -> State:
-    """读 aura_data，返回具名 State（见上）。
-    三档判定：
-      - 缺失（present 里没有）     → 紧急，抢焦点补
-      - 快到期（剩余 < URGENT_LEFT）→ 紧急，抢焦点续（掉之前续上，玩家无感）
-      - 到点（剩余 < REFRESH_AT）  → 例行，不打扰用户
-    """
+# read_state 最近一次判定的原因（main 循环去重日志用）
+_last_reason = ['init']
+# probe 缺失 vs reader 在身的冲突起点（sid→ts；PROBE_WINS_GRACE 窗口）
+_conflict_since = {}
+# probe fresh-不健康的静默起点
+_unhealthy_since = [0.0]
+
+
+def _probe_read():
+    """读 probe json；过期/损坏 → None"""
+    try:
+        d = json.load(open(PROBE, encoding='utf-8'))
+        if time.time() - d.get('wall_ts', 0) > WALL_TTL:
+            return None
+        return d
+    except Exception:
+        return None
+
+
+def _state_from_probe(p):
+    """BuffProbe 真值 → State。前提：p fresh 且 healthy（调用方已判）。
+    v8：fire/spirit/fort 有剩余值，shadow 只能经 seen 判在场（left=None）；
+    v9：四键全字段 + mana/dead。"""
+    present = {}
+    left = {}
+    for sid in ORDER:
+        fld = {8914: 'fire', 2791: 'spirit', 19852: 'fort', 976: 'shadow'}[sid]
+        v = p.get(fld)
+        if v is None:
+            # v8 无 shadow 字段（left=None）——但 normalize 里 v8 的 shadow 恒为
+            # 数字（seen 判定），不会走到这；走到这说明字段缺失，保守按在身处理
+            present[sid] = True
+            continue
+        if v > 0:
+            present[sid] = True
+            left[sid] = float(v)    # left 可能为 None（v8 shadow 经 seen），Present但未知
+    # ★纵深防御：dead/mana 只认 BPState（v9）来源——BuffProbeDB.dead 是历史脏数据
+    # （无写入方，恒 True）；即使 probe json 被污染也不采纳无版本门的死亡/蓝量
+    _trusted_v9 = (p.get('src') == 'BPState')
+    dead = bool(p.get('dead')) and _trusted_v9
+    mana = p.get('mana') if (_trusted_v9 and isinstance(p.get('mana'), (int, float))) else None
+    # 冲突 grace：probe 说缺失、reader 说在身且剩余充足 → 等一小段再信 probe
+    #（probe 采样与按键落地间有亚秒斜坡；真被点掉 probe 会持续报缺）
+    try:
+        mem = json.load(open(AURA, encoding='utf-8'))
+        mem_present = {a['spellId'] for a in mem.get('auras', [])}
+    except Exception:
+        mem_present = set()
+    now = time.time()
+    for sid in ORDER:
+        if sid in present:
+            _conflict_since.pop(sid, None)
+            continue
+        if sid in mem_present and _conflict_since.get(sid) is None:
+            _conflict_since[sid] = now
+        if sid in _conflict_since and now - _conflict_since[sid] < PROBE_WINS_GRACE:
+            present[sid] = True       # 宽限期内按在身处理，不抢按
+    missing = [sid for sid in ORDER if sid not in present]
+    urgent = list(missing)
+    for sid in ORDER:
+        thr = URGENT_LEFT.get(sid)
+        lv = left.get(sid)
+        if thr is not None and lv is not None and sid not in missing and lv < thr:
+            urgent.append(sid)
+    _last_reason[0] = 'probe_dead' if dead else 'probe'
+    return State(missing if not dead else None, len(missing) == len(ORDER),
+                 urgent if not dead else [], left, not dead,
+                 dead, mana)
+
+
+def _state_from_memory():
+    """内存 reader → State（原有逻辑 + blind 整份置疑 + 聋 reader 静默）。
+    blind：aura 池迁移中，present/missing 都可能是旧池镜像 → 整份不可信。
+    聋：最近一次全堆扫（<300s）找到 0 条记录而 probe 曾报有 buff → 记录形状
+    漂移/失效，此时 pool_empty 不能当「真空身」去盲按（2026-11-30 04:25 实测：
+    sweep 5s 完成但 0 热点，v12 形状判据对当前客户端已失效，probe 顶上后不再依赖）。"""
     try:
         d = json.load(open(AURA, encoding='utf-8'))
         if time.time() - d['ts'] > 5 or d.get('stale'):
+            _last_reason[0] = 'reader_stale'
             return State(None, False, [], {}, False)
+        if d.get('blind'):
+            _last_reason[0] = 'reader_blind'
+            return State(None, False, [], {}, False)
+        if not d.get('auras'):
+            _sd = d.get('swept_done', 0.0)
+            if _sd and time.time() - _sd < 300.0:
+                _last_reason[0] = 'reader_deaf'
+                return State(None, False, [], {}, False)
         present = set(d.get('present') or [a['spellId'] for a in d['auras']])
         missing = [sid for sid in ORDER if sid not in present]
         left = {a['spellId']: a['end_left_ms'] / 1000.0 for a in d.get('auras', [])}
@@ -303,9 +394,35 @@ def read_state() -> State:
             thr = URGENT_LEFT.get(sid)
             if thr is not None and sid not in missing and left.get(sid, 1e9) < thr:
                 urgent.append(sid)            # 快到期：掉之前续上
+        _last_reason[0] = 'reader'
         return State(missing, len(d['auras']) == 0, urgent, left, True)
     except Exception:
+        _last_reason[0] = 'reader_err'
         return State(None, False, [], {}, False)
+
+
+def read_state() -> State:
+    """三层真值合一（见文件头注释）：
+    ① probe fresh+健康 → probe 赢；
+    ② probe fresh+不健康（noAPI=无光环/读图/死亡/换场景）→ 静默 UNHEALTHY_SILENCE，
+       超时仍不健康则退回 reader（防插件坏了永久哑火）；
+    ③ probe 不可用（过期/无 json）→ 直接 reader。
+    两源打架（probe 缺 vs reader 在）→ PROBE_WINS_GRACE 宽限后信 probe。"""
+    p = _probe_read()
+    if p is not None and p.get('fresh') and p.get('healthy'):
+        _unhealthy_since[0] = 0.0
+        return _state_from_probe(p)
+    if p is not None and p.get('fresh'):
+        # fresh 但不健康：当下无光环/读图/死亡/换场景——先静默
+        now = time.time()
+        if not _unhealthy_since[0]:
+            _unhealthy_since[0] = now
+        if now - _unhealthy_since[0] < UNHEALTHY_SILENCE:
+            _last_reason[0] = 'probe_unhealthy'
+            return State(None, False, [], {}, False)
+        # 持续不健康 → 插件可能坏了，退回 reader（breakers 兑底）
+    _unhealthy_since[0] = 0.0
+    return _state_from_memory()
 
 # ══ 死亡门禁（2026-11-30，接手待办「死亡/蓝量门禁」落地）══════════
 # 考古定案：UnitHealth/UnitIsDead 经 flash_tap 直调双双 stage=0x20（触发即
@@ -374,6 +491,9 @@ _trace = {}
 def main():
     dur = float(sys.argv[1]) if len(sys.argv) > 1 else 1e18
     global hwnd, PID
+    # main 循环运行态（静默去重游标 / 蓝量日志节流），函数属性挂载避免全局命名空间污染
+    main._last_silent = ['init']
+    main._last_mana_log = 0.0
     hwnd = None
     t0w = time.time()
     while not ensure_hwnd():
@@ -406,6 +526,31 @@ def main():
         now = time.time()
         if missing is None:
             empty_streak = 0
+            # ★2026-11-30 静默原因去重日志：probe_unhealthy（读图/死亡/无光环）、
+            # reader_blind（池迁移）、probe_dead（v9 死亡真值）等只打一次，恢复时打一次
+            if _last_reason[0] != main._last_silent[0]:
+                main._last_silent[0] = _last_reason[0]
+                if _last_reason[0] == 'probe_dead':
+                    log('💀 probe 报死亡（BPState v9）——停手，复活自动恢复')
+                elif _last_reason[0] == 'probe_unhealthy':
+                    log(f'⏸ probe 不健康（无光环/读图/死亡？）——静默，≤{UNHEALTHY_SILENCE:.0f}s 后退回 reader')
+                elif _last_reason[0] == 'reader_blind':
+                    log('⏸ reader 盲区（aura 池迁移）——整份置疑，等 sweep 重建')
+                elif _last_reason[0] in ('reader_stale', 'reader_err'):
+                    log(f'⏸ 数据不可信（{_last_reason[0]}）——静默')
+                else:
+                    log(f'⏸ 静默（{_last_reason[0]}）')
+            time.sleep(SCAN_INTERVAL)
+            continue
+        if main._last_silent[0]:
+            log(f'▶ 恢复（数据源 {_last_reason[0]}）')
+            main._last_silent[0] = ''
+        # ★2026-11-30 蓝量门禁（v9 BPState 才有数据；None=dormant fail-open）：
+        # 蓝不够时施法必失败 → 未确认 → 退避风暴。低于阈值直接不发键。
+        if st.mana is not None and st.mana < MANA_MIN:
+            if now - main._last_mana_log > 60:
+                main._last_mana_log = now
+                log(f'⚡ 蓝量不足（{st.mana:.0f} < {MANA_MIN:.0f}）——本轮不发键')
             time.sleep(SCAN_INTERVAL)
             continue
         if pool_empty:

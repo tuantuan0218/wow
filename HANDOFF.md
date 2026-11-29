@@ -2192,3 +2192,62 @@ _drive_login.py 修 `__file__` 注入；auto_recover subprocess 全部显式
 
 **心火保持现状**：keeper 退避节奏兜底（实弹验证有效）+ reader 形状规则采样（serial 窗）双轨。BuffProbe 激活后升级为真状态三路。
 ════════════════════════════════════════════════════════
+
+════════════════════════════════════════════════════════
+### ★★★ 增量 47（2026-11-30 04:0x-04:4x）——补 buff 三层真值改造：BuffProbe 激活 + pbread 步长修复 + 盲区置疑
+
+**用户诉求**：把补 buff 彻底修好。本轮把「根因未修」清单里的 P1 读侧失明 + 数据源失真一次落地。
+
+**零号发现：pbread Node 步长是 56，不是 48（pid 39988 双表实证）**
+- 旧口径 48 来自 pid 25064 时代考古；48/56 只在 i%7==0 对齐 → 小表系统性漏读
+- 实证：stride 48 漏 `PBRNextSpellID`/`SLASH_BUFFPROBE1`/`FlashTapDriverDB`；
+  stride 56 在 BuffProbeDB（8 键全中值自洽）与 DoTimerForeverDB（40+ 配置键全中）完全自洽
+- **修复后 PBRotate 产线通道恢复**：`PBRNextSpellID` 直读 589.0（此前恒读不到）
+- 坑：pbread 的 read_number 不受影响（找到 node 后值偏移正确），只影响走查覆盖率
+
+**第一层：BuffProbe 真值通道激活（零 /reload）**
+- 插件今晚已随 auto_recover 重启自动加载（SavedVariables 表在内存活体可读）
+- 新增 `tools/buffprobe_live.py`（长驻 2Hz）：GlobalReader 轮询 BuffProbeDB（v8）/
+  BPState（v9）→ 原子写 `tools/buffprobe_state.json`
+- **真值 vs 内存 reader 的差距实测**：心火 reader 590s vs 真值 597s、
+  神圣之灵 reader 2332s vs 真值 1438s（残留/镜像记录混入 max-remaining）——
+  这就是「反复补」风暴的数据源根因
+- **BuffProbeDB.dead 是历史脏数据（无写入方恒 True）**——永不通用；dead/mana
+  只认 v9 BPState 版本门（keeper 侧再加一道 src=='BPState' 纵深防御）
+
+**第二层：v9 插件（game_addons + 游戏目录已部署，下次 /reload 或重启生效）**
+- BPState 打包串：`v9|gt|fire|spirit|fort|shadow|mana|manamax|hp|hpmax|dead|combat|seen`
+- 新增：防护暗影剩余（游戏内真名是**防护暗影**不是「暗影防护」）、蓝量、血量、
+  死亡（UnitIsDead+UnitIsDeadOrGhost）、战斗态
+- 蓝量门禁：keeper 收到 mana < MANA_MIN(60) 不发键（v9 前 dormant fail-open）
+
+**第三层：keeper 三层真值合并（read_state 重写）**
+- probe fresh+healthy → probe 赢；probe fresh+不健康（noAPI=无光环/读图/死亡）
+  → 静默 ≤120s（防读图期按键），超时退回 reader（防插件坏永久哑火）
+- 两源打架（probe 缺 vs reader 在）→ 2s 宽限后信 probe（施法落地斜坡）
+- reader `blind` 旗标 → 整份置疑静默；恢复时去重日志（⏸/▶ 行）
+- State NamedTuple 加 dead/mana 字段（具名取用，不再怕解包）
+
+**reader 读侧硬化**
+- 复核梯 ±16MB→±64MB→±192MB（缺失事件低频最坏~3s；命中记迁移距离）
+- 梯尽未命中 → `blind=True` 写进 aura_data.json + 触发全堆扫；
+  清除=sweep 在盲区开始后完成一轮，或 180s 兕底（防 sweep 异常永久哑火）
+- sweep 只扫 MEM_PRIVATE（提速，41cca2c 的 CPU 妥协不动）
+- ★probe 门控盲区触发：probe 说有白名单 buff 而 hot 全空=池搬家失明 → 按需全堆扫
+  （只认白名单名/字段，非目标 aura 不触发；日志 10s 节流）
+
+**看护**：auto_recover 加 probe 条目（buffprobe.pid，同口径 60s 防抖）
+**部署实况**：查→杀干净→auto_recover 重拉→复查四进程各一
+（reader 28696→37900→新 / keeper 15620→41592 / probe 19716 / auto_recover 7944）
+**离线护栏**：selftest 75→93 项（三层合并/冲突宽限/版本门/BPState 解析/步长回归/盲区旗标全断言），preflight 全绿
+
+**实战语义（04:10-04:23 观测）**
+- 04:21:26 地图门禁 ⚡2 同时缺失→10s→暗影防护/心火 11511ms/14252ms 双双确认 ✓
+- 04:13:49 / 04:20:47 / 04:22:26 probe noAPI（玩家死亡/读图）→ 全部静默零按键（旧代码此时会抢前台空按）
+- 恢复即补：04:19:01 / 04:23:16 恢复后 T0 补挂
+
+**未竟（诚实清单，勿宣称彻底）**
+- v9 未激活：mana/dead/防护暗影剩余要等下次 /reload 或游戏重启（崩溃重启也会带上）
+- 白名单外 buff 仍无感（seen 名单可扩展，待用户对号）
+- 地图门禁、心跳频率、probe 长期健康率仍需用户日常使用继续检验
+════════════════════════════════════════════════════════
