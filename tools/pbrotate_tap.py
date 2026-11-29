@@ -8,7 +8,17 @@
 #   · 施法口：unlocker.py cast → flash_tap call → CastSpellByID
 #   · 发键：0（不再有 keybd_event / PostMessage / GCD 吞键问题）
 #
-# ══ 为什么色块被彻底移除（2026-11-26 定案）══
+# ══ 色块通道现状（2026-11-30 勘误，取代下方 11-26 定案块）══
+# 11-26「色块被彻底移除」已被后续提交推翻，现行真相：
+# 1) 11-28 AddOns.txt 已改回 PixelBridge: enabled —— 网格活着且在刷新
+#    （PixelBridgeDB 在全局表 + dotsecs 实时变，pbread/实测双证）。
+# 2) 38d43d1 重新加回了战斗态交叉校验（本文件下方门禁 2：色块只反否，
+#    unknown 不阻塞）——勿再按本文件旧头注释删它。
+# 3) 9a5989d 根治了 11-26 的根因：grab() 单锚被游戏内其他品红 UI 劫持
+#    → CAL_MISSING；现全帧 + 多候选试解，once 可靠。
+# 4) 决策源仍是内存直读 PBRNextSpellID（下方旧定案块的这部分仍有效）。
+#
+# ══ 旧定案块（2026-11-26，仅存档勿按此执行）══
 # 1) 本 boot pixelbridge once 恒 CAL_MISSING（全屏品红像素 72 个散点，CAL 块需
 #    ~1400px）→ 色块恒 null → 原门禁 fail-closed 永远拒施法 = 产线不可用
 # 2) 色块必须游戏前台（mss 抓不到后台窗口），前台切换/遮挡/缩放/OCR 任一层失败即停摆

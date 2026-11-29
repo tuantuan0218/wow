@@ -78,14 +78,14 @@ Lua 的 `local` 只在其后的作用域生效。把 `local _diagAcc = 0` 写在
 | 量 | 值 |
 |---|---|
 | `CW, CH, GAP` | `64, 22, 4` |
-| `COLS, ROWS` | `4, 3`（2026-11-19：+DOTSECS 格，9 格 3 行；第 3 行只有 1 格）|
+| `COLS, ROWS` | `4, 3`（2026-11-30 勘误：现役 **12 格 4×3 满排**——CAL+8 数据格之外，第 3 行还有 CDMUX/SWDCD/TGTHASH 三格（2026-11-19 Phase 3 加，见 CD_CHANNEL_SPEC.md），两侧代码 CELLS 均为 12 项，`pixelbridge.py contract` 按此校验；旧「9 格第 3 行只有 1 格」表述过时）|
 | 第 i 格 | `row=(i-1)//4, col=(i-1)%4` |
 | 字号 | 数据格 15pt / CAL 9pt，无 OUTLINE |
 
 Python 截屏区：`ANCHOR_DX=24, ANCHOR_DY=24`，阵列 4 格 × 68 − 4 = 268 逻辑 px
 宽、3 行 × 26 − 4 = 74 高；`ANCHOR_W=580, ANCHOR_H=200`（覆盖 scale 1.0~2.0）。
 
-## 2. 格位表（CAL + 8 数据格 = 9 格）
+## 2. 格位表（CAL + 11 数据格 = 12 格）
 
 | # | id | bg RGB | 类型 | 输出 |
 |---|---|---|---|---|
@@ -98,6 +98,9 @@ Python 截屏区：`ANCHOR_DX=24, ANCHOR_DY=24`，阵列 4 格 × 68 − 4 = 268
 | 7 | `TGTHPMAX` | 60,60,190 | 数值 | UnitHealthMax("target") 透传 / `--` |
 | 8 | `TGTHP` | 160,40,220 | 数值 | `UnitHealth("target")` 机密值 SetText 透传上屏；斩杀灭（键9）判定数据源 |
 | 9 | `DOTSECS` | 190,120,30 | 数值 | `"PPLLDD"` 6 位纯数字：痛/瘟疫/拥抱各 2 位剩余秒（00-99，前导零在 int() 后由 Python zfill(6) 补回）。源 = PBRotate `_G.PBRDotSecs` dotState 回执账（`exp-GetTime`；痛无真 CD 故不走 GetSpellCooldown；脱战 oocVerify 清账→全 00）。`--` = PBRotate 未运行。取代 DoTimer 截图 OCR（2026-11-19 用户定案）。教训：试过 8 位 +11pt 小字（第 4 段灭 CD），0 被列扫描切碎成 16 个 "1"；灭 CD 真值退回本地 SWD_CD 记忆，将来若再要，单独开第 10 格（2 位 15pt）。 |
+| 10 | `CDMUX` | 30,160,160 | 数值 | `"SSSCCC"` 6 位：栏位 001-120 + 剩余秒 000-998（999=机密）。源 GetActionCooldown 独立 OnUpdate 轮转（v13 冻结铁律，不碰 PBRotate），详见 CD_CHANNEL_SPEC.md |
+| 11 | `SWDCD` | 150,150,30 | 数值 | 灭(1309595) 剩余秒 3 位；999=机密不可读（消费端回退本地记忆） |
+| 12 | `TGTHASH` | 120,60,180 | 数值 | 目标名哈希 6 位（byte×31 mod 1e6，明文名才可算，机密名→`--`，000000=无目标）。仅日志/识别不入控制流 |
 
 2026-11-17 用户定案退役：`CASTING/CASTLEFT`（读条保护失效，空按由 GCD 锁
 兜底）、`BUFFMISS/WS/PWFDUR/IFDUR`（脱战补 buff 改走 SKILLMASK 缺位码 +

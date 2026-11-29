@@ -120,3 +120,20 @@ I:\Python314\python.exe -u tools/buff_keeper.py 1e18
 | `docs/系统体检-20261129.md` | 缺陷清单+证据链（0.8s 漏判铁证在 §2.3） |
 
 *交接人：Claude（2026-11-30 01:45）。所有数字来自本机实测，复现命令在各文档内。*
+
+---
+
+## 7. 接手会话补记（2026-11-30 03:2x）
+
+> 全细节见 `docs/色块审计与死亡判据考古-20261130.md`。本文 §2 待办更新：
+
+| 原待办 | 现状 |
+|---|---|
+| P1 死亡/蓝量门禁 | **死亡门禁已上线**（41cca2c 卷入入库）：考古定案 API 直调不可行（UnitHealth/UnitIsDead 双拒 stage=0x20，假 TString 通道从未活体验证），落地为色块网格 hp==0 判据，keeper 15620 已跑新代码；**蓝量挂起**（无数据源，备选见审计文档 §4） |
+| P2 reader 性能债 | **并行会话完成**（4477e28 轮转 + 4ab91bf sweep 节能 + 41cca2c 90s 闸，99%→34%） |
+| P2 auto_recover 消失 | **已修并实战闭环**（a4cbb11 + a7e75b8：02:39 崩溃→02:40:30 自动恢复） |
+| （新）锚劫持 | **已根治**（9a5989d：grab 全帧 + find_cal_candidates 多候选 + decoy 回归）——COMBAT 反否门禁与死亡门禁的数据源从此可靠 |
+| （新）实弹护栏 | pixelbridge selftest/run/auto 三层拦截（四起实弹事故披露见审计文档 §6） |
+| （新）pbread 负结果 | 全量走查 36795 项无 PBRotate 全局 = env 沙箱拓扑外，非漏扫；**pbrotate_tap 决策主环仍起不来**（待 TString 锚定法），升为新 P1 |
+
+*接手会话：Claude（03:2x）。41cca2c 归属注记：message 只写 reader sweep 闸，实际含死亡门禁+5j 断言（双会话 add/commit 交错）。*

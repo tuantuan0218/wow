@@ -1646,7 +1646,9 @@ local function pb_dot_secs()
 end
 
 local CELLS = {
-  -- 2026-11-17 用户定案：一行 7 格（与 pixelbridge.py CELLS 严格同步）。
+  -- 2026-11-30 勘误：现役 12 格 4×3 满排（slot 10-12 CDMUX/SWDCD/TGTHASH
+  -- 为 2026-11-19 Phase 3 追加；旧注释"一行 7 格"过时）。与 pixelbridge.py
+  -- CELLS 严格同步，改格位先读 CONTRACT.md §0 铁律。
   -- 退役格（CASTING/BUFFMISS/TGTDOT/SEQ 等）全部删除；
   -- 代价：读条保护失效（GCD 锁兜底）、脱战 buff 不自动补（用户知情）。
   { slot = 1,  id = "CAL",       label = "校准", bg = {255,  0,255}, cal = true },
