@@ -50,6 +50,14 @@ from luaenv import MemReader          # 句柄/模块基址/rd-q-b1 原语统一
 TT = {0: 'nil', 1: 'bool', 2: 'lightud', 3: 'number', 4: 'string',
       5: 'table', 6: 'function', 7: 'userdata', 8: 'thread', 20: 'proto'}
 
+# ★2026-11-30 定案：Node 步长 = 56 字节（pid 39988 实证，勿改回 48）。
+# 旧口径 48 来自 pid 25064 时代的 _tblstruct 考古，在现进程会**系统性漏读**：
+# 48 与 56 只在 i%7==0 时对齐 → 小表（如 BuffProbeDB 8 槽）常整体漏读。
+# 实证（pid 39988）：stride 48 漏 PBRNextSpellID/SLASH_BUFFPROBE1/FlashTapDriverDB；
+# stride 56 在 BuffProbeDB（8 键全中、值自洽）与 DoTimerForeverDB（40+ 配置键全中）
+# 两张独立表上完全自洽。
+NODE_STRIDE = 56
+
 # 三张全局表的探测顺序（与 wowtap_precheck.Proc.tables 一致）
 # L 锚槽：0x7ff1878 = 1.60.1.71139 实测（find_l2 mainthread，2026-11-26）；
 # 后三个是 70959 的旧锚（71139 读 0，保留作回滚兼容）
@@ -129,6 +137,7 @@ class GlobalReader(MemReader):
         """全表走查找 name。→ (table_name, node, kptr) 或 None
 
         槽数按 lsizenode 收口（见 node_size）：不多读一个字节，也不漏读。
+        步长 NODE_STRIDE=56（见顶部定案注释，勿改回 48）。
         """
         want = name.encode() if isinstance(name, str) else name
         for tname, tbl in self.tables():
@@ -137,7 +146,7 @@ class GlobalReader(MemReader):
                 continue
             slots = self.node_size(tbl) or max_slots
             for i in range(min(slots, max_slots)):
-                nk = node + i * 48
+                nk = node + i * NODE_STRIDE
                 kptr = self.q(nk, 24)
                 if not (0x100000000 < kptr < 0x800000000000):
                     continue
@@ -212,6 +221,46 @@ class GlobalReader(MemReader):
         elif tt == 4:
             s += f' = {self.read_string(name)!r}'
         return s
+
+    def read_table_fields(self, name, max_slots=1 << 18):
+        """读全局表的所有 string-key 字段 → {key: value}。
+
+        value 类型：number→float / bool→bool / string→str / 其他→None。
+        表不存在/非表 → None。
+        2026-11-30：供 BuffProbeDB 直读（buff 真值通道）等使用；
+        布局与 _walk_find 同口径（value@+0 / tt@+8 / key@+24，步长 NODE_STRIDE）。
+        """
+        tt, tbl = self.read(name)
+        if tt != 5 or not (0x100000000 < tbl < 0x800000000000):
+            return None
+        node = self.q(tbl, 0x28)
+        if not (0x100000000 < node < 0x800000000000):
+            return None
+        slots = self.node_size(tbl) or max_slots
+        out = {}
+        for i in range(min(slots, max_slots)):
+            nk = node + i * NODE_STRIDE
+            kptr = self.q(nk, 24)
+            if not (0x100000000 < kptr < 0x800000000000):
+                continue
+            if self.b1(kptr + 0x10) not in (4, 20):
+                continue
+            nb = self.rd(kptr + 0x20, max(32, 64)).split(b'\x00')[0]
+            if not nb:
+                continue
+            k = nb.decode('utf-8', 'replace')
+            vtt = self.b1(nk, 8)
+            v = self.q(nk)
+            if vtt == 3:
+                out[k] = struct.unpack('<d', struct.pack('<Q', v))[0]
+            elif vtt == 1:
+                out[k] = bool(v)
+            elif vtt == 4:
+                ln = self.q(v, 0x18)
+                out[k] = self.rd(v + 0x20, min(int(ln), 4096)).decode('utf-8', 'replace') if 0 < ln < 4096 else ''
+            else:
+                out[k] = None
+        return out
 
 
 # ── 自测：用现存全局验证走查/缓存/失效逻辑 ──────────────────
