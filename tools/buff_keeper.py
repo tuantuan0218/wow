@@ -1,9 +1,13 @@
 # -*- coding: utf-8 -*-
-# buff_keeper.py - 自动补 buff（pixelbridge 复活版，独立轻量）
+# buff_keeper.py - 自动补 buff（独立轻量）
 # 检测：tools\aura_data.json（aura_reader_v12 内存真值，~25ms 热窗口）
-# 补挂：SendInput 硬件级发键（2026-11-28 由 PostMessage 换道；走 tools/wininput.py）
-# 键位（2026-11-17 用户定案）：/=心灵之火 ,=神圣之灵 .=真言术：韧（暗影形态用户自管）
-# 优先序：心火 > 神圣 > 韧；单键冷却 180s；确认成功后按键独立长冷却
+# 补挂（两条路径，press_char）：
+#   · 前台：PostMessage 直投（快、不动焦点），投递失败才 SendInput 兑底；
+#   · 后台紧急：抢前台（AttachThreadInput+SetForegroundWindow+轮询确认真激活）
+#     → PostMessage → SendInput 兑底（33c5d5b 勘误：PostMessage 后台投递成功
+#     但不执行；读图期后台直投会被吞——非紧急后台直接跳过，不抢焦点）。
+# 键位：/=心灵之火 ,=神圣之灵 .=真言术：韧 '=暗影防护（2026-11-30 定案）
+# 优先序：心火 > 神圣 > 韧 > 暗影防护；单键冷却 180s；确认成功后按键独立长冷却
 # 2026-11-23 修复（reviewer 复核）：
 #   ①空读判定反转 bug：原 empty_streak 统计的是「三 buff 全在」却当「真空缺失」——
 #     改为跟踪 auras 列表本身为空（池漂移/真真空）
@@ -272,7 +276,7 @@ class State(NamedTuple):
     ★2026-11-29 复盘：此函数返回值曾在 2 天内被扩了 2 次（2→3→4 元组），
     每次都漏改某个调用点的解包 → ValueError 崩死 keeper（d98dbf4/faf229d）。
     改用具名结构：新增字段只加属性，调用方按名取，不再依赖位置解包。"""
-    missing: list | None      # None = 数据不可信（陈旧/stale/死亡），不动作
+    missing: list | None      # None = 数据不可信（陈旧/stale），不动作（死亡字段已删，28fd02c）
     pool_empty: bool          # auras 列表本身为空（池漂移/真空）
     urgent: list              # 需要立即补/续的 buff id（缺失 + 快到期）
     left: dict                # spellId -> 剩余秒

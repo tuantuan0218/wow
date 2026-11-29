@@ -17,7 +17,7 @@
 | `keymux.py` | 跨进程发键互斥（库）：pixelbridge ↔ keeper stamp/free | 库 |
 | `wininput.py` | SendInput 硬件级发键共享层（库）：x64 INPUT 结构体 40B + 尺寸自检 + 返回值检查 | 库 |
 | `aura_reader_v12.py` | 光环真值：v12 新布局（施法id@dur-0xC、状态位@dur+8、serial 2.8M~4.0M），~25ms 热窗口 + ~90s 全堆扫，原子写 `aura_data.json` | 常驻 |
-| `buff_keeper.py` | 自动补 buff：读 aura_data.json → **SendInput**（2026-11-28 由 PostMessage 换道；INPUT 必须 40B） | 常驻 |
+| `buff_keeper.py` | 自动补 buff：读 aura_data.json → **前台 PostMessage 优先（快、不动焦点）+ SendInput 兑底**；后台先抢前台（33c5d5b 勘误：PostMessage 后台不执行）。2026-11-30 新增：例行刷新走确认窗、地图门禁、双风暴熔断、第4键 ' 暗影防护 | 常驻 |
 | `auto_recover.py` | 游戏/tap 看门狗：崩溃→relaunch→盲驱→arm→strlen 复验（不监控 reader/keeper） | 常驻 |
 | `../game_addons/FlashTapDriver/` | 哨兵驱动 v2.9：每帧 pcall(strfind, SENT, SENT)，驱动 tap 通道 | 游戏内插件 |
 | `../game_addons/PBRotate/` | 决策状态机：decide() → `_G.PBRNextSpellID`（v13 冻结区） | 游戏内插件 |

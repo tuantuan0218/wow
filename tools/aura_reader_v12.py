@@ -25,6 +25,11 @@
 import ctypes, ctypes.wintypes as wt, struct, sys, json, time, threading
 import numpy as np
 
+try:
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # ★2026-11-30：GBK 控制台导致 sweep/reopen 中文日志全乱码（体检 §2.7）
+except Exception:
+    pass
+
 OUT = r"D:\tdsh\wow\tools\aura_data.json"
 SWEEP_EVERY = 90.0      # 全堆扫周期（全堆扫本身要 ~45s，周期必须远大于它）
 # ★2026-11-28 提速：原 1MB 半径。实测三条 buff 记录全在同一 64KB 页内

@@ -209,6 +209,8 @@ ok('_osc = {sid: 0 for sid in ORDER}' in src, '震荡计数器初始化')
 # ══ 6. stdout 编码模板 ══
 print('\n[6] 子进程 stdout 编码')
 ok('reconfigure(encoding' in src, 'buff_keeper 有 stdout utf-8 reconfigure（GBK 崩溃坑）')
+_rsrc = open(os.path.join(HERE, 'aura_reader_v12.py'), encoding='utf-8').read()
+ok('reconfigure(encoding' in _rsrc, 'reader 也有（体检 §2.7：sweep/reopen 中文日志乱码）')
 ac = open(os.path.join(HERE, 'auto_recover.py'), encoding='utf-8').read() if os.path.exists(os.path.join(HERE, 'auto_recover.py')) else ''
 ok('reconfigure(encoding' in ac, 'auto_recover 也有（同款坑曾二次踩）')
 
