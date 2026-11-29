@@ -87,6 +87,14 @@ URGENT_LEFT = {sid: BUFF_DUR[sid] * URGENT_RATIO for sid in ORDER}
 # 紧急续期后的短保护期（秒）：防止 reader 刷新前重复续同一 buff。
 # 施法落地到 reader 反映通常 <1s，5 秒足够宽裕。
 URGENT_CD = 5.0
+# ★2026-11-30 风暴熔断（00:08-00:25 实测 32 次连补）：
+#   「确认补上」→1.6s 后又判缺失→真缺失路径绕过一切冷却再补→循环。
+#   指纹：确认成功后 OSCTT 秒内又缺失（正常场景缺失间隔远大于此）。
+#   根因是 reader 失明（aura 池碎片化/记录搬家，±16MB 复核找不到新地址），
+#   补键治不了失明——按节奏熔断：OSCHIT 次震荡 → 该键停 OSC_COOL 秒等 sweep 重建。
+OSCTT = 10.0        # 确认成功后多少秒内又缺失算一次「震荡」
+OSCHIT = 3          # 震荡次数达到即熔断
+OSC_COOL = 120.0    # 熔断时长（sweep 全堆扫约 90s，120s 足够覆盖一轮）
 
 user32 = ctypes.WinDLL('user32')
 
@@ -325,6 +333,7 @@ def main():
     backoff_until = {sid: 0.0 for sid in ORDER}   # 退避按键独立（不冻结其他键）
     empty_streak = 0      # 连续「池为空」计数（≥3 次才信真空，防池漂移误按）
     ok_time = {sid: time.time() for sid in ORDER}   # 最近一次确认/刷新成功的时刻（例行刷新计时基准）
+    _osc = {sid: 0 for sid in ORDER}   # ★2026-11-30 震荡计数：补上后 OSCTT 秒内又缺失的次数
     last_target = None      # 公平轮转游标：上次尝试的键（修 2026-11-28 饿死 bug）
     while time.time() - t0 < dur:
         st = read_state()                 # 具名结构：改字段不再怕解包错位
@@ -385,6 +394,19 @@ def main():
             # 但必须有「刚补过」的短保护：reader 25ms 刷新前 urgent_list 仍会报
             # 旧值，导致 1 秒内连补两次（实测 21:48:10/11 心火补两遍）。
             if sid in missing_detect:
+                # ★2026-11-30 风暴熔断：补上后 OSCTT 秒内又缺失 = 震荡（reader 失明
+                # 指纹，实测 00:08-00:25 心火 32 次连补全由此起）。补键治不了失明，
+                # 计满 OSCHIT 次让该键歇 OSC_COOL，等 sweep 全堆扫重建 hot 窗口。
+                if now - ok_time.get(sid, 0) <= OSCTT:
+                    _osc[sid] = _osc.get(sid, 0) + 1
+                    if _osc[sid] >= OSCHIT:
+                        backoff_until[sid] = now + OSC_COOL
+                        log(f'⚡ {KEYMAP[sid][1]} {OSCHIT} 次震荡（补上{OSCTT:.0f}s内又缺失）'
+                            f'——判 reader 失明，停 {OSC_COOL:.0f}s 等 sweep 重建')
+                        _osc[sid] = 0
+                        continue
+                else:
+                    _osc[sid] = 0          # 距上次成功已超过震荡窗，计数复位
                 target = sid                      # 真缺失：立刻补，无任何冷却
                 break
             if sid in urgent_list and (now - ok_time.get(sid, 0)) >= URGENT_CD:

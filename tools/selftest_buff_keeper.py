@@ -175,6 +175,18 @@ ok('for _ in range(30)' in src and 'return False, fg' in src,
    '_focus_game 轮询确认前台切换（不盲信 SetForegroundWindow 返回值）')
 ok('_WM_KEYDOWN' in src and '_WM_KEYUP' in src, 'WM_KEYDOWN/UP 常量')
 
+# ══ 5h. 风暴熔断（2026-11-30：00:08-00:25 心火 32 次连补——「确认补上」→1.6s 后
+#        reader 又报缺失→真缺失路径绕过一切冷却→循环。补键治不了 reader 失明，
+#        必须按节奏熔断等 sweep 重建。══
+print('\n[5h] 风暴熔断（震荡检测）')
+ok('OSCTT = ' in src and 'OSCHIT = ' in src and 'OSC_COOL = ' in src, '震荡熔断常量存在（OSCTT/OSCHIT/OSC_COOL）')
+_osc_v = {k: v for k, v in consts.items() if k in ('OSCTT', 'OSCHIT', 'OSC_COOL')}
+ok(_osc_v.get('OSCTT', 0) >= 5, f'OSCTT={_osc_v.get("OSCTT")} ≥5s（太短会把正常补挂误判为震荡）')
+ok(_osc_v.get('OSC_COOL', 0) >= 90, f'OSC_COOL={_osc_v.get("OSC_COOL")} ≥90s（sweep 全堆扫约 90s，熔断必须盖过一轮）')
+ok('_osc[sid] = _osc.get(sid, 0) + 1' in src, '真缺失分支有震荡计数')
+ok('判 reader 失明' in src and 'OSC_COOL:.0f}s 等 sweep 重建' in src, '熔断有日志（可事后审计风暴）')
+ok('_osc = {sid: 0 for sid in ORDER}' in src, '震荡计数器初始化')
+
 # ══ 6. stdout 编码模板 ══
 print('\n[6] 子进程 stdout 编码')
 ok('reconfigure(encoding' in src, 'buff_keeper 有 stdout utf-8 reconfigure（GBK 崩溃坑）')
