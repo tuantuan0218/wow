@@ -14,7 +14,7 @@
 | 游戏 | **运行中** Wow.exe pid 34540（11-29 23:39 启动） |
 | reader | 运行中 pid 39892（23:43 启动） |
 | keeper | 运行中 pid 31152（01:25 启动，**含今夜全部修复**，与 HEAD 一致） |
-| auto_recover | **未运行**（23:43 启动的 23456 已消失，谁停的不明——待查） |
+| auto_recover | **运行中** pid 35644（a4cbb11：含 reader/keeper 看护 + spawn 重定向）；⚠ 游戏关闭前需先停它，否则会自动把游戏拉起来 |
 | tap | 已 arm（`flash_tap_state.json` pid=34540） |
 | 代码 | HEAD `3211478`，已推送（origin/main 同步） |
 | 工作区 | 未跟踪：`TrinityCore-3.3.5/`（另一会话 dot 考古产物）、`_tmp_*`（历史临时件，勿提交） |
@@ -56,7 +56,7 @@ I:\Python314\python.exe -u tools/buff_keeper.py 1e18
 | P1 | **reader 间歇性失明根因（读侧）** | 今夜实测：心火 3 分钟一次假缺失（01:05/01:09/01:12，间隔>10s 恰好绕过震荡熔断窗），01:39 又一次 51s 盲区。keeper 侧 4 道护栏只是兜底，根因在 aura 池碎片化/记录搬家的读侧处理。可考虑：reader 把「sweep 进行中」写进 aura_data.json，让 keeper 感知盲区主动静默 |
 | P1 | 跨地图修复**未实弹验证** | 下次用户过图看 keeper 日志应出现 `⚡ …门禁 10s` 且无连环补 |
 | P1 | 死亡/蓝量门禁 | 未考古死亡状态内存判据（BPDead 方案已证伪） |
-| P2 | auto_recover 为何消失 | 23:43 启动的进程不在了，日志停在 23:43:51。下次开游戏需手动补起，或先弄清谁停的 |
+| P2 | auto_recover 看护 | ✅ **2026-11-30 已修**：pid 文件口径（reader.pid/keeper.pid）看护 reader/keeper，进程死→重拉（60s 防抖、pid+进程名校验）；wow_pids 换 ctypes Toolhelp（废 powershell 30s 一发，累计 3.8% CPU）；spawn stdout 重定向到文件（DEVNULL 吞尸检现场）。**恢复链实战闭环：02:39 游戏 INT_DIVIDE_BY_ZERO 崩溃（用户截图实证）→ auto_recover 检测→relaunch→盲驱→arm→strlen 复验→02:40:30 回监控，全自动；watchdog 拉起 keeper 43840 实战成功** |
 | P2 | emo 式控制台 | 用户已确认要做「状态面板+命令」最小版（REPL：3 buff 剩余 + buff/cast/status/q） |
 | P2 | reader 106% 单核 + 日志轮转 + 中文乱码 | 性能债，未动 |
 
