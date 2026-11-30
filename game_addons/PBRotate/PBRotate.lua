@@ -199,6 +199,15 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
   -- 已知边角（可接受，recAttr 计数供事后审计）：灭/心爆的施法若落在某
   -- DoT 决策后 2.5s 内（用户在痛页没按 R 反手打了灭），会误记成该 DoT
   -- 在位 18-30s——战斗中要等账过期才纠，最多漏补一轮；比永不记账强。
+  --
+  -- ★2026-12-01 待定（勿改语义）：实测 recAttr=175 vs dot=77，归因次数是
+  -- 真匹配的 2 倍多，且观测到痛账 21→23→21 回跳（疑为归因重写满值）。
+  -- 但 castAll=584 vs cast=140 表明 444 次 SUCCEEDED 未匹配上表——若本服
+  -- spellID 恒为 secret / 不在 rank 表，归因兜底就是**唯一**记账路径，
+  -- 此时削弱它会直接导致「痛疯狂重按」。已部署 SUCC: 诊断（:150-160）
+  -- 等 spellID 原值/type/secret 实测后再定：
+  --   若是明文且不在表 → 补 rank 表（根治），归因可保留
+  --   若是 secret      → 归因是唯一路径，不能削弱，得换 castGUID 反查
   if lastDotDecision and (GetTime() - lastDotT) <= 2.5 then
     local sp = lastDotDecision
     lastDotDecision = nil
