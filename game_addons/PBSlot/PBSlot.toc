@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: PBSlot
+## Notes: 动作条槽位状态探针（外部核验宏放置）
+## Author: local
+## Version: 1.0
+## SavedVariables: PBSlotDB
+PBSlot.lua
