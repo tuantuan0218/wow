@@ -2317,3 +2317,30 @@ is_refresh_pre/is_refresh 恒 False → press_char 恒 urgent=True；后台静�
 **未竟（增量 48 清单续）**：白名单外无感；v9/网格 MANA 待 /reload 后活体验证；
 15% 续期会等到剩 90s 才续（用户若想更早，可上调 URGENT_RATIO，非定时器语义不变）。
 ════════════════════════════════════════════════════════
+
+
+## ★★★ 增量 50（2026-11-30 深夜）——聊天框通道终极定案（推翻 2191 + 八变体实证）
+
+### 通道真相（全链路实测）
+- Enter 开聊天框：**通**（keybd_event scan-0 即可，首次实锤截图：说：输入框+发送按钮可见）
+- 字母/数字进框：**通**（WM_CHAR 类路径，与扫描码无关）
+- Enter 发送已输内容：**八种变体全灭**——scan-0 / scan-0x1C keybd_event / PostMessage WM_KEYDOWN(0x1C) / 长按 60ms / WM_CHAR CR 直投 / VK_SEPARATOR(0x6C) / SendInput+KEYEVENTF_SCANCODE / ImmAssociateContext 剥离 IME（HIMC 本来就是 0，IME 无辜）。物理回车有效，合成回车被客户端键位绑定路径无差别丢弃，机制未明
+- 框内垃圾污染源：**buff_keeper.py post_char（PostMessageW 与前台无关）**——框开着时补 buff 键序 `/ , . '` 全部变成往框里打字（键位与框内垃圾 `.,!'.` 逐一吻合）。keymux 管不到 PostMessage 路径
+- 「引号消息」之谜：框内垃圾 + 粘贴命令混合 → Enter 发送 → 以普通文本进频道（非斜杠执行）
+
+### 2191 结论更正
+「聊天框通道未通（开框/粘贴/发送至少一步被滤）」→ 精确化：**开框与输入通；发送环节对合成键位事件丢弃（8 变体），物理回车有效**。当日失败场景还有污染叠加。
+
+### AHDriver v0.2.0 上线条件与护栏
+- 已部署 Interface/AddOns/AHDriver（v0.2.0），激活仅需一次 /reload（用户手打或游戏重启）
+- 护栏：白名单 16 材料（★本服 ID 偏移：黑莲花=13468/火焰精华=7078，从本地 GUGU itemCatalog 解码）+ 单笔 ≤20G + 每 reload 生命周期 ≤2 笔 + ROI≥0.5 + 全 pcall 分步落盘 buyProbe.steps
+- 购买流 API 签名（GUGU 权威）：GetNumCommoditySearchResults(itemID) / GetCommoditySearchResultInfo(itemID, i)
+- 互动开 AH：数字键盘 0（游戏 toast 亲证），键到了（交互计数 0/2 推进）但未开 AH——距离/LOS 待查
+
+### 进程挂起清单（reload 完成后须 resume）
+- pid 7944 auto_recover.py、pid 36212 buff_keeper.py（psutil.suspend；挂起期间牧师补 buff 停，城内无风险）
+
+### 教训
+- 发键前不仅验前台，还要验「用户此刻在读哪个窗口」——本轮 /reload 七键打进 agent 终端提示符（用户在读会话，前台切换间隙变终端）
+- 区间 edit 会吞行（本次 10+ 次）：Lua/py 长文件改完必跑 ast/luaparser 双验证
+- lupa mock：Python dict 传 Lua 是 userdata 非 table（type(x)=='table' 假失败），必须 lua.table()
