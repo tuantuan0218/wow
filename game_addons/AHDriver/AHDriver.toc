@@ -2,7 +2,7 @@
 ## Title: AHDriver
 ## Notes: 拍卖行套利驱动器（扫描/评估/报告；购买开关默认关闭）
 ## Author: tdsh
-## Version: 0.1.0
+## Version: 0.1.2
 ## SavedVariables: AHDriverDB
 ## X-Category: Auction & Economy
 

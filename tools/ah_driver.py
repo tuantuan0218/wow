@@ -1,12 +1,17 @@
-"""AH 交易驱动器：带前台硬校验的游戏命令通道。
+"""AH 交易驱动器：带前台硬校验的键鼠通道。
 
 铁律（2026-11-30 实测教训）：
-  · keybd_event 按键打给"当前前台窗口"。游戏不在前台 = 命令泄进别的窗口
-    （刚才 /dance 打进了用户的 Edge）。所以每个按键批次前必须
-    验证 GetForegroundWindow() == wow_hwnd，失败绝不发键。
+  · 键鼠事件打给"当前前台窗口"。游戏不在前台 = 命令泄进别的窗口
+    （曾把 /dance 打进用户的 Edge）。每批按键前必须验证
+    GetForegroundWindow() == wow_hwnd，失败绝不发。
   · 抢前台用 SwitchToThisWindow(hwnd, True)（记忆实证可靠），
     SetForegroundWindow / AttachThreadInput 都会败。
-  · 中文命令走剪贴板 Ctrl+V（聊天框支持粘贴）。
+  · **DPI 铁律**：本机 150% 缩放（DPI 144）。进程不声明 DPI 感知时，
+    SetCursorPos 的坐标会被系统再乘 1.5 → 鼠标点击全部错位（键盘不受影响，
+    所以「键盘通、鼠标全废」的怪现象就是这么来的）。必须在导入 user32 前
+    声明 DPI 感知。
+  · 客户区坐标 → 屏幕坐标必须走 ClientToScreen，不能用 GetWindowRect 左上角
+    （本机窗口边框偏移 7,30）。
 """
 from __future__ import annotations
 
@@ -16,12 +21,21 @@ import subprocess
 import sys
 import time
 
+# ★ 必须在任何窗口/光标 API 之前声明 DPI 感知
+try:
+    ctypes.windll.shcore.SetProcessDpiAwareness(2)   # PROCESS_PER_MONITOR_DPI_AWARE
+except Exception:
+    try:
+        ctypes.windll.user32.SetProcessDPIAware()
+    except Exception:
+        pass
+
 user32 = ctypes.windll.user32
 kernel32 = ctypes.windll.kernel32
+gdi32 = ctypes.windll.gdi32
 
 # SwitchToThisWindow 在 user32 序号表里，无直接原型
 user32.SwitchToThisWindow.argtypes = [ctypes.c_void_p, ctypes.c_bool]
-
 
 def find_wow():
     for cls in ("GxWindowClass", "waApplication Window", "GxWindowClassD3d"):
@@ -105,8 +119,74 @@ def send_command(cmd: str, hwnd=None) -> bool:
     return True
 
 
-# ---- 截屏 ----
-gdi32 = ctypes.windll.gdi32
+
+# ── 鼠标（DPI 安全 + 命中校验）──────────────────────────────────────────────
+
+def client_to_screen(hwnd, cx, cy):
+    """客户区坐标 → 屏幕像素坐标（必须走 ClientToScreen）。"""
+    pt = wt.POINT(int(cx), int(cy))
+    user32.ClientToScreen(hwnd, ctypes.byref(pt))
+    return pt.x, pt.y
+
+
+def window_at(x, y):
+    """屏幕坐标处最顶层窗口的 (hwnd, 类名, 标题)。用于防误点置顶窗口。"""
+    h = user32.WindowFromPoint(wt.POINT(int(x), int(y)))
+    if not h:
+        return None, "", ""
+    # WindowFromPoint 可能返回子窗口，取根窗口做比较
+    root = user32.GetAncestor(h, 2) or h       # GA_ROOT=2
+    cls = ctypes.create_unicode_buffer(256)
+    user32.GetClassNameW(root, cls, 256)
+    title = ctypes.create_unicode_buffer(256)
+    user32.GetWindowTextW(root, title, 256)
+    return root, cls.value, title.value
+
+
+def move_to(hwnd, cx, cy, verify=True) -> bool:
+    """移动光标到客户区坐标。回读比对，验证 DPI 修复生效。"""
+    x, y = client_to_screen(hwnd, cx, cy)
+    user32.SetCursorPos(x, y)
+    time.sleep(0.08)
+    if verify:
+        cur = wt.POINT()
+        user32.GetCursorPos(ctypes.byref(cur))
+        if abs(cur.x - x) > 2 or abs(cur.y - y) > 2:
+            print(f"[FAIL] 光标回读不符：设→({x},{y}) 实→({cur.x},{cur.y})（DPI 未生效？）")
+            return False
+    return True
+
+
+def click(hwnd, cx, cy, button="left", double=False) -> bool:
+    """在客户区坐标点击。三重校验：前台、光标定位、WindowFromPoint 命中游戏。
+
+    WindowFromPoint 必不可少：本机有一个置顶的 hs-script 面板（用户的炉石脚本），
+    压在游戏窗口上面。屏幕坐标点击会落到它身上 → 误操作别人的界面。
+    """
+    if not is_foreground(hwnd):
+        print(f"[ABORT] 游戏不在前台（当前前台 {user32.GetForegroundWindow()}），拒绝点击")
+        return False
+    x, y = client_to_screen(hwnd, cx, cy)
+    hit, cls, title = window_at(x, y)
+    if hit != hwnd:
+        print(f"[ABORT] ({x},{y}) 命中的不是游戏窗口：hwnd={hit} class={cls!r} title={title!r}")
+        return False
+    if not move_to(hwnd, cx, cy):
+        return False
+    time.sleep(0.10)
+    # 定位后再校验一次（防止移动过程中被抢）
+    hit2, cls2, title2 = window_at(x, y)
+    if hit2 != hwnd:
+        print(f"[ABORT] 定位后命中变化：class={cls2!r} title={title2!r}")
+        return False
+    DOWN = 0x0002 if button == "left" else 0x0008
+    UP = 0x0004 if button == "left" else 0x0010
+    for _ in range(2 if double else 1):
+        user32.mouse_event(DOWN, 0, 0, 0, 0)
+        time.sleep(0.05)
+        user32.mouse_event(UP, 0, 0, 0, 0)
+        time.sleep(0.12)
+    return True
 
 
 def shot_png(tag: str = "_ah") -> str:
