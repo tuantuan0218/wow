@@ -2337,8 +2337,9 @@ is_refresh_pre/is_refresh 恒 False → press_char 恒 urgent=True；后台静�
 - 购买流 API 签名（GUGU 权威）：GetNumCommoditySearchResults(itemID) / GetCommoditySearchResultInfo(itemID, i)
 - 互动开 AH：数字键盘 0（游戏 toast 亲证），键到了（交互计数 0/2 推进）但未开 AH——距离/LOS 待查
 
-### 进程挂起清单（reload 完成后须 resume）
-- pid 7944 auto_recover.py、pid 36212 buff_keeper.py（psutil.suspend；挂起期间牧师补 buff 停，城内无风险）
+### 进程挂起清单（已于 16:2x resume）
+- pid 7944 auto_recover.py、pid 36212 buff_keeper.py——psutil.suspend 已用于防框污染，任务完成后已 resume，现状 running
+- 教训：固定文件名截图覆盖失败会产出陈旧帧（连续逐像素相同+HUD 计数不变=假冻结），本次据此误发两次挂死 blocker——截图必须用时间戳文件名
 
 ### 教训
 - 发键前不仅验前台，还要验「用户此刻在读哪个窗口」——本轮 /reload 七键打进 agent 终端提示符（用户在读会话，前台切换间隙变终端）
