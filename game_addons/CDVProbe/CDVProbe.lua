@@ -56,6 +56,47 @@ end
 
 local lastRaw = ''     -- 诊断：上次扫描的原始行（/cdv 打印）
 local lastSeen = {}    -- 诊断：上次扫描到的全部 spellID
+local lastBulk = ''    -- 诊断：GetUnitAuras 批量读结果
+
+-- ★2026-12-01 官方路线（Gethe/wow-ui-source CooldownViewerItemData.lua）：
+--   暴雪自己读目标 debuff 用 C_UnitAuras.GetUnitAuras(unit, filter)（批量），
+--   不是 GetAuraDataByIndex（逐条）。本服封锁的可能只是逐条路径。
+--   filter：敌对→"HARMFUL|PLAYER"，友方→"HELPFUL|PLAYER|INCLUDE_NAME_PLATE_ONLY"
+local function bulkReadTarget()
+  if type(C_UnitAuras) ~= 'table'
+      or type(C_UnitAuras.GetUnitAuras) ~= 'function' then
+    return 'noapi'
+  end
+  if not UnitExists or not UnitExists('target') then
+    return 'notgt'
+  end
+  local filt = 'HARMFUL|PLAYER'
+  local ok, auras = pcall(C_UnitAuras.GetUnitAuras, 'target', filt)
+  if not ok then
+    return 'ERR:' .. tostring(auras):sub(1, 60)
+  end
+  if type(auras) ~= 'table' then
+    return 'notable:' .. tostring(auras)
+  end
+  -- 表可能是 {auraData,...} 或 {auraDatas={...}}，两种都试
+  local list = auras
+  if type(auras.auraDatas) == 'table' then list = auras.auraDatas end
+  local out = {}
+  for _, d in ipairs(list) do
+    if type(d) == 'table' then
+      local sid = toNum(d.spellId) or toNum(d.spellID)
+      local nm = '-'
+      pcall(function()
+        if type(d.name) == 'string' then nm = d.name end
+      end)
+      local exp = toNum(d.expirationTime)
+      out[#out + 1] = tostring(sid) .. ':' .. nm
+        .. (exp and ('@' .. string.format('%.0f', exp - GetTime())) or '')
+    end
+  end
+  if #out == 0 then return 'empty' end
+  return table.concat(out, ',')
+end
 local lastInfoDump = '' -- 诊断：info 表的真实字段
 
 -- ★诊断：把 info 表的所有字段列出来（探查真实字段名）
@@ -113,6 +154,8 @@ local function scan()
   lastRaw = table.concat(diag, ' | ')
   lastSeen = seen
   lastInfoDump = table.concat(dumps, '\n  ')
+  -- ★官方批量路线同时测
+  lastBulk = bulkReadTarget()
   if #parts > 0 then
     _G.CDVSTATE = 'ok|' .. table.concat(parts, ',')
   else
@@ -152,6 +195,8 @@ SlashCmdList['CDVPROBE'] = function()
     if s == 589 then has589 = true end
   end
   print('[CDVProbe] 589(痛) 在跟踪列表里 = ' .. tostring(has589))
+  -- ★批量路线结果（决定性测试）
+  print('[CDVProbe] GetUnitAuras(target) = ' .. tostring(lastBulk))
   -- ★info 表真实字段（探查字段名用）
   if lastInfoDump ~= '' then
     print('[CDVProbe] info 字段样例:')
