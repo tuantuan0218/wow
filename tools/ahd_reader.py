@@ -121,10 +121,19 @@ def parse_lua_table(text: str):
 
 
 def read_report(char: str = "本地词元每天-不限次数六米"):
-    """读最近一次落盘的 AHDriver 报告。无文件/未生成 → None。"""
-    p = ACC / "95" / char / "SavedVariables" / "AHDriver.lua"
-    if not p.exists():
+    """读最近一次落盘的 AHDriver 报告。无文件/未生成 → None。
+
+    AHDriver.toc 声明账户级 SavedVariables：WTF/Account/<acc>/SavedVariables/AHDriver.lua
+    （2026-12-01 实证）。仍兼容角色级路径，取 mtime 更新的那份。
+    """
+    cands = [
+        ACC / "SavedVariables" / "AHDriver.lua",
+        ACC / "95" / char / "SavedVariables" / "AHDriver.lua",
+    ]
+    existing = [p for p in cands if p.exists()]
+    if not existing:
         return None
+    p = max(existing, key=lambda q: q.stat().st_mtime)
     text = p.read_text(encoding="utf-8", errors="replace")
     m = re.search(r"AHDriverDB\s*=\s*", text)
     if not m:

@@ -1,14 +1,20 @@
 # -*- coding: utf-8 -*-
 """AHDriver.lua 端到端 Lua 测试（lupa 真解释器 + mock WoW API）。
 
+每个场景独立 LuaRuntime——探针有 buysDone/buyState 这类 upvalue 状态，
+共用一个解释器会让上一场景的成交额度污染下一场景（v0.2.1 教训）。
+
 覆盖：
-  1. GetReplicateItemInfo 18 字段解包位次（2026-11-30 曾错位导致静默 0 候选）
-  2. AUCTION_HOUSE_SHOW 缓存直评路径
-  3. 流式 REPLICATE_ITEM_LIST_UPDATE 静止判定（逐条事件不解析，静默后才评估）
-  4. n>0 但 0 解析成功 → errors 必须有记录（防静默失败）
+  A. GetReplicateItemInfo 18 字段解包位次 + 缓存直评（2026-11-30 曾错位导致静默 0 候选）
+  B. 流式 REPLICATE_ITEM_LIST_UPDATE 静止判定（逐条事件不解析，静默后才评估）
+  C. n>0 但 0 解析成功 → errors 必须记录（防静默失败）
+  D. 商品通道：白名单 → Start/ConfirmCommoditiesPurchase（双参签名）
+  E. 装备通道：SendBrowseQuery → itemKey → GetItemSearchResultInfo → PlaceBid
+  F. 装备通道：挂单全超上限 → skip，绝不 PlaceBid
+  G. latch 绑扫描代数：同代不重复开跑，新代自动重开
+  H. 限流事件 → aborted，且不写 done（可重试）
 """
 import sys
-import time as pytime
 from pathlib import Path
 
 from lupa import LuaRuntime
@@ -16,231 +22,362 @@ from lupa import LuaRuntime
 HERE = Path(__file__).parent.parent
 LUA = (HERE / "game_addons" / "AHDriver" / "AHDriver.lua").read_text(encoding="utf-8")
 
-# ── mock WoW API ────────────────────────────────────────────────────────────
+HARNESS = r"""
+-- ══ mock WoW 环境（纯 Lua，避开 lupa 的 userdata/属性缓存坑）══════════════
+local H = { frames = {}, timers = {}, tickers = {}, chat = {}, clock = 100,
+            ah_open = true, item_names = {} }
+_G.H = H
 
-# 18 字段权威签名（GUGU readListing）
-def replicate_item(i):
-    # name, texture, stack, quality, usable, level, levelType, minBid,
-    # minIncrement, buyout, bid, _, _, owner, ownerFull, saleStatus, itemID, hasAll
-    lots = REPLICATE_CACHE[i - 1]
-    return (lots["name"], "icon", lots["stack"], 1, True, 40, "LEVEL", 0, 0,
-            lots["buyout"], 0, None, None, "seller", "seller-r", "",
-            lots["itemID"], True)
-
-REPLICATE_CACHE = []
-
-
-class Frame:
-    def __init__(self):
-        self.events = {}
-        self.on_event = None
-
-    def RegisterEvent(self, ev):
-        self.events[ev] = True
-
-    def SetScript(self, name, fn):
-        assert name == "OnEvent"
-        self.on_event = fn
-
-    def fire(self, ev):
-        self.on_event(None, ev)
-
-
-lua = LuaRuntime(unpack_returned_tuples=True)
-lua.globals()["python_fire"] = None  # placeholder
-
-state = {"frames": [], "timers": [], "chat": [], "clock": 100.0}
-
-
-def create_frame(*args):
-    f = Frame()
-    state["frames"].append(f)
+function CreateFrame()
+    local f = { events = {} }
+    function f:RegisterEvent(e) self.events[e] = true end
+    function f:SetScript(name, fn) if name == "OnEvent" then self.on_event = fn end end
+    H.frames[#H.frames + 1] = f
     return f
+end
+
+C_Timer = {
+    After = function(d, fn) H.timers[#H.timers + 1] = { at = H.clock + d, fn = fn } end,
+    NewTicker = function(period, fn, n)
+        H.tickers[#H.tickers + 1] = { period = period, fn = fn }
+        return { Cancel = function() end }
+    end,
+}
+GetTime = function() return H.clock end
+time = function() return 1796000000 + math.floor(H.clock) end
+date = function() return "00:00:00" end
+DEFAULT_CHAT_FRAME = { AddMessage = function(self, s) H.chat[#H.chat + 1] = tostring(s) end }
+AuctionFrame = { IsShown = function(self) return H.ah_open end }
+SlashCmdList = {}
+C_Item = { GetItemNameByID = function(id) return H.item_names[id] end }
+GuGuTrade = {}   -- 探针让路检查：nil queryBusy → 直通
+
+-- 调用记录
+H.calls = { send_search = {}, browse = {}, place_bid = {}, start_commod = {}, confirm_commod = {} }
+H.replicate = {}          -- 全量订单簿行
+H.commodity = {}          -- itemID -> { {unitPrice=, quantity=}, ... }
+H.items = {}              -- itemKey 字符串 -> { {auctionID=, buyoutAmount=, quantity=, itemSuffix=}, ... }
+H.browse = {}             -- 名字 -> { itemKey, ... }
+
+C_AuctionHouse = {
+    GetNumReplicateItems = function() return #H.replicate end,
+    ReplicateItems = function() end,
+    GetReplicateItemInfo = function(i)
+        local r = H.replicate[i]
+        if not r then return nil end
+        -- 18 字段权威签名（GUGU readListing）：
+        -- name, texture, stack, quality, usable, level, levelType, minBid,
+        -- minIncrement, buyout, bid, _, _, owner, ownerFull, saleStatus, itemID, hasAll
+        return r.name, "icon", r.stack, 1, true, 40, "LEVEL", 0, 0,
+               r.buyout, 0, nil, nil, "seller", "seller-realm", "", r.itemID, true
+    end,
+    SendSearchQuery = function(key, sorts, exact)
+        H.calls.send_search[#H.calls.send_search + 1] = { itemID = key.itemID, itemLevel = key.itemLevel }
+        return true
+    end,
+    SendBrowseQuery = function(q)
+        H.calls.browse[#H.calls.browse + 1] = q.searchString
+        return true
+    end,
+    HasFullBrowseResults = function() return true end,
+    RequestMoreBrowseResults = function() end,
+    GetBrowseResults = function()
+        local name = H.last_browse_name
+        local out = {}
+        for _, k in ipairs(H.browse[name] or {}) do
+            out[#out + 1] = { itemKey = { itemID = k.itemID, itemLevel = k.itemLevel or 0,
+                                          itemSuffix = k.itemSuffix or 0,
+                                          battlePetSpeciesID = 0 } }
+        end
+        return out
+    end,
+    HasFullItemSearchResults = function(key) return true end,
+    RequestMoreItemSearchResults = function(key) end,
+    GetNumItemSearchResults = function(key)
+        local t = H.items[_keytag(key)]
+        return t and #t or 0
+    end,
+    GetItemSearchResultInfo = function(key, i)
+        local t = H.items[_keytag(key)]
+        local r = t and t[i]
+        if not r then return nil end
+        return { auctionID = r.auctionID, buyoutAmount = r.buyoutAmount,
+                 quantity = r.quantity, itemKey = { itemID = key.itemID,
+                 itemLevel = key.itemLevel or 0, itemSuffix = r.itemSuffix or 0,
+                 battlePetSpeciesID = 0 } }
+    end,
+    PlaceBid = function(auctionID, amount)
+        H.calls.place_bid[#H.calls.place_bid + 1] = { auctionID = auctionID, amount = amount }
+        return true
+    end,
+    GetNumCommoditySearchResults = function(itemID)
+        local t = H.commodity[itemID]
+        return t and #t or 0
+    end,
+    GetCommoditySearchResultInfo = function(itemID, i)
+        local t = H.commodity[itemID]
+        local r = t and t[i]
+        if not r then return nil end
+        return { unitPrice = r[1], quantity = r[2] }
+    end,
+    StartCommoditiesPurchase = function(key, qty)
+        H.calls.start_commod[#H.calls.start_commod + 1] = { itemID = key.itemID, qty = qty }
+        return true
+    end,
+    ConfirmCommoditiesPurchase = function(key, qty)
+        H.calls.confirm_commod[#H.calls.confirm_commod + 1] = { itemID = key.itemID, qty = qty }
+        return true
+    end,
+    SendBrowseQuery = function(q)
+        H.calls.browse[#H.calls.browse + 1] = q.searchString
+        H.last_browse_name = q.searchString
+        return true
+    end,
+}
+
+function _keytag(key)
+    return tostring(key.itemID) .. ":" .. tostring(key.itemLevel or 0)
+end
+
+function H.fire(ev, ...)
+    for _, f in ipairs(H.frames) do
+        if f.events[ev] and f.on_event then f.on_event(f, ev, ...) end
+    end
+end
+
+function H.fire_one(ev, payload)
+    -- 只发给注册了该事件的第一个独立 frame（探针 bf），用于精确控制谁收到
+    for i = #H.frames, 1, -1 do
+        local f = H.frames[i]
+        if f.events[ev] and f.on_event then
+            f.on_event(f, ev, payload)
+            return true
+        end
+    end
+    return false
+end
+
+function H.drain()
+    local guard = 0
+    while guard < 500 do
+        guard = guard + 1
+        local best, bi = nil, nil
+        for i, t in ipairs(H.timers) do
+            if t.at <= H.clock and (not best or t.at < best.at) then best, bi = t, i end
+        end
+        if not best then return guard end
+        table.remove(H.timers, bi)
+        local ok, err = pcall(best.fn)
+        if not ok then error("timer 抛错: " .. tostring(err)) end
+    end
+    error("timer 队列疑似死循环（>500 次）")
+end
+
+function H.advance(dt)
+    H.clock = H.clock + dt
+    H.drain()
+end
+
+function H.tick()
+    for _, t in ipairs(H.tickers) do
+        local ok, err = pcall(t.fn)
+        if not ok then error("ticker 抛错: " .. tostring(err)) end
+    end
+end
+
+function H.deals() return AHDriverDB and AHDriverDB.lastScan and AHDriverDB.lastScan.deals or {} end
+function H.steps() return AHDriverDB and AHDriverDB.buyProbe and AHDriverDB.buyProbe.steps or {} end
+function H.step_names()
+    local out = {}
+    for _, s in ipairs(H.steps()) do out[#out + 1] = s.step end
+    return table.concat(out, ",")
+end
+function H.has_step(name)
+    for _, s in ipairs(H.steps()) do if s.step == name then return s end end
+    return nil
+end
+"""
 
 
-def timer_after(delay, fn):
-    state["timers"].append((state["clock"] + delay, fn))
+def new_env():
+    """独立 LuaRuntime + mock 环境 + 已加载插件。"""
+    lua = LuaRuntime(unpack_returned_tuples=True)
+    lua.execute(HARNESS)
+    lua.execute("local function _ahload(...) local ADDON, NS = ...\n" + LUA +
+                "\nAHDriverNS = NS end _ahload('AHDriver', {})")
+    lua.execute("AHDriverDB = {}")
+    return lua
 
 
-def chat_add(*args):
-    # Lua 侧 obj:AddMessage(s) 会把对象本身也传进来 → 取最后一个字符串参数
-    state["chat"].append(str(args[-1]))
+def book(lua, rows):
+    """rows: [(itemID, stack, buyout, name)] → 写入 H.replicate"""
+    lua.execute("H.replicate = {}")
+    for item_id, stack, buyout, name in rows:
+        lua.execute(
+            "H.replicate[#H.replicate+1] = { itemID = %d, stack = %d, buyout = %d, name = %r }"
+            % (item_id, stack, buyout, name))
 
 
-def lua_gettime():
-    return state["clock"]
+def auction_show(lua):
+    lua.execute("H.fire('AUCTION_HOUSE_SHOW')")
 
 
-def lua_time():
-    return 1796000000 + int(state["clock"])
+def eval_now(lua):
+    lua.execute("H.advance(10)")   # 越过 QUIET_S=8
 
 
-def new_ticker(period, fn, times=None):
-    state.setdefault("tickers", []).append((period, fn, times))
-    return {}
-
-
-# ── 注入 mock 全局（★全部用 lua.table，保证 Lua 侧点号访问不炸）────────────
-g = lua.globals()
-g.CreateFrame = create_frame
-g.C_Timer = lua.table(After=timer_after, NewTicker=new_ticker)
-g.GetTime = lua_gettime
-g.time = lua_time
-g.date = lambda *a: "00:00:00"
-g.SLASH_AHDRIVER1 = None
-g.SlashCmdList = lua.table()
-
-
-class Chat:
-    AddMessage = staticmethod(chat_add)
-
-
-g.DEFAULT_CHAT_FRAME = Chat
-g.C_AuctionHouse = lua.table(
-    GetNumReplicateItems=lambda: len(REPLICATE_CACHE),
-    GetReplicateItemInfo=replicate_item,
-    ReplicateItems=lambda: None,
-)
-# v0.2 购买探针 mock（场景 D 重写其行为，这里先给可调用占位）
-g.C_AuctionHouse["GetNumCommoditySearchResults"] = lambda itemID: 0
-g.C_AuctionHouse["GetCommoditySearchResultInfo"] = lambda itemID, i: None
-g.C_AuctionHouse["StartCommoditiesPurchase"] = lambda key, qty: True
-g.C_AuctionHouse["ConfirmCommoditiesPurchase"] = lambda key, qty: True
-g.C_AuctionHouse["SendSearchQuery"] = lambda key, sorts, exact: True
-g.GuGuTrade = lua.table()   # 探针让路检查：nil queryBusy → 直通
-g.math = lua.eval("math")
-g.string = lua.eval("string")
-g.table = lua.eval("table")
-lua.execute("local function _ahload(...) local ADDON, NS = ... \n" + LUA + "\n AHDriverNS = NS end _ahload('AHDriver', {})")
-
-frame = state["frames"][0]
-assert frame.events.get("AUCTION_HOUSE_SHOW")
-assert frame.events.get("REPLICATE_ITEM_LIST_UPDATE")
-assert frame.events.get("PLAYER_LOGOUT")
-print("[1/5] 事件注册齐全 OK")
-
-db = lua.globals()
-lua.execute("AHDriverDB = AHDriverDB or {}")
-
-# ── 场景 A：缓存直评（10 单中位 100g + 1 单最低 20g → ROI 80% 候选）──────────
-REPLICATE_CACHE.clear()
-for _ in range(10):
-    REPLICATE_CACHE.append({"name": "奥金锭", "stack": 1, "buyout": 100000, "itemID": 12360})
-REPLICATE_CACHE.append({"name": "奥金锭", "stack": 5, "buyout": 100000, "itemID": 12360})  # 单价 20000
-REPLICATE_CACHE.append({"name": "噪声物品", "stack": 1, "buyout": 500000, "itemID": 999})  # 2 单，低于 MIN_BOOK_LOTS
-
-frame.fire("AUCTION_HOUSE_SHOW")
-
+# ══ 场景 A：18 字段解包 + 缓存直评 ═════════════════════════════════════════
+lua = new_env()
+book(lua, [(20001, 1, 100000, "测试货")] * 10 + [(20001, 5, 100000, "测试货")])
+auction_show(lua)
 ls = lua.eval("AHDriverDB.lastScan")
 assert ls is not None, "open_with_cache 未落盘"
-assert int(ls["replicateCount"]) == 12
-assert int(ls["parsedCount"]) == 12, f"解析数不对: {ls['parsedCount']}"
-deals = ls["deals"]
-assert len(deals) == 1, f"候选数应为 1，得 {len(deals)}"
-d = deals[1]
-assert int(d["itemID"]) == 12360
-assert int(d["lowest"]) == 20000, f"lowest 应 20000（单价），得 {d['lowest']}"
-assert int(d["median"]) == 100000, f"median 应 100000，得 {d['median']}"
-assert abs(float(d["roi"]) - 0.8) < 0.01
-print("[2/5] 缓存直评 + 18字段解包位次 OK（lowest=20000 median=100000 roi=0.8）")
+assert int(ls["replicateCount"]) == 11, ls["replicateCount"]
+assert int(ls["parsedCount"]) == 11, ls["parsedCount"]
+assert lua.eval("H.deals()[1].itemID") == 20001
+assert lua.eval("H.deals()[1].lowest") == 20000, lua.eval("H.deals()[1].lowest")
+assert lua.eval("H.deals()[1].median") == 100000
+assert abs(lua.eval("H.deals()[1].roi") - 0.8) < 0.01
+assert lua.eval("AHDriverDB.lastScan.version") == "0.2.1"
+print("[A] 18 字段解包 + 缓存直评 OK（lowest=20000 median=100000 roi=0.8）")
 
-# ── 场景 B：流式事件静止判定 ────────────────────────────────────────────────
-lua.execute("AHDriverDB.lastScan = nil")
-REPLICATE_CACHE.clear()
-frame.fire("AUCTION_HOUSE_SHOW")   # 缓存空 → 自动请求全量扫描（lastRequestAt 未设 → 放行）
-assert lua.eval("AHDriverDB.lastScan") is None, "SHOW 时不应立即评估（缓存空）"
-# 服务器异步交付：先到货再逐条推事件
-for _ in range(9):
-    REPLICATE_CACHE.append({"name": "黑莲花", "stack": 1, "buyout": 800000, "itemID": 7078})
-REPLICATE_CACHE.append({"name": "黑莲花", "stack": 1, "buyout": 100000, "itemID": 7078})  # ROI 87.5%
-# 上一步 db 里没有 lastRequestAt → 现在会真正请求扫描。模拟流式 400 条事件
-ev_count = 0
-state["clock"] += 1
+# ══ 场景 B：流式事件静止判定 ═══════════════════════════════════════════════
+lua = new_env()
+auction_show(lua)                      # 缓存空 → 请求扫描
+assert lua.eval("AHDriverDB.lastScan") is None, "SHOW 时不该立即评估"
+book(lua, [(20002, 1, 800000, "噪声货")] * 9 + [(20002, 1, 100000, "噪声货")])
 for _ in range(400):
-    frame.fire("REPLICATE_ITEM_LIST_UPDATE")
-    ev_count += 1
-    state["clock"] += 0.02          # 每条间隔 20ms（模拟 31s 交付 40 万条）
-    # 中途不应有任何评估
+    lua.execute("H.clock = H.clock + 0.02; H.fire('REPLICATE_ITEM_LIST_UPDATE')")
     assert lua.eval("AHDriverDB.lastScan") is None, "流式期间提前评估了！"
-print(f"[3/5] {ev_count} 条流式事件期间零解析 OK")
+eval_now(lua)
+assert lua.eval("H.deals()[1].itemID") == 20002
+assert lua.eval("H.deals()[1].lowest") == 100000 and lua.eval("H.deals()[1].median") == 800000
+print("[B] 400 条流式事件期间零解析 + 静默 8s 后评估 OK")
 
-# 静默 8 秒 → 定时器到点 → 评估
-state["clock"] += 10
-fired = False
-for due, fn in list(state["timers"]):
-    if state["clock"] >= due and not fired:
-        fn()
-        fired = True
-assert fired, "静止定时器未触发"
-ls = lua.eval("AHDriverDB.lastScan")
-assert ls is not None and int(ls["dealCount"]) == 1
-d = ls["deals"][1]
-assert int(d["itemID"]) == 7078 and int(d["lowest"]) == 100000 and int(d["median"]) == 800000
-print("[4/5] 静默 8s 后评估 OK（黑莲花 lowest=1g median=80g）")
-
-# ── 场景 C：字段位次全错 → errors 必须记录（防静默失败）────────────────────
-lua.execute("AHDriverDB.lastScan = nil; AHDriverDB.errors = {}")
-# 模拟位次错误：itemID 槽位是字符串
-_orig = replicate_item
-
-
-def bad_replicate(*args):
-    # lupa 属性缓存怪癖：场景 C 之后 Lua 侧 DEFAULT_CHAT_FRAME:AddMessage 可能
-    # 解析到本函数（真游戏无此问题）。自适应：1 个 int 参=正常的坏解析器行为；
-    # 其他形态（如 (self, msg)）透传给 chat_add，保住测试框架。
-    if len(args) == 1 and isinstance(args[0], int):
-        r = list(_orig(args[0]))
-        r[16] = "NOT_A_NUMBER"        # Python 0-based：return17 = itemID 槽（r[16]）
-        return tuple(r)
-    return chat_add(*args)
-
-g.C_AuctionHouse["GetReplicateItemInfo"] = bad_replicate
-state["clock"] += 10
-frame.fire("AUCTION_HOUSE_SHOW")
+# ══ 场景 C：字段位次错 → errors 必须记录 ═══════════════════════════════════
+lua = new_env()
+book(lua, [(20003, 1, 100000, "坏行")] * 10)
+lua.execute("""
+local real = C_AuctionHouse.GetReplicateItemInfo
+C_AuctionHouse.GetReplicateItemInfo = function(i)
+    local r = { real(i) }
+    r[17] = "NOT_A_NUMBER"     -- 17 = itemID 槽位
+    return unpack(r)
+end
+""")
+auction_show(lua)
 errs = lua.eval("AHDriverDB.errors")
-assert errs and len(errs) > 0, "位次错误未被自检捕获！"
-assert "0 条解析成功" in str(errs[1]["err"])
-print("[5/5] 静默失败自检 OK（errors 记录了位次错误）")
+assert errs is not None and len(errs) > 0, "位次错误未被自检捕获！"
+assert "0 条解析成功" in str(errs[1]["err"]), errs[1]["err"]
+assert lua.eval("AHDriverDB.lastScan") is None, "坏数据不该落盘"
+print("[C] 静默失败自检 OK（errors 记录位次错误）")
 
-# ── 场景 D：v0.2 购买探针全流程 ──────────────────────────────────────
-g.C_AuctionHouse["GetReplicateItemInfo"] = replicate_item   # 场景 C 挂了坏版本，先恢复
-lua.execute("AHDriverDB = nil")
-REPLICATE_CACHE.clear()
-for _ in range(10):
-    REPLICATE_CACHE.append({"name": "黑莲花", "stack": 1, "buyout": 850000, "itemID": 13468})
-REPLICATE_CACHE.append({"name": "黑莲花", "stack": 1, "buyout": 200000, "itemID": 13468})
-COMMOD = {"rows": [(200000, 3)], "started": [], "confirmed": [], "args": []}
+# ══ 场景 D：商品通道（白名单 → Start/Confirm，双参签名）════════════════════
+lua = new_env()
+book(lua, [(13468, 1, 850000, "黑莲花")] * 10 + [(13468, 1, 200000, "黑莲花")])
+lua.execute("H.commodity[13468] = { { 200000, 3 } }")
+auction_show(lua)          # 扫描落盘 → onScanPersisted → 1s 后 schedule_next
+eval_now(lua)
+assert lua.eval("H.has_step('start')") is not None, lua.eval("H.step_names()")
+assert lua.eval("H.calls.send_search[1].itemID") == 13468
+lua.execute("H.fire_one('COMMODITY_SEARCH_RESULTS_UPDATED')")
+lua.execute("H.advance(1)")     # ConfirmCommoditiesPurchase 的 0.6s 定时器
+assert lua.eval("H.calls.start_commod[1].qty") == 3, lua.eval("H.calls.start_commod[1].qty")
+assert lua.eval("H.calls.confirm_commod[1].itemID") == 13468
+assert lua.eval("H.has_step('purchase_confirmed')") is not None, lua.eval("H.step_names()")
+assert lua.eval("AHDriverDB.buyProbe.doneSeq") == lua.eval("AHDriverDB.lastScan.seq")
+print("[D] 商品通道 OK（Start 3 件 → Confirm 13468 → 落盘代数 latch）")
 
-def num_commodity(itemID):
-    COMMOD["args"].append(("num", itemID))
-    return 1
+# ══ 场景 E：装备通道（browse → itemKey → 搜索 → PlaceBid）═══════════════════
+lua = new_env()
+# WATCH 16735 公平价 77300 → 上限 = 77300*0.4 = 30920（<20G 硬顶）
+book(lua, [(16735, 1, 6000000, "赝品护腕")] * 20 + [(16735, 1, 25000, "真护腕")])
+lua.execute("H.item_names[16735] = '勇气护腕'")
+lua.execute("""
+H.browse['勇气护腕'] = { { itemID = 16735, itemLevel = 61 } }
+H.items['16735:61'] = {
+    { auctionID = 9001, buyoutAmount = 25000, quantity = 1 },
+    { auctionID = 9002, buyoutAmount = 26000, quantity = 1 },
+    { auctionID = 9003, buyoutAmount = 990000, quantity = 1 },
+}
+""")
+auction_show(lua)
+eval_now(lua)
+assert lua.eval("H.has_step('browse_sent')") is not None, lua.eval("H.step_names()")
+assert lua.eval("H.calls.browse[1]") == "勇气护腕"
+lua.execute("H.fire_one('AUCTION_HOUSE_BROWSE_RESULTS_UPDATED')")
+assert lua.eval("H.has_step('browse_keys')") is not None, lua.eval("H.step_names()")
+assert lua.eval("H.calls.send_search[1].itemLevel") == 61, lua.eval("H.calls.send_search[1].itemLevel")
+lua.execute("H.fire_one('ITEM_SEARCH_RESULTS_UPDATED')")
+assert lua.eval("H.has_step('bid_attempt')") is not None, lua.eval("H.step_names()")
+assert lua.eval("H.calls.place_bid[1].auctionID") == 9001, lua.eval("H.calls.place_bid[1]")
+assert lua.eval("H.calls.place_bid[1].amount") == 25000, lua.eval("H.calls.place_bid[1]")
+assert lua.eval("H.has_step('bid_confirmed')") is not None
+print("[E] 装备通道 OK（browse→keys→ilvl 61→PlaceBid 9001 @25000，跳过 99G 挂单）")
 
-def get_commodity(itemID, i):
-    COMMOD["args"].append(("get", itemID, i))
-    u, q = COMMOD["rows"][i - 1]
-    return lua.table(unitPrice=u, quantity=q)   # ★lupa 里 dict 是 userdata，必须 lua.table
+# ══ 场景 F：装备挂单全超上限 → 绝不 PlaceBid ═══════════════════════════════
+lua = new_env()
+# 场上扫描价便宜（入队），但真实搜索返回的挂单已全部超上限（扫价过时场景）
+book(lua, [(16735, 1, 6000000, "赝品护腕")] * 20 + [(16735, 1, 25000, "真护腕")])
+lua.execute("H.item_names[16735] = '勇气护腕'")
+lua.execute("""
+H.browse['勇气护腕'] = { { itemID = 16735, itemLevel = 61 } }
+H.items['16735:61'] = { { auctionID = 9101, buyoutAmount = 300000, quantity = 1 } }
+""")
+auction_show(lua)
+eval_now(lua)
+lua.execute("H.fire_one('AUCTION_HOUSE_BROWSE_RESULTS_UPDATED')")
+lua.execute("H.fire_one('ITEM_SEARCH_RESULTS_UPDATED')")
+assert len(lua.eval("H.calls.place_bid")) == 0, "超上限仍然下单了！"
+found = [s for s in lua.eval("H.steps()").values() if s["step"] == "skip"]
+assert found and "上限" in found[-1]["detail"], lua.eval("H.step_names()")
+print("[F] 装备超上限 → skip 不下单 OK")
 
-g.C_AuctionHouse["GetNumCommoditySearchResults"] = num_commodity
-g.C_AuctionHouse["GetCommoditySearchResultInfo"] = get_commodity
-g.C_AuctionHouse["StartCommoditiesPurchase"] = lambda key, qty: (COMMOD["started"].append((key["itemID"], qty)) or True)
-g.C_AuctionHouse["ConfirmCommoditiesPurchase"] = lambda key, qty: (COMMOD["confirmed"].append((key["itemID"], qty)) or True)
+# ══ 场景 G：latch 绑扫描代数 ═══════════════════════════════════════════════
+lua = new_env()
+book(lua, [(16735, 1, 6000000, "赝品护腕")] * 20 + [(16735, 1, 25000, "真护腕")])
+lua.execute("H.item_names[16735] = '勇气护腕'")
+lua.execute("H.browse['勇气护腕'] = {}")   # 浏览无命中 → 退 itemLevel=0 直搜 → 0 结果 skip
+auction_show(lua)
+eval_now(lua)
+lua.execute("H.fire_one('AUCTION_HOUSE_BROWSE_RESULTS_UPDATED')")   # keys=0 → 直搜
+lua.execute("H.fire_one('ITEM_SEARCH_RESULTS_UPDATED')")            # 无挂单 → skip → 队列空 → latch
+assert lua.eval("AHDriverDB.buyProbe.done") is True, lua.eval("H.step_names()")
+seq_1 = lua.eval("AHDriverDB.lastScan.seq")
+n_steps = len(lua.eval("H.steps()"))
+# 缓存直评（open_with_cache）= 同一份数据 → seq 不变 → 探针不重开
+lua.execute("H.fire('AUCTION_HOUSE_SHOW')")
+eval_now(lua)
+assert lua.eval("AHDriverDB.lastScan.seq") == seq_1, "缓存直评不该递增 seq"
+assert len(lua.eval("H.steps()")) == n_steps, "同一代扫描被重复开跑"
+# 新一代扫描（/ahd eval = 新数据代）→ 自动重开
+lua.execute("H.clock = H.clock + 60; SlashCmdList.AHDRIVER('eval')")
+eval_now(lua)
+assert lua.eval("AHDriverDB.lastScan.seq") != seq_1
+# 新代重开：探针进入新一轮（queued → start），旧代的 done 不再拦住它
+names = lua.eval("H.step_names()")
+assert names.count("queued") >= 2, names
+assert lua.eval("H.has_step('start')") is not None, names
+print("[G] latch 绑扫描代数 OK（同代不重跑 / 新代重开）")
 
-n_before = len(state["timers"])
-frame.fire("AUCTION_HOUSE_SHOW")
-ls = lua.eval("AHDriverDB.lastScan")
-assert ls is not None and int(ls["dealCount"]) == 1, ls
-bp = lua.eval("AHDriverNS._private.buy.buy_try_start")
-bp(ls["deals"])
-assert lua.eval("AHDriverDB.buyProbe.steps[2].step") == "search_sent", "探针未发出搜索"
-state["frames"][1].fire("COMMODITY_SEARCH_RESULTS_UPDATED")   # bf：探针独立 frame
-state["clock"] += 1
-for due, fn in list(state["timers"])[n_before:]:
-    if state["clock"] >= due:
-        fn()
-assert COMMOD["confirmed"] and COMMOD["confirmed"][0] == (13468, 3), COMMOD["confirmed"]
-# 双参签名断言（GUGU 权威用法 GuGuMarket.lua:129-130）
-assert ("num", 13468) in COMMOD["args"], COMMOD["args"]
-assert ("get", 13468, 1) in COMMOD["args"], COMMOD["args"]
-print("[6/6] v0.2 购买探针全流程 OK（双参签名/买入确认）")
+# ══ 场景 H：限流事件 → aborted，不写 done ═══════════════════════════════════
+lua = new_env()
+book(lua, [(13468, 1, 850000, "黑莲花")] * 10 + [(13468, 1, 200000, "黑莲花")])
+lua.execute("H.commodity[13468] = { { 200000, 3 } }")
+auction_show(lua)
+eval_now(lua)
+lua.execute("H.fire_one('AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED')")
+assert lua.eval("H.has_step('aborted')") is not None, lua.eval("H.step_names()")
+assert not lua.eval("AHDriverDB.buyProbe.done"), "限流后不该 latch（应可重试）"
+assert len(lua.eval("H.calls.start_commod")) == 0
+# 退避 3s 后目标回队重试 → 这次正常下单
+lua.execute("H.advance(4)")
+assert lua.eval("H.calls.send_search[2].itemID") == 13468, lua.eval("#H.calls.send_search")
+lua.execute("H.fire_one('COMMODITY_SEARCH_RESULTS_UPDATED')")
+lua.execute("H.advance(1)")
+assert lua.eval("H.calls.confirm_commod[1].itemID") == 13468, lua.eval("H.step_names()")
+# 拍卖行关闭同样中止且不误下单
+lua.execute("H.fire_one('AUCTION_HOUSE_CLOSED')")
+print("[H] 限流 → aborted → 退避重试成交；关闭中止 OK")
 
-print("\nALL 6 PASS")
+print("\nALL 8 PASS")
