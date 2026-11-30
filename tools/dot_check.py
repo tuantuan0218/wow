@@ -1,0 +1,195 @@
+"""目标 DoT 判定器 —— 直读 PBRotate 回执账（pbread 内存只读通道，无截屏）。
+
+用法（游戏内给目标挂 DoT 时跑）：
+    python tools/dot_check.py            # 单拍
+    python tools/dot_check.py -w 20      # 连续盯 20 秒（观察递减/刷新）
+
+判据来源与边界（2026-11-30 交接）：
+  · `_G.PBRDotSecs` = PBRotate dotState 回执账，格式 "PPLLDD" 6 位：
+      前 2 位 = 痛(589) 剩余秒，中 2 = 瘟疫(2944)，后 2 = 拥抱(15286)
+    记法：SUCCEEDED 回执写 exp，纯减法零 API；脱战 oocVerify 清账。
+  · `_G.PBRNextSpellID`：0 = 当前不该打技能（脱战/无目标/目标已死）。
+  · `_G.BPState` v9：含 combat / dead / seen，用来给 0 值定性。
+
+★三种全 0 必须区分（勿机械读成"目标没 DoT"）：
+    ① 脱战 / 无目标 / 目标已死 → PBRNextSpellID=0，账被清 → 0 是正常的
+    ② 战斗且有目标但三 DoT 全掉 → 0 是账无记录，**倾向真缺失但不等于铁证**
+    ③ PBRotate 未加载 → PBRDotSecs 不存在（lua:688 置 nil），非 "000000"
+
+★★置信度警告（勿把此工具当铁证）：
+  PBRDotSecs 是 PBRotate 的**回执账**（SUCCEEDED 回执写 exp、纯减法），
+  宁可说「账里有/无未过期记录」，不等于「目标身上实际有没有」。已知失真源：
+    · 刚 /reload、刚接手、刚换目标 → 账是空的，读出来必然三缺（lua:316 换目标清旗标、
+      lua:1040 脱战清 dotStateBy）
+    · 战斗中 C_UnitAuras 的 spellId 是 secret（铁律一）→ ReadPlayerDebuffs 返回 nil，
+      **无法在战斗中取第二来源交叉验证**（lua:902-911）
+    · 只有脱战瞬间 oocVerify 能把账与光环真值对齐（lua:941-944 present[]）
+  因此本工具在战斗中给出的是「PBRotate 决策视角下的 DoT 状态」——它对"auto 该不该打"
+  是权威（这就是 decide 的输入），对"目标身上到底有没有"是**高估缺失**的近似。
+  要铁证：脱战后看 oocState（pain/plague/embrace 在/缺）或等下一拍 oocVerify 对账。
+
+退出码：0=可判（战斗且有目标），2=不可判（脱战/无目标），1=通道异常。
+"""
+import argparse
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+DOT_BASE = (589, 2944, 15286)
+DOT_NAME = ('痛', '瘟疫', '拥抱')
+DOT_FULL = {'痛': '暗言术：痛', '瘟疫': '噬灵瘟疫', '拥抱': '吸血鬼拥抱'}
+
+
+def wow_pid():
+    """psutil 找 Wow.exe（auto_recover/buffprobe_live 同款）。"""
+    try:
+        import psutil
+    except ImportError:
+        return 0
+    for p in psutil.process_iter(['name']):
+        try:
+            if (p.info['name'] or '').lower() == 'wow.exe':
+                return p.pid
+        except Exception:
+            continue
+    return 0
+
+
+def parse_dotsecs(s):
+    """'PPLLDD' → (痛, 瘟疫, 拥抱) 或 None。不足 6 位 = 通道异常。"""
+    if not isinstance(s, str) or len(s) != 6 or not s.isdigit():
+        return None
+    return int(s[0:2]), int(s[2:4]), int(s[4:6])
+
+
+def parse_bpstate(s):
+    """v9|gt|fire|spirit|fort|shadow|mana|manamax|hp|hpmax|dead|combat|seen"""
+    if not isinstance(s, str) or not s.startswith('v9|'):
+        return None
+    p = s.split('|')
+    if len(p) < 13:
+        return None
+    try:
+        f = [float(x) for x in p[1:12]]
+    except ValueError:
+        return None
+    return {'gt': f[0], 'mana': f[5], 'hp': f[7], 'hpmax': f[8],
+            'dead': bool(f[9]), 'combat': bool(f[10]),
+            'seen': [n for n in p[12].split(';') if n]}
+
+
+def sample(gr):
+    """读一拍 → dict（含 abort 原因）。"""
+    try:
+        nxt = gr.read_number('PBRNextSpellID')
+        dts = gr.read_string('PBRDotSecs')
+        bp = parse_bpstate(gr.read_string('BPState'))
+    except Exception as e:
+        return {'err': f'读取异常: {e}'}
+    trio = parse_dotsecs(dts)
+    r = {'next': nxt, 'dotsecs_raw': dts, 'trio': trio, 'bp': bp, 'err': ''}
+    if trio is None:
+        # '000000' 是合法值；None 才算异常（不存在/长度不对 = PBRotate 没导出）
+        r['err'] = ('PBRDotSecs 不存在（PBRotate 未加载/被禁用）'
+                    if dts is None else f'PBRDotSecs 格式异常: {dts!r}')
+    return r
+
+
+def classify(r):
+    """→ (状态标签, 是否可判 DoT, 说明)。核心：给三种全 0 定性。"""
+    if r['err']:
+        return 'CHANNEL_DEAD', False, r['err']
+    bp = r['bp']
+    if bp is None:
+        return 'NO_BPSTATE', False, 'BPState v9 不可用（v8 插件/未 /reload）'
+    if bp['dead']:
+        return 'DEAD', False, '角色已死——DoT 账无意义'
+    if not bp['combat']:
+        return 'OOC', False, f"脱战（combat=0）——账被 oocVerify 清空，全 0 属正常"
+    if r['next'] == 0:
+        return 'NO_TARGET', False, ('战斗中但 PBRNextSpellID=0 → 无目标/目标已死/'
+                                    'GCD 中，账不可判')
+    return 'JUDGEABLE', True, '战斗且有目标——以下读数可判'
+
+
+def render(r):
+    trio, bp = r['trio'], r['bp']
+    line = f"[{time.strftime('%H:%M:%S')}] next={r['next']!s:<6} dotsecs={r['dotsecs_raw']}"
+    if bp:
+        line += (f"  combat={int(bp['combat'])} dead={int(bp['dead'])} "
+                 f"hp={bp['hp']:.0f}/{bp['hpmax']:.0f} mana={bp['mana']:.0f}")
+    if trio:
+        line += '  → ' + '  '.join(
+            f'{n}={v:2d}s' for n, v in zip(DOT_NAME, trio))
+    return line
+
+
+def report(r, okay):
+    trio = r['trio']
+    if not okay:
+        print(f'  ⏸ 不可判（{r.get("why", "")}）')
+        return
+    print('  ── DoT 状态（PBRotate 回执账口径）──')
+    missing = []
+    for n, v in zip(DOT_NAME, trio):
+        if v > 0:
+            print(f'  ✓ {DOT_FULL[n]:<10} 账有记录，剩 {v:2d}s')
+        else:
+            print(f'  ✗ {DOT_FULL[n]:<10} 账无未过期记录')
+            missing.append(DOT_FULL[n])
+    if missing:
+        print(f'  → 账缺 {"、".join(missing)}（decide 会据此补；'
+              f'≠目标必无，见文件头置信度说明）')
+    else:
+        print('  → 三 DoT 账内均在身')
+
+
+def main():
+    ap = argparse.ArgumentParser(description='目标 DoT 判定（pbread 只读通道）')
+    ap.add_argument('-w', '--watch', type=float, default=0,
+                    help='连续观察秒数（默认单拍）')
+    args = ap.parse_args()
+
+    pid = wow_pid()
+    if not pid:
+        print('[FAIL] 未找到 Wow.exe')
+        return 1
+    from pbread import GlobalReader
+    gr = GlobalReader(pid)
+    print(f'[INFO] Wow pid={pid}  通道=pbread 只读内存')
+
+    if args.watch <= 0:
+        r = sample(gr)
+        state, okay, why = classify(r)
+        r['why'] = why
+        print(render(r))
+        print(f'  [状态] {state}')
+        report(r, okay)
+        return 0 if okay else (1 if state == 'CHANNEL_DEAD' else 2)
+
+    t0 = time.time()
+    judgeable = 0
+    total = 0
+    while time.time() - t0 < args.watch:
+        r = sample(gr)
+        state, okay, why = classify(r)
+        r['why'] = why
+        total += 1
+        if okay:
+            judgeable += 1
+        print(render(r) + f'  [{state}]')
+        if okay and r['trio']:
+            report(r, True)
+        time.sleep(1)
+    print(f'\n[INFO] 采样 {total} 拍，可判 {judgeable} 拍')
+    if judgeable == 0:
+        print('[WARN] 全程不可判——先给目标上 DoT（战斗中）再跑，或确认 PBRotate 已加载')
+        return 2
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
