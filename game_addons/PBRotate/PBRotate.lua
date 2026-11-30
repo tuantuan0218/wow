@@ -123,14 +123,19 @@ local function onCastEvent(event, unit, a, b, c)
       pendingCasts[a] = nil
       sentTargets[a] = nil
     end
-    -- v11：痛无 CD，账本占位靠回执；施法失败/被打断不许占位，
-    -- 立刻清账 → 下一拍 decide 重判缺痛并重试。
-    -- 只清痛：瘟疫/拥抱的账本有真 CD 兜底，误清会让 CD 门失效。
-    -- ⚠ 待验证（2026-12-01）：此处不看 spellID 无条件清 589。若 FAILED 来自
-    -- 非痛技能（心爆沉默/被控打断），也会误清痛的账 → 痛被反复重按。
-    -- 诊断日志（上方 FAILED 分支）确认 b 参数语义后，再决定是否加
-    -- 「仅当 b 属于痛 rank 集合时才清」的条件（届时需把认族表前移）。
-    dotState.dots[589] = nil
+    -- ★2026-12-01 删除 `dotState.dots[589] = nil`（DoTimer 同款修正）。
+    -- 根因链（实弹三重证据）：
+    --   ① FAILED ≠ debuff 消失：痛在身时再施放会因「已有更强法术」FAILED，
+    --      旧账被这行误清 → 判缺 → 重按 → 又 FAILED → 死循环
+    --      （watch_pain_drop 实测：8 次/150 秒归零，账 20+s 突归零后又秒回 23s）
+    --   ② DoTimer 同一记账模型从不这么干（L1620 FAILED 只清归因账，
+    --      不碰 DoT 账），跑了几个月零此问题
+    --   ③ 真正的「掉了」由账自然到期处理（SUCCEEDED 才写账，
+    --      FAILED 时账里本来就没有本次施法的记录，不清也无影响）
+    -- 副作用评估：唯一变化是「施法失败后账保持」，若失败真意味着 debuff
+    -- 没挂上，账里本就没有它，行为不变；若 debuff 其实在身（更强法术
+    -- 拒绝），账保住 → 不再烧蓝重按。
+    -- FAILED 参数诊断日志保留（上方），供后续审计。
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
     onSpellcastSucceeded(unit, a, b)   -- 参数位：castGUID, spellID
     if a then                          -- DoTimer :1639-1640：消费完即清

@@ -24,18 +24,38 @@ local function toNum(v)
   return nil
 end
 
--- 从 info 表里取 spellID / 剩余秒（字段名按文档多候选尝试）
+-- 从 info 表里取字段（按 2026-12-01 实测真实字段名）
+-- 实测字段：buffSlot category charges cooldownID flags hasAura isInvisible
+--           isKnown linkedSpellIDs overrideSpellID selfAura spellID
+-- ★注意：无 remaining/duration 字段（冷却剩余在别的 API 或 linkedSpellIDs 里）
 local function pick(info)
-  local sid = toNum(info.spellID) or toNum(info.spellId)
-              or toNum(info.overrideSpellID)
-  local rem = toNum(info.remaining) or toNum(info.cooldownRemaining)
-              or toNum(info.duration)
-  local active = info.isActive
-  local okA, act = pcall(function() return active == true end)
-  return sid, rem, (okA and act)
+  local sid = toNum(info.spellID) or toNum(info.overrideSpellID)
+  -- hasAura 是布尔（光环在不在）——这是「在不在」的直接答案
+  local hasAura = nil
+  local okH, h = pcall(function() return info.hasAura == true end)
+  if okH then hasAura = h end
+  -- selfAura / isInvisible 辅助判断
+  local okS, self_ = pcall(function() return info.selfAura == true end)
+  local okI, inv = pcall(function() return info.isInvisible == true end)
+  return sid, hasAura, (okS and self_), (okI and inv)
 end
 
 local lastRaw = ''     -- 诊断：上次扫描的原始行（/cdv 打印）
+local lastSeen = {}    -- 诊断：上次扫描到的全部 spellID
+local lastInfoDump = '' -- 诊断：info 表的真实字段
+
+-- ★诊断：把 info 表的所有字段列出来（探查真实字段名）
+local function dumpInfo(info)
+  local ks = {}
+  pcall(function()
+    for k, v in pairs(info) do
+      local ok, s = pcall(tostring, v)
+      ks[#ks + 1] = tostring(k) .. '=' .. (ok and s:sub(1, 20) or 'SECRET')
+    end
+  end)
+  table.sort(ks)
+  return table.concat(ks, ' ')
+end
 
 local function scan()
   if type(C_CooldownViewer) ~= 'table' then
@@ -43,7 +63,7 @@ local function scan()
     return
   end
   local parts, seen = {}, {}
-  local diag = {}
+  local diag, dumps = {}, {}
   for cat = 0, 8 do
     local okC, ids = pcall(C_CooldownViewer.GetCooldownViewerCategorySet, cat)
     if okC and type(ids) == 'table' then
@@ -51,19 +71,24 @@ local function scan()
         local okI, info = pcall(
           C_CooldownViewer.GetCooldownViewerCooldownInfo, cid)
         if okI and type(info) == 'table' then
-          local sid, rem, act = pick(info)
+          local sid, hasAura, selfA, inv = pick(info)
           if sid then
             seen[#seen + 1] = sid
-            if diag[#diag] < 12 then
-              diag[#diag + 1] = string.format('cat%d cid%s sid%s rem%s %s',
-                cat, tostring(cid), tostring(sid),
-                rem and string.format('%.1f', rem) or 'nil',
-                act and 'A' or '-')
+            -- ★修 bug：原为 diag[#diag] < 12，diag[0]=nil 比较即抛错
+            if #diag < 60 then
+              diag[#diag + 1] = string.format(
+                'cat%d sid%s aura=%s self=%s',
+                cat, tostring(sid), tostring(hasAura), tostring(selfA))
             end
+            if #dumps < 2 then
+              dumps[#dumps + 1] = 'sid' .. tostring(sid) .. ': '
+                .. dumpInfo(info)
+            end
+            -- 记录所有 DoT 三族（不管 aura 真假，全报）
             if WATCH[sid] then
-              parts[#parts + 1] = sid .. '='
-                .. string.format('%.1f', rem or 0)
-                .. (act and '!' or '')
+              parts[#parts + 1] = sid .. '=' .. (hasAura and '1' or '0')
+                .. (selfA and 'S' or '')
+                .. (inv and 'I' or '')
             end
           end
         end
@@ -71,6 +96,8 @@ local function scan()
     end
   end
   lastRaw = table.concat(diag, ' | ')
+  lastSeen = seen
+  lastInfoDump = table.concat(dumps, '\n  ')
   if #parts > 0 then
     _G.CDVSTATE = 'ok|' .. table.concat(parts, ',')
   else
@@ -100,9 +127,20 @@ SlashCmdList['CDVPROBE'] = function()
   if not ok then print('  错误: ' .. tostring(err)) end
   print('[CDVProbe] 可用 = ' ..
     tostring(type(C_CooldownViewer) == 'table'))
-  -- 详细列出被追踪的法术（前 12 条）
+  -- 详细列出被追踪的法术（全部打印）
   if lastRaw ~= '' then
-    print('[CDVProbe] 明细: ' .. lastRaw)
+    print('[CDVProbe] 明细(全部): ' .. lastRaw)
+  end
+  -- ★直接搜 589（痛）在不在列表里
+  local has589 = false
+  for _, s in ipairs(lastSeen or {}) do
+    if s == 589 then has589 = true end
+  end
+  print('[CDVProbe] 589(痛) 在跟踪列表里 = ' .. tostring(has589))
+  -- ★info 表真实字段（探查字段名用）
+  if lastInfoDump ~= '' then
+    print('[CDVProbe] info 字段样例:')
+    print('  ' .. lastInfoDump)
   end
   -- 列出每个分类的 ID 数量
   if type(C_CooldownViewer) == 'table' then
