@@ -15,7 +15,21 @@
 --   API 不可用：    "noapi"
 --   出错：          "err|<消息>"
 
-local WATCH = { [589] = 'pain', [2944] = 'plague', [15286] = 'embrace' }
+-- ★2026-12-01 修正：痛的 rank 族（用户实指认图标）。
+-- 冷却管理器跟踪的是具体 rank id（本服 48 级 = 10892），不是 base 589。
+-- 实测对照：内存扫描曾见 caster=10892 dur=24000 剩=20.5s（目标 debuff），
+-- 与此互证。So WATCH 全部 rank 全收。
+local WATCH = {
+  -- 暗言术：痛 rank 族
+  [589] = 'pain', [594] = 'pain', [970] = 'pain', [992] = 'pain',
+  [2767] = 'pain', [10892] = 'pain', [10893] = 'pain', [10894] = 'pain',
+  [48125] = 'pain', [48126] = 'pain',
+  -- 噬灵瘟疫 rank 族
+  [2944] = 'plague', [19276] = 'plague', [19277] = 'plague',
+  [19278] = 'plague', [25467] = 'plague', [48300] = 'plague', [48301] = 'plague',
+  -- 吸血鬼的拥抱 rank 族
+  [15286] = 'embrace', [15290] = 'embrace',
+}
 
 local function toNum(v)
   -- 铁律一：secret 值不可比较/算术，全部 pcall 包住
@@ -84,9 +98,10 @@ local function scan()
               dumps[#dumps + 1] = 'sid' .. tostring(sid) .. ': '
                 .. dumpInfo(info)
             end
-            -- 记录所有 DoT 三族（不管 aura 真假，全报）
+            -- 记录所有 DoT 三族（rank id 全收，hasAura=在不在）
             if WATCH[sid] then
-              parts[#parts + 1] = sid .. '=' .. (hasAura and '1' or '0')
+              parts[#parts + 1] = WATCH[sid] .. '(' .. sid .. ')='
+                .. (hasAura and '1' or '0')
                 .. (selfA and 'S' or '')
                 .. (inv and 'I' or '')
             end
