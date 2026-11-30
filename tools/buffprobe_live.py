@@ -98,10 +98,14 @@ def parse_bpstate(s):
          'shadow': f[4], 'mana': f[5], 'manamax': f[6], 'hp': f[7],
          'hpmax': f[8], 'dead': bool(f[9]), 'combat': bool(f[10]),
          'seen': parts[12], 'ver': ver,
-         'tseen': None, 'tgtdots': None}
+         'tseen': None, 'tgtdots': None, 'has_target': None}
     if ver >= 10 and len(parts) >= 15:
         d['tseen'] = parts[13]
         d['tgtdots'] = parts[14]
+        # ★v10 扩展：第 16 段 hasTarget（'1'/'0'）——用于区分
+        #   「无目标」与「有目标但三 DoT 全缺」（否则两者都是全 0，语义混淆）
+        if len(parts) >= 16:
+            d['has_target'] = (parts[15] == '1')
     return d
 
 
@@ -140,6 +144,7 @@ def normalize(rec, last_gt):
            'tseen': rec.get('tseen_list'),
            'tgtdots': ({str(k): v for k, v in rec['tgtdots_map'].items()}
                        if rec.get('tgtdots_map') else None),
+           'has_target': rec.get('has_target'),
            'ver': rec.get('ver')}
     gt = out['gt']
     advanced = last_gt is None or gt > last_gt + 0.05   # 至少推 50ms
@@ -168,7 +173,8 @@ def poll_once(gr, last_gt=None):
                        'manamax': d['manamax'], 'hp': d['hp'], 'hpmax': d['hpmax'],
                        'dead': d['dead'], 'combat': d['combat'],
                        'ver': d.get('ver'), 'tseen_list': tnames,
-                       'tgtdots_map': tgtdots}
+                       'tgtdots_map': tgtdots,
+                       'has_target': d.get('has_target')}
                 return normalize(rec, last_gt)
     except Exception:
         pass

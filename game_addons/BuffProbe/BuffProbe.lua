@@ -131,20 +131,48 @@ f:SetScript("OnUpdate", function(_, dt)
       tgtdots = tgtdots .. base .. "=" .. (found[base] and "1" or "0") .. ";"
     end
   end
+  -- ★2026-12-01 无目标时也要写满三位（否则下游 parse_tgtdots('')=None，
+  -- 会误报「v9 插件未生效」——明明 v10 已生效，只是没目标）。
+  if tgtdots == "" then
+    tgtdots = "589=0;2944=0;15286=0;"
+  end
+  -- ★目标存在标志：无目标时 tseen 也用 "^" 前缀标记，
+  -- 否则空串无法区分「没目标」与「有目标但身上无 debuff」。
+  local hasTarget = (UnitExists and UnitExists("target")) and "1" or "0"
   -- ★BPState v9：一个字符串全局，pbread.read_string 直读，解析见 parse_bpstate
   -- ★2026-12-01 v10：追加 |tseen|tgtdots 两段（v9 前 13 段不变，向后兼容）
   _G.BPState = string.format(
-    "v10|%.1f|%.1f|%.1f|%.1f|%.1f|%d|%d|%d|%d|%d|%d|%s|%s|%s",
+    "v10|%.1f|%.1f|%.1f|%.1f|%.1f|%d|%d|%d|%d|%d|%d|%s|%s|%s|%s",
     res.ts or 0, res.fire or 0, res.spirit or 0, res.fort or 0, res.shadow or 0,
     res.mana or 0, res.manamax or 0, res.hp or 0, res.hpmax or 0,
-    res.dead or 0, res.combat or 0, res.seen or "", tseen, tgtdots)
+    res.dead or 0, res.combat or 0, res.seen or "", tseen, tgtdots, hasTarget)
 end)
 
 SLASH_BUFFPROBE1 = "/bprobe"
 SlashCmdList["BUFFPROBE"] = function()
   local d = BuffProbeDB
-  print(string.format("[BuffProbe v9] fire=%ds spirit=%ds fort=%ds err=%s",
+  print(string.format("[BuffProbe v10] fire=%ds spirit=%ds fort=%ds err=%s",
     math.floor(d.fire or 0), math.floor(d.spirit or 0), math.floor(d.fort or 0), tostring(d.err or "")))
   print("seen: " .. tostring(d.seen or ""))
   print("BPState: " .. tostring(_G.BPState or "<nil>"))
+  -- ★2026-12-01 加载与目标通道自证（零歧义）：
+  print("[BuffProbe] LOADED_VERSION=v10 (若看到 v9 则是旧代码没被重读)")
+  local hasT = UnitExists and UnitExists("target")
+  print("[BuffProbe] target exists = " .. tostring(hasT))
+  if hasT then
+    local n = 0
+    if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+      for i = 1, 40 do
+        local ok, dd = pcall(C_UnitAuras.GetAuraDataByIndex, "target", i, "HARMFUL")
+        if not ok or type(dd) ~= "table" then break end
+        if type(dd.name) ~= "string" then break end
+        n = n + 1
+        if n <= 8 then print("  target debuff: " .. dd.name) end
+      end
+    end
+    print("[BuffProbe] target HARMFUL 可读条数 = " .. n)
+    if n == 0 then
+      print("  ⚠ 0 条：可能目标真无 debuff，或战斗中 name 读不到（待验）")
+    end
+  end
 end

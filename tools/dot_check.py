@@ -69,7 +69,7 @@ def bpstate_fields(s):
     """解析 BPState → dict 或 None。
     ★复用 buffprobe_live.parse_bpstate（防两处漂移，仓已踩过此坑：
       verify_dot 复用 pixelbridge.parse_dotsecs 同一教训）。
-      支持 v9 与 v10；v10 额外带 tseen / tgtdots（目标光环真值）。
+      支持 v9 与 v10；v10 额外带 tseen / tgtdots / has_target。
     """
     try:
         from buffprobe_live import parse_bpstate
@@ -82,7 +82,7 @@ def bpstate_fields(s):
             'hpmax': d['hpmax'], 'dead': d['dead'], 'combat': d['combat'],
             'seen': [n for n in (d['seen'] or '').split(';') if n],
             'ver': d.get('ver'), 'tgtdots': d.get('tgtdots'),
-            'tseen': d.get('tseen')}
+            'tseen': d.get('tseen'), 'has_target': d.get('has_target')}
 
 
 def sample(gr):
@@ -106,21 +106,31 @@ def sample(gr):
 
 
 def target_dots(bp):
-    """从 BPState v10 的 tgtdots 段 → {589: bool, 2944: bool, 15286: bool}。
-    v9 串（无目标段）→ None（不可判，不代表缺失）。"""
+    """→ (状态, {589: bool, 2944: bool, 15286: bool} 或 None)
+    状态：'no_target' = 无目标（不可判，非全缺）
+         'ok'        = 有目标，三位布尔有效
+         'no_channel'= v9 插件/无 tgtdots 段（不可判）
+    ★区分「无目标」与「有目标但三 DoT 全缺」——两者都是全 0，语义完全不同。
+    """
     if not bp:
-        return None
+        return 'no_channel', None
     raw = bp.get('tgtdots')
     if not isinstance(raw, str) or not raw:
-        return None
+        return 'no_channel', None
     try:
         from buffprobe_live import parse_tgtdots
     except ImportError:
-        return None
+        return 'no_channel', None
     m = parse_tgtdots(raw)
     if not m:
-        return None
-    return m
+        return 'no_channel', None
+    ht = bp.get('has_target')
+    if ht is False:
+        return 'no_target', m
+    if ht is None:
+        # v10 早期版（15 段，无 has_target）：无法区分，保守当有目标处理
+        return 'ok', m
+    return 'ok', m
 
 
 def classify(r):
@@ -149,10 +159,12 @@ def render(r):
     if trio:
         line += '  → ' + '  '.join(
             f'{n}={v:2d}s' for n, v in zip(DOT_NAME, trio))
-    tm = target_dots(bp)
-    if tm:
+    tm_state, tm = target_dots(bp)
+    if tm_state == 'ok' and tm:
         line += '  目标DoT[' + ''.join(
             ('1' if tm.get(b) else '0') for b in DOT_BASE) + ']'
+    elif tm_state == 'no_target':
+        line += '  目标DoT[无目标]'
     return line
 
 
@@ -161,16 +173,19 @@ def report(r, okay):
     if not okay:
         print(f'  ⏸ 不可判（{r.get("why", "")}）')
         return
-    tm = target_dots(r['bp'])
-    if tm:
+    tm_state, tm = target_dots(r['bp'])
+    if tm_state == 'no_target':
+        print('  ── 目标 DoT 在场：无目标 ──')
+        print('  （没有选中任何目标，Not「目标身上没有 DoT」）\n')
+    elif tm_state == 'no_channel':
+        print('  ── 目标 DoT 在场：不可判 ──')
+        print('  （BPState 无 tgtdots 段 = v9 插件，需 /reload 加载 v10）\n')
+    else:
         print('  ── 目标 DoT 在场（游戏 UnitAura 真值，BPState v10）──')
         for base, n in zip(DOT_BASE, DOT_NAME):
             mark = '✓ 在场' if tm.get(base) else '✗ 不在身'
             print(f'  {mark}  {DOT_FULL[n]}')
         print('  （真值通道，无剩余秒：铁律一禁读 expirationTime）\n')
-    else:
-        print('  ── 目标 DoT 在场：不可判 ──')
-        print('  （BPState 无 tgtdots 段 = v9 插件，需 /reload 加载 v10）\n')
     print('  ── DoT 剩余秒（PBRotate 回执账口径）──')
     missing = []
     for n, v in zip(DOT_NAME, trio):
