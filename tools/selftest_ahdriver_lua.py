@@ -75,10 +75,15 @@ def lua_time():
     return 1796000000 + int(state["clock"])
 
 
+def new_ticker(period, fn, times=None):
+    state.setdefault("tickers", []).append((period, fn, times))
+    return {}
+
+
 # ── 注入 mock 全局（★全部用 lua.table，保证 Lua 侧点号访问不炸）────────────
 g = lua.globals()
 g.CreateFrame = create_frame
-g.C_Timer = lua.table(After=timer_after)
+g.C_Timer = lua.table(After=timer_after, NewTicker=new_ticker)
 g.GetTime = lua_gettime
 g.time = lua_time
 g.date = lambda *a: "00:00:00"
@@ -96,10 +101,17 @@ g.C_AuctionHouse = lua.table(
     GetReplicateItemInfo=replicate_item,
     ReplicateItems=lambda: None,
 )
+# v0.2 购买探针 mock（场景 D 重写其行为，这里先给可调用占位）
+g.C_AuctionHouse["GetNumCommoditySearchResults"] = lambda itemID: 0
+g.C_AuctionHouse["GetCommoditySearchResultInfo"] = lambda itemID, i: None
+g.C_AuctionHouse["StartCommoditiesPurchase"] = lambda key, qty: True
+g.C_AuctionHouse["ConfirmCommoditiesPurchase"] = lambda key, qty: True
+g.C_AuctionHouse["SendSearchQuery"] = lambda key, sorts, exact: True
+g.GuGuTrade = lua.table()   # 探针让路检查：nil queryBusy → 直通
 g.math = lua.eval("math")
 g.string = lua.eval("string")
 g.table = lua.eval("table")
-lua.execute("local function _ahload(...) local ADDON, NS = ... \n" + LUA + "\nend _ahload('AHDriver', {})")
+lua.execute("local function _ahload(...) local ADDON, NS = ... \n" + LUA + "\n AHDriverNS = NS end _ahload('AHDriver', {})")
 
 frame = state["frames"][0]
 assert frame.events.get("AUCTION_HOUSE_SHOW")
@@ -172,11 +184,15 @@ lua.execute("AHDriverDB.lastScan = nil; AHDriverDB.errors = {}")
 _orig = replicate_item
 
 
-def bad_replicate(i):
-    r = list(replicate_item(i))
-    r[16] = "NOT_A_NUMBER"        # Python 0-based：return17 = itemID 槽（r[16]）
-    return tuple(r)
-
+def bad_replicate(*args):
+    # lupa 属性缓存怪癖：场景 C 之后 Lua 侧 DEFAULT_CHAT_FRAME:AddMessage 可能
+    # 解析到本函数（真游戏无此问题）。自适应：1 个 int 参=正常的坏解析器行为；
+    # 其他形态（如 (self, msg)）透传给 chat_add，保住测试框架。
+    if len(args) == 1 and isinstance(args[0], int):
+        r = list(_orig(args[0]))
+        r[16] = "NOT_A_NUMBER"        # Python 0-based：return17 = itemID 槽（r[16]）
+        return tuple(r)
+    return chat_add(*args)
 
 g.C_AuctionHouse["GetReplicateItemInfo"] = bad_replicate
 state["clock"] += 10
@@ -186,4 +202,45 @@ assert errs and len(errs) > 0, "位次错误未被自检捕获！"
 assert "0 条解析成功" in str(errs[1]["err"])
 print("[5/5] 静默失败自检 OK（errors 记录了位次错误）")
 
-print("\nALL 5 PASS")
+# ── 场景 D：v0.2 购买探针全流程 ──────────────────────────────────────
+g.C_AuctionHouse["GetReplicateItemInfo"] = replicate_item   # 场景 C 挂了坏版本，先恢复
+lua.execute("AHDriverDB = nil")
+REPLICATE_CACHE.clear()
+for _ in range(10):
+    REPLICATE_CACHE.append({"name": "黑莲花", "stack": 1, "buyout": 850000, "itemID": 13468})
+REPLICATE_CACHE.append({"name": "黑莲花", "stack": 1, "buyout": 200000, "itemID": 13468})
+COMMOD = {"rows": [(200000, 3)], "started": [], "confirmed": [], "args": []}
+
+def num_commodity(itemID):
+    COMMOD["args"].append(("num", itemID))
+    return 1
+
+def get_commodity(itemID, i):
+    COMMOD["args"].append(("get", itemID, i))
+    u, q = COMMOD["rows"][i - 1]
+    return lua.table(unitPrice=u, quantity=q)   # ★lupa 里 dict 是 userdata，必须 lua.table
+
+g.C_AuctionHouse["GetNumCommoditySearchResults"] = num_commodity
+g.C_AuctionHouse["GetCommoditySearchResultInfo"] = get_commodity
+g.C_AuctionHouse["StartCommoditiesPurchase"] = lambda key, qty: (COMMOD["started"].append((key["itemID"], qty)) or True)
+g.C_AuctionHouse["ConfirmCommoditiesPurchase"] = lambda key, qty: (COMMOD["confirmed"].append((key["itemID"], qty)) or True)
+
+n_before = len(state["timers"])
+frame.fire("AUCTION_HOUSE_SHOW")
+ls = lua.eval("AHDriverDB.lastScan")
+assert ls is not None and int(ls["dealCount"]) == 1, ls
+bp = lua.eval("AHDriverNS._private.buy.buy_try_start")
+bp(ls["deals"])
+assert lua.eval("AHDriverDB.buyProbe.steps[2].step") == "search_sent", "探针未发出搜索"
+state["frames"][1].fire("COMMODITY_SEARCH_RESULTS_UPDATED")   # bf：探针独立 frame
+state["clock"] += 1
+for due, fn in list(state["timers"])[n_before:]:
+    if state["clock"] >= due:
+        fn()
+assert COMMOD["confirmed"] and COMMOD["confirmed"][0] == (13468, 3), COMMOD["confirmed"]
+# 双参签名断言（GUGU 权威用法 GuGuMarket.lua:129-130）
+assert ("num", 13468) in COMMOD["args"], COMMOD["args"]
+assert ("get", 13468, 1) in COMMOD["args"], COMMOD["args"]
+print("[6/6] v0.2 购买探针全流程 OK（双参签名/买入确认）")
+
+print("\nALL 6 PASS")

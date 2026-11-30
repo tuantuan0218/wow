@@ -209,7 +209,7 @@ local function do_evaluate(reason)
         db.lastScan = {
             at = time(), reason = reason, market = market_key(),
             replicateCount = n, parsedCount = lots_ok, dealCount = #rows, deals = rows,
-            version = "0.1.3",
+            version = "0.2.0",
         }
         msg(("扫描完成[%s]：%d 条挂单（解析 %d）→ %d 个候选"):format(reason, n, lots_ok, #rows))
         for i = 1, math.min(6, #rows) do
@@ -334,3 +334,179 @@ SlashCmdList["AHDRIVER"] = function(arg)
 end
 
 NS._private = { parse_replicate = parse_replicate, evaluate = evaluate, CFG = CFG }
+
+
+-- ══ v0.2.0 购买探针（单次 latch，白名单+硬上限）════════════════════════════
+--
+-- 定位：探明本服购买 API 可用性（门2/ADDON_ACTION_FORBIDDEN 未知数），顺带完成
+-- 第一笔真实套利买入。设计约束：
+--   · 每次 /reload 生命周期内最多 probe 一次，买成或失败即 latch，绝不循环买
+--   · 白名单 = 2026-11-30 从本地 GUGU 11-26 联盟全量扫描 itemCatalog 解码的高
+--     流通材料（注意：本服 ID 有偏移，黑莲花=13468 而非经典 7078，7078=火焰精华）
+--   · 单笔上限 PROBE_CAP_G=20G；ROI 门槛 0.5（比评估层 0.35 更严）
+--   · 全程 pcall + 分步落盘 AHDriverDB.buyProbe.steps，失败也留证据
+
+local BUY = {
+    ENABLED = true,       -- 用户 2026-11-30 明确指令「直接上自动执行」
+    PROBE_CAP_G = 20,     -- 单笔花费上限（铜）
+    ROI_MIN_BUY = 0.5,    -- 买入 ROI 门槛
+    MAX_BUYS = 2,         -- 每次 /reload 生命周期最多成交笔数
+    WHITELIST = {
+        [13468]=true,  -- 黑莲花
+        [12360]=true,  -- 奥金锭
+        [12363]=true,  -- 奥术水晶
+        [14047]=true,  -- 符文布
+        [14344]=true,  -- 大块魔光碎片
+        [7076]=true,   -- 大地精华
+        [7080]=true,   -- 水之精华
+        [7082]=true,   -- 空气精华
+        [7078]=true,   -- 火焰精华
+        [12808]=true,  -- 死灵精华
+        [16203]=true,  -- 强效不灭精华
+        [12359]=true,  -- 瑟银锭
+        [14342]=true,  -- 月布
+        [13463]=true,  -- 梦叶草
+        [13465]=true,  -- 山鼠草
+    },
+}
+
+local buyState = nil   -- nil=idle; {phase=..., itemID=..., ...}
+local buysDone = 0
+
+local function blog(step, fields)
+    local db = dbg()
+    db.buyProbe = db.buyProbe or { steps = {} }
+    local rec = { at = time(), step = step }
+    for k, v in pairs(fields or {}) do rec[k] = v end
+    local st = db.buyProbe.steps
+    st[#st + 1] = rec
+    if #st > 40 then table.remove(st, 1) end
+    msg("购买探针[" .. step .. "] " .. (fields and fields.detail or ""))
+end
+
+-- 搜索 → 等结果 → 择优买入 的静止式小状态机
+local function buy_begin(itemID, unitCapCopper, refUnit)
+    if not (C_AuctionHouse and C_AuctionHouse.SendSearchQuery) then
+        blog("skip", { detail = "C_AuctionHouse.SendSearchQuery 缺失" })
+        return false
+    end
+    -- GUGU 通道让路：核价忙/仲裁锁定时 0.7s 后重试（搜索请求共享通道，抢先会串线）
+    local g = GuGuTrade
+    if g and (g.queryBusy or (g.AuctionWorkBlocked and g.AuctionWorkBlocked())) then
+        blog("yield", { detail = "GUGU 通道忙，0.7s 后重试" })
+        C_Timer.After(0.7, function() buy_begin(itemID, unitCapCopper, refUnit) end)
+        return "retry"
+    end
+    local key = { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
+    local ok, err = pcall(C_AuctionHouse.SendSearchQuery, key, {}, true)
+    blog("search_sent", { itemID = itemID, ok = ok, detail = err and tostring(err) or ("cap=" .. math.floor(unitCapCopper / 10000) .. "G") })
+    if not ok then return false end
+    buyState = { phase = "waiting_results", itemID = itemID, key = key,
+                 unitCap = unitCapCopper, refUnit = refUnit, sentAt = GetTime() }
+    return true
+end
+
+local function buy_on_results()
+    if not buyState or buyState.phase ~= "waiting_results" then return end
+    local st = buyState
+    -- ★ GUGU 权威签名（GuGuMarket.lua:129-130）：两个接口都要 itemID 首参
+    local n = 0
+    local okn, cnt = pcall(C_AuctionHouse.GetNumCommoditySearchResults, st.itemID)
+    if okn and type(cnt) == "number" then n = cnt end
+    if n == 0 then
+        blog("no_results", { itemID = st.itemID, detail = "商品搜索 0 结果（可能非商品类物品）" })
+        buyState = nil
+        return
+    end
+    -- 找最低单价档
+    local bestIdx, bestUnit, bestQty = nil, math.huge, 0
+    for i = 1, n do
+        local ok, info = pcall(C_AuctionHouse.GetCommoditySearchResultInfo, st.itemID, i)
+        if ok and type(info) == "table" and info.unitPrice and info.unitPrice > 0 then
+            if info.unitPrice < bestUnit then
+                bestUnit, bestIdx, bestQty = info.unitPrice, i, (info.quantity or 0)
+            end
+        end
+    end
+    if not bestIdx then
+        blog("parse_fail", { itemID = st.itemID, detail = "结果解析失败" })
+        buyState = nil
+        return
+    end
+    blog("results", { itemID = st.itemID, unit = math.floor(bestUnit), qty = bestQty,
+                      detail = ("最低单价 %.2fG（上限 %.2fG）"):format(bestUnit / 10000, st.unitCap / 10000) })
+    if bestUnit > st.unitCap then
+        blog("skip", { itemID = st.itemID, detail = "最低单价超探针上限，不买" })
+        buyState = nil
+        return
+    end
+    local qty = math.min(bestQty, 5)   -- 探针最多吃 5 件
+    blog("purchase_attempt", { itemID = st.itemID, qty = qty, detail = "StartCommoditiesPurchase" })
+    local okP, errP = pcall(C_AuctionHouse.StartCommoditiesPurchase, st.key, qty)
+    if not okP then
+        blog("purchase_error", { itemID = st.itemID, detail = "StartCommoditiesPurchase 抛错: " .. tostring(errP) })
+        buyState = nil
+        return
+    end
+    buyState = { phase = "confirming", itemID = st.itemID, key = st.key, qty = qty, unit = bestUnit }
+    -- 确认（等 owners 更新后确认；用定时器兜底直接确认）
+    C_Timer.After(0.6, function()
+        if not buyState or buyState.phase ~= "confirming" then return end
+        local okC, errC = pcall(C_AuctionHouse.ConfirmCommoditiesPurchase, buyState.key, buyState.qty)
+        blog("purchase_confirmed", { itemID = buyState.itemID, ok = okC,
+            detail = okC and ("已确认买入 " .. buyState.qty .. " 件") or ("Confirm 抛错: " .. tostring(errC)) })
+        buysDone = buysDone + 1
+        buyState = nil
+    end)
+end
+
+local function buy_try_start(deals)
+    if not BUY.ENABLED then return end
+    if buysDone >= BUY.MAX_BUYS then return end
+    local db = dbg()
+    if db.buyProbe and db.buyProbe.done then return end   -- 探针 latch：一次生命周期一轮
+    local had_retry = false   -- GUGU 忙是瞬态：全候选 retry 时绝不 latch，等下轮 ticker
+    for _, d in ipairs(deals or {}) do
+        -- ★ evaluate() 的输出字段是 roi/lowest/median（不是 expected_roi/buy_unit_copper）
+        if BUY.WHITELIST[d.itemID] and d.roi >= BUY.ROI_MIN_BUY
+            and d.lowest <= BUY.PROBE_CAP_G * 10000 then
+            blog("start", { itemID = d.itemID, roi = d.roi,
+                detail = ("白名单 %s ROI=%d%% 买价=%.2fG 参考=%.2fG"):format(
+                    d.name or d.itemID, math.floor(d.roi * 100),
+                    d.lowest / 10000, d.median / 10000) })
+            local ret = buy_begin(d.itemID, math.min(d.lowest, BUY.PROBE_CAP_G * 10000), d.median)
+            if ret == true then
+                return
+            elseif ret == "retry" then
+                had_retry = true
+            end
+        end
+    end
+    if not had_retry then
+        db.buyProbe = db.buyProbe or {}
+        db.buyProbe.done = true
+        db.buyProbe.note = "本轮无可买白名单候选"
+    end
+end
+
+-- 独立 frame 监听商品搜索结果（不复用主 OnEvent 链，避免 GetScript 脆弱性）
+local bf = CreateFrame("Frame")
+bf:RegisterEvent("COMMODITY_SEARCH_RESULTS_UPDATED")
+bf:SetScript("OnEvent", function(_, event)
+    if event == "COMMODITY_SEARCH_RESULTS_UPDATED" then
+        buy_on_results()
+    end
+end)
+
+-- do_evaluate 落盘 lastScan 后触发探针：轮询（评估器是 local 作用域，钩不进）
+local lastScanSeenAt = nil
+C_Timer.NewTicker(2, function()
+    local db = dbg()
+    if not db.lastScan or not db.lastScan.deals then return end
+    if db.lastScan.at == lastScanSeenAt then return end
+    lastScanSeenAt = db.lastScan.at
+    if time() - (db.lastScan.at or 0) < 30 then
+        buy_try_start(db.lastScan.deals)
+    end
+end, 180)   -- 最多轮询 180 次（6 分钟），避免永久驻留
+NS._private.buy = { buy_try_start = buy_try_start, buy_on_results = buy_on_results, BUY = BUY }
