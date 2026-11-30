@@ -11,6 +11,10 @@
 --   · 差价评估只用订单薄自身：最低单价 vs 全簿中位/P25（第一版无外部历史）
 --   · 花钱动作（购买/上架）本版物理不存在：BUY_ENABLED 恒 false，无购买代码路径
 --   · 所有 pcall 保护：任何报错进 AHDriverDB.errors，绝不炸 UI
+--
+-- ★ 已知行为（2026-11-30 记录）：首次全量解析是单帧遍历全部挂单
+--   （~40 万条 GetReplicateItemInfo），客户端会冻结数秒——GUGU 的 stall 守卫
+--   也只是提示不终止，属可接受代价。若未来卡顿不可接受，再改分片解析。
 
 local ADDON, NS = ...
 
@@ -158,6 +162,30 @@ local function replicateCount()
     return (ok and type(n) == "number" and n > 0) and n or 0
 end
 
+
+-- 市场标记（思路抄 GUGU GuGuCore.DetectAuctionHouse）：
+-- 拍卖师 NPC 的阵营就是当前 AH 的市场归属（联盟/部落/中立）。
+-- 没有它，同会话内从联盟 AH 换到中立 AH 时，残留的 replicate 缓存会被
+-- open_with_cache 当新报告落盘——联盟价格标签贴到中立市场上。
+local function market_key()
+    local realm = GetRealmName and GetRealmName() or "?"
+    local npcSide = UnitFactionGroup and select(1, UnitFactionGroup("npc")) or nil
+    local map = 0
+    if C_Map and C_Map.GetBestMapForUnit then
+        local ok, m = pcall(C_Map.GetBestMapForUnit, "player")
+        if ok and type(m) == "number" then map = m end
+    end
+    local side
+    if npcSide == "Alliance" or npcSide == "Horde" then
+        side = npcSide
+    elseif npcSide == "Neutral" then
+        side = "Neutral"
+    else
+        side = UnitFactionGroup and select(1, UnitFactionGroup("player")) or "UNKNOWN"
+    end
+    return realm .. "|" .. tostring(side) .. "|" .. tostring(map)
+end
+
 local function do_evaluate(reason)
     local ok, err, byItem, n, lots_ok = pcall(function()
         local byItem, n, lots_ok = parse_replicate()
@@ -179,9 +207,9 @@ local function do_evaluate(reason)
             return nil, nil, nil
         end
         db.lastScan = {
-            at = time(), reason = reason,
+            at = time(), reason = reason, market = market_key(),
             replicateCount = n, parsedCount = lots_ok, dealCount = #rows, deals = rows,
-            version = "0.1.2",
+            version = "0.1.3",
         }
         msg(("扫描完成[%s]：%d 条挂单（解析 %d）→ %d 个候选"):format(reason, n, lots_ok, #rows))
         for i = 1, math.min(6, #rows) do
@@ -219,10 +247,23 @@ local f = CreateFrame("Frame")
 f:RegisterEvent("AUCTION_HOUSE_SHOW")
 f:RegisterEvent("REPLICATE_ITEM_LIST_UPDATE")
 f:RegisterEvent("PLAYER_LOGOUT")
+
+
 f:SetScript("OnEvent", function(_, event)
     if event == "AUCTION_HOUSE_SHOW" then
-        -- 缓存已在（GUGU 扫过 / 上次会话遗留）→ 直接评估，不浪费请求
+        local db = dbg()
+        local mk = market_key()
+        -- 缓存已在（GUGU 扫过 / 上次会话遗留）→ 先验市场再评估
         if replicateCount() > 0 then
+            if db.lastScan and db.lastScan.market and db.lastScan.market ~= mk then
+                -- 残留缓存属于另一个市场：作废报告，不落脏数据
+                db.events = db.events or {}
+                db.events[#db.events + 1] = { at = time(), ev = "stale_cache_discarded",
+                    detail = ("缓存市场 %s ≠ 当前市场 %s，报告保留但标记过期"):format(db.lastScan.market, mk) }
+                db.lastScan.stale = true
+                msg("检测到缓存属于另一个市场（" .. db.lastScan.market .. "），不作为本次报告")
+                return
+            end
             do_evaluate("open_with_cache")
             return
         end
