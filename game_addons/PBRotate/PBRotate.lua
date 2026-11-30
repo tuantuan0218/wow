@@ -102,6 +102,23 @@ local function onCastEvent(event, unit, a, b, c)
     end
   elseif event == "UNIT_SPELLCAST_FAILED"
       or event == "UNIT_SPELLCAST_INTERRUPTED" then
+    -- ★2026-12-01 诊断（不改清账行为）：确认本服 FAILED 的参数位到底是什么。
+    -- 疑点：下方无条件 dotState.dots[589]=nil，若「痛已在身时再按589」也走 FAILED，
+    -- 则账被清 → decide 再判缺 → 再按 → 再清 = 4s 一次的连发死循环
+    -- （hist 实证 358898~358930 连发 9 次，间隔 4.0s=GCD）。
+    -- 3.3.5 规范是 (unitTarget, castGUID, spellID, failedType)，但本服参数位可能不同，
+    -- 所以先把四个参数全落 hist，跑一轮确认 b 是否 ==589，再改清账条件。
+    -- 注意：DOT_ID_TO_BASE 在此处是全局 nil（定义在 :890，铁律三），不可引用。
+    if unit == "player" then
+      pcall(function()
+        histN = histN + 1
+        hist[histN] = histN .. ":FAILED:" .. tostring(event)
+          .. " a=" .. tostring(a) .. " b=" .. tostring(b)
+          .. " c=" .. tostring(c)
+          .. " painRec=" .. tostring(dotState and dotState.dots
+            and dotState.dots[589] ~= nil)
+      end)
+    end
     if a then
       pendingCasts[a] = nil
       sentTargets[a] = nil
@@ -109,6 +126,10 @@ local function onCastEvent(event, unit, a, b, c)
     -- v11：痛无 CD，账本占位靠回执；施法失败/被打断不许占位，
     -- 立刻清账 → 下一拍 decide 重判缺痛并重试。
     -- 只清痛：瘟疫/拥抱的账本有真 CD 兜底，误清会让 CD 门失效。
+    -- ⚠ 待验证（2026-12-01）：此处不看 spellID 无条件清 589。若 FAILED 来自
+    -- 非痛技能（心爆沉默/被控打断），也会误清痛的账 → 痛被反复重按。
+    -- 诊断日志（上方 FAILED 分支）确认 b 参数语义后，再决定是否加
+    -- 「仅当 b 属于痛 rank 集合时才清」的条件（届时需把认族表前移）。
     dotState.dots[589] = nil
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
     onSpellcastSucceeded(unit, a, b)   -- 参数位：castGUID, spellID
