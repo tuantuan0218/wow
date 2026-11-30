@@ -65,28 +65,35 @@ def parse_dotsecs(s):
     return int(s[0:2]), int(s[2:4]), int(s[4:6])
 
 
-def parse_bpstate(s):
-    """v9|gt|fire|spirit|fort|shadow|mana|manamax|hp|hpmax|dead|combat|seen"""
-    if not isinstance(s, str) or not s.startswith('v9|'):
-        return None
-    p = s.split('|')
-    if len(p) < 13:
-        return None
+def bpstate_fields(s):
+    """解析 BPState → dict 或 None。
+    ★复用 buffprobe_live.parse_bpstate（防两处漂移，仓已踩过此坑：
+      verify_dot 复用 pixelbridge.parse_dotsecs 同一教训）。
+      支持 v9 与 v10；v10 额外带 tseen / tgtdots（目标光环真值）。
+    """
     try:
-        f = [float(x) for x in p[1:12]]
-    except ValueError:
+        from buffprobe_live import parse_bpstate
+    except ImportError:
         return None
-    return {'gt': f[0], 'mana': f[5], 'hp': f[7], 'hpmax': f[8],
-            'dead': bool(f[9]), 'combat': bool(f[10]),
-            'seen': [n for n in p[12].split(';') if n]}
+    d = parse_bpstate(s)
+    if not d:
+        return None
+    return {'gt': d['gt'], 'mana': d['mana'], 'hp': d['hp'],
+            'hpmax': d['hpmax'], 'dead': d['dead'], 'combat': d['combat'],
+            'seen': [n for n in (d['seen'] or '').split(';') if n],
+            'ver': d.get('ver'), 'tgtdots': d.get('tgtdots'),
+            'tseen': d.get('tseen')}
 
 
 def sample(gr):
-    """读一拍 → dict（含 abort 原因）。"""
+    """读一拍 → dict（含 abort 原因）。
+    ★目标 DoT 直接读 BPState 原串解析（不经 buffprobe_state.json 往返），
+      避免 json int→str 键序列化陷阱；json 那份保持只服务 keeper 既有字段。
+    """
     try:
         nxt = gr.read_number('PBRNextSpellID')
         dts = gr.read_string('PBRDotSecs')
-        bp = parse_bpstate(gr.read_string('BPState'))
+        bp = bpstate_fields(gr.read_string('BPState'))
     except Exception as e:
         return {'err': f'读取异常: {e}'}
     trio = parse_dotsecs(dts)
@@ -96,6 +103,24 @@ def sample(gr):
         r['err'] = ('PBRDotSecs 不存在（PBRotate 未加载/被禁用）'
                     if dts is None else f'PBRDotSecs 格式异常: {dts!r}')
     return r
+
+
+def target_dots(bp):
+    """从 BPState v10 的 tgtdots 段 → {589: bool, 2944: bool, 15286: bool}。
+    v9 串（无目标段）→ None（不可判，不代表缺失）。"""
+    if not bp:
+        return None
+    raw = bp.get('tgtdots')
+    if not isinstance(raw, str) or not raw:
+        return None
+    try:
+        from buffprobe_live import parse_tgtdots
+    except ImportError:
+        return None
+    m = parse_tgtdots(raw)
+    if not m:
+        return None
+    return m
 
 
 def classify(r):
@@ -124,6 +149,10 @@ def render(r):
     if trio:
         line += '  → ' + '  '.join(
             f'{n}={v:2d}s' for n, v in zip(DOT_NAME, trio))
+    tm = target_dots(bp)
+    if tm:
+        line += '  目标DoT[' + ''.join(
+            ('1' if tm.get(b) else '0') for b in DOT_BASE) + ']'
     return line
 
 
@@ -132,7 +161,17 @@ def report(r, okay):
     if not okay:
         print(f'  ⏸ 不可判（{r.get("why", "")}）')
         return
-    print('  ── DoT 状态（PBRotate 回执账口径）──')
+    tm = target_dots(r['bp'])
+    if tm:
+        print('  ── 目标 DoT 在场（游戏 UnitAura 真值，BPState v10）──')
+        for base, n in zip(DOT_BASE, DOT_NAME):
+            mark = '✓ 在场' if tm.get(base) else '✗ 不在身'
+            print(f'  {mark}  {DOT_FULL[n]}')
+        print('  （真值通道，无剩余秒：铁律一禁读 expirationTime）\n')
+    else:
+        print('  ── 目标 DoT 在场：不可判 ──')
+        print('  （BPState 无 tgtdots 段 = v9 插件，需 /reload 加载 v10）\n')
+    print('  ── DoT 剩余秒（PBRotate 回执账口径）──')
     missing = []
     for n, v in zip(DOT_NAME, trio):
         if v > 0:

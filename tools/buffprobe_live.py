@@ -73,10 +73,19 @@ def find_wow_pid():
 
 
 def parse_bpstate(s):
-    """解析 v9 BPState 打包串 → dict 或 None（版本门：必须 v9| 开头）。
-    格式：v9|gt|fire|spirit|fort|shadow|mana|manamax|hp|hpmax|dead|combat|seen
+    """解析 BPState 打包串 → dict 或 None（版本门：v9| 或 v10|）。
+    v9 格式：v9|gt|fire|spirit|fort|shadow|mana|manamax|hp|hpmax|dead|combat|seen
+    v10 追加：|tseen|tgtdots（目标光环名 + DoT 三族在场位）
+      tgtdots 格式 "589=1;2944=0;15286=1;"（1=在场，0=不在）
+    ★向后兼容：v9 串仍然解析，tseen/tgtdots 为 None。
     """
-    if not isinstance(s, str) or not s.startswith('v9|'):
+    if not isinstance(s, str):
+        return None
+    if s.startswith('v10|'):
+        ver = 10
+    elif s.startswith('v9|'):
+        ver = 9
+    else:
         return None
     parts = s.split('|')
     if len(parts) < 13:
@@ -85,10 +94,33 @@ def parse_bpstate(s):
         f = [float(x) for x in parts[1:12]]
     except ValueError:
         return None
-    return {'gt': f[0], 'fire': f[1], 'spirit': f[2], 'fort': f[3],
-            'shadow': f[4], 'mana': f[5], 'manamax': f[6], 'hp': f[7],
-            'hpmax': f[8], 'dead': bool(f[9]), 'combat': bool(f[10]),
-            'seen': parts[12]}
+    d = {'gt': f[0], 'fire': f[1], 'spirit': f[2], 'fort': f[3],
+         'shadow': f[4], 'mana': f[5], 'manamax': f[6], 'hp': f[7],
+         'hpmax': f[8], 'dead': bool(f[9]), 'combat': bool(f[10]),
+         'seen': parts[12], 'ver': ver,
+         'tseen': None, 'tgtdots': None}
+    if ver >= 10 and len(parts) >= 15:
+        d['tseen'] = parts[13]
+        d['tgtdots'] = parts[14]
+    return d
+
+
+def parse_tgtdots(s):
+    """'589=1;2944=0;15286=1;' → {589: True, 2944: False, 15286: True}；异常→None"""
+    if not isinstance(s, str) or not s:
+        return None
+    out = {}
+    for seg in s.split(';'):
+        if not seg:
+            continue
+        k, sep, v = seg.partition('=')
+        if not sep:
+            return None
+        try:
+            out[int(k)] = (v == '1')
+        except ValueError:
+            return None
+    return out or None
 
 
 def normalize(rec, last_gt):
@@ -101,7 +133,14 @@ def normalize(rec, last_gt):
            'hp': rec.get('hp'), 'hpmax': rec.get('hpmax'),
            'dead': rec.get('dead'), 'combat': rec.get('combat'),
            'fire': rec.get('fire'), 'spirit': rec.get('spirit'),
-           'fort': rec.get('fort'), 'shadow': rec.get('shadow')}
+           'fort': rec.get('fort'), 'shadow': rec.get('shadow'),
+           # ★2026-12-01 目标 DoT 通道（v10；v9 串下两者为 None）
+           # tgtdots 的 key 统一成 str（json 会把手 int 键转 str，
+           # 如果同时存在两种形态，下游 "589" vs 589 索引必错）
+           'tseen': rec.get('tseen_list'),
+           'tgtdots': ({str(k): v for k, v in rec['tgtdots_map'].items()}
+                       if rec.get('tgtdots_map') else None),
+           'ver': rec.get('ver')}
     gt = out['gt']
     advanced = last_gt is None or gt > last_gt + 0.05   # 至少推 50ms
     out['fresh'] = bool(advanced)
@@ -113,18 +152,23 @@ def normalize(rec, last_gt):
 def poll_once(gr, last_gt=None):
     """读一拍 → (归一化 dict 或 None, 原始gt)。gr 为 GlobalReader。
     last_gt：上一拍 gt，用于 fresh 判定（None=首拍，视为新鲜）。"""
-    # ① v9 优先：BPState 打包串（一个 TString 读，最稳）
+    # ① BPState 优先：打包串（一个 TString 读，最稳）；v9/v10 均支持
     try:
         bp = gr.read_string('BPState')
         if bp:
             d = parse_bpstate(bp)
             if d:
                 names = [n for n in d['seen'].split(';') if n]
+                tnames = ([n for n in d['tseen'].split(';') if n]
+                          if d.get('tseen') else None)
+                tgtdots = parse_tgtdots(d.get('tgtdots'))
                 rec = {'src': 'BPState', 'gt': d['gt'], 'err': '',
                        'seen_list': names, 'fire': d['fire'], 'spirit': d['spirit'],
                        'fort': d['fort'], 'shadow': d['shadow'], 'mana': d['mana'],
                        'manamax': d['manamax'], 'hp': d['hp'], 'hpmax': d['hpmax'],
-                       'dead': d['dead'], 'combat': d['combat']}
+                       'dead': d['dead'], 'combat': d['combat'],
+                       'ver': d.get('ver'), 'tseen_list': tnames,
+                       'tgtdots_map': tgtdots}
                 return normalize(rec, last_gt)
     except Exception:
         pass
