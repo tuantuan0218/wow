@@ -143,6 +143,21 @@ end
 function onSpellcastSucceeded(unit, castGUID, spellID)
   if unit ~= "player" then return end
   stats.castAll = (stats.castAll or 0) + 1
+  -- ★2026-12-01 决定性实验：本服 SUCCEEDED 的 spellID 到底是什么？
+  -- 背景：castAll=584 而 cast=140（444 次未匹配）+ recAttr=175（归因兜底）
+  -- + recSkip 字段不存在（→ 从未被判为 secret）。三者互斥，只能靠原值定案。
+  -- 若 spellID 是明文但不在 DOTS 表 → rank 表过期（改表）；
+  -- 若是 secret → 「按 spellID 过滤」类修法全部不成立（换路线）。
+  pcall(function()
+    local okSec, isSec = pcall(function()
+      return isSecret(spellID)
+    end)
+    histN = histN + 1
+    hist[histN] = histN .. ":SUCC:" .. tostring(spellID)
+      .. " type=" .. type(spellID)
+      .. " secret=" .. tostring(okSec and isSec or "ERR")
+      .. " guid=" .. tostring(castGUID)
+  end)
   if not spellID then return end
   for _, sp in ipairs(DOTS) do
     for _, knownID in ipairs(sp.ids) do
