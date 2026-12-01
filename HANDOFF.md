@@ -2345,3 +2345,29 @@ is_refresh_pre/is_refresh 恒 False → press_char 恒 urgent=True；后台静�
 - 发键前不仅验前台，还要验「用户此刻在读哪个窗口」——本轮 /reload 七键打进 agent 终端提示符（用户在读会话，前台切换间隙变终端）
 - 区间 edit 会吞行（本次 10+ 次）：Lua/py 长文件改完必跑 ast/luaparser 双验证
 - lupa mock：Python dict 传 Lua 是 userdata 非 table（type(x)=='table' 假失败），必须 lua.table()
+
+════════════════════════════════════════════════════════
+### ★ 增量 51（2026-12-02）——AHDriver 激活核查 + 游戏在线纪律定案
+
+**用户裁决**：「没有必要的时候游戏不要在线」——游戏只在实弹需要时登录，用完即退。
+
+1. **活体版本实锤（pbread 内存直读）**：wow.exe pid 26344 已登录世界，但内存
+   `AHDriverDB.lastScan.version = 0.2.0`（at=12-01 06:51）——不是落盘滞后，/rl 真的从未发生。
+   「落盘 0.2.0 不代表内存没激活」的假设被否：v0.2.0 活体在跑。
+2. **后台进程现状**：buff_keeper（旧 pid 31820）与 auto_recover 均已死——
+   框污染源不存在（开聊天框不用再挂起 keeper）；aura_reader/buffprobe_live 仍在跑（只读内存）。
+3. **RL 宏按钮找到了（修正增量 50 的盲扫结论）**：右下特殊条有「测试 / RL」两键，
+   RL 即账户宏 /reload。但它被任务栏遮挡（WindowFromPoint 命中 Shell_TrayWnd），
+   鼠标点不到；键位绑定未知。盲扫当时「没放上动作条」结论修正为「在，但点不到」。
+4. **角色站位**：点击世界时误选 target「拍卖师亚克瑞」——角色就站在暴风城拍卖行门口。
+   下次登录无需移动，直接与拍卖师互动即可开 AH。
+5. **退出游戏通道定案**：ESC 菜单「退出游戏」按钮点击三次未生效（焦点竞态+按钮位次漂移），
+   `PostMessageW(hwnd, WM_CLOSE)` 一次成功——等同点右上 ×，SavedVariables 正常落盘。
+   **以后关游戏直接 WM_CLOSE，不要走菜单点击。**
+6. **焦点竞态注意**：本轮工具调用间隙前台被切回用户窗口 3 次，click 全靠
+   `ensure_focus→立即点击` 同回合完成才成功；菜单类操作必须截图与点击同回合，跨回合坐标必漂。
+7. **下次登录的标准流程（v0.3.9 自动激活，无需 /rl）**：
+   登录 → 与拍卖师互动开 AH → 等扫描落 `lastScan.version=0.3.9`（pbread 验活）→
+   `python tools/ahd_probe_reader.py` 看通道 → 交易后 WM_CLOSE 退出落盘 → preflight 全绿。
+   注意：preflight 的「激活」判据读落盘，需要一次退出落盘后才会转绿，属正常时序。
+════════════════════════════════════════════════════════
