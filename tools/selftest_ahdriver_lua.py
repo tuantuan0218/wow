@@ -139,7 +139,13 @@ C_AuctionHouse = {
     end,
     PostCommodity = function(location, duration, qty, unit)
         H.calls.post_commod[#H.calls.post_commod + 1] =
-            { bag = location.bag, slot = location.slot, qty = qty, unit = unit }
+            { bag = location.bag, slot = location.slot, qty = qty, unit = unit, duration = duration }
+        return true
+    end,
+    PostItem = function(location, duration, qty, bid, buyout)
+        H.calls.post_item[#H.calls.post_item + 1] =
+            { bag = location.bag, slot = location.slot, qty = qty, bid = bid, buyout = buyout,
+              duration = duration }
         return true
     end,
     PostItem = function(location, duration, qty, bid, buyout)
@@ -257,7 +263,7 @@ assert lua.eval("H.deals()[1].itemID") == 20001
 assert lua.eval("H.deals()[1].lowest") == 20000, lua.eval("H.deals()[1].lowest")
 assert lua.eval("H.deals()[1].median") == 100000
 assert abs(lua.eval("H.deals()[1].roi") - 0.8) < 0.01
-assert lua.eval("AHDriverDB.lastScan.version") == "0.3.2"
+assert lua.eval("AHDriverDB.lastScan.version") == "0.3.3"
 print("[A] 18 字段解包 + 缓存直评 OK（lowest=20000 median=100000 roi=0.8）")
 
 # ══ 场景 B：流式事件静止判定 ═══════════════════════════════════════════════
@@ -537,5 +543,46 @@ attempt = lua.eval("H.has_step('post_attempt')")
 assert "WATCH" in attempt["detail"], attempt["detail"]
 print(f"[N] 装备定价用 WATCH 公平价 OK（自评中位 {scan_median} 被忽略，挂 69570）")
 
-print("\nALL 14 PASS")
+# ══ 场景 O：非终态重试超限 → 会话内 give_up（不写持久 sellDone）═════════════
+lua = new_env()
+book(lua, [(13468, 1, 850000, "黑莲花")] * 10 + [(13468, 1, 200000, "黑莲花")])
+lua.execute("H.commodity[13468] = { { 200000, 3 } }")
+auction_show(lua)
+eval_now(lua)
+lua.execute("H.fire_one('COMMODITY_SEARCH_RESULTS_UPDATED')")
+lua.execute("H.advance(1)")
+# 公平价由 lastScan median 提供（200000？不——商品通道用的就是 deal median 850000）
+# 制造「下限>上限」：买入 unit 极高，改 purchases[1].unit = 800000 → 下限 1.2G > 上限 0.85G
+lua.execute("AHDriverDB.purchases[1].unit = 800000")
+lua.execute("H.bags[0] = { [1] = { itemID = 13468, stackCount = 3, isBound = false } }")
+for _ in range(5):                       # MAX_RETRIES=5 次 retry
+    lua.execute("H.tick()")
+    lua.execute("H.clock = H.clock + 10")
+assert len(lua.eval("AHDriverDB.sellDone or {}")) == 0, "retry 不该写持久 sellDone"
+assert lua.eval("#H.calls.post_commod") == 0, "定价不可算还发了 Post"
+lua.execute("H.tick()")                  # 第 6 次 → give_up
+assert lua.eval("H.has_step('sell_give_up')") is not None, lua.eval("H.step_names()")
+n_price = sum(1 for s in lua.eval("H.steps()").values() if s["step"] == "sell_skip_price")
+assert n_price == 5, n_price             # 恰好 5 次，不无限刷
+lua.execute("H.tick(); H.clock = H.clock + 10; H.tick()")
+n_price2 = sum(1 for s in lua.eval("H.steps()").values() if s["step"] == "sell_skip_price")
+assert n_price2 == 5, (n_price2, n_price)  # give_up 后不再尝试
+print("[O] 非终态重试超限 → give_up 会话内生效、不写持久、不刷屏 OK")
+
+# ══ 场景 P：跨 /rl ——sellDone 持久化后同一笔不重复处理 ════════════════════
+lua = new_env()
+lua.execute("""
+AHDriverDB.lastScan = { version = "0.3.2", at = 1796079064, seq = 1,
+                        deals = { { itemID = 13468, median = 850000 } } }
+AHDriverDB.purchases = { { seq = 1, at = 1796079065, itemID = 13468,
+                           channel = "commodity", unit = 200000, qty = 3 } }
+AHDriverDB.sellDone = { [1] = true }   -- 上一生命期已挂出
+H.bags[0] = { [1] = { itemID = 13468, stackCount = 3, isBound = false } }
+H.tick()
+""")
+assert lua.eval("#H.calls.post_commod") == 0, "已持久 latch 的笔被重复挂出"
+assert lua.eval("H.has_step('post_attempt')") is None
+print("[P] 跨 /rl 持久 sellDone OK（同一笔不再重复挂）")
+
+print("\nALL 16 PASS")
 

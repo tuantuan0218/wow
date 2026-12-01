@@ -216,7 +216,7 @@ local function do_evaluate(reason)
         db.lastScan = {
             at = time(), seq = db.scanSeq, reason = reason, market = market_key(),
             replicateCount = n, parsedCount = lots_ok, dealCount = #rows, deals = rows,
-            version = "0.3.2",
+            version = "0.3.3",
         }
         msg(("扫描完成[%s]：%d 条挂单（解析 %d）→ %d 个候选"):format(reason, n, lots_ok, #rows))
         for i = 1, math.min(6, #rows) do
@@ -902,12 +902,16 @@ local SELL = {
     RATIO = 0.9,          -- 挂价 = 公平价 × 0.9
     PROFIT_FLOOR = 1.5,   -- 挂价下限 = 买入单价 × 1.5
     MAX_POSTS = 1,        -- 每笔买入最多挂几次
+    MAX_RETRIES = 5,      -- 非终态（定价不可算/Post 抛错）每会话重试上限，跨 /rl 重置
     DURATION = 1,         -- 1=12h（短挂省押金，探针定位）
 }
 local postsDone = 0
--- latch 表：seq → true。不用单个值（多笔买入会互相覆盖），
--- 也不用 time()（1 秒分辨率，同秒两笔会互撞）。seq 是 record_purchase 的自增号。
-local sellLatched = {}
+local sellGivenUp = {}   -- seq → 本会话已放弃（不写持久，跨 /rl 重新获得机会）
+-- latch 持久化在 AHDriverDB.sellDone[seq]（跨 /rl 生存）。
+-- 用内存表会在每次 /rl 后让全部 purchases 重新成为候选——若本服
+-- 要求 ConfirmPost* 才真正执行（物品留包），就会每个 /rl 重挂一张。
+-- 挂出成功后物品离包，bag_find 找不到 → 天然跳过；取消拍卖回包后
+-- 允许重挂是期望行为（重挂），latch 只防"同一笔未处理完被反复触发"。
 
 local function bag_find(itemID)
     -- 返回 {bag=, slot=, count=, isBound=} 或 nil（C_Container 权威，legacy 回退）
@@ -951,28 +955,33 @@ local function sell_price_for(itemID, channel, boughtUnit)
     return math.min(math.max(math.floor(fair * SELL.RATIO), low), high), nil, src
 end
 
--- 单笔挂出：成功/失败/跳过都返回 true 表示"该笔已处理完"（调用方据此推进）
-local function sell_one(lp, loc)
+-- 单笔挂出。返回 "done"（终态，写持久 latch）或 "retry"（瞬态，会话内有限重试）。
+-- ★ 终态只有两种：挂出成功；魂绑（永远不能挂）。其余一律 retry——
+--   定价不可算可能因公平价数据更新而恢复（新扫描/WATCH 刷新），
+--   Post 抛错可能是限流/瞬态。把 retry 也持久化的后果：买入后公平价
+--   下移 → 永久跳过 → 货永远卡包里（资金锁定），比不持久化更差。
+local function sell_one(lp, loc, attempt)
     if loc.isBound then
         blog("sell_skip_bound", { itemID = lp.itemID, seq = lp.seq,
             detail = "包内该物品魂绑/锁定，不能挂" })
-        return true
+        return "done"
     end
     local price, why, src = sell_price_for(lp.itemID, lp.channel, lp.unit)
     if not price then
-        blog("sell_skip_price", { itemID = lp.itemID, seq = lp.seq, detail = why })
-        return true
+        blog("sell_skip_price", { itemID = lp.itemID, seq = lp.seq, attempt = attempt,
+            detail = why .. ("（第 %d/%d 次）"):format(attempt, SELL.MAX_RETRIES) })
+        return "retry"
     end
     if not (ItemLocation and ItemLocation.CreateFromBagAndSlot) then
-        blog("sell_skip_api", { itemID = lp.itemID, seq = lp.seq,
+        blog("sell_skip_api", { itemID = lp.itemID, seq = lp.seq, attempt = attempt,
             detail = "ItemLocation 不可用（legacy 客户端）" })
-        return true
+        return "retry"
     end
     local okL, location = pcall(ItemLocation.CreateFromBagAndSlot, loc.bag, loc.slot)
     if not okL or not location then
-        blog("sell_skip_api", { itemID = lp.itemID, seq = lp.seq,
+        blog("sell_skip_api", { itemID = lp.itemID, seq = lp.seq, attempt = attempt,
             detail = "CreateFromBagAndSlot 抛错" })
-        return true
+        return "retry"
     end
     local qty = math.min(loc.count, lp.channel == "commodity" and BUY.MAX_UNITS or 1)
     local okP, errP
@@ -989,16 +998,18 @@ local function sell_one(lp, loc)
         okP, errP = pcall(C_AuctionHouse.PostItem, location, SELL.DURATION, qty, price * qty, price * qty)
     end
     if not okP then
-        blog("post_error", { itemID = lp.itemID, seq = lp.seq,
+        blog("post_error", { itemID = lp.itemID, seq = lp.seq, attempt = attempt,
             detail = "Post 抛错: " .. tostring(errP) })
-        return true
+        return "retry"
     end
     postsDone = postsDone + 1
     blog("post_sent", { itemID = lp.itemID, seq = lp.seq, channel = lp.channel,
         qty = qty, unit = price,
         detail = "挂单已下发（确认以包内数量减少/OWNED 更新为准）" })
-    return true
+    return "done"
 end
+
+local sellAttempts = {}   -- seq → 会话内已试次数（不持久化：跨 /rl 重新获得机会）
 
 local function sell_try()
     if postsDone >= SELL.MAX_POSTS * BUY.MAX_BUYS then return end
@@ -1007,16 +1018,29 @@ local function sell_try()
     if not list or #list == 0 then return end
     if buyState then return end                       -- 买入探针在跑，不抢
     if not ah_open() then return end
-    -- 按 seq 升序推进；每条未 latch 的都要试（一笔挂单不阻塞其他笔）
+    -- 按 seq 升序推进；每条未终态的都要试（一笔挂单不阻塞其他笔）
+    local done = db.sellDone or {}
     for _, lp in ipairs(list) do
         local key = lp.seq or lp.at
-        if not sellLatched[key] then
-            local loc = bag_find(lp.itemID)
-            if loc then                               -- 没进包就跳过，留着下次
-                if sell_one(lp, loc) then
-                    sellLatched[key] = true
+        if not done[key] then
+            if sellGivenUp[key] then
+                -- 本会话已放弃（不写持久）：公平价/瞬态错误可能下个 /rl 已恢复
+            elseif (sellAttempts[key] or 0) >= SELL.MAX_RETRIES then
+                sellGivenUp[key] = true
+                blog("sell_give_up", { itemID = lp.itemID, seq = key,
+                    detail = ("本会话重试 %d 次未果，等待下次 /rl 再试"):format(SELL.MAX_RETRIES) })
+            else
+                local n = (sellAttempts[key] or 0) + 1
+                local loc = bag_find(lp.itemID)
+                if loc then                           -- 没进包就跳过，留着下次
+                    sellAttempts[key] = n
+                    local verdict = sell_one(lp, loc, n)
+                    if verdict == "done" then
+                        db.sellDone = db.sellDone or {}
+                        db.sellDone[key] = true       -- 终态持久化：跨 /rl 不重复处理
+                    end
+                    return                            -- 一次 tick 只处理一笔，防同帧连发
                 end
-                return                                -- 一次 tick 只处理一笔，防同帧连发
             end
         end
     end
