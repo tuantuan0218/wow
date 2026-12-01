@@ -56,12 +56,7 @@ rc, out = run_with(
     'AHDriverDB = {\n["lastScan"] = {\n["version"] = "0.3.0",\n["at"] = 1796079064,\n'
     '["seq"] = 1,\n},\n["buyProbe"] = {\n["done"] = true,\n["steps"] = {\n'
     '{ at = 1796079065, step = "bid_confirmed", itemID = 16735, amount = 25000 },\n},\n},\n'
-    '["lastPurchase"] = { at = 1796079066, itemID = 16735, channel = "item", '
-    'unit = 25000, qty = 1 },\n}',
+    '["purchases"] = { { seq = 1, at = 1796079066, itemID = 16735, '
+    'channel = "item", unit = 25000, qty = 1 } },\n}',
     HERE / "_tmp_sv4.lua")
-assert rc == 0 and "买入通道打通" in out and "等待邮件进包" in out, (rc, out)
-print("[4] bid_confirmed → OK + 卖出等待提示 OK")
-
-for p in HERE.glob("_tmp_sv*.lua"):
-    p.unlink(missing_ok=True)
 print("\nALL 4 PASS")

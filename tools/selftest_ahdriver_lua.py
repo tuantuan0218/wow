@@ -257,7 +257,7 @@ assert lua.eval("H.deals()[1].itemID") == 20001
 assert lua.eval("H.deals()[1].lowest") == 20000, lua.eval("H.deals()[1].lowest")
 assert lua.eval("H.deals()[1].median") == 100000
 assert abs(lua.eval("H.deals()[1].roi") - 0.8) < 0.01
-assert lua.eval("AHDriverDB.lastScan.version") == "0.3.1"
+assert lua.eval("AHDriverDB.lastScan.version") == "0.3.2"
 print("[A] 18 字段解包 + 缓存直评 OK（lowest=20000 median=100000 roi=0.8）")
 
 # ══ 场景 B：流式事件静止判定 ═══════════════════════════════════════════════
@@ -435,8 +435,9 @@ auction_show(lua)
 eval_now(lua)
 lua.execute("H.fire_one('COMMODITY_SEARCH_RESULTS_UPDATED')")
 lua.execute("H.advance(1)")
-assert lua.eval("AHDriverDB.lastPurchase.itemID") == 13468, "成交未记录 lastPurchase"
-assert lua.eval("AHDriverDB.lastPurchase.unit") == 200000
+assert lua.eval("AHDriverDB.purchases[1].itemID") == 13468, "成交未记录 purchases"
+assert lua.eval("AHDriverDB.purchases[1].unit") == 200000
+assert lua.eval("AHDriverDB.purchases[1].seq") == 1
 # 邮件进包（bag0 slot1，3 件不绑）；公平价 = 本会话 deal median 850000
 lua.execute("H.bags[0] = { [1] = { itemID = 13468, stackCount = 3, isBound = false } }")
 lua.execute("H.tick()")   # 卖出 ticker（10s 周期）
@@ -450,7 +451,7 @@ assert lua.eval("H.has_step('post_sent')") is not None, lua.eval("H.step_names()
 # latch：再 tick 不重复挂
 lua.execute("H.tick()")
 assert lua.eval("#H.calls.post_commod") == 1, "卖出探针被重复触发"
-print("[J] 卖出主流程 OK（lastPurchase 记录 → 进包 → PostCommodity @765000 → latch）")
+print("[J] 卖出主流程 OK（purchases[1] → 进包 → PostCommodity @765000 → latch）")
 
 # ══ 场景 K：卖出守门（魂绑跳过）══════════════════════════════════════════════
 lua = new_env()
@@ -496,14 +497,45 @@ lua.execute("H.advance(1)")
 lua.execute("H.bags[0] = { [1] = { itemID = 13468, stackCount = 3, isBound = false } }")
 lua.execute("H.tick()")
 assert lua.eval("#H.calls.post_commod") == 1
-first_at = lua.eval("AHDriverDB.lastPurchase.at")
-# 第二次买入：直接改写 lastPurchase（模拟新一轮成交，at 不同）
-lua.execute("AHDriverDB.lastPurchase.at = %d; H.clock = H.clock + 60" % (int(first_at) + 60))
+assert lua.eval("AHDriverDB.purchases[1].seq") == 1
+# 第二次买入：走 record_purchase（同秒也安全，seq 自增）
+lua.execute("""
+AHDriverDB.purchaseSeq = 1
+local NS = AHDriverNS
+-- 直接构造第二笔：模拟同秒成交（at 相同，seq 不同）——旧实现用 at 会互撞
+AHDriverDB.purchases[2] = { seq = 2, at = AHDriverDB.purchases[1].at,
+                            itemID = 13468, channel = "commodity", unit = 200000, qty = 2 }
+""")
 lua.execute("H.bags[0] = { [1] = { itemID = 13468, stackCount = 2, isBound = false } }")
-lua.execute("AHDriverDB.buyProbe.done = false")
 lua.execute("H.tick()")
-assert lua.eval("#H.calls.post_commod") == 2, "第二笔买入未卖出（latch 绑死布尔）"
+assert lua.eval("#H.calls.post_commod") == 2, "第二笔买入未卖出（latch 键撞车）"
 assert lua.eval("H.calls.post_commod[2].qty") == 2
-print("[M] 卖出 latch 绑买入笔次 OK（第二笔照常挂出）")
+print("[M] 卖出逐笔推进 OK（同秒两笔各自 latch，第二笔照常挂出）")
 
-print("\nALL 13 PASS")
+# ══ 场景 N：装备卖出必须用 WATCH 公平价，不得用被污染的自评中位 ═════════════
+lua = new_env()
+# 16735 WATCH.fair = 77300；构造自评中位被抬高到 3 倍（模拟全簿污染）
+book(lua, [(16735, 1, 240000, "赝品护腕")] * 19 + [(16735, 1, 25000, "真护腕")])
+lua.execute("H.item_names[16735] = '勇气护腕'")
+lua.execute("""
+H.browse['勇气护腕'] = { { itemID = 16735, itemLevel = 61 } }
+H.items['16735:61'] = { { auctionID = 9401, buyoutAmount = 25000, quantity = 1 } }
+""")
+auction_show(lua)
+eval_now(lua)
+lua.execute("H.fire_one('AUCTION_HOUSE_BROWSE_RESULTS_UPDATED')")
+lua.execute("H.fire_one('ITEM_SEARCH_RESULTS_UPDATED')")
+assert lua.eval("#H.calls.place_bid") == 1
+scan_median = lua.eval("H.deals()[1].median")
+assert scan_median > 200000, scan_median   # 自评中位确实被抬高
+lua.execute("H.bags[0] = { [1] = { itemID = 16735, stackCount = 1, isBound = false } }")
+lua.execute("H.tick()")
+pi = lua.eval("H.calls.post_item[1]")
+# 期望：公平价取 WATCH 77300 → clamp(77300*0.9=69570, 25000*1.5=37500, 77300) = 69570
+assert pi is not None and pi["bid"] == 69570, (pi, scan_median)
+attempt = lua.eval("H.has_step('post_attempt')")
+assert "WATCH" in attempt["detail"], attempt["detail"]
+print(f"[N] 装备定价用 WATCH 公平价 OK（自评中位 {scan_median} 被忽略，挂 69570）")
+
+print("\nALL 14 PASS")
+

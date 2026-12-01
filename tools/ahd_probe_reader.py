@@ -3,7 +3,7 @@
 
 读 WTF/Account/155878451#2/SavedVariables/AHDriver.lua 的：
   · buyProbe.steps   买入探针分步日志
-  · db.lastPurchase  成交记录（卖出探针的输入）
+  · db.purchases   成交记录（卖出探针的输入，seq 逐笔 latch）
   · lastScan         扫描代数/版本（判断插件是否已激活）
 
 退出码：0=探针链完整跑通；1=有错误证据；2=未激活/无数据。
@@ -86,15 +86,17 @@ def main(argv=None):
         print("\n结论：买入通道打通 ✓")
     elif "start" in names and "results" not in names and "no_results" not in names:
         print("\n结论：搜索已发出但未等到结果事件（看租期 aborted/timeout）")
-
-    lp = rep.get("lastPurchase")
-    if lp:
-        print(f"\n== lastPurchase == {json.dumps(lp, ensure_ascii=False)}")
+    purchases = rep.get("purchases") or []
+    if purchases:
+        print(f"\n== purchases（{len(purchases)} 笔）==")
+        for lp in purchases[-5:]:
+            print(f"  seq={lp.get('seq')} [{ts(lp.get('at'))}] {lp.get('itemID')} "
+                  f"{lp.get('channel')} unit={lp.get('unit')} qty={lp.get('qty')}")
     posts = [s for s in steps if s.get("step") in ("post_sent", "post_error",
                                                    "sell_skip_bound", "sell_skip_price")]
     if posts:
         print(f"卖出侧：{posts[-1].get('step')} {posts[-1].get('detail', '')}")
-    elif lp:
+    elif purchases:
         print("卖出侧：已买入，等待邮件进包后自动挂出（卖出 ticker 10s 轮询）")
     return rc
 
