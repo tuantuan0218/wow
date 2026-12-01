@@ -285,7 +285,7 @@ assert lua.eval("H.deals()[1].itemID") == 20001
 assert lua.eval("H.deals()[1].lowest") == 20000, lua.eval("H.deals()[1].lowest")
 assert lua.eval("H.deals()[1].median") == 100000
 assert abs(lua.eval("H.deals()[1].roi") - 0.8) < 0.01
-assert lua.eval("AHDriverDB.lastScan.version") == "0.3.8"
+assert lua.eval("AHDriverDB.lastScan.version") == "0.3.9"
 print("[A] 18 字段解包 + 缓存直评 OK（lowest=20000 median=100000 roi=0.8）")
 
 # ══ 场景 B：流式事件静止判定 ═══════════════════════════════════════════════
@@ -688,5 +688,24 @@ lua.execute("H.fire('MAIL_INBOX_UPDATE')")
 assert lua.eval("H.mail_takes") == 2, "非买入物品不该被取"
 print("[S] 多附件重排 OK（每次事件取 1 件、重排后逐件、非买入不取）")
 
-print("\nALL 19 PASS")
+# ══ 场景 T：ah_open 双检——现代 UI（AuctionHouseFrame）关闭时不启动 ═════════
+lua = new_env()
+book(lua, [(13468, 1, 850000, "黑莲花")] * 10 + [(13468, 1, 200000, "黑莲花")])
+lua.execute("H.commodity[13468] = { { 200000, 3 } }")
+# 现代 UI 存在且关闭：ah_open 应返回 false（GUGU 同款双检）
+lua.execute("AuctionHouseFrame = { IsShown = function(self) return false end }")
+auction_show(lua)
+eval_now(lua)
+assert lua.eval("#H.calls.send_search") == 0, "现代 UI 关闭仍发搜索（ah_open 漏检）"
+# 现代 UI 打开 → 应放行
+lua2 = new_env()
+book(lua2, [(13468, 1, 850000, "黑莲花")] * 10 + [(13468, 1, 200000, "黑莲花")])
+lua2.execute("H.commodity[13468] = { { 200000, 3 } }")
+lua2.execute("AuctionHouseFrame = { IsShown = function(self) return true end }")
+auction_show(lua2)
+eval_now(lua2)
+assert lua2.eval("#H.calls.send_search") >= 1, "现代 UI 打开却被拦"
+print("[T] ah_open 双检 OK（AuctionHouseFrame 关闭拦 / 开放放行）")
+
+print("\nALL 20 PASS")
 

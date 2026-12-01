@@ -2,7 +2,7 @@
 ## Title: AHDriver
 ## Notes: 拍卖行套利驱动器（扫描/评估/报告 + 双通道购买探针）
 ## Author: tdsh
-## Version: 0.3.8
+## Version: 0.3.9
 ## SavedVariables: AHDriverDB
 ## X-Category: Auction & Economy
 

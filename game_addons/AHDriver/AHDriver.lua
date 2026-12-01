@@ -216,7 +216,7 @@ local function do_evaluate(reason)
         db.lastScan = {
             at = time(), seq = db.scanSeq, reason = reason, market = market_key(),
             replicateCount = n, parsedCount = lots_ok, dealCount = #rows, deals = rows,
-            version = "0.3.8",
+            version = "0.3.9",
         }
         msg(("扫描完成[%s]：%d 条挂单（解析 %d）→ %d 个候选"):format(reason, n, lots_ok, #rows))
         for i = 1, math.min(6, #rows) do
@@ -458,10 +458,13 @@ local function gugu_busy()
 end
 
 local function ah_open()
-    local af = AuctionFrame
-    if af and af.IsShown then
-        local ok, shown = pcall(af.IsShown, af)
-        if ok then return shown end
+    -- GUGU 同款双检（GuGuCore.lua:338/1118/1639）：现代 UI 是 AuctionHouseFrame，
+    -- 旧 UI 是 AuctionFrame。只检其一会在另一种 UI 下恒 true，AH 关闭也发搜索。
+    for _, af in ipairs({ AuctionHouseFrame, AuctionFrame }) do
+        if af and af.IsShown then
+            local ok, shown = pcall(af.IsShown, af)
+            if ok then return shown end
+        end
     end
     return true   -- 判定不了就不挡（租期守卫兜底）
 end
