@@ -216,7 +216,7 @@ local function do_evaluate(reason)
         db.lastScan = {
             at = time(), seq = db.scanSeq, reason = reason, market = market_key(),
             replicateCount = n, parsedCount = lots_ok, dealCount = #rows, deals = rows,
-            version = "0.3.0",
+            version = "0.3.1",
         }
         msg(("扫描完成[%s]：%d 条挂单（解析 %d）→ %d 个候选"):format(reason, n, lots_ok, #rows))
         for i = 1, math.min(6, #rows) do
@@ -640,12 +640,20 @@ local function item_pick_and_bid()
                     and (not r.itemKey or (r.itemKey.itemSuffix or 0) == 0) then
                     local unit = r.unitPrice
                     if type(unit) ~= "number" or unit <= 0 then unit = r.buyoutAmount end
+                    local qty = r.quantity or 1
+                    -- ★ PlaceBid 的 amount 是整堆总额（GUGU GuGuLedger 记 total=amount；
+                    --   legacy PlaceAuctionBid 同语义）——传单件价会变成锁定保证金的
+                    --   竞标出价而不是买断。总额 = 单件价 × qty。
+                    -- 另：单笔花费上限按总额算（「单笔 20G」不是单件 20G），
+                    -- 整堆总额超上限的挂单直接跳过（整堆只能整个买）。
                     if type(unit) == "number" and unit > 0 and unit <= st.unitCap
+                        and unit * qty <= BUY.PROBE_CAP_G * 10000
                         and (not best or unit < best.unit) then
+                        local unitPrice = (type(r.buyoutAmount) == "number" and r.buyoutAmount > 0)
+                                          and r.buyoutAmount or unit
                         best = { auctionID = r.auctionID, unit = unit,
-                                 amount = (type(r.buyoutAmount) == "number" and r.buyoutAmount > 0)
-                                          and r.buyoutAmount or unit,
-                                 qty = r.quantity or 1 }
+                                 amount = unitPrice * qty,
+                                 qty = qty }
                     end
                 end
             end
@@ -879,11 +887,21 @@ local SELL = {
     TICK_S = 10,          -- 查包周期
     RATIO = 0.9,          -- 挂价 = 公平价 × 0.9
     PROFIT_FLOOR = 1.5,   -- 挂价下限 = 买入单价 × 1.5
-    MAX_POSTS = 1,        -- 每次 /reload 生命周期最多挂单次数
+    MAX_POSTS = 1,        -- 每笔买入最多挂几次（不是全生命期总数——那是 MAX_BUYS 的事）
     DURATION = 1,         -- 1=12h（短挂省押金，探针定位）
 }
 local postsDone = 0
-local sellLatched = false
+-- latch 绑"哪一笔买入"（lastPurchase.at）：写死布尔会让第一笔处理完就永久锁死，
+-- 第二轮买入永远不卖。与 buyProbe 的 doneSeq 是同一个教训。
+local sellLatchedFor = nil
+
+local function sell_latched(lp)
+    return sellLatchedFor ~= nil and sellLatchedFor == lp.at
+end
+
+local function sell_latch(lp)
+    sellLatchedFor = lp.at
+end
 
 local function bag_find(itemID)
     -- 返回 {bag=, slot=, count=, isBound=} 或 nil（C_Container 权威，legacy 回退）
@@ -921,33 +939,34 @@ local function sell_price_for(itemID, channel, boughtUnit)
 end
 
 local function sell_try()
-    if sellLatched or postsDone >= SELL.MAX_POSTS then return end
+    if postsDone >= SELL.MAX_POSTS * BUY.MAX_BUYS then return end
     local db = dbg()
     local lp = db.lastPurchase
     if not lp then return end
+    if sell_latched(lp) then return end
     if buyState then return end                       -- 买入探针在跑，不抢
     if not ah_open() then return end
     local loc = bag_find(lp.itemID)
     if not loc then return end                        -- 邮件还没进包
     if loc.isBound then
-        sellLatched = true
+        sell_latch(lp)
         blog("sell_skip_bound", { itemID = lp.itemID, detail = "包内该物品魂绑/锁定，不能挂" })
         return
     end
     local price, why = sell_price_for(lp.itemID, lp.channel, lp.unit)
     if not price then
-        sellLatched = true
+        sell_latch(lp)
         blog("sell_skip_price", { itemID = lp.itemID, detail = why })
         return
     end
     if not (ItemLocation and ItemLocation.CreateFromBagAndSlot) then
-        sellLatched = true
+        sell_latch(lp)
         blog("sell_skip_api", { itemID = lp.itemID, detail = "ItemLocation 不可用（legacy 客户端）" })
         return
     end
     local okL, location = pcall(ItemLocation.CreateFromBagAndSlot, loc.bag, loc.slot)
     if not okL or not location then
-        sellLatched = true
+        sell_latch(lp)
         blog("sell_skip_api", { itemID = lp.itemID, detail = "CreateFromBagAndSlot 抛错" })
         return
     end
@@ -964,14 +983,14 @@ local function sell_try()
         okP, errP = pcall(C_AuctionHouse.PostItem, location, SELL.DURATION, qty, price * qty, price * qty)
     end
     if not okP then
+        sell_latch(lp)
         blog("post_error", { itemID = lp.itemID, detail = "Post 抛错: " .. tostring(errP) })
-        sellLatched = true
         return
     end
     postsDone = postsDone + 1
+    sell_latch(lp)
     blog("post_sent", { itemID = lp.itemID, channel = lp.channel, qty = qty, unit = price,
         detail = "挂单已下发（确认以包内数量减少/OWNED 更新为准）" })
-    sellLatched = true
 end
 
 C_Timer.NewTicker(SELL.TICK_S, sell_try, 0)   -- 永久驻留：邮件进包时机未知

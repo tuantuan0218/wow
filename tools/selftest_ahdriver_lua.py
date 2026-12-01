@@ -257,7 +257,7 @@ assert lua.eval("H.deals()[1].itemID") == 20001
 assert lua.eval("H.deals()[1].lowest") == 20000, lua.eval("H.deals()[1].lowest")
 assert lua.eval("H.deals()[1].median") == 100000
 assert abs(lua.eval("H.deals()[1].roi") - 0.8) < 0.01
-assert lua.eval("AHDriverDB.lastScan.version") == "0.3.0"
+assert lua.eval("AHDriverDB.lastScan.version") == "0.3.1"
 print("[A] 18 字段解包 + 缓存直评 OK（lowest=20000 median=100000 roi=0.8）")
 
 # ══ 场景 B：流式事件静止判定 ═══════════════════════════════════════════════
@@ -466,4 +466,44 @@ assert lua.eval("H.has_step('sell_skip_bound')") is not None, lua.eval("H.step_n
 assert lua.eval("#H.calls.post_commod") == 0
 print("[K] 卖出守门 OK（魂绑跳过，不下单）")
 
-print("\nALL 11 PASS")
+# ══ 场景 L：PlaceBid 总额语义 + 单笔总额上限 ═══════════════════════════════
+lua = new_env()
+book(lua, [(16735, 1, 6000000, "赝品护腕")] * 20 + [(16735, 1, 25000, "真护腕")])
+lua.execute("H.item_names[16735] = '勇气护腕'")
+lua.execute("""
+H.browse['勇气护腕'] = { { itemID = 16735, itemLevel = 61 } }
+-- 上限 = min(77300×0.4, 20G) = 30920（单件）；单笔总额上限 = 20G = 200000
+-- 7 件堆：单件 30000 过单件上限，但总额 210000 > 200000 → 必须整堆跳过
+H.items['16735:61'] = { { auctionID = 9301, buyoutAmount = 30000, quantity = 7 } }
+""")
+auction_show(lua)
+eval_now(lua)
+lua.execute("H.fire_one('AUCTION_HOUSE_BROWSE_RESULTS_UPDATED')")
+lua.execute("H.fire_one('ITEM_SEARCH_RESULTS_UPDATED')")
+assert len(lua.eval("H.calls.place_bid")) == 0, "整堆总额超上限仍下单了！"
+skip = lua.eval("H.has_step('skip')")
+assert skip is not None, lua.eval("H.step_names()")
+print("[L] PlaceBid 总额上限 OK（7 件堆总额 210000 > 200000 → 整堆 skip）")
+
+# ══ 场景 M：卖出 latch 绑"哪一笔买入"——第二笔仍能卖 ═══════════════════════
+lua = new_env()
+book(lua, [(13468, 1, 850000, "黑莲花")] * 10 + [(13468, 1, 200000, "黑莲花")])
+lua.execute("H.commodity[13468] = { { 200000, 3 } }")
+auction_show(lua)
+eval_now(lua)
+lua.execute("H.fire_one('COMMODITY_SEARCH_RESULTS_UPDATED')")
+lua.execute("H.advance(1)")
+lua.execute("H.bags[0] = { [1] = { itemID = 13468, stackCount = 3, isBound = false } }")
+lua.execute("H.tick()")
+assert lua.eval("#H.calls.post_commod") == 1
+first_at = lua.eval("AHDriverDB.lastPurchase.at")
+# 第二次买入：直接改写 lastPurchase（模拟新一轮成交，at 不同）
+lua.execute("AHDriverDB.lastPurchase.at = %d; H.clock = H.clock + 60" % (int(first_at) + 60))
+lua.execute("H.bags[0] = { [1] = { itemID = 13468, stackCount = 2, isBound = false } }")
+lua.execute("AHDriverDB.buyProbe.done = false")
+lua.execute("H.tick()")
+assert lua.eval("#H.calls.post_commod") == 2, "第二笔买入未卖出（latch 绑死布尔）"
+assert lua.eval("H.calls.post_commod[2].qty") == 2
+print("[M] 卖出 latch 绑买入笔次 OK（第二笔照常挂出）")
+
+print("\nALL 13 PASS")
