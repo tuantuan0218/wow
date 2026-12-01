@@ -285,7 +285,7 @@ assert lua.eval("H.deals()[1].itemID") == 20001
 assert lua.eval("H.deals()[1].lowest") == 20000, lua.eval("H.deals()[1].lowest")
 assert lua.eval("H.deals()[1].median") == 100000
 assert abs(lua.eval("H.deals()[1].roi") - 0.8) < 0.01
-assert lua.eval("AHDriverDB.lastScan.version") == "0.3.7"
+assert lua.eval("AHDriverDB.lastScan.version") == "0.3.8"
 print("[A] 18 字段解包 + 缓存直评 OK（lowest=20000 median=100000 roi=0.8）")
 
 # ══ 场景 B：流式事件静止判定 ═══════════════════════════════════════════════
@@ -331,9 +331,14 @@ lua.execute("H.fire_one('COMMODITY_SEARCH_RESULTS_UPDATED')")
 lua.execute("H.advance(1)")     # ConfirmCommoditiesPurchase 的 0.6s 定时器
 assert lua.eval("H.calls.start_commod[1].qty") == 3, lua.eval("H.calls.start_commod[1].qty")
 assert lua.eval("H.calls.confirm_commod[1].itemID") == 13468
+# Confirm 成功 ≠ 成交：等 COMMODITY_PURCHASE_SUCCEEDED 事件才记账
+assert lua.eval("H.has_step('purchase_confirmed')") is None, "不该在 Confirm 成功就记账"
+assert not lua.eval("AHDriverDB.purchases"), "Confirm 成功就记录 purchases 是错的"
+lua.execute("H.fire_one('COMMODITY_PURCHASE_SUCCEEDED')")
 assert lua.eval("H.has_step('purchase_confirmed')") is not None, lua.eval("H.step_names()")
+assert lua.eval("AHDriverDB.purchases[1].itemID") == 13468
 assert lua.eval("AHDriverDB.buyProbe.doneSeq") == lua.eval("AHDriverDB.lastScan.seq")
-print("[D] 商品通道 OK（Start 3 件 → Confirm 13468 → 落盘代数 latch）")
+print("[D] 商品通道 OK（Confirm→等成交事件→才记账+latch）")
 
 # ══ 场景 E：装备通道（browse → itemKey → 搜索 → PlaceBid）═══════════════════
 lua = new_env()
@@ -356,11 +361,16 @@ lua.execute("H.fire_one('AUCTION_HOUSE_BROWSE_RESULTS_UPDATED')")
 assert lua.eval("H.has_step('browse_keys')") is not None, lua.eval("H.step_names()")
 assert lua.eval("H.calls.send_search[1].itemLevel") == 61, lua.eval("H.calls.send_search[1].itemLevel")
 lua.execute("H.fire_one('ITEM_SEARCH_RESULTS_UPDATED')")
-assert lua.eval("H.has_step('bid_attempt')") is not None, lua.eval("H.step_names()")
+assert lua.eval("H.has_step('bid_sent')") is not None, lua.eval("H.step_names()")
 assert lua.eval("H.calls.place_bid[1].auctionID") == 9001, lua.eval("H.calls.place_bid[1]")
 assert lua.eval("H.calls.place_bid[1].amount") == 25000, lua.eval("H.calls.place_bid[1]")
-assert lua.eval("H.has_step('bid_confirmed')") is not None
-print("[E] 装备通道 OK（browse→keys→ilvl 61→PlaceBid 9001 @25000，跳过 99G 挂单）")
+# PlaceBid 成功 ≠ 成交：等 AUCTION_HOUSE_PURCHASE_COMPLETED(auctionID) 才记账
+assert lua.eval("H.has_step('bid_confirmed')") is None, "PlaceBid 成功就记账是错的"
+assert not lua.eval("AHDriverDB.purchases"), "不该在 PlaceBid 成功就记录 purchases"
+lua.execute("H.fire_one('AUCTION_HOUSE_PURCHASE_COMPLETED', 9001)")
+assert lua.eval("H.has_step('bid_confirmed')") is not None, lua.eval("H.step_names()")
+assert lua.eval("AHDriverDB.purchases[1].itemID") == 16735
+print("[E] 装备通道 OK（PlaceBid→等成交事件→才记账）")
 
 # ══ 场景 F：装备挂单全超上限 → 绝不 PlaceBid ═══════════════════════════════
 lua = new_env()
@@ -463,6 +473,7 @@ auction_show(lua)
 eval_now(lua)
 lua.execute("H.fire_one('COMMODITY_SEARCH_RESULTS_UPDATED')")
 lua.execute("H.advance(1)")
+lua.execute("H.fire_one('COMMODITY_PURCHASE_SUCCEEDED')")
 assert lua.eval("AHDriverDB.purchases[1].itemID") == 13468, "成交未记录 purchases"
 assert lua.eval("AHDriverDB.purchases[1].unit") == 200000
 assert lua.eval("AHDriverDB.purchases[1].seq") == 1
@@ -487,7 +498,10 @@ book(lua, [(13468, 1, 850000, "黑莲花")] * 10 + [(13468, 1, 200000, "黑莲�
 lua.execute("H.commodity[13468] = { { 200000, 3 } }")
 auction_show(lua)
 eval_now(lua)
+lua.execute("H.advance(1)")
 lua.execute("H.fire_one('COMMODITY_SEARCH_RESULTS_UPDATED')")
+lua.execute("H.advance(1)")
+lua.execute("H.fire_one('COMMODITY_PURCHASE_SUCCEEDED')")
 lua.execute("H.advance(1)")
 lua.execute("H.bags[0] = { [1] = { itemID = 13468, stackCount = 3, isBound = true } }")
 lua.execute("H.tick()")
@@ -522,7 +536,9 @@ auction_show(lua)
 eval_now(lua)
 lua.execute("H.fire_one('COMMODITY_SEARCH_RESULTS_UPDATED')")
 lua.execute("H.advance(1)")
+lua.execute("H.fire_one('COMMODITY_PURCHASE_SUCCEEDED')")
 lua.execute("H.bags[0] = { [1] = { itemID = 13468, stackCount = 3, isBound = false } }")
+lua.execute("H.advance(1)")
 lua.execute("H.tick()")
 assert lua.eval("#H.calls.post_commod") == 1
 assert lua.eval("AHDriverDB.purchases[1].seq") == 1
@@ -554,6 +570,7 @@ eval_now(lua)
 lua.execute("H.fire_one('AUCTION_HOUSE_BROWSE_RESULTS_UPDATED')")
 lua.execute("H.fire_one('ITEM_SEARCH_RESULTS_UPDATED')")
 assert lua.eval("#H.calls.place_bid") == 1
+lua.execute("H.fire_one('AUCTION_HOUSE_PURCHASE_COMPLETED', 9401)")
 scan_median = lua.eval("H.deals()[1].median")
 assert scan_median > 200000, scan_median   # 自评中位确实被抬高
 lua.execute("H.bags[0] = { [1] = { itemID = 16735, stackCount = 1, isBound = false } }")
@@ -576,6 +593,7 @@ auction_show(lua)
 eval_now(lua)
 lua.execute("H.fire_one('COMMODITY_SEARCH_RESULTS_UPDATED')")
 lua.execute("H.advance(1)")
+lua.execute("H.fire_one('COMMODITY_PURCHASE_SUCCEEDED')")
 # 公平价由 lastScan median 提供（200000？不——商品通道用的就是 deal median 850000）
 # 制造「下限>上限」：买入 unit 极高，改 purchases[1].unit = 800000 → 下限 1.2G > 上限 0.85G
 lua.execute("AHDriverDB.purchases[1].unit = 800000")

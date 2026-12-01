@@ -216,7 +216,7 @@ local function do_evaluate(reason)
         db.lastScan = {
             at = time(), seq = db.scanSeq, reason = reason, market = market_key(),
             replicateCount = n, parsedCount = lots_ok, dealCount = #rows, deals = rows,
-            version = "0.3.7",
+            version = "0.3.8",
         }
         msg(("扫描完成[%s]：%d 条挂单（解析 %d）→ %d 个候选"):format(reason, n, lots_ok, #rows))
         for i = 1, math.min(6, #rows) do
@@ -545,15 +545,18 @@ local function buy_on_commodity_results()
     C_Timer.After(0.6, function()
         if not buyState or buyState.phase ~= "commodity_confirm" then return end
         local okC, errC = pcall(C_AuctionHouse.ConfirmCommoditiesPurchase, buyState.key, buyState.qty)
-        blog("purchase_confirmed", { itemID = buyState.itemID, channel = "commodity", ok = okC,
-            detail = okC and ("已确认买入 " .. buyState.qty .. " 件")
-                     or ("Confirm 抛错: " .. tostring(errC)) })
-        if okC then
-            buysDone = buysDone + 1
-            record_purchase(buyState.itemID, "commodity", buyState.unit, buyState.qty)
+        -- ★ Confirm 返回 ok ≠ 成交：等 COMMODITY_PURCHASE_SUCCEEDED 才记账
+        -- （GUGU GuGuLedger.lua:496 L.Purchased 同款）。Confirm 抛错则推进。
+        if not okC then
+            blog("purchase_error", { itemID = buyState.itemID, channel = "commodity",
+                detail = "Confirm 抛错: " .. tostring(errC) })
+            buyState = nil
+            schedule_next()
+            return
         end
-        buyState = nil
-        schedule_next()
+        blog("purchase_sent", { itemID = buyState.itemID, channel = "commodity",
+            qty = buyState.qty, detail = "Confirm 已发，等 COMMODITY_PURCHASE_SUCCEEDED" })
+        buyState.phase = "commodity_pending"
     end)
 end
 
@@ -694,13 +697,17 @@ local function item_pick_and_bid()
         schedule_next()
         return
     end
-    buysDone = buysDone + 1
-    record_purchase(st.itemID, "item", best.unit, best.qty)
-    blog("bid_confirmed", { itemID = st.itemID, channel = "item", auctionID = best.auctionID,
-        amount = best.amount, ok = true,
-        detail = "PlaceBid 已下发（成交以 AUCTION_HOUSE_PURCHASE_COMPLETED 为准）" })
-    buyState = nil
-    schedule_next()
+    -- ★ PlaceBid 返回 ok ≠ 成交：若此刻 buyout 被抬价，amount 低于实时买断价就
+    -- 变成「竞标 bid」——钱锁保证金、拿不到货。必须等
+    -- AUCTION_HOUSE_PURCHASE_COMPLETED(arg1=auctionID) 才记账
+    -- （GUGU GuGuLedger.lua:493 同款，pendingBid 匹配 arg 才算 won）。
+    -- 这里只发 bid_sent，成交由 bf 的 OnEvent 处理。
+    buyState = { phase = "bid_pending", channel = "item", itemID = st.itemID,
+                 auctionID = best.auctionID, unit = best.unit, qty = best.qty,
+                 target = st.target, sentAt = GetTime() }
+    blog("bid_sent", { itemID = st.itemID, auctionID = best.auctionID,
+        unit = math.floor(best.unit), qty = best.qty, amount = best.amount,
+        detail = "已下发，等 AUCTION_HOUSE_PURCHASE_COMPLETED 确认" })
 end
 
 -- ── 调度 ────────────────────────────────────────────────────────────────
@@ -811,6 +818,7 @@ for _, e in ipairs({
     "COMMODITY_SEARCH_RESULTS_UPDATED", "COMMODITY_SEARCH_RESULTS_ADDED",
     "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_ADDED",
     "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED",
+    "AUCTION_HOUSE_PURCHASE_COMPLETED", "COMMODITY_PURCHASE_SUCCEEDED",
     "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED",
     "MAIL_SHOW", "MAIL_INBOX_UPDATE",
 }) do bf:RegisterEvent(e) end
@@ -841,6 +849,30 @@ bf:SetScript("OnEvent", function(_, event, arg1)
     end
     if event == "MAIL_SHOW" or event == "MAIL_INBOX_UPDATE" then
         if mail_take_try then mail_take_try() end
+        return
+    end
+    -- 成交事件 → 记账（GUGU 同款：API 成功 ≠ 成交，等事件才 record_purchase）
+    if event == "AUCTION_HOUSE_PURCHASE_COMPLETED" then
+        if buyState and buyState.phase == "bid_pending" and arg1 == buyState.auctionID then
+            buysDone = buysDone + 1
+            record_purchase(buyState.itemID, "item", buyState.unit, buyState.qty)
+            blog("bid_confirmed", { itemID = buyState.itemID, auctionID = arg1,
+                unit = buyState.unit, qty = buyState.qty,
+                detail = "成交（AUCTION_HOUSE_PURCHASE_COMPLETED）" })
+            buyState = nil
+            schedule_next()
+        end
+        return
+    end
+    if event == "COMMODITY_PURCHASE_SUCCEEDED" then
+        if buyState and buyState.phase == "commodity_pending" then
+            buysDone = buysDone + 1
+            record_purchase(buyState.itemID, "commodity", buyState.unit, buyState.qty)
+            blog("purchase_confirmed", { itemID = buyState.itemID, channel = "commodity",
+                qty = buyState.qty, detail = "成交（COMMODITY_PURCHASE_SUCCEEDED）" })
+            buyState = nil
+            schedule_next()
+        end
         return
     end
     local st = buyState
@@ -896,10 +928,18 @@ bf:SetScript("OnEvent", function(_, event, arg1)
     end
 end)
 
--- 租期守卫：探针长期停在某 phase（服务端无响应/静默丢包）→ 收摊并推进
+-- 租期守卫：探针长期停在某 phase（服务端无响应/静默丢包）→ 收摊并推进。
+-- 成交 pending 状态（bid_pending / commodity_pending）不消耗额度——
+-- 服务器可能压根没成交（竞标被抬价），但额度不该被吞。
 C_Timer.NewTicker(5, function()
     if buyState and buyState.sentAt and (GetTime() - buyState.sentAt) > BUY.LEASE_S then
-        bottle("租期 " .. BUY.LEASE_S .. "s 超时（phase=" .. tostring(buyState.phase) .. "）")
+        local pending = (buyState.phase == "bid_pending" or buyState.phase == "commodity_pending")
+        blog("lease_expired", { phase = buyState.phase, itemID = buyState.itemID,
+            detail = "租期超时收摊（pending 不消耗额度）" })
+        buyState = nil
+        if not pending then
+            bottle("租期 " .. BUY.LEASE_S .. "s 超时")
+        end
         schedule_next()
     end
 end, 0)   -- 永久驻留：扫描可能发生在任何时刻，探针必须能接住
