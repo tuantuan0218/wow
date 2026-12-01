@@ -63,6 +63,29 @@ H.money = 100000000   -- 默认 1 万金，资金预检不拦；场景 Q 自改
 AuctionFrame = { IsShown = function(self) return H.ah_open end }
 SlashCmdList = {}
 C_Item = { GetItemNameByID = function(id) return H.item_names[id] end }
+H.mail = {}   -- [i] = { subject=, cod=, attachments=, invoice=, items={ [j]={itemID=,count=} } }
+GetInboxNumItems = function()
+    local n = 0
+    for i, m in ipairs(H.mail) do if m ~= nil then n = n + 1 end end
+    return n, n
+end
+GetInboxHeaderInfo = function(i)
+    local m = H.mail[i]
+    if not m then return nil end
+    return "sender", "stationery", 123456, m.subject or "", 0, m.cod or 0, 0, m.attachments or 0
+end
+GetInboxInvoiceInfo = function(i) return (H.mail[i] or {}).invoice end
+GetInboxItem = function(i, j)
+    local m = H.mail[i]
+    local a = m and m.items and m.items[j]
+    if not a then return nil end
+    return a.name or "item", a.itemID, a.texture, a.count or 1
+end
+TakeInboxItem = function(i, j)
+    H.mail[i].items[j] = nil   -- 取走后附件消失
+    H.mail_takes = (H.mail_takes or 0) + 1
+    return true
+end
 GuGuTrade = {}   -- 探针让路检查：nil queryBusy → 直通
 
 H.replicate = {}          -- 全量订单簿行
@@ -260,7 +283,7 @@ assert lua.eval("H.deals()[1].itemID") == 20001
 assert lua.eval("H.deals()[1].lowest") == 20000, lua.eval("H.deals()[1].lowest")
 assert lua.eval("H.deals()[1].median") == 100000
 assert abs(lua.eval("H.deals()[1].roi") - 0.8) < 0.01
-assert lua.eval("AHDriverDB.lastScan.version") == "0.3.5"
+assert lua.eval("AHDriverDB.lastScan.version") == "0.3.6"
 print("[A] 18 字段解包 + 缓存直评 OK（lowest=20000 median=100000 roi=0.8）")
 
 # ══ 场景 B：流式事件静止判定 ═══════════════════════════════════════════════
@@ -599,5 +622,27 @@ assert lua.eval("#H.calls.send_search") == 0, "钱不够仍发出搜索"
 assert lua.eval("AHDriverDB.buyProbe.done") is True  # 队列耗尽正常 latch
 print("[Q] 资金预检 OK（90G < 需 100G → skip_money，不搜索）")
 
-print("\nALL 17 PASS")
+# ══ 场景 R：自动取信——只取本会话买入物品的非 COD won 邮件 ═════════════════
+lua = new_env()
+lua.execute("""
+AHDriverDB.purchases = { { seq = 1, at = 1796079065, itemID = 13468,
+                           channel = "commodity", unit = 200000, qty = 3 } }
+H.mail = {
+    { subject = "won", cod = 0, attachments = 1, invoice = "buyer",
+      items = { { itemID = 13468, count = 3 } } },
+    { subject = "hello", cod = 0, attachments = 1, invoice = "other",
+      items = { { itemID = 9999, count = 5 } } },          -- 非买入物品，不取
+    { subject = "won", cod = 100000, attachments = 1, invoice = "buyer",
+      items = { { itemID = 13468, count = 1 } } },         -- COD，不取
+}
+H.fire('MAIL_INBOX_UPDATE')
+""")
+assert lua.eval("H.mail_takes") == 1, lua.eval("tostring(H.mail_takes)")   # 只取第一封
+assert lua.eval("H.mail[1].items[1]") == None
+assert lua.eval("H.mail[2].items[1]") is not None
+assert lua.eval("H.mail[3].items[1]") is not None
+assert lua.eval("H.has_step('mail_taken')") is not None, lua.eval("H.step_names()")
+print("[R] 自动取信 OK（只取 won/itemID∈purchases/非 COD，3 封仅取 1 封）")
+
+print("\nALL 18 PASS")
 

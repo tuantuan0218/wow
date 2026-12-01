@@ -94,7 +94,9 @@ def main(argv=None):
                   f"{lp.get('channel')} unit={lp.get('unit')} qty={lp.get('qty')}")
     posts = [s for s in steps if s.get("step") in ("post_sent", "post_error",
                                                    "sell_skip_bound", "sell_skip_price",
-                                                   "sell_give_up", "sell_yield")]
+                                                   "sell_give_up", "sell_yield",
+                                                   "mail_taken", "mail_take_attempt",
+                                                   "mail_skip_api")]
     if posts:
         print(f"卖出侧：{posts[-1].get('step')} {posts[-1].get('detail', '')}")
     elif purchases:

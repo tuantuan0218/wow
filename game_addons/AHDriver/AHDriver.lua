@@ -216,7 +216,7 @@ local function do_evaluate(reason)
         db.lastScan = {
             at = time(), seq = db.scanSeq, reason = reason, market = market_key(),
             replicateCount = n, parsedCount = lots_ok, dealCount = #rows, deals = rows,
-            version = "0.3.5",
+            version = "0.3.6",
         }
         msg(("扫描完成[%s]：%d 条挂单（解析 %d）→ %d 个候选"):format(reason, n, lots_ok, #rows))
         for i = 1, math.min(6, #rows) do
@@ -804,13 +804,15 @@ onScanPersisted = function(rows)
     C_Timer.After(1.0, function() if queue and not buyState then schedule_next() end end)
 end
 
--- 独立 frame 监听搜索结果（商品 + 装备），不复用主 OnEvent 链
+-- 独立 frame 监听搜索结果（商品 + 装备）+ 邮箱事件，不复用主 OnEvent 链
+local mail_take_try   -- 前向声明：邮箱事件 → 自动取信（v0.3.6，卖出段赋值）
 local bf = CreateFrame("Frame")
 for _, e in ipairs({
     "COMMODITY_SEARCH_RESULTS_UPDATED", "COMMODITY_SEARCH_RESULTS_ADDED",
     "ITEM_SEARCH_RESULTS_UPDATED", "ITEM_SEARCH_RESULTS_ADDED",
     "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", "AUCTION_HOUSE_BROWSE_RESULTS_ADDED",
     "AUCTION_HOUSE_CLOSED", "AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED",
+    "MAIL_SHOW", "MAIL_INBOX_UPDATE",
 }) do bf:RegisterEvent(e) end
 
 local function has_full(fn, arg)
@@ -835,6 +837,10 @@ bf:SetScript("OnEvent", function(_, event, arg1)
                 if queue and #queue > 0 and not buyState then schedule_next() end
             end)
         end
+        return
+    end
+    if event == "MAIL_SHOW" or event == "MAIL_INBOX_UPDATE" then
+        if mail_take_try then mail_take_try() end
         return
     end
     local st = buyState
@@ -1072,6 +1078,75 @@ end
 
 C_Timer.NewTicker(SELL.TICK_S, sell_try, 0)   -- 永久驻留：邮件进包时机未知
 
+-- ══ v0.3.6 自动取信（买入→卖出闭环的断点）════════════════════════════
+-- 买入成交后物品先落邮箱（不直接进包），卖出 ticker 永远等不到。本段在
+-- MAIL_SHOW / MAIL_INBOX_UPDATE 时只取「本会话买入」的物品附件：
+--   · 扫 inbox 前 100 封（GUGU 同款上界），非 COD（cod==0）、发票 subject
+--     判 won、附件 GetInboxItem(i,j) 的 itemID ∈ purchases 集合 → TakeInboxItem
+--   · 只取物品附件，不碰钱（TakeInboxMoney 留给用户）；不 AutoLoot（GUGU 只 hook）
+--   · 每次 tick 最多取 MAIL_MAX_TAKE 件，防卡死/超量取
+--   · 全局 API 形参以 GUGU GuGuMarketDeskLive.lua:54-59 实证为准
+local MAIL = {
+    MAX_TAKE = 5,          -- 单次取信事件最多取附件数
+    MAX_SCAN = 100,        -- inbox 扫描上界（GUGU 同款）
+}
+local mailTaken = {}       -- seq → true（本会话已取过该笔对应的邮件，防重复）
+
+local function purchased_itemIDs()
+    local db = dbg()
+    local out = {}
+    for _, lp in ipairs(db.purchases or {}) do
+        out[lp.itemID] = true
+    end
+    return out
+end
+
+mail_take_try = function()
+    if not (GetInboxNumItems and GetInboxHeaderInfo and GetInboxItem
+            and TakeInboxItem) then
+        blog("mail_skip_api", { detail = "邮箱 API 缺失（GetInboxNumItems/GetInboxItem/TakeInboxItem）" })
+        return
+    end
+    local db = dbg()
+    local list = db.purchases
+    if not list or #list == 0 then return end
+    local want = purchased_itemIDs()
+    local okc, count, total = pcall(GetInboxNumItems)
+    if not okc or type(count) ~= "number" or count <= 0 then return end
+    local taken = 0
+    for i = 1, math.min(count, MAIL.MAX_SCAN) do
+        if taken >= MAIL.MAX_TAKE then break end
+        -- GUGU GuGuMarketDeskLive.lua:54 是 8 返回值：_,_,_,subject,money,cod,_,attachments
+        -- pcall 把 ok 塞第 1 位 → 需要 9 个槽。错位会让 subject 拿到 sender 名、
+        -- cod 拿到 money，附件判定全部落空（本轮已踩，selftest 场景 R 守护）
+        local okh, _, _, _, subject, _, cod, _, attachments = pcall(GetInboxHeaderInfo, i)
+        if okh and type(attachments) == "number" and attachments > 0 and (cod or 0) == 0 then
+            local won = false
+            if GetInboxInvoiceInfo then
+                local oki, inv = pcall(GetInboxInvoiceInfo, i)
+                won = oki and inv == "buyer"
+            end
+            if subject == "won" or won then
+                for j = 1, 12 do
+                    if taken >= MAIL.MAX_TAKE then break end
+                    local oki2, _, itemID, _, n = pcall(GetInboxItem, i, j)
+                    if oki2 and type(itemID) == "number" and want[itemID] and type(n) == "number" and n > 0 then
+                        local okk, err = pcall(TakeInboxItem, i, j)
+                        blog("mail_take_attempt", { itemID = itemID, qty = n, ok = okk,
+                            detail = okk and ("取了 %d 件（信箱 %d 附件 %d）"):format(n, i, j)
+                                     or ("TakeInboxItem 抛错: " .. tostring(err)) })
+                        if okk then taken = taken + 1 end
+                    end
+                end
+            end
+        end
+    end
+    if taken > 0 then
+        blog("mail_taken", { detail = ("本次取 %d 件（inbox %d/%d）"):format(taken, count, total or count) })
+    end
+end
+
+
 NS._private.buy = {
     schedule_next = schedule_next,
     candidate_targets = candidate_targets,
@@ -1079,7 +1154,8 @@ NS._private.buy = {
     buy_begin = buy_begin,
     item_pick_and_bid = item_pick_and_bid,
     on_commodity_results = buy_on_commodity_results,
-    sell_try = sell_try,
+    mail_take_try = mail_take_try,
+    MAIL = MAIL,
     bag_find = bag_find,
     SELL = SELL,
     BUY = BUY,
