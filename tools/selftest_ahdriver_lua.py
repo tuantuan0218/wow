@@ -43,17 +43,26 @@ C_Timer = {
         return { Cancel = function() end }
     end,
 }
+C_Container = {
+    GetContainerNumSlots = function(bag) local b = H.bags[bag] return b and #b or 0 end,
+    GetContainerItemInfo = function(bag, slot)
+        local b = H.bags[bag]
+        return b and b[slot] or nil
+    end,
+}
+ItemLocation = { CreateFromBagAndSlot = function(bag, slot) return { bag = bag, slot = slot } end }
 GetTime = function() return H.clock end
 time = function() return 1796000000 + math.floor(H.clock) end
 date = function() return "00:00:00" end
 DEFAULT_CHAT_FRAME = { AddMessage = function(self, s) H.chat[#H.chat + 1] = tostring(s) end }
+H.calls = { send_search = {}, browse = {}, place_bid = {}, start_commod = {}, confirm_commod = {},
+            post_commod = {}, post_item = {} }
+H.bags = {}   -- bag -> { [slot] = { itemID=, stackCount=, isBound= } }
 AuctionFrame = { IsShown = function(self) return H.ah_open end }
 SlashCmdList = {}
 C_Item = { GetItemNameByID = function(id) return H.item_names[id] end }
 GuGuTrade = {}   -- 探针让路检查：nil queryBusy → 直通
 
--- 调用记录
-H.calls = { send_search = {}, browse = {}, place_bid = {}, start_commod = {}, confirm_commod = {} }
 H.replicate = {}          -- 全量订单簿行
 H.commodity = {}          -- itemID -> { {unitPrice=, quantity=}, ... }
 H.items = {}              -- itemKey 字符串 -> { {auctionID=, buyoutAmount=, quantity=, itemSuffix=}, ... }
@@ -126,6 +135,16 @@ C_AuctionHouse = {
     end,
     ConfirmCommoditiesPurchase = function(key, qty)
         H.calls.confirm_commod[#H.calls.confirm_commod + 1] = { itemID = key.itemID, qty = qty }
+        return true
+    end,
+    PostCommodity = function(location, duration, qty, unit)
+        H.calls.post_commod[#H.calls.post_commod + 1] =
+            { bag = location.bag, slot = location.slot, qty = qty, unit = unit }
+        return true
+    end,
+    PostItem = function(location, duration, qty, bid, buyout)
+        H.calls.post_item[#H.calls.post_item + 1] =
+            { bag = location.bag, slot = location.slot, qty = qty, bid = bid, buyout = buyout }
         return true
     end,
     SendBrowseQuery = function(q)
@@ -238,7 +257,7 @@ assert lua.eval("H.deals()[1].itemID") == 20001
 assert lua.eval("H.deals()[1].lowest") == 20000, lua.eval("H.deals()[1].lowest")
 assert lua.eval("H.deals()[1].median") == 100000
 assert abs(lua.eval("H.deals()[1].roi") - 0.8) < 0.01
-assert lua.eval("AHDriverDB.lastScan.version") == "0.2.1"
+assert lua.eval("AHDriverDB.lastScan.version") == "0.3.0"
 print("[A] 18 字段解包 + 缓存直评 OK（lowest=20000 median=100000 roi=0.8）")
 
 # ══ 场景 B：流式事件静止判定 ═══════════════════════════════════════════════
@@ -408,4 +427,43 @@ lua.execute("H.fire_one('ITEM_SEARCH_RESULTS_UPDATED')")
 assert lua.eval("H.calls.place_bid[1].auctionID") == 9201, lua.eval("H.calls.place_bid[1]")
 print("[I] 名字延迟加载 → 第 1 次重试 browse 成功 → PlaceBid OK")
 
-print("\nALL 9 PASS")
+# ══ 场景 J：卖出主流程（买入 → 进包 → 自动挂出）═════════════════════════════
+lua = new_env()
+book(lua, [(13468, 1, 850000, "黑莲花")] * 10 + [(13468, 1, 200000, "黑莲花")])
+lua.execute("H.commodity[13468] = { { 200000, 3 } }")
+auction_show(lua)
+eval_now(lua)
+lua.execute("H.fire_one('COMMODITY_SEARCH_RESULTS_UPDATED')")
+lua.execute("H.advance(1)")
+assert lua.eval("AHDriverDB.lastPurchase.itemID") == 13468, "成交未记录 lastPurchase"
+assert lua.eval("AHDriverDB.lastPurchase.unit") == 200000
+# 邮件进包（bag0 slot1，3 件不绑）；公平价 = 本会话 deal median 850000
+lua.execute("H.bags[0] = { [1] = { itemID = 13468, stackCount = 3, isBound = false } }")
+lua.execute("H.tick()")   # 卖出 ticker（10s 周期）
+assert lua.eval("#H.calls.post_commod") == 1, lua.eval("H.step_names()")
+pc = lua.eval("H.calls.post_commod[1]")
+assert pc["bag"] == 0 and pc["slot"] == 1
+assert pc["qty"] == 3
+# 价格 = clamp(850000*0.9=765000, 下限 200000*1.5=300000, 上限 850000) = 765000
+assert pc["unit"] == 765000, pc["unit"]
+assert lua.eval("H.has_step('post_sent')") is not None, lua.eval("H.step_names()")
+# latch：再 tick 不重复挂
+lua.execute("H.tick()")
+assert lua.eval("#H.calls.post_commod") == 1, "卖出探针被重复触发"
+print("[J] 卖出主流程 OK（lastPurchase 记录 → 进包 → PostCommodity @765000 → latch）")
+
+# ══ 场景 K：卖出守门（魂绑跳过）══════════════════════════════════════════════
+lua = new_env()
+book(lua, [(13468, 1, 850000, "黑莲花")] * 10 + [(13468, 1, 200000, "黑莲花")])
+lua.execute("H.commodity[13468] = { { 200000, 3 } }")
+auction_show(lua)
+eval_now(lua)
+lua.execute("H.fire_one('COMMODITY_SEARCH_RESULTS_UPDATED')")
+lua.execute("H.advance(1)")
+lua.execute("H.bags[0] = { [1] = { itemID = 13468, stackCount = 3, isBound = true } }")
+lua.execute("H.tick()")
+assert lua.eval("H.has_step('sell_skip_bound')") is not None, lua.eval("H.step_names()")
+assert lua.eval("#H.calls.post_commod") == 0
+print("[K] 卖出守门 OK（魂绑跳过，不下单）")
+
+print("\nALL 11 PASS")
