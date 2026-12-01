@@ -376,6 +376,7 @@ local BUY = {
     ITEM_MAX_RATIO = 0.4,   -- 装备通道：买价 ≤ 公平价 × 40% 才出手
     MAX_BUYS = 2,           -- 每次 /reload 生命周期最多成交笔数
     MAX_UNITS = 5,          -- 商品单次最多吃 5 件
+    NAME_LOAD_RETRIES = 5,  -- 物品名未缓存时 RequestLoadItemDataByID 重试次数（0.7s/次）
     LEASE_S = 120,          -- 单步租期（服务端无响应 → 强制收摊）
     THROTTLE_BACKOFF_S = 3, -- 被限流后等待多久重试该目标
     WHITELIST = {
@@ -555,32 +556,67 @@ local function item_search_key(key)
     end
 end
 
+-- 名字解析（GUGU GuGuMarket.lua:75-81 同款）：
+--   C_Item.GetItemNameByID 对未进客户端缓存的 itemID 返回 nil，
+--   需 RequestLoadItemDataByID 异步加载后重试（每次 0.7s，上限 NAME_LOAD_RETRIES）。
+--   拿到名字 → SendBrowseQuery(名字) 收真实 itemKey（GUGU 权威流）；
+--   重试耗尽 → 退 itemLevel=0 直搜（可能空结果，留证据）。
+local function item_name_of(itemID, attempt)
+    if C_Item and C_Item.GetItemNameByID then
+        local ok, nm = pcall(C_Item.GetItemNameByID, itemID)
+        if ok and type(nm) == "string" and nm ~= "" then return nm end
+    end
+    if (attempt or 0) >= BUY.NAME_LOAD_RETRIES then return nil end
+    if C_Item and C_Item.RequestLoadItemDataByID then
+        pcall(C_Item.RequestLoadItemDataByID, itemID)
+    end
+    local n = (attempt or 0) + 1
+    C_Timer.After(0.7, function()
+        if not buyState or buyState.itemID ~= itemID then return end
+        local nm = item_name_of(itemID, n)
+        if nm and buyState.phase == "item_browse" and C_AuctionHouse.SendBrowseQuery then
+            local okB = pcall(C_AuctionHouse.SendBrowseQuery,
+                { searchString = nm, sorts = {}, filters = {} })
+            blog("browse_sent", { itemID = itemID, channel = "item", ok = okB, name = nm,
+                attempt = n, detail = ("SendBrowseQuery(%s) 第 %d 次加载后")
+                    :format(nm, n) })
+            if okB then
+                buyState.name = nm
+                return
+            end
+        end
+        if not nm and buyState and buyState.phase == "item_browse" then
+            -- 重试耗尽：退 itemLevel=0 直搜
+            local key = { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
+            buyState.key = key
+            buyState.phase = "item_wait"
+            item_search_key(key)
+        end
+    end)
+    return nil
+end
+
 local function buy_begin_item(itemID, fairUnit)
     if not (C_AuctionHouse and C_AuctionHouse.SendSearchQuery) then
         blog("skip", { itemID = itemID, detail = "C_AuctionHouse API 缺失" })
         return false
     end
     local cap = math.min(math.floor(fairUnit * BUY.ITEM_MAX_RATIO), BUY.PROBE_CAP_G * 10000)
-    local name
-    if C_Item and C_Item.GetItemNameByID then
-        local ok, nm = pcall(C_Item.GetItemNameByID, itemID)
-        if ok then name = nm end
-    end
     buyState = { phase = "item_browse", channel = "item", itemID = itemID,
                  fairUnit = fairUnit, unitCap = cap, keys = {}, sentAt = GetTime(),
-                 target = currentTarget }
-    if name and name ~= "" and C_AuctionHouse.SendBrowseQuery then
+                 target = currentTarget, note = currentTarget and currentTarget.note or "" }
+    local name = item_name_of(itemID, 0)
+    if name and C_AuctionHouse.SendBrowseQuery then
         local ok, err = pcall(C_AuctionHouse.SendBrowseQuery,
             { searchString = name, sorts = {}, filters = {} })
         blog("browse_sent", { itemID = itemID, channel = "item", ok = ok, name = name,
-            detail = err and tostring(err) or "SendBrowseQuery(名字)" })
-        if ok then return true end
+            detail = err and tostring(err) or "SendBrowseQuery(名字，缓存即得)" })
+        if ok then
+            buyState.name = name
+            return true
+        end
     end
-    -- 拿不到名字或浏览不可用 → itemLevel=0 直搜（可能空结果，但留证据）
-    local key = { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
-    buyState.key = key
-    buyState.phase = "item_wait"
-    item_search_key(key)
+    -- name 为 nil：重试定时器已挂（见 item_name_of），buyState.item_browse 等待中
     return true
 end
 

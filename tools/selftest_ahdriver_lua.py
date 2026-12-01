@@ -380,4 +380,32 @@ assert lua.eval("H.calls.confirm_commod[1].itemID") == 13468, lua.eval("H.step_n
 lua.execute("H.fire_one('AUCTION_HOUSE_CLOSED')")
 print("[H] 限流 → aborted → 退避重试成交；关闭中止 OK")
 
-print("\nALL 8 PASS")
+# ══ 场景 I：装备名未缓存 → RequestLoadItemDataByID 重试后 browse 成功 ═══════
+lua = new_env()
+book(lua, [(16735, 1, 6000000, "赝品护腕")] * 20 + [(16735, 1, 25000, "真护腕")])
+lua.execute("""
+-- 名字第 1 次查询不返回（未加载），RequestLoadItemDataByID 之后才可读
+H.name_loads = 0
+C_Item.RequestLoadItemDataByID = function(id) H.name_loads = H.name_loads + 1 end
+local base = C_Item.GetItemNameByID
+C_Item.GetItemNameByID = function(id)
+    if H.name_loads == 0 then return nil end
+    return base(id)
+end
+H.item_names[16735] = '勇气护腕'
+H.browse['勇气护腕'] = { { itemID = 16735, itemLevel = 61 } }
+H.items['16735:61'] = { { auctionID = 9201, buyoutAmount = 25000, quantity = 1 } }
+""")
+auction_show(lua)
+eval_now(lua)
+assert lua.eval("H.has_step('browse_sent')") is None, "未加载就 browse 了"
+lua.execute("H.advance(1)")   # 0.7s 重试到点 → 名字就绪 → browse
+bs = lua.eval("H.has_step('browse_sent')")
+assert bs is not None and int(bs["attempt"]) == 1, lua.eval("H.step_names()")
+assert lua.eval("H.name_loads") == 1
+lua.execute("H.fire_one('AUCTION_HOUSE_BROWSE_RESULTS_UPDATED')")
+lua.execute("H.fire_one('ITEM_SEARCH_RESULTS_UPDATED')")
+assert lua.eval("H.calls.place_bid[1].auctionID") == 9201, lua.eval("H.calls.place_bid[1]")
+print("[I] 名字延迟加载 → 第 1 次重试 browse 成功 → PlaceBid OK")
+
+print("\nALL 9 PASS")
