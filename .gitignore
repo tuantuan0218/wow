@@ -59,6 +59,22 @@ tools/aura_data*.json
 tools/last_pool.json*
 tools/keymux.json
 
+# ★2026-12-02 运行时产物治理（三分类报告档0-5）：pid 文件是活链
+# （auto_recover 按它拉起进程），只忽略不删；canary.pid 已确认孤儿。
+tools/*.pid
+tools/buffprobe_state.json
+tools/aura_reader_v12.log*
+tools/keeper_stdout.log
+tools/keeper_stderr.log
+tools/reader_stdout.log
+tools/reader_stderr.log
+tools/probe_stdout.log
+tools/probe_stderr.log
+tools/_watch_v021.json
+tools/_tmp_sv*.lua
+tools/_pain_str_snaps/
+tools/.pain_mem_base.json
+
 # flash_tap 运行时产物
 flash_tap_state.json
 gadgets_*.json
