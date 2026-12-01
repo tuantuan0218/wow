@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
 # buff_keeper.py - 自动补 buff（独立轻量）
 # 检测：tools\aura_data.json（aura_reader_v12 内存真值，~25ms 热窗口）
-# 补挂（两条路径，press_char）：
-#   · 前台：PostMessage 直投（快、不动焦点），投递失败才 SendInput 兑底；
-#   · 后台紧急：抢前台（AttachThreadInput+SetForegroundWindow+轮询确认真激活）
-#     → PostMessage → SendInput 兑底（33c5d5b 勘误：PostMessage 后台投递成功
-#     但不执行；读图期后台直投会被吞——非紧急后台直接跳过，不抢焦点）。
+# 补挂（press_char，唯一路径）：游戏在前台 → PostMessage 直投（快、不动焦点），
+#   投递失败才 SendInput 兑底；游戏在后台 → 一律静默跳过。
+#   ★2026-12-01 用户定案：只在游戏处于前台时才补 buff，绝不抢前台
+#   （原「后台紧急抢前台」路径 _focus_game/_restore_focus 已删）。
 # 键位：/=心灵之火 ,=神圣之灵 .=真言术：韧 '=暗影防护（2026-11-30 定案）
 # 优先序：心火 > 神圣 > 韧 > 暗影防护；单键冷却 180s；确认成功后按键独立长冷却
 # 2026-11-23 修复（reviewer 复核）：
@@ -158,45 +157,8 @@ user32.PostMessageW.argtypes = [ctypes.c_void_p, wt.UINT, ctypes.c_size_t, ctype
 user32.PostMessageW.restype = wt.BOOL
 user32.MapVirtualKeyW.argtypes = [wt.UINT, wt.UINT]
 user32.MapVirtualKeyW.restype = wt.UINT
-user32.SetForegroundWindow.argtypes = [wt.HWND]
-user32.SetForegroundWindow.restype = wt.BOOL
 user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
 user32.GetWindowThreadProcessId.restype = wt.DWORD
-user32.BringWindowToTop.argtypes = [wt.HWND]
-
-
-def _focus_game():
-    """SendInput 需要游戏窗口在前台，否则键进别的窗口。
-    返回 (是否成功, 原前台窗口)。调用方应在发完键后 _restore_focus 还原——
-    否则用户在别的程序打字时，补 buff 会把焦点永久抢走（真实使用里最烦人的点）。"""
-    fg = user32.GetForegroundWindow()
-    if fg == hwnd:
-        return True, None          # 本来就在前台，无需还原
-    k32 = ctypes.WinDLL('kernel32')
-    cur = k32.GetCurrentThreadId()
-    fg_tid = user32.GetWindowThreadProcessId(fg, None)
-    tgt_tid = user32.GetWindowThreadProcessId(hwnd, None)
-    user32.AttachThreadInput(cur, fg_tid, True)
-    user32.AttachThreadInput(cur, tgt_tid, True)
-    user32.SetForegroundWindow(hwnd)
-    user32.BringWindowToTop(hwnd)
-    user32.AttachThreadInput(cur, tgt_tid, False)
-    user32.AttachThreadInput(cur, fg_tid, False)
-    # ★2026-11-29 实测勘误：原来盲信 SetForegroundWindow 成功、只 sleep 5ms 就发键。
-    # 但抢前台是异步生效的，5ms 后游戏可能还没真正激活 → 键被丢弃（06:34 连续15次失败）。
-    # 改为轮询确认前台真的切过来（最多 300ms），没切到就明确返回 False 让上层退避重试。
-    for _ in range(30):
-        if user32.GetForegroundWindow() == hwnd:
-            return True, fg
-        time.sleep(0.01)
-    return False, fg
-
-
-def _restore_focus(prev):
-    """发完键把焦点还给用户原来的窗口"""
-    if prev:
-        user32.SetForegroundWindow(prev)
-
 
 
 def _send_vk(vk, down):
@@ -232,46 +194,24 @@ def post_char(ch):
         return False
 
 
-def press_char(ch, urgent=True):
-    """发键：游戏在前台用 PostMessage（快、不打扰）；在后台按 urgent 分流。
+def press_char(ch):
+    """发键：游戏在前台 → PostMessage 直投（快、不动焦点），失败 SendInput 兜底；
+    游戏在后台 → 返回 False（调用方静默跳过）。
 
-    ★2026-11-29 实测勘误（重要）：PostMessage 在游戏「后台」时投递返回成功
-    （WM 消息入队），但游戏不执行——连发5次心火仍缺失。我此前 commit 5d4d88d
-    断言「PostMessage 绕开前台锁」是错的：那次测试恰好游戏在前台。
-    正确语义：PostMessage 只在游戏已前台时可靠；后台仍需抢前台。
-
-    ★2026-11-30 删 20% 例行刷新后，调用方恒传 urgent=True（所有补挂都是紧急：
-    真缺失/快到期）。urgent 参数保留作通用接口：
-      · urgent=True：后台必须抢前台，发完还原焦点；
-      · urgent=False：后台绝不抢前台，返回 False 让上层静默跳过。
-    例外：游戏已在前台时，两种都直接发（不打扰任何人）。
-    """
-    already_fg = (user32.GetForegroundWindow() == hwnd)
-    if already_fg:
-        # 游戏在前台：直接 PostMessage，最快、不动焦点
-        if post_char(ch):
-            return True
-        # 前台投递失败：SendInput 兜底（无需抢焦点，也就无需还原）
-        ok1 = _send_vk(_VK[ch], True)
-        time.sleep(0.004)
-        ok2 = _send_vk(_VK[ch], False)
-        return bool(ok1 and ok2)
-    if not urgent:
-        # 例行刷新 + 游戏在后台：静默跳过，绝不抢焦点（这就是 urgent 的本意）
-        return False
-    # 紧急类 + 游戏在后台：必须抢前台
-    focused, prev = _focus_game()
-    if not focused:
-        return False
-    # 抢到前台后，优先 PostMessage（同一队列）；失败再 SendInput
+    ★2026-12-01 用户定案：只在游戏处于前台时才补 buff，绝不抢前台。
+    原「后台紧急抢前台（_focus_game）」路径已删——后台发键本来就不生效
+    （2026-11-29 实测勘误：PostMessage 后台投递成功但不执行），抢前台又
+    会打断用户在别的程序里的操作，两头不讨好，不如等用户回前台自动恢复。"""
+    if user32.GetForegroundWindow() != hwnd:
+        return False                  # 后台：静默跳过，绝不抢焦点
+    # 前台：PostMessage 直投最快，不动焦点
     if post_char(ch):
-        _restore_focus(prev)
         return True
+    # 前台投递失败：SendInput 兜底（游戏已在前台，无需抢焦点/还原）
     ok1 = _send_vk(_VK[ch], True)
     time.sleep(0.004)
     ok2 = _send_vk(_VK[ch], False)
-    _restore_focus(prev)
-    return ok1 and ok2
+    return bool(ok1 and ok2)
 
 class State(NamedTuple):
     """read_state 的返回结构。
@@ -493,6 +433,7 @@ def main():
     # main 循环运行态（静默去重游标 / 蓝量日志节流），函数属性挂载避免全局命名空间污染
     main._last_silent = ['init']
     main._last_mana_log = 0.0
+    main._bg_logged = False   # ★2026-12-01 前台门禁去重游标：进后台/回前台各打一次
     hwnd = None
     t0w = time.time()
     while not ensure_hwnd():
@@ -646,6 +587,18 @@ def main():
             log('game window lost, re-probing...')
             time.sleep(5)
             continue
+        # ★2026-12-01 前台门禁（用户定案）：只在游戏处于前台时才补 buff。
+        # 后台期间静默（进/出各打一次日志，不刷屏），绝不抢焦点；用户回前台
+        # 后下一轮自动恢复。注意：这里不计 fail_streak——不是投递失败，是主动等。
+        if user32.GetForegroundWindow() != hwnd:
+            if not main._bg_logged:
+                log('⏸ 游戏不在前台——暂停补挂（回前台自动恢复，绝不抢焦点）')
+                main._bg_logged = True
+            time.sleep(SCAN_INTERVAL)
+            continue
+        if main._bg_logged:
+            main._bg_logged = False
+            log('▶ 游戏回前台——恢复补挂')
         ch, name = KEYMAP[target]
         if not keymux.free():
             log('让路 pixelbridge（1.4s 内有发键），稍后重试')
@@ -663,8 +616,9 @@ def main():
         # 新判据：续期必须看到剩余时间实际增加，才能算成功。
         _left_before = left_sec.get(target)   # None=真缺失（不在 present）
         _t_press = time.perf_counter()
-        # 删 20% 例行刷新后，missing 全为真缺失/快到期 → 一律紧急（后台会抢前台）。
-        sent = press_char(ch, urgent=True)
+        # ★2026-12-01 用户定案：只在游戏前台时才补。press_char 后台返回 False，
+        # 主循环走下方「投递失败」退避路径（回前台后下一轮自动补上）。
+        sent = press_char(ch)
         _press_ms = (time.perf_counter() - _t_press) * 1000
         if target in _trace:
             log(f'[T1] {name} 发键完成 {_press_ms:.0f}ms'

@@ -140,20 +140,27 @@ ok('wait = 300' not in src, '无「连续6次→停300秒」的整体熔断')
 ok(src.count('backoff_until[target] = time.time() + wait') >= 2, '失败只退避单个键，不冻结全部')
 ok('ALL_KEYS_STOP' not in src and 'for s in ORDER:\n                    backoff_until[s]' not in src,
    '不把退避施加到所有键')
-ok('min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)' in src, '退避快重试：0.3s起、封顶8s（游戏不在前台时快速重抢前台）')
+ok('min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)' in src, '退避快重试：0.3s起、封顶8s（前台投递失败时快速重试）')
 # ★2026-11-30：确认窗 0.8→1.2s。体检 §2.3 实证 0.8s 漏判真落地
 # （07:12:00 心火真落地却判未确认、连打 21 次）。用常量而非裸字面量。
 ok('CONFIRM_TIMEOUT = 1.2' in src, '确认窗常量 CONFIRM_TIMEOUT=1.2s（0.8s 有漏判实证，见体检 §2.3）')
 ok('while time.time() - t_ok0 < 0.8' not in src, '旧 0.8s 裸字面量已移除')
 
-# ══ 5f. urgent 参数保留为通用接口（2026-11-30 删 20% 例行刷新后，调用方恒传 True）══
-print('\n[5f] urgent 语义（API 完整性保留，当前调用方恒传 True）')
+# ══ 5f. 只在游戏前台才补（2026-12-01 用户定案）══
+print('\n[5f] 前台门禁（只在游戏前台时补 buff，绝不抢前台）')
 _pc = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == 'press_char')
 _urgent_refs = [n for n in ast.walk(_pc) if isinstance(n, ast.Name) and n.id == 'urgent']
-ok(len(_urgent_refs) > 0, f'press_char 函数体引用 urgent（AST 实测 {len(_urgent_refs)} 处；曾为 0=死参数）')
-ok('if not urgent' in src, '非紧急键在后台直接返回 False（不抢前台，接口保留）')
-ok('sent = press_char(ch, urgent=True)' in src,
-   '删 20% 后调用方恒传 urgent=True（所有补挂都是真缺失/快到期，紧急）')
+ok(len(_urgent_refs) == 0, f'press_char 已无 urgent 参数/引用（AST 实测 {len(_urgent_refs)} 处）')
+ok('if not urgent' not in src, '旧 urgent 分流已删')
+ok('sent = press_char(ch)' in src, '调用点不传 urgent（前台门禁唯一口径）')
+ok('press_char(ch, urgent' not in src, '全项目无任何 urgent= 调用点（后台不再抢前台）')
+_funcnames = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
+ok(not ({'_focus_game', '_restore_focus'} & _funcnames),
+   f'抢前台函数已整体删除（AST 函数表 {len(_funcnames)} 个，无 _focus_game/_restore_focus）')
+ok('SetForegroundWindow' not in src and 'AttachThreadInput' not in src,
+   '无 SetForegroundWindow/AttachThreadInput（绝不抢焦点）')
+ok('main._bg_logged' in src and '游戏不在前台——暂停补挂' in src,
+   '主循环前台门禁 + 进后台/回前台各打一次日志（episode 去重）')
 ok('SKIP_RETRY' not in src, '例行刷新后台跳过已删（SKIP_RETRY 不再存在）')
 
 # ══ 5g. 确认判据统一（删 20% 后只剩真缺失/续期两条路径，同一确认窗同一判据）══
@@ -190,12 +197,10 @@ print('\n[5e] PostMessage 发键')
 ok('def post_char' in src, '有 post_char（PostMessage 通道）')
 ok('PostMessageW' in src, '用 PostMessageW 直接投递按键')
 ok('user32.PostMessageW.argtypes' in src, 'PostMessageW 声明 argtypes（防 HWND 截断）')
-# ★2026-11-29 修正：PostMessage 后台无效（实测连发5次心火不涨），
-#   所以 press_char 必须「后台先抢前台」——already_fg 判定必须存在
-ok('already_fg' in src and 'GetForegroundWindow() == hwnd' in src,
-   'press_char 先判是否已前台（后台必须抢，PostMessage 后台不生效）')
-ok('for _ in range(30)' in src and 'return False, fg' in src,
-   '_focus_game 轮询确认前台切换（不盲信 SetForegroundWindow 返回值）')
+# ★2026-11-29 修正：PostMessage 后台无效（实测连发5次心火不涨）。
+# ★2026-12-01 用户定案：既然如此，后台一律不发（不抢前台），只在已前台时投递。
+ok('GetForegroundWindow() != hwnd' in src,
+   'press_char 后台直接返回 False（只在已前台时发键）')
 ok('_WM_KEYDOWN' in src and '_WM_KEYUP' in src, 'WM_KEYDOWN/UP 常量')
 
 # ══ 5h. 风暴熔断（2026-11-30：00:08-00:25 心火 32 次连补——「确认补上」→1.6s 后
