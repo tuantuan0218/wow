@@ -216,7 +216,7 @@ local function do_evaluate(reason)
         db.lastScan = {
             at = time(), seq = db.scanSeq, reason = reason, market = market_key(),
             replicateCount = n, parsedCount = lots_ok, dealCount = #rows, deals = rows,
-            version = "0.3.3",
+            version = "0.3.4",
         }
         msg(("扫描完成[%s]：%d 条挂单（解析 %d）→ %d 个候选"):format(reason, n, lots_ok, #rows))
         for i = 1, math.min(6, #rows) do
@@ -398,15 +398,17 @@ local BUY = {
     },
     -- 装备通道监视表：id → 参考公平价（铜/件，GUGU 旧会话中位）
     -- ★ 来源：tools/ahd_rescreen.py（扫描 × GUGU 历史中位，ratio 0.4/lots≥15/≤20G）
-    -- ★ 刷新方法：每次游戏内完成新扫描后跑该脚本，把结果粘回这里（离线可做）
+    -- ★ 刷新方法：python tools/ahd_watch_sync.py（读 tools/ahd_candidates.json 自动改写）
+    -- WATCH:BEGIN（机器改写边界，勿手工编辑表内容）
     WATCH = {
-        [16735] = { fair = 77300, note = "勇气护腕" },
-        [10252] = { fair = 85450, note = "医师之大师护腿" },
+        [16735] = { fair = 77333, note = "" },
+        [10252] = { fair = 85450, note = "" },
         [15986] = { fair = 50000, note = "" },
         [10388] = { fair = 89900, note = "" },
         [14928] = { fair = 53800, note = "" },
-        [12027] = { fair = 64500, note = "" },
+        [12027] = { fair = 64499, note = "" },
     },
+    -- WATCH:END
 }
 
 local buyState = nil   -- nil=idle; {phase=..., itemID=..., ...}
@@ -961,6 +963,12 @@ end
 --   Post 抛错可能是限流/瞬态。把 retry 也持久化的后果：买入后公平价
 --   下移 → 永久跳过 → 货永远卡包里（资金锁定），比不持久化更差。
 local function sell_one(lp, loc, attempt)
+    -- GUGU 仲裁忙时不抢上架通道（与买入侧同一让路纪律；上架也是 AH 写操作）
+    if gugu_busy() then
+        blog("sell_yield", { itemID = lp.itemID, seq = lp.seq, attempt = attempt,
+            detail = "GUGU 通道忙，等下轮 ticker 再试" })
+        return "retry"
+    end
     if loc.isBound then
         blog("sell_skip_bound", { itemID = lp.itemID, seq = lp.seq,
             detail = "包内该物品魂绑/锁定，不能挂" })
@@ -1038,8 +1046,9 @@ local function sell_try()
                     if verdict == "done" then
                         db.sellDone = db.sellDone or {}
                         db.sellDone[key] = true       -- 终态持久化：跨 /rl 不重复处理
+                    elseif verdict == "yield" then
+                        sellAttempts[key] = n - 1     -- 让路不计次：GUGU 忙是外部瞬态
                     end
-                    return                            -- 一次 tick 只处理一笔，防同帧连发
                 end
             end
         end

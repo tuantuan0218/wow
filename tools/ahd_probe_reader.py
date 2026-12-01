@@ -93,7 +93,8 @@ def main(argv=None):
             print(f"  seq={lp.get('seq')} [{ts(lp.get('at'))}] {lp.get('itemID')} "
                   f"{lp.get('channel')} unit={lp.get('unit')} qty={lp.get('qty')}")
     posts = [s for s in steps if s.get("step") in ("post_sent", "post_error",
-                                                   "sell_skip_bound", "sell_skip_price")]
+                                                   "sell_skip_bound", "sell_skip_price",
+                                                   "sell_give_up", "sell_yield")]
     if posts:
         print(f"卖出侧：{posts[-1].get('step')} {posts[-1].get('detail', '')}")
     elif purchases:

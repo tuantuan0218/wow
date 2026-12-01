@@ -148,11 +148,6 @@ C_AuctionHouse = {
               duration = duration }
         return true
     end,
-    PostItem = function(location, duration, qty, bid, buyout)
-        H.calls.post_item[#H.calls.post_item + 1] =
-            { bag = location.bag, slot = location.slot, qty = qty, bid = bid, buyout = buyout }
-        return true
-    end,
     SendBrowseQuery = function(q)
         H.calls.browse[#H.calls.browse + 1] = q.searchString
         H.last_browse_name = q.searchString
@@ -263,7 +258,7 @@ assert lua.eval("H.deals()[1].itemID") == 20001
 assert lua.eval("H.deals()[1].lowest") == 20000, lua.eval("H.deals()[1].lowest")
 assert lua.eval("H.deals()[1].median") == 100000
 assert abs(lua.eval("H.deals()[1].roi") - 0.8) < 0.01
-assert lua.eval("AHDriverDB.lastScan.version") == "0.3.3"
+assert lua.eval("AHDriverDB.lastScan.version") == "0.3.4"
 print("[A] 18 字段解包 + 缓存直评 OK（lowest=20000 median=100000 roi=0.8）")
 
 # ══ 场景 B：流式事件静止判定 ═══════════════════════════════════════════════
@@ -537,11 +532,14 @@ assert scan_median > 200000, scan_median   # 自评中位确实被抬高
 lua.execute("H.bags[0] = { [1] = { itemID = 16735, stackCount = 1, isBound = false } }")
 lua.execute("H.tick()")
 pi = lua.eval("H.calls.post_item[1]")
-# 期望：公平价取 WATCH 77300 → clamp(77300*0.9=69570, 25000*1.5=37500, 77300) = 69570
-assert pi is not None and pi["bid"] == 69570, (pi, scan_median)
+# 期望：公平价取 WATCH[16735].fair（数值以插件为准，勿硬编——WATCH 由
+# ahd_watch_sync.py 刷新），挂价 = clamp(fair*0.9, 25000*1.5, fair)
+watch_fair = lua.eval("AHDriverNS._private.buy.BUY.WATCH[16735].fair")
+expected = min(max(int(watch_fair * 0.9), 37500), watch_fair)
+assert pi is not None and pi["bid"] == expected, (pi, watch_fair, expected)
 attempt = lua.eval("H.has_step('post_attempt')")
 assert "WATCH" in attempt["detail"], attempt["detail"]
-print(f"[N] 装备定价用 WATCH 公平价 OK（自评中位 {scan_median} 被忽略，挂 69570）")
+print(f"[N] 装备定价用 WATCH 公平价 OK（fair={watch_fair} 自评中位 {scan_median} 被忽略，挂 {expected}）")
 
 # ══ 场景 O：非终态重试超限 → 会话内 give_up（不写持久 sellDone）═════════════
 lua = new_env()
