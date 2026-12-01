@@ -377,16 +377,7 @@ def read_state() -> State:
             return State(None, False, [], {}, False)
         # 持续不健康 → 插件可能坏了，退回 reader（breakers 兑底）
     _unhealthy_since[0] = 0.0
-    # ★2026-12-02 静默链末端防噪：reader 已判定「判据失效熔断」（deaf）时，
-    # 退回 reader 只会得到一个“不可信”状态→日志再来一对 ⏸/▶。
-    # 既然 probe 最近健康过（快照未过期），就继续沿用快照，不往 reader 跳。
-    _m = _state_from_memory()
-    _lg = _last_good_probe[0]
-    if (not _m.trust) and _lg is not None and _last_reason[0] == 'reader_deaf' \
-            and time.time() - (_lg.get('wall_ts') or 0) < PROBE_SNAPSHOT_TTL:
-        _last_reason[0] = 'probe'
-        return _state_from_probe(_lg)
-    return _m
+    return _state_from_memory()
 
 # ══ 死亡门禁（2026-11-30，接手待办「死亡/蓝量门禁」落地）══════════
 # 考古定案：UnitHealth/UnitIsDead 经 flash_tap 直调双双 stage=0x20（触发即
