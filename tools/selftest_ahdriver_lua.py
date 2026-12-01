@@ -58,6 +58,8 @@ DEFAULT_CHAT_FRAME = { AddMessage = function(self, s) H.chat[#H.chat + 1] = tost
 H.calls = { send_search = {}, browse = {}, place_bid = {}, start_commod = {}, confirm_commod = {},
             post_commod = {}, post_item = {} }
 H.bags = {}   -- bag -> { [slot] = { itemID=, stackCount=, isBound= } }
+GetMoney = function() return H.money end
+H.money = 100000000   -- 默认 1 万金，资金预检不拦；场景 Q 自改
 AuctionFrame = { IsShown = function(self) return H.ah_open end }
 SlashCmdList = {}
 C_Item = { GetItemNameByID = function(id) return H.item_names[id] end }
@@ -258,7 +260,7 @@ assert lua.eval("H.deals()[1].itemID") == 20001
 assert lua.eval("H.deals()[1].lowest") == 20000, lua.eval("H.deals()[1].lowest")
 assert lua.eval("H.deals()[1].median") == 100000
 assert abs(lua.eval("H.deals()[1].roi") - 0.8) < 0.01
-assert lua.eval("AHDriverDB.lastScan.version") == "0.3.4"
+assert lua.eval("AHDriverDB.lastScan.version") == "0.3.5"
 print("[A] 18 字段解包 + 缓存直评 OK（lowest=20000 median=100000 roi=0.8）")
 
 # ══ 场景 B：流式事件静止判定 ═══════════════════════════════════════════════
@@ -582,5 +584,20 @@ assert lua.eval("#H.calls.post_commod") == 0, "已持久 latch 的笔被重复�
 assert lua.eval("H.has_step('post_attempt')") is None
 print("[P] 跨 /rl 持久 sellDone OK（同一笔不再重复挂）")
 
-print("\nALL 16 PASS")
+# ══ 场景 Q：资金预检——钱不够的目标跳过，不发出搜索 ═════════════════════════
+lua = new_env()
+# 13468 商品：10 单 850000 + 1 单 200000 → 白名单命中，cap=min(median*0.4,20G)=200000
+# 需要最多 cap*MAX_UNITS = 200000*5 = 1000000（100G）
+book(lua, [(13468, 1, 850000, "黑莲花")] * 10 + [(13468, 1, 200000, "黑莲花")])
+lua.execute("H.commodity[13468] = { { 200000, 3 } }")
+lua.execute("H.money = 900000")   # 90G < 100G
+auction_show(lua)
+eval_now(lua)
+assert lua.eval("H.has_step('skip_money')") is not None, lua.eval("H.step_names()")
+lua.execute("H.clock = H.clock + 1; H.drain()")   # 烧掉 skip_money 的 0.5s 推进定时器
+assert lua.eval("#H.calls.send_search") == 0, "钱不够仍发出搜索"
+assert lua.eval("AHDriverDB.buyProbe.done") is True  # 队列耗尽正常 latch
+print("[Q] 资金预检 OK（90G < 需 100G → skip_money，不搜索）")
+
+print("\nALL 17 PASS")
 

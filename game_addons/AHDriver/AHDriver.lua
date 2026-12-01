@@ -216,7 +216,7 @@ local function do_evaluate(reason)
         db.lastScan = {
             at = time(), seq = db.scanSeq, reason = reason, market = market_key(),
             replicateCount = n, parsedCount = lots_ok, dealCount = #rows, deals = rows,
-            version = "0.3.4",
+            version = "0.3.5",
         }
         msg(("扫描完成[%s]：%d 条挂单（解析 %d）→ %d 个候选"):format(reason, n, lots_ok, #rows))
         for i = 1, math.min(6, #rows) do
@@ -754,6 +754,21 @@ schedule_next = function()
     local t = table.remove(queue, 1)
     currentTarget = t
     local cap = math.min(math.floor(t.fairUnit * BUY.ITEM_MAX_RATIO), BUY.PROBE_CAP_G * 10000)
+    -- 资金预检：商品通道最多吃 MAX_UNITS 件，按最大可能花费算；不够就跳过该目标
+    -- （不 latch 本轮——下一轮扫描时钱可能够了；但同一轮内不再重试）
+    local needed = (t.channel == "commodity") and cap * BUY.MAX_UNITS or cap
+    local money = nil
+    if GetMoney then
+        local ok, m = pcall(GetMoney)
+        if ok and type(m) == "number" then money = m end
+    end
+    if money and money < needed then
+        blog("skip_money", { itemID = t.itemID, channel = t.channel,
+            detail = ("需要最多 %.2fG，只有 %.2fG，跳过该目标")
+                :format(needed / 10000, money / 10000) })
+        C_Timer.After(0.5, schedule_next)
+        return
+    end
     blog("start", { itemID = t.itemID, channel = t.channel,
         detail = ("%s 公平价 %.2fG 上限 %.2fG"):format(
             t.note, t.fairUnit / 10000, cap / 10000) })
