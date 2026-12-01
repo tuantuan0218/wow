@@ -60,7 +60,7 @@ def main(argv=None):
     print(f"lastScan: v{ls.get('version')} seq={ls.get('seq')} "
           f"@{ts(ls.get('at'))} 挂单 {ls.get('parsedCount')} 候选 {ls.get('dealCount')}")
     if ls.get("version") in ("0.2.0", None):
-        print("⚠ 落盘还是 0.2.0 的——v0.3.0 尚未经 /rl 激活，以下探针数据为空属预期")
+        print(f"⚠ 落盘还是 v{ls.get('version')}——插件新版本尚未经 /rl 激活，以下探针数据为空属预期")
         return VERDICT_INACTIVE
 
     rc = VERDICT_OK
