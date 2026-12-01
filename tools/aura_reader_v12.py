@@ -49,6 +49,16 @@ SWEEP_EVERY = 90.0      # （旧）全堆扫周期——已被 SWEEP_KEEPALIVE �
 # ★2026-11-30 周期保鲜间隔：原实现「扫45s+睡45s」背靠背，池稳定时也常年 50%+ 单核
 # （实测 99%）。改后：按需（记录丢失）≤2s 立即重扫，周期保鲜 600s 一次。
 SWEEP_KEEPALIVE = 600.0
+# ★2026-12-02 判据失效熔断（本次实测定案）：
+#   事故：sweep 连续 157 次全 0 命中，每次 5-10s 满读 828MB 私有内存，
+#   两个线程并行 ~1.45 核（实测 Tid 29304/26260 各 72%），持续 4.6 小时。
+#   根因链：probe 说有 buff → reader hot 全空 → _zero_streak 触发 sweep
+#   → sweep 0 命中（v12 判据对当前客户端已失效）→ 90s 后又触发 → 死循环。
+#   修法：连续 N 次 0 命中 → 判定「判据失效」→ 长冷却（指数退避，封顶 1h），
+#   并在 aura_data.json 写 deaf 标志（keeper 已认 reader_deaf 会静默，不误按）。
+SWEEP_EMPTY_BREAKER = 3        # 连续这么多次 0 命中 → 熔断
+SWEEP_BACKOFF_BASE = 300.0     # 熔断后首次冷却 5 分钟
+SWEEP_BACKOFF_MAX = 3600.0     # 冷却封顶 1 小时
 # ★2026-11-28 提速：原 1MB 半径。实测三条 buff 记录全在同一 64KB 页内
 # （跨度 0KB），1MB 窗口 = 读 2MB × 3 窗口 = 6MB/轮（约 60ms）。
 # 降到 32KB 仍留足余量（池内记录通常同页），单轮读 128KB（约 13ms）。
@@ -280,7 +290,7 @@ def main():
         pass
     n = 0
     hot = []            # [(lo,hi)] 曾出现真记录的可行区域（±WIN）
-    sweep_out = {'hot': [], 'done': 0.0, 'busy': False, 'swept': False}
+    sweep_out = {'hot': [], 'done': 0.0, 'busy': False, 'swept': False, 'deaf': False}
 
     def sweep_worker():
         """后台全堆扫；★2026-11-30 改造：原「扫45s+睡45s」背靠背死循环，池稳定时也
@@ -289,9 +299,16 @@ def main():
           ②周期保鲜 SWEEP_KEEPALIVE=600s（慢漂移兑底，期间由 ±16MB 复核+按需扫兜住）。
         CPU 占比 ~50%+ → <15%。"""
         last_done = 0.0
+        empty_streak = 0          # ★2026-12-02 连续 0 命中计数（判据失效熔断用）
+        breaker_until = 0.0       # ★2026-12-02 熔断冷却截止墙钟
         while True:
             if sweep_out['busy']:
                 time.sleep(1)
+                continue
+            # ★2026-12-02 熔断冷却期内不扫（判据已判定失效，扫了也是白烧 828MB）
+            if time.time() < breaker_until:
+                sweep_out['deaf'] = True      # 告知下游「reader 聋了」
+                time.sleep(5)
                 continue
             need_now = not sweep_out.get('swept')
             periodic = (time.time() - last_done) >= SWEEP_KEEPALIVE
@@ -328,8 +345,28 @@ def main():
                 sweep_out['swept'] = True
                 sweep_out['done'] = time.time()
                 last_done = sweep_out['done']
-                print(f'[sweep] {len(merged)} 热点, {time.time()-t0w:.1f}s', flush=True)
-                _rlog(f'[sweep] {len(merged)} 热点, {time.time()-t0w:.1f}s')
+                took = time.time() - t0w
+                print(f'[sweep] {len(merged)} 热点, {took:.1f}s', flush=True)
+                _rlog(f'[sweep] {len(merged)} 热点, {took:.1f}s')
+                # ★2026-12-02 熔断：连续 0 命中 = 判据对当前客户端失效
+                # （v12 判据基于 pid 40700 考古；今日实测 pid 26344 上
+                #  状态位==1 只剩 1 条、serial 全在 33.5M 区间外 → 判据整体失配）。
+                # 继续扫只是每 90s 白读 828MB → 指数退避，别跟游戏抢核。
+                if not merged:
+                    empty_streak += 1
+                    if empty_streak >= SWEEP_EMPTY_BREAKER:
+                        cooldown = min(SWEEP_BACKOFF_MAX,
+                                       SWEEP_BACKOFF_BASE * (2 ** (empty_streak - SWEEP_EMPTY_BREAKER)))
+                        breaker_until = time.time() + cooldown
+                        sweep_out['deaf'] = True
+                        msg = (f'[熔断] 连续 {empty_streak} 次 0 命中 → 判据失效，'
+                               f'冷却 {cooldown/60:.0f} 分钟。probe 可顶上；'
+                               f'修法见 SWEEP_EMPTY_BREAKER 注释')
+                        print(msg, flush=True)
+                        _rlog(msg)
+                else:
+                    empty_streak = 0
+                    sweep_out['deaf'] = False
             except Exception as e:
                 print(f'[sweep-err] {e!r}', flush=True)
                 _rlog(f'[sweep-err] {e!r}')
@@ -387,6 +424,28 @@ def main():
             time.sleep(2)
             continue
         hot = sweep_out['hot']          # 后台线程随时原子更新
+        # ★2026-12-02 空 hot 快路径：无热点可扫时，scan_regions([]) 看似“零开销”，
+        # 但主循环仍每 25ms 空转一轮（含 ensure_alive、json 原子写、日志拼接），
+        # 实测熔断后还占 51% 单核。无 hot = 没东西可读 → 直接睡到下一次 sweep
+        # 重建成 hot 或 5s 超时，期间维持 deaf/stale 标志（keeper 不盲按）。
+        if not hot:
+            write_atomic({'ts': time.time(), 'stale': False,
+                          'blind': bool(blind_start[0]),
+                          'deaf': bool(sweep_out.get('deaf')),
+                          'swept_done': sweep_out.get('done', 0.0),
+                          'count': 0, 'pid': PID, 'auras': [], 'present': []})
+            # 睡到下一次 sweep 完成或 5s。用 swept 时间戳判重建，不用 hot 内容
+            # （sweep 真扫到 0 热点时 hot 仍为空，但不应无限循环——时间到了就醒）。
+            _sd0 = sweep_out.get('done', 0.0)
+            _w0b = time.time()
+            while time.time() - _w0b < 5.0:
+                if sweep_out.get('done', 0.0) > _sd0:
+                    break
+                time.sleep(0.25)
+            n += 1
+            if n % 80 == 0:
+                _rlog(f'[idle] hot 空，空转退避中（sweep={sweep_out.get("done", 0.0):.0f}）')
+            continue
         found = scan_regions([(lo, hi - lo) for lo, hi in hot])
         now_tick = k32.GetTickCount()
         present = {}
@@ -485,11 +544,19 @@ def main():
                         or any((_pj.get(_k) or 0) > 0
                                for _k in ('fire', 'spirit', 'fort', 'shadow')))
                 if _pj.get('healthy') and _hit and time.time() - _pj.get('wall_ts', 0) < 5:
-                    if time.time() - _last_probe_sweep_log[0] > 10:   # 节流：worker 自有 90s 闸，日志别跟着刷
-                        _last_probe_sweep_log[0] = time.time()
-                        _rlog(f'[blind] probe 真值有白名单 buff 而 hot 全空 → 触发按需全堆扫（池搬家失明）')
-                    sweep_out['swept'] = False
-                    _zero_streak = 0
+                    # ★2026-12-02 熔断联动：sweep 已判定「判据失效」（deaf）→ 不再触发。
+                    # 事故复盘：这里每 2s 把 swept 置 False → sweep 每 90s 白读 828MB
+                    # ×157 次 4.6 小时。判据坏的时候，触发得越频繁越费电。
+                    if sweep_out.get('deaf'):
+                        if time.time() - _last_probe_sweep_log[0] > 600:   # 10 分钟一次就够
+                            _last_probe_sweep_log[0] = time.time()
+                            _rlog('[blind] probe 有 buff 但判据已熔断（deaf）——不触发扫，靠 probe 顶上')
+                    else:
+                        if time.time() - _last_probe_sweep_log[0] > 10:   # 节流：worker 自有 90s 闸，日志别跟着刷
+                            _last_probe_sweep_log[0] = time.time()
+                            _rlog(f'[blind] probe 真值有白名单 buff 而 hot 全空 → 触发按需全堆扫（池搬家失明）')
+                        sweep_out['swept'] = False
+                        _zero_streak = 0
             except Exception:
                 pass
         # stale 判定：本轮扫过 hot 却一条记录都没有，且历史也空 → 可能失明。
@@ -505,6 +572,10 @@ def main():
             prev_ok = True
         write_atomic({'ts': time.time(), 'stale': stale,
                       'blind': bool(blind_start[0]),
+                      # ★2026-12-02：deaf=判据失效（连续 0 命中熔断）。
+                      # keeper 侧 _state_from_memory 已认 swept_done<300s 判 reader_deaf 静默，
+                      # 但那是时间窗推断；这里给显式标志，下游可直接消费。
+                      'deaf': bool(sweep_out.get('deaf')),
                       'swept_done': sweep_out.get('done', 0.0),
                       'count': len(auras),
                       'pid': PID, 'auras': auras, 'present': sorted(present)})

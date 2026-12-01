@@ -98,7 +98,7 @@ def parse_bpstate(s):
          'shadow': f[4], 'mana': f[5], 'manamax': f[6], 'hp': f[7],
          'hpmax': f[8], 'dead': bool(f[9]), 'combat': bool(f[10]),
          'seen': parts[12], 'ver': ver,
-         'tseen': None, 'tgtdots': None, 'has_target': None}
+         'tseen': None, 'tgtdots': None, 'has_target': None, 'tfilter': None}
     if ver >= 10 and len(parts) >= 15:
         d['tseen'] = parts[13]
         d['tgtdots'] = parts[14]
@@ -106,6 +106,9 @@ def parse_bpstate(s):
         #   「无目标」与「有目标但三 DoT 全缺」（否则两者都是全 0，语义混淆）
         if len(parts) >= 16:
             d['has_target'] = (parts[15] == '1')
+        # 第 17 段 tfilter：实际生效的 filter（诊断，确认哪个能读到）
+        if len(parts) >= 17:
+            d['tfilter'] = parts[16]
     return d
 
 
@@ -145,12 +148,20 @@ def normalize(rec, last_gt):
            'tgtdots': ({str(k): v for k, v in rec['tgtdots_map'].items()}
                        if rec.get('tgtdots_map') else None),
            'has_target': rec.get('has_target'),
+           'tfilter': rec.get('tfilter'),
            'ver': rec.get('ver')}
     gt = out['gt']
     advanced = last_gt is None or gt > last_gt + 0.05   # 至少推 50ms
     out['fresh'] = bool(advanced)
-    # 健康 = 扫描确实工作过：err 空且 seen 非空（noAPI=当下无光环，通道可能在跑）
-    out['healthy'] = (out['err'] == '' and len(out['seen']) > 0 and out['fresh'])
+    # 健康 = 扫描确实工作过：err 空且 gt 在推进。
+    # ★2026-12-02 修正（实测定案）：原判据要求 `len(seen)>0`，导致
+    #   ①玩家身上真没 buff 时（面板全空，比如刚复活/切场景）被误报不健康；
+    #   ②插件 scan() 每 0.5s 重写 BPState，光环刷新瞬间 seen 会短暂为 ""。
+    #   实测 45s 内 29/90 采样报不健康，keeper 日志 ⏸/▶ 刷屏。
+    #   「无光环」是合法的业务状态（noAPI），不是通道故障——插件仍在跑、
+    #   gt 仍在推进 → 通道健康。seen 的内容含义由下游按白名单自行判断。
+    #   （keeper 侧本来就有白名单 hits 判定，不需 probe 代替它做业务判断。）
+    out['healthy'] = (out['err'] == '' and out['fresh'])
     return out, gt
 
 
@@ -174,7 +185,8 @@ def poll_once(gr, last_gt=None):
                        'dead': d['dead'], 'combat': d['combat'],
                        'ver': d.get('ver'), 'tseen_list': tnames,
                        'tgtdots_map': tgtdots,
-                       'has_target': d.get('has_target')}
+                       'has_target': d.get('has_target'),
+                       'tfilter': d.get('tfilter')}
                 return normalize(rec, last_gt)
     except Exception:
         pass

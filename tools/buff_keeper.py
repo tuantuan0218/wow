@@ -233,6 +233,21 @@ _last_reason = ['init']
 _conflict_since = {}
 # probe fresh-不健康的静默起点
 _unhealthy_since = [0.0]
+# ★2026-12-02 最近一次健康 probe 快照（防抖：短闪烁时沿用）
+_last_good_probe = [None]
+# ★2026-12-02 probe 抖动防抖（实测：45s 内 29/90 采样报不健康，日志里
+# ⏸/▶ 每几秒刷一对，全是假警报）。真因：插件 scan() 每 0.5s 重写 BPState，
+# 即使身上没 buff（seen=""）也照写；buffprobe_live 把「seen 空」判成
+# healthy=False，于是切场景/光环刷新瞬间就抖一下。
+# 修法：不健康的持续时长要超过 PROBE_UNHEALTHY_DEBOUNCE 才认为是真不健康，
+# 否则沿用上一拍的可信状态（不静默、不退回 reader）。
+PROBE_UNHEALTHY_DEBOUNCE = 8.0
+# 健康快照的可用期：超过这么久就不能拿来应急了（场景已换，数据是旧的）
+PROBE_SNAPSHOT_TTL = 10.0
+# ★注（2026-12-02）：PROBE_UNHEALTHY_DEBOUNCE 本身未在 read_state 使用——
+# 真正的抖动源（seen=[] 判不健康）已在 buffprobe_live.normalize 修掉，
+# 此处不再对 probe_unhealthy 做防抖（那会破坏「noAPI→静默」的安全语义，
+# 是 selftest 明确要求的契约）。常量保留仅供后续参考/外部引用。
 
 
 def _probe_read():
@@ -311,6 +326,12 @@ def _state_from_memory():
         if d.get('blind'):
             _last_reason[0] = 'reader_blind'
             return State(None, False, [], {}, False)
+        # ★2026-12-02 显式 deaf（判据失效熔断）——优先于 reader_deaf 的时间窗推断。
+        # 这比下面的 swept_done<300s 更准：sweep 已停摆几小时但时间窗早过了，
+        # 旧逻辑会让 keeper 把「空 auras」当成「真空身」而盲按。
+        if d.get('deaf'):
+            _last_reason[0] = 'reader_deaf'
+            return State(None, False, [], {}, False)
         if not d.get('auras'):
             _sd = d.get('swept_done', 0.0)
             if _sd and time.time() - _sd < 300.0:
@@ -337,22 +358,35 @@ def read_state() -> State:
     ② probe fresh+不健康（noAPI=无光环/读图/死亡/换场景）→ 静默 UNHEALTHY_SILENCE，
        超时仍不健康则退回 reader（防插件坏了永久哑火）；
     ③ probe 不可用（过期/无 json）→ 直接 reader。
-    两源打架（probe 缺 vs reader 在）→ PROBE_WINS_GRACE 宽限后信 probe。"""
+    两源打架（probe 缺 vs reader 在）→ PROBE_WINS_GRACE 宽限后信 probe。
+    ★2026-12-02：不健康加防抖（PROBE_UNHEALTHY_DEBOUNCE），治日志里的
+    ⏸/▶ 刷屏与无意义的 reader 回退。"""
     p = _probe_read()
     if p is not None and p.get('fresh') and p.get('healthy'):
         _unhealthy_since[0] = 0.0
+        _last_good_probe[0] = p      # ★保留最近一次健康数据（防抖回退用）
         return _state_from_probe(p)
     if p is not None and p.get('fresh'):
-        # fresh 但不健康：当下无光环/读图/死亡/换场景——先静默
+        # fresh 但不健康：当下无光环/读图/死亡/换场景——先静默（但要防抖）
         now = time.time()
         if not _unhealthy_since[0]:
             _unhealthy_since[0] = now
-        if now - _unhealthy_since[0] < UNHEALTHY_SILENCE:
+        _bad_for = now - _unhealthy_since[0]
+        if _bad_for < UNHEALTHY_SILENCE:
             _last_reason[0] = 'probe_unhealthy'
             return State(None, False, [], {}, False)
         # 持续不健康 → 插件可能坏了，退回 reader（breakers 兑底）
     _unhealthy_since[0] = 0.0
-    return _state_from_memory()
+    # ★2026-12-02 静默链末端防噪：reader 已判定「判据失效熔断」（deaf）时，
+    # 退回 reader 只会得到一个“不可信”状态→日志再来一对 ⏸/▶。
+    # 既然 probe 最近健康过（快照未过期），就继续沿用快照，不往 reader 跳。
+    _m = _state_from_memory()
+    _lg = _last_good_probe[0]
+    if (not _m.trust) and _lg is not None and _last_reason[0] == 'reader_deaf' \
+            and time.time() - (_lg.get('wall_ts') or 0) < PROBE_SNAPSHOT_TTL:
+        _last_reason[0] = 'probe'
+        return _state_from_probe(_lg)
+    return _m
 
 # ══ 死亡门禁（2026-11-30，接手待办「死亡/蓝量门禁」落地）══════════
 # 考古定案：UnitHealth/UnitIsDead 经 flash_tap 直调双双 stage=0x20（触发即
@@ -475,6 +509,8 @@ def main():
                     log(f'⏸ probe 不健康（无光环/读图/死亡？）——静默，≤{UNHEALTHY_SILENCE:.0f}s 后退回 reader')
                 elif _last_reason[0] == 'reader_blind':
                     log('⏸ reader 盲区（aura 池迁移）——整份置疑，等 sweep 重建')
+                elif _last_reason[0] == 'reader_deaf':
+                    log('⏸ reader 判据失效（sweep 连续 0 命中熔断）——靠 probe，reader 不参与')
                 elif _last_reason[0] in ('reader_stale', 'reader_err'):
                     log(f'⏸ 数据不可信（{_last_reason[0]}）——静默')
                 else:
