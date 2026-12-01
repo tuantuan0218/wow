@@ -216,7 +216,7 @@ local function do_evaluate(reason)
         db.lastScan = {
             at = time(), seq = db.scanSeq, reason = reason, market = market_key(),
             replicateCount = n, parsedCount = lots_ok, dealCount = #rows, deals = rows,
-            version = "0.3.6",
+            version = "0.3.7",
         }
         msg(("扫描完成[%s]：%d 条挂单（解析 %d）→ %d 个候选"):format(reason, n, lots_ok, #rows))
         for i = 1, math.min(6, #rows) do
@@ -1083,15 +1083,11 @@ C_Timer.NewTicker(SELL.TICK_S, sell_try, 0)   -- 永久驻留：邮件进包时�
 -- MAIL_SHOW / MAIL_INBOX_UPDATE 时只取「本会话买入」的物品附件：
 --   · 扫 inbox 前 100 封（GUGU 同款上界），非 COD（cod==0）、发票 subject
 --     判 won、附件 GetInboxItem(i,j) 的 itemID ∈ purchases 集合 → TakeInboxItem
---   · 只取物品附件，不碰钱（TakeInboxMoney 留给用户）；不 AutoLoot（GUGU 只 hook）
---   · 每次 tick 最多取 MAIL_MAX_TAKE 件，防卡死/超量取
+--   · 每次只取一个匹配附件即返回（服务端取件后重排 j 索引），靠事件驱动
 --   · 全局 API 形参以 GUGU GuGuMarketDeskLive.lua:54-59 实证为准
 local MAIL = {
-    MAX_TAKE = 5,          -- 单次取信事件最多取附件数
     MAX_SCAN = 100,        -- inbox 扫描上界（GUGU 同款）
 }
-local mailTaken = {}       -- seq → true（本会话已取过该笔对应的邮件，防重复）
-
 local function purchased_itemIDs()
     local db = dbg()
     local out = {}
@@ -1113,9 +1109,10 @@ mail_take_try = function()
     local want = purchased_itemIDs()
     local okc, count, total = pcall(GetInboxNumItems)
     if not okc or type(count) ~= "number" or count <= 0 then return end
-    local taken = 0
+    -- ★ 每次只取一个匹配附件即返回：服务端每取走一个附件就重排 j 索引并
+    -- 重发 MAIL_INBOX_UPDATE，用旧索引继续连取会丢附件/取错。取走一个后
+    -- 本函数 return，靠下一次 MAIL_INBOX_UPDATE 再推进（事件天然驱动）。
     for i = 1, math.min(count, MAIL.MAX_SCAN) do
-        if taken >= MAIL.MAX_TAKE then break end
         -- GUGU GuGuMarketDeskLive.lua:54 是 8 返回值：_,_,_,subject,money,cod,_,attachments
         -- pcall 把 ok 塞第 1 位 → 需要 9 个槽。错位会让 subject 拿到 sender 名、
         -- cod 拿到 money，附件判定全部落空（本轮已踩，selftest 场景 R 守护）
@@ -1128,21 +1125,22 @@ mail_take_try = function()
             end
             if subject == "won" or won then
                 for j = 1, 12 do
-                    if taken >= MAIL.MAX_TAKE then break end
                     local oki2, _, itemID, _, n = pcall(GetInboxItem, i, j)
-                    if oki2 and type(itemID) == "number" and want[itemID] and type(n) == "number" and n > 0 then
+                    if oki2 and type(itemID) == "number" and want[itemID]
+                        and type(n) == "number" and n > 0 then
                         local okk, err = pcall(TakeInboxItem, i, j)
                         blog("mail_take_attempt", { itemID = itemID, qty = n, ok = okk,
                             detail = okk and ("取了 %d 件（信箱 %d 附件 %d）"):format(n, i, j)
                                      or ("TakeInboxItem 抛错: " .. tostring(err)) })
-                        if okk then taken = taken + 1 end
+                        if okk then
+                            blog("mail_taken", { itemID = itemID,
+                                detail = ("取 1 件（信箱 %d 附件 %d），等下一次 MAIL_INBOX_UPDATE"):format(i, j) })
+                            return   -- 单件即返，防索引重排丢附件
+                        end
                     end
                 end
             end
         end
-    end
-    if taken > 0 then
-        blog("mail_taken", { detail = ("本次取 %d 件（inbox %d/%d）"):format(taken, count, total or count) })
     end
 end
 

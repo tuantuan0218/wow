@@ -82,7 +82,9 @@ GetInboxItem = function(i, j)
     return a.name or "item", a.itemID, a.texture, a.count or 1
 end
 TakeInboxItem = function(i, j)
-    H.mail[i].items[j] = nil   -- 取走后附件消失
+    -- 模拟服务端取件后附件索引重排：j 之后的附件左移一位
+    local items = H.mail[i].items
+    table.remove(items, j)
     H.mail_takes = (H.mail_takes or 0) + 1
     return true
 end
@@ -283,7 +285,7 @@ assert lua.eval("H.deals()[1].itemID") == 20001
 assert lua.eval("H.deals()[1].lowest") == 20000, lua.eval("H.deals()[1].lowest")
 assert lua.eval("H.deals()[1].median") == 100000
 assert abs(lua.eval("H.deals()[1].roi") - 0.8) < 0.01
-assert lua.eval("AHDriverDB.lastScan.version") == "0.3.6"
+assert lua.eval("AHDriverDB.lastScan.version") == "0.3.7"
 print("[A] 18 字段解包 + 缓存直评 OK（lowest=20000 median=100000 roi=0.8）")
 
 # ══ 场景 B：流式事件静止判定 ═══════════════════════════════════════════════
@@ -644,5 +646,29 @@ assert lua.eval("H.mail[3].items[1]") is not None
 assert lua.eval("H.has_step('mail_taken')") is not None, lua.eval("H.step_names()")
 print("[R] 自动取信 OK（只取 won/itemID∈purchases/非 COD，3 封仅取 1 封）")
 
-print("\nALL 18 PASS")
+# ══ 场景 S：多附件重排——每次事件取一件，重复触发逐件取完 ═══════════════════
+lua = new_env()
+lua.execute("""
+AHDriverDB.purchases = { { seq = 1, at = 1796079065, itemID = 13468,
+                           channel = "commodity", unit = 200000, qty = 9 } }
+H.mail = {
+    { subject = "won", cod = 0, attachments = 3, invoice = "buyer",
+      items = { { itemID = 13468, count = 3 },
+                { itemID = 13468, count = 2 },
+                { itemID = 9999, count = 1 } } },   -- 第 3 件非买入物品
+}
+H.fire('MAIL_INBOX_UPDATE')
+""")
+assert lua.eval("H.mail_takes") == 1, "第一次事件只该取 1 件"
+assert lua.eval("#H.mail[1].items") == 2, lua.eval("#H.mail[1].items")   # 剩 2 件（重排后）
+# 第二次事件：现在 j=1 是原第 2 件（itemID 13468），再取 1 件
+lua.execute("H.fire('MAIL_INBOX_UPDATE')")
+assert lua.eval("H.mail_takes") == 2
+assert lua.eval("#H.mail[1].items") == 1   # 剩非买入物品
+# 第三次事件：剩 itemID 9999 非买入 → 不取
+lua.execute("H.fire('MAIL_INBOX_UPDATE')")
+assert lua.eval("H.mail_takes") == 2, "非买入物品不该被取"
+print("[S] 多附件重排 OK（每次事件取 1 件、重排后逐件、非买入不取）")
+
+print("\nALL 19 PASS")
 
