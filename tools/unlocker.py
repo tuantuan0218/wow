@@ -336,33 +336,34 @@ def find_cast_closure(pid, st=None):
 
 
 def read_combat(pid=None):
-    """读 COMBAT 色块。→ 'combat' / 'ooc' / 'unknown'
+    """读战斗态。→ 'combat' / 'ooc' / 'unknown'
 
     fail-closed 设计：任何读不到/解析失败一律 'unknown'（调用方应拒施法）。
-    数据源：pixelbridge.py once（PrintWindow 截屏 → CAL 校准 → 4x3 格解码）。
+
+    ★2026-12-02 通道换代：截屏色块 → 内存直读（BuffProbe 的 _G.BPState）。
+    理由：
+      ① 色块网格当前在屏幕上不可见（全屏扫品红校准锚 0 像素，
+         疑似被 /pixelbridge hide 收起），once 恒 CAL_MISSING；
+      ② 即便网格可见，旧实现还有键名大小写 + bool/str 类型双 bug
+         （读 'COMBAT' 大写而写入是小写），恒 unknown；
+      ③ probe 本来就在跑、每 0.5s 心跳，读它零新增开销——
+         不再每次拉起一个 python 子进程去截全屏 + 13 格字形解码。
+    BPState.combat 来自游戏内 UnitAffectingCombat("player") 真值，
+    比外部截屏更准。probe 不健康/过期时退回 unknown（fail-closed 不变）。
     """
+    probe_path = os.path.join(HERE, 'buffprobe_state.json')
     try:
-        r = subprocess.run([sys.executable, os.path.join(HERE, '..', 'pixelbridge.py'), 'once'],
-                           capture_output=True, text=True, timeout=30,
-                           encoding='utf-8', errors='replace',
-                           cwd=os.path.dirname(HERE))
-        out = (r.stdout or '').strip()
-        # 取最后一行 JSON（前面可能有 DeprecationWarning）
-        js = None
-        for line in reversed(out.splitlines()):
-            line = line.strip()
-            if line.startswith('{') and line.endswith('}'):
-                js = json.loads(line)
-                break
-        if not js:
+        with open(probe_path, encoding='utf-8') as f:
+            st = json.load(f)
+        # 数据必须新鲜（probe 每 0.5s 写一次；>5s 没更新视为通道死）
+        if time.time() - float(st.get('wall_ts') or 0) > 5.0:
             return 'unknown'
-        vals = js.get('values')
-        if not vals:
-            return 'unknown'          # CAL_MISSING 等：不猜
-        v = vals.get('COMBAT')
-        if v == '1':
+        if not st.get('healthy'):
+            return 'unknown'          # 读图/死亡/无光环场景：不猜
+        c = st.get('combat')
+        if c is True:
             return 'combat'
-        if v == '0':
+        if c is False:
             return 'ooc'
         return 'unknown'
     except Exception:
