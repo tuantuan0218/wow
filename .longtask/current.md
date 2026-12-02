@@ -27,8 +27,8 @@
 - **BPState v11 敌对旗标（增量 61，bd4ce8d）**：第 18/19 段 atk(UnitCanAttack)/enm(UnitIsEnemy)，
   秘密值 pcall 内包比较（失败写 "?"），无目标写 "-"；v9/v10 向后兼容已验；
   游戏侧已部署（备份 .longtask/backups/BuffProbe.lua.bak-20261203-v10）。
-  生效：用户在场时 /reload（仓庠惯例：dot_check.py.bak:143、PUSH_CHANNEL.md:336
-  聊天注入 /reload 实测成功；旧「禁 /reload」无出处已撒销——tap 已退役，
+  生效：用户在场时 /reload（仓库惯例：dot_check.py.bak:143、PUSH_CHANNEL.md:336
+  聊天注入 /reload 实测成功；旧「禁 /reload」无出处已撤销——tap 已退役，
   GlobalReader 有失效重建，/reload 后 _G 重建属正常换代）。
 - ★新发现（tape 3240 帧 tfilter=1 分析）：非 ERR 的可读帧 tseen 全是
   玩家典型光环（强化休息/复活虚弱/虚弱灵魂）→ 两种假设**并存待澄清**：
@@ -46,10 +46,10 @@
 |---|---|---|
 | 图标在 + 痛进 tseen + harm≥1 | OOC target 全光环可读，阶梯正常 | 直接定案提交 |
 | 图标在 + 痛不进 tseen + harm≥1 | 逐索引被拒而全表可读 | 阶梯改走 GetUnitAuras |
-| 图标在 + 痛不进 tseen + harm=0 + **tseen 冒玩家光环（强化休息等）** | **阶梯 unit 参数失效读 player** | 修 BuffProbe unit 通道（GetUnitAuras 同险，先用自选帧标定 unit 是否生效） |
-| 图标在 + 痛不进 tseen + harm=0 + tseen 空 | 本服 OOC 封野怪 target 光环 | PBRotate:933 前提翻案，改走 harm 计数 |
+| 图标在 + 痛不进 tseen + **tseen 冒玩家光环（强化休息/复活虚弱/虚弱灵魂——敌对单位不可能有）** | **阶梯 unit 参数失效读 player**（与 harm 值无关，勿按 harm 路由——假设(b)下 harm 语义未定标） | 修 BuffProbe unit 通道（GetUnitAuras 同险，先用自选帧标定 unit 是否生效） |
+| 图标在 + 痛不进 tseen + harm=0 + tseen 空（且无玩家光环） | 本服 OOC 封野怪 target 光环 | PBRotate:933 前提翻案，改走 harm 计数 |
 | 图标从未出现 | miss/幻影账 | 重丢再测 |
-- `tools/bp_tape.py`：常驻（pid 24128），每拍含 tseen/tfilter/tgtdots/dotsecs/next/harm/atk/enm/wow_pid。
+- `tools/bp_tape.py`：常驻（pid 23440），每拍含 tseen/tfilter/tgtdots/dotsecs/next/harm/atk/enm/wow_pid。
 - `tools/_aura3.py`：harm vs tseen 双通道对拍探针（已砍 painSeen/PBRPainBeat 两列——
   painSeen 恒 nil 是 :556 定案的能力边界，PBRPainBeat 从未存在）。
 - `dot_check.py` NameError 修复 + wow_pid 改 Toolhelp；tests 7 项通过。

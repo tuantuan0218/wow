@@ -153,6 +153,7 @@ def normalize(rec, last_gt):
                        if rec.get('tgtdots_map') else None),
            'has_target': rec.get('has_target'),
            'tfilter': rec.get('tfilter'),
+           'atk': rec.get('atk'), 'enm': rec.get('enm'),   # ★v11 敌对旗标（v9/v10 串下 None）
            'ver': rec.get('ver')}
     gt = out['gt']
     advanced = last_gt is None or gt > last_gt + 0.05   # 至少推 50ms
@@ -194,7 +195,8 @@ def poll_once(gr, last_gt=None):
                        'ver': d.get('ver'), 'tseen_list': tnames,
                        'tgtdots_map': tgtdots,
                        'has_target': d.get('has_target'),
-                       'tfilter': d.get('tfilter')}
+                       'tfilter': d.get('tfilter'),
+                       'atk': d.get('atk'), 'enm': d.get('enm')}
                 return normalize(rec, last_gt)
     except Exception:
         pass
@@ -240,6 +242,7 @@ def main():
     pid = 0
     last_gt = None
     fail_streak = 0
+    bp_none_streak = 0
     log(f'buffprobe_live start')
     try:
         with open(os.path.join(HERE, 'buffprobe.pid'), 'w') as f:
@@ -276,6 +279,18 @@ def main():
             fail_streak = 0
             last_gt = gt
             write_atomic(rec)
+            # ★换代盲区修复（2026-12-03）：/reload 后旧 reader 的 BPState 路径
+            # 读 nil（不算异常→ poll_once 落 BuffProbeDB 兜底→ rec 非 None→
+            # 永不 refresh）。连 5 拍非 BPState 源 → 强制重定位 L 槽。
+            # （BuffProbe 未加载的老 v8 环境会周期性 refresh，幂等无害）
+            if rec.get('src') != 'BPState':
+                bp_none_streak += 1
+                if bp_none_streak >= 5:
+                    log('BPState 连绕5拍不可读（/reload 换代？）→ gr.refresh()')
+                    gr.refresh()
+                    bp_none_streak = 0
+            else:
+                bp_none_streak = 0
         except Exception as e:
             log(f'loop-err {e!r}')
             gr = None
