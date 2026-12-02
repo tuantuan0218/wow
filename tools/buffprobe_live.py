@@ -294,7 +294,14 @@ def main():
             if rec.get('src') != 'BPState':
                 bp_none_streak += 1
                 if bp_none_streak >= 5:
-                    log('BPState 连续5拍不可读（/reload 换代？）→ gr.refresh()')
+                    log('BPState 连续5拍不可读（/reload 换代？）→ 清缓存+refresh')
+                    # ★2026-12-03 修：refresh() 只在 L **变地址**才清缓存；
+                    # /reload 后 L 往往同址，BPState 却是新建 TString，
+                    # 旧缓存(读到 nil)会永久卡住 → 必须显式清 _cache。
+                    try:
+                        gr._cache.clear()
+                    except Exception:
+                        pass
                     gr.refresh()
                     bp_none_streak = 0
             else:

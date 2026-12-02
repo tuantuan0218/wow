@@ -94,8 +94,9 @@ def read_state():
 
 
 def read_ledger(gr_box, override=0):
-    """PBRotate 回执账+HarmCount 直读；gr_box=[gr, pid] 跨拍复用（pbread 节点缓存），
-    失效/未建才重建：override 活着优先，否则自动重探 PID。任何异常 → (None, None, None)。"""
+    """直读 PBRDotSecs(账) / PBRNextSpellID / PBRHarmCount；BPState 由 probe 提供。
+    gr_box=[gr, pid] 跨拍复用（pbread 节点缓存），失效/未建才重建。
+    任何异常 → (None, None, None)。"""
     gr, pid = gr_box
     if gr is not None and pid and not pid_alive(pid):
         gr = None                      # 游戏重启，旧句柄作废
@@ -112,12 +113,21 @@ def read_ledger(gr_box, override=0):
             gr_box[0], gr_box[1] = None, 0
             return None, None, None
     try:
-        return (gr.read_string('PBRDotSecs'), gr.read_number('PBRNextSpellID'),
+        s = gr.read_string('PBRDotSecs')
+        if s is None and gr.__dict__.get('_cache'):
+            # ★2026-12-03：/reload 后 L 往往同址，旧缓存(读到 nil)会永久卡住，
+            # refresh() 只在 L 变地址才清缓存 → 这里显式清一次再读。
+            try:
+                gr._cache.clear()
+            except Exception:
+                pass
+            s = gr.read_string('PBRDotSecs')
+        return (s,
+                gr.read_number('PBRNextSpellID'),
                 gr.read_number('PBRHarmCount'))
     except Exception:
         gr_box[0] = None               # 读失败 → 下拍重建
         return None, None, None
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -145,7 +155,7 @@ def main():
                 rec = {k: st.get(k) for k in FIELDS}
                 rec['dotsecs'] = dotsecs
                 rec['next'] = nxt
-                rec['harm'] = harm   # PBRHarmCount：GetUnitAuras(target) 全表条数
+                rec['harm'] = harm   # PBRHarmCount：GetUnitAuras(target) 全表条数   # PBRHarmCount：GetUnitAuras(target) 全表条数
                 rec['wow_pid'] = gr_box[1] or None
                 rec['tape_wall'] = time.time()
                 try:
