@@ -15,11 +15,28 @@
 | 提交 | ✅ | 增量 61-73（v11/v12、换代修复、门判据） |
 | 接通自动补 DoT 产线 | ✅ 设计定型 | 门=frd!=1；真值=PBRDotSecs 账 |
 
-### 本轮三条硬结论
-1. **阶梯与 tgtdots 编码完全正常**（gt13315 实证 589=True）。
-2. **对野怪 target，OOC 也读不到光环**（风筝 26 帧：tfilter=0、tseen=None 静默 0 条）
-   → PBRotate:933「脱战明文可读」**仅对玩家自选/NPC 成立，对野怪翻案**。
-3. **活怪+DoT 可以 OOC**（26 帧 combat=False+账非零）——推翻早前「不可能」假说。
+### 本轮三条硬结论（经 harm 交叉表重审）
+1. **阶梯与 tgtdots 编码正常（在同源场景）**：gt13315 自选帧 589=True。
+   ★**“unit 参数有效性实锤”不成立**：异常名字均有平凡的 player 侧解释
+   （毒蛇钉刺/感染撕咬=怪打在你身上；鬼魂=死亡态 aura；强化休息=休息区），
+   与 filter 失效假设仍同容。
+2. **对野怪 target，OOC 也读不到光环**（风筝 26 帧）——★**措辞修正**：
+   不是“静默 0 条”，而是 **harm=None（GetUnitAuras 抛错）+ tfilter=0（阶梯全空）**。
+   PBRotate:933「脱战明文可读」对**野怪** target 翻案。
+3. **活怪+DoT 可以 OOC**（26 帧 combat=False+账非零）——★需重核：
+   窗口 3 出现 atk='0'（死亡玩家 UnitCanAttack=false），待用户确认风筝时死没死。
+
+### harm × tfilter 交叉表（OOC+有目标，6084 帧）
+| tfilter | harm=0 | harm=None(抛错) | harm≥1 |
+|---|---|---|---|
+| 0 | **2188** | 1317 | 0 |
+| 1 | 0 | 978 | **45** |
+| 2 | **548** | 1011 | 0 |
+
+→ harm≥1 的 45 帧全 tfilter=1 且 tseen 全「强化休息」：**GetUnitAuras 与逐索引完全一致**
+（不是“全表可读、逐索引被拒”）→ 判读表 row 2 不适用。
+→ harm=None 广泛存在且与 tfilter 无关 = pcall 抛错，**不能当 falsy 证据**。
+
 
 ### 产线定案（自动补 DoT 接通口径）
 - **真值通道**：PBRDotSecs 回执账（战斗/OOC 均活，三族三段式可解码）；
