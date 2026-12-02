@@ -85,3 +85,7 @@ tools/.pain_mem_base.json
 flash_tap_state.json
 gadgets_*.json
 flash_tap_hot.json
+
+tools/bp_tape.jsonl
+TrinityCore-3.3.5/
+WoWUnit.cs
