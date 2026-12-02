@@ -66,3 +66,13 @@
 2. **tape 污染行边界**：130 行（行号 26435-26564，wall 1796239066-1796239108，gt 20576.8-20619.1）dotsecs 列写入整串 `v12|...`——为 read_ledger 半重构期产物。已确认 `dot_check.parse_dotsecs('v12|...')` 返回 **None**（走「不可判」），不会把 `'v12|20583.8'` 当账解析。判读脚本安全。
 3. **自愈升级路径待真机检验**：probe「清缓存+refresh 连2轮失败→gr=None 整轮重建」尚未遇真实 /reload，下次 /reload 是考场。
 - 03:3x probe fallback 真根因：**多个残留 probe 进程双写同一 state json**（27572 旧代码 2:13 启动 + 31032 新代码 3:28 启动同时跑），旧进程反复写 fallback 覆盖新进程的好数据。清理后唯一 probe 恢复正常（src=BPState ver=12 frd=1）。教训：重启 probe 前先 Get-CimInstance 清点全部 python 进程，按 CommandLine 认领，避免双写。已加首读 BPState 诊断日志。
+
+## 04:1x 自动补痛产线 dot_autopress.py（用户需求：「战斗中 敌对目标没有痛的时候按5」）
+- 判据（全部满足才按 5）：probe fresh+src=BPState / combat / has_target / frd='0'或'?'（非友善）/ 账痛段==00 / PBRNextSpellID==0。
+- **真值只用 PBRDotSecs 账**：tgtdots 已知假阳性（会把你收到的痛当你的痛）→ 本模块**不读 tgtdots/tseen**。
+- enm 不作门（活跃战斗中也见过 enm='0'）；用 frd（v12，'0'/'1' 两态实战已验）。
+- 按键：wininput.press_vk（SendInput，40B INPUT 自检）；前台非游戏则跳过（不抢焦点）。
+- 冷却 1.5s ≈ GCD；state 陈旧>3s/兜底源/账编码异常 → 跳过不猜。
+- 单元测试 tests/test_dot_autopress.py 19 项（含假阳性地雷专测：tgtdots[589]=True 但账无痛 → 仍须补）。
+- **实战首验通过（04:14:26）**：`✓ 战斗中+非友善+账无痛 → 补痛` → `[PRESS] #1 按 5` → 痛上账 23s，之后判据正常拦住不重复按。
+- ★踩坑记录：pixelbridge.parse_dotsecs 是 OCR 管线的 **int** 版（传字符串恒返 None），账串解析必须用 dot_check.parse_dotsecs。
