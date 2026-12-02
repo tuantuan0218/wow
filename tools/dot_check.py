@@ -209,7 +209,8 @@ def report(r, okay):
             print('  ── 目标 DoT 在场：不可判（光环读取抛错）──')
             for e in ctx[:4]:
                 print(f'  [ERR] {e}')
-            print('  （此时 tgtdots 是失败样本，不是「目标无 DoT」）\n')
+            print('  （此时 tgtdots 是失败样本，不是「目标无 DoT」）')
+            print('  ★2026-12-03 定案：战斗中光环通道全死，真值走回执账（见下）\n')
         else:
             label = '（filter=1 HARMFUL|PLAYER）' if tf == '1' else (
                     '（filter=2 裸 HARMFUL）' if tf == '2' else
@@ -222,7 +223,13 @@ def report(r, okay):
                 print('  ⚠ 此样本无法区分「真无 debuff」与「本服拒绝 filter」；'
                       '阶梯定案需带 debuff 样本（tfilter=1/2）')
             print('  （真值通道，无剩余秒：铁律一禁读 expirationTime）\n')
-    print('  ── DoT 剩余秒（PBRotate 回执账口径）──')
+    print('  ── DoT 剩余秒（PBRotate 回执账口径 = 战斗中真值，2026-12-03 定案）──')
+    bp = r['bp'] or {}
+    atk, enm = bp.get('atk'), bp.get('enm')
+    if atk not in (None, '-'):
+        print(f'  敌对门：atk={atk} enm={enm}'
+              + ('  ✓ 可攻击且敌对' if enm == '1' else
+                 '  ⚠ enm≠1（非敌对/语义待标定）' if atk == '1' else ''))
     missing = []
     for n, v in zip(DOT_NAME, trio):
         if v > 0:

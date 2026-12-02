@@ -40,7 +40,22 @@
   （或读的就是 player 全部光环，同容）。
   对野怪 target OOC 可读性仍待丢痛实验定性。
 
-### 判读表 v2（预注册，含工具读错单位分支）
+### ★定案（2026-12-03 02:4x，gt 17267-17275 决定性样本）
+**活怪+DoT 机制上不可能 OOC**：账非零期间（痛 20→13）combat=True 全程，
+账清零瞬间=怪死瞬间（131929→000000 账骤清 + combat True→False + 目标消失，
+PBRotate oocVerify 清账机制工作正常）。判读表 v2 前四行**无样本环境**
+（本服 3.3.5 无训练木桩，用户已确认）→ 标记「不可测」，不再追样本。
+
+**战斗中 DoT 判断的最终答案（产线真值通道定案）**：
+1. **PBRDotSecs 回执账 = 战斗中唯一可用真值**（三样本实证：20→13 递减精确、
+   三族三段式可解码、怪死骤清与实际同步；SUCCEEDED 记账/FAILED 清账/oocVerify
+   脱战校正三重奏已在 PBRotate 现役架构内）；
+2. **atk/enm 门（v11）防误施法**（enm=1 实战验证通过）；
+3. **目标光环通道（tseen/harm）只作脱战诊断**，战斗中全 ERR（2269+2 次实测），
+   不可用于战斗决策；
+4. 战斗中内存真值（目标对象 AuraContainer）= 另一工程，可后续立项。
+
+### 判读表 v2→v3（历史存档，四行 OOC 分支无样本环境不可测）
 前提：用户丢痛后**保持选中野怪 ≥10s**（Esc 是清目标≠自选；自选是 F1）。
 | 观测 | 结论 | 动作 |
 |---|---|---|
@@ -49,6 +64,8 @@
 | 图标在 + 痛不进 tseen + **tseen 冒玩家光环（强化休息/复活虚弱/虚弱灵魂——敌对单位不可能有）** | **阶梯 unit 参数失效读 player**（与 harm 值无关，勿按 harm 路由——假设(b)下 harm 语义未定标） | 修 BuffProbe unit 通道（GetUnitAuras 同险，先用自选帧标定 unit 是否生效） |
 | 图标在 + 痛不进 tseen + harm=0 + tseen 空（且无玩家光环） | 本服 OOC 封野怪 target 光环 | PBRotate:933 前提翻案，改走 harm 计数 |
 | 图标从未出现 | miss/幻影账 | 重丢再测 |
+| **combat=True（任何行前）** | 样本不可判（通道全 ERR） | 换 OOC 通路或改用账 |
+| **活怪+痛在身** | 机制上不可能 OOC（定案） | 转账通道 |
 - `tools/bp_tape.py`：常驻（pid 23440），每拍含 tseen/tfilter/tgtdots/dotsecs/next/harm/atk/enm/wow_pid。
 - `tools/_aura3.py`：harm vs tseen 双通道对拍探针（已砍 painSeen/PBRPainBeat 两列——
   painSeen 恒 nil 是 :556 定案的能力边界，PBRPainBeat 从未存在）。
@@ -62,21 +79,19 @@
 
 ## 下一条具体行动（一次实验定案）
 用户对**暴风城木桩**丢一发暗言术：痛，**保持选中该木桩 ≥10s**；
-★**同时目视确认木桩血条上方出现痛图标且 ≥10s 内不掉**（目视锚点，必须记录：
-在身/从未出现）——这是区分 miss/幻影账与 OOC 封读的唯一干净证据
-（仪器上 harm=0+账非零与 miss 不可区分；3.3.5 同级基础 miss 近零但非零，
-progress.md 旧注「同级无 miss」说得太满已修正）。
-agent 同时跑 `python -u tools/_aura3.py -w 30`。判读：
-| 观测 | 结论 | 动作 |
-|---|---|---|
-| 图标在 + harm≥1 且 tseen 空 | 逐索引 API 被拒、全表可读 → **BuffProbe 阶梯 bug** | 阶梯改走 GetUnitAuras 全表 |
-| 图标在 + harm≥1 且 tseen 有名 | 阶梯正常，此前样本皆无 debuff | 直接定案提交 |
-| 图标在 + harm=0 且账有痛 | **本服 OOC 也封 target 光环** | PBRotate:933 前提翻案，改走 harm 计数 |
-| 图标从未出现 | miss/幻影账 | 重丢一发再测 |
-| harm=0 且账为零 | 目标真无 debuff（正常） | 重试实验 |
+## 下一条具体行动（定案后）
+★实验已结束（02:4x 定案，见上方★定案节）：活怪样本 gt 17267-17275 实证
+活怪+DoT 不可能 OOC，判读表 OOC 分支无样本环境不可测；战斗中真值=回执账。
+1. ~~丢痛实验~~ → 已定案，不再追样本；
+2. **接通自动补 DoT 产线**：决策层用账（PBRDotSecs 三段式）+ atk/enm 门，
+   PBRotate 现有架构已具备（decide 读账），待验收的是 Python 侧 dot_check
+   已同步口径（02:26 实跑通过）；
+3. 战斗中内存真值（目标对象 AuraContainer）= 可后续立项，非本轮范围。
 
-## 验收方法
-- `_aura3.py` 输出中 harm 与 tseen 的关系落定（四种判读之一）。
-- tape 中同一时段记录可交叉验证。
-- 依结论修改（阶梯或判据）后：dot_check 渲染一致、selftest/preflight 全绿。
+## 验收方法（已完成部分标注结果）
+- ~~_aura3.py harm/tseen 对拍定案~~ → 无样本环境，已由账通道定案替代；
+- ~~tape 交叉验证~~ → 三段账脉冲+combat 轨迹+怪死骤清全落盘；
+- ✅ dot_check 渲染一致（账口径+敌对门展示，2026-12-03 02:26 实跑通过）；
+- ✅ preflight 全绿（增量 61-65 连续通过）；tests 7 项通过；
+- ✅ v11 生效验收：BPState v11|…|atk=1|enm=1 实战帧落盘（gt 17267-17274）；
 - 提交仅含相关工具与任务记录。

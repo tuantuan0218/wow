@@ -43,3 +43,9 @@
 - 归档 7 个 12-01 死探针 → archive/tools_probes/g_pain_family/（aura_enum/dot_mem/hunt_pain_str/pain_now/pain_ok/watch_pain_drop/watch_failed）；活产线 buffprobe_live.find_wow_pid 改 Toolhelp（旧注「Py3.14 结构错位证伪」被 bp_tape 实跑推翻）。
 - bp_tape 新增 harm 字段（PBRHarmCount 每拍同记）；tape pid 26532；tests 7 项过。
 - 00:2x 协议补目视锚点：harm=0+账非零与 miss/幻影账仪器上不可区分（3.3.5 同级基础 miss 近零但非零），必须目视确认木桩痛图标在身；current.md 判读表已加「图标在/从未出现」维度。
+
+## 2026-12-03 02:1x-02:4x 定案夜
+- /reload 后 probe 换代盲区实锤：BPState 读 nil 静默落 BuffProbeDB 兜底永不 refresh → 增量64 加「连5拍非BPState源→gr.refresh」，probe/tape 重启后 v11 全字段落盘。
+- 决定性样本 gt 17267-17275：账 200000→131929 期间 combat=True 全程 + tseen=[ERR] + atk=1/enm=1（v11 实战首验）；账骤清 131929→000000 与 combat 转降、目标消失同帧 → 怪死 → oocVerify 清账正常。
+- 定案：活怪+DoT 机制上不可能 OOC；判读表 OOC 分支无样本环境（3.3.5 无木桩）不可测；战斗中 DoT 真值 = PBRDotSecs 回执账（SUCCEEDED记账/FAILED清账/oocVerify校正），光环通道仅脱战诊断。
+- dot_check 加敌对门展示 + 战斗中账口径标注；02:26 实跑 exit=2（脱战）正常。
