@@ -33,3 +33,4 @@
 - 教训：① dot_check 重定向必须 python -u；② dot_mem.py 路线勿再试（fc5a837 止损：目标 debuff 不在玩家 aura 池，假匹配 left>dur；全堆扫 77s 不可行）；③ 战斗中真值=目标 AuraContainer 定位（另一工程）。
 - 23:5x bp_tape 补 flush（fsync 全盘 EPERM 只 flush）；注意 PBRDotSecs/next 自首版即每拍同记（read_ledger 独立 GlobalReader），jsonl 即完整证据链。tape 重启 pid=30572。
 - 23:5x bp_tape 加固三连：①psutil 对 23:50 提权重启的 Wow（新 pid 21996）假阴性 → wow_pid 改 Toolhelp 直查（照搬 auto_recover._enum_pys）；②GlobalReader 循环外复用+失效重建（保 pbread 节点缓存，防超 0.5s 跳帧）；③--pid 显式覆盖、写后 flush、pid_alive 重探。验证：tape pid 22964，jsonl 含 dotsecs/next/wow_pid 全链证据。dot_check.wow_pid 同款 psutil 脆性待顺手修（会假报「未找到 Wow.exe」）。
+- 00:0x dot_check.wow_pid 已同款修复（复用 bp_tape.wow_pid → Toolhelp），实测命中提权实例 21996，exit=2 为脱战正常语义。

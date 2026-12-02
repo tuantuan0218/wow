@@ -44,18 +44,11 @@ DOT_FULL = {'痛': '暗言术：痛', '瘟疫': '噬灵瘟疫', '拥抱': '吸�
 
 
 def wow_pid():
-    """psutil 找 Wow.exe（auto_recover/buffprobe_live 同款）。"""
-    try:
-        import psutil
-    except ImportError:
-        return 0
-    for p in psutil.process_iter(['name']):
-        try:
-            if (p.info['name'] or '').lower() == 'wow.exe':
-                return p.pid
-        except Exception:
-            continue
-    return 0
+    """Toolhelp 直查 Wow.exe（bp_tape 同款）。
+    ★2026-12-02 23:50 实测：psutil 对提权重启的 Wow 进程假阴性
+    （name AccessDenied 被吞）→ 全线禁用 psutil 探 Wow。"""
+    from bp_tape import wow_pid as _tp
+    return _tp()
 
 
 def parse_dotsecs(s):
