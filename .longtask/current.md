@@ -67,7 +67,7 @@ oocVerify 正常）、atk=1/enm=1（v11 首验）。**但**该样本用户连续
 | 图标在 + 痛不进 tseen + harm=0 + tseen 空（且无玩家光环） | 本服 OOC 封野怪 target 光环 | PBRotate:933 前提翻案，改走 harm 计数 |
 | 图标从未出现 | miss/幻影账 | 重丢再测 |
 | **combat=True（任何行前）** | 样本不可判（通道全 ERR） | 换 OOC 通路或改用账 |
-| **活怪+痛在身** | 机制上不可能 OOC（定案） | 转账通道 |
+| **活怪+痛在身（零施法下）** | **假说**：机制上不可能 OOC——唯一支持样本被连续施法污染，清白实验（丢痛→零施法→看combat掉不掉）未跑 | 掉→OOC窗口存在，回判读表 v2；不掉→定案 earned，转账通道 |
 - `tools/bp_tape.py`：常驻（pid 23440），每拍含 tseen/tfilter/tgtdots/dotsecs/next/harm/atk/enm/wow_pid。
 - `tools/_aura3.py`：harm vs tseen 双通道对拍探针（已砍 painSeen/PBRPainBeat 两列——
   painSeen 恒 nil 是 :556 定案的能力边界，PBRPainBeat 从未存在）。
@@ -82,9 +82,10 @@ oocVerify 正常）、atk=1/enm=1（v11 首验）。**但**该样本用户连续
 ## 下一条具体行动（一次实验定案）
 用户对**暴风城木桩**丢一发暗言术：痛，**保持选中该木桩 ≥10s**；
 ## 下一条具体行动（定案后）
-★实验已结束（02:4x 定案，见上方★定案节）：活怪样本 gt 17267-17275 实证
-活怪+DoT 不可能 OOC，判读表 OOC 分支无样本环境不可测；战斗中真值=回执账。
-1. ~~丢痛实验~~ → 已定案，不再追样本；
+★实验已结束（02:4x 样本采集完毕，但定案**降级为工作假设**，见上方★定案节）：
+gt 17267-17275 样本被连续施法污染，「DoT tick 维持战斗」未验证；
+**待清白实验**（丢痛→零施法→看combat）或 **/tar 训练假人**（5秒，若存在则OOC通路复活）。
+1. ~~丢痛实验~~ → 样本已收，定案待清白实验 earned；
 2. **接通自动补 DoT 产线**：决策层用账（PBRDotSecs 三段式）+ atk/enm 门，
    PBRotate 现有架构已具备（decide 读账），待验收的是 Python 侧 dot_check
    已同步口径（02:26 实跑通过）；
