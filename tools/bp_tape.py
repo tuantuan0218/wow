@@ -155,7 +155,7 @@ def main():
                 rec = {k: st.get(k) for k in FIELDS}
                 rec['dotsecs'] = dotsecs
                 rec['next'] = nxt
-                rec['harm'] = harm   # PBRHarmCount：GetUnitAuras(target) 全表条数   # PBRHarmCount：GetUnitAuras(target) 全表条数
+                rec['harm'] = harm   # PBRHarmCount：GetUnitAuras(target) 全表条数
                 rec['wow_pid'] = gr_box[1] or None
                 rec['tape_wall'] = time.time()
                 try:

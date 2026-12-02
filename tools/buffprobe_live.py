@@ -251,6 +251,7 @@ def main():
     last_gt = None
     fail_streak = 0
     bp_none_streak = 0
+    bp_rebuild_rounds = 0
     log(f'buffprobe_live start')
     try:
         with open(os.path.join(HERE, 'buffprobe.pid'), 'w') as f:
@@ -294,18 +295,25 @@ def main():
             if rec.get('src') != 'BPState':
                 bp_none_streak += 1
                 if bp_none_streak >= 5:
-                    log('BPState 连续5拍不可读（/reload 换代？）→ 清缓存+refresh')
-                    # ★2026-12-03 修：refresh() 只在 L **变地址**才清缓存；
-                    # /reload 后 L 往往同址，BPState 却是新建 TString，
-                    # 旧缓存(读到 nil)会永久卡住 → 必须显式清 _cache。
-                    try:
-                        gr._cache.clear()
-                    except Exception:
-                        pass
-                    gr.refresh()
+                    # ★2026-12-03 实战：/reload 后 refresh() 往往救不回来
+                    # （find_L 可能仍返回旧死 Lua state）。升级为：连续 2 轮
+                    # 清缓存+refresh 仍非 BPState → gr=None，下拍整轮重建。
+                    if bp_rebuild_rounds >= 2:
+                        log('BPState 重建2轮仍不读回 → gr=None 整轮重建')
+                        gr = None
+                        bp_rebuild_rounds = 0
+                    else:
+                        log('BPState 连续5拍不可读（/reload 换代？）→ 清缓存+refresh')
+                        try:
+                            gr._cache.clear()
+                        except Exception:
+                            pass
+                        gr.refresh()
+                        bp_rebuild_rounds += 1
                     bp_none_streak = 0
             else:
                 bp_none_streak = 0
+                bp_rebuild_rounds = 0
         except Exception as e:
             log(f'loop-err {e!r}')
             gr = None
