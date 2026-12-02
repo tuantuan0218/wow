@@ -65,3 +65,4 @@
 1. 增量82 曾早于注释修复/rebuild 升级提交 → 已由增量83 补齐（工作树现干净）。
 2. **tape 污染行边界**：130 行（行号 26435-26564，wall 1796239066-1796239108，gt 20576.8-20619.1）dotsecs 列写入整串 `v12|...`——为 read_ledger 半重构期产物。已确认 `dot_check.parse_dotsecs('v12|...')` 返回 **None**（走「不可判」），不会把 `'v12|20583.8'` 当账解析。判读脚本安全。
 3. **自愈升级路径待真机检验**：probe「清缓存+refresh 连2轮失败→gr=None 整轮重建」尚未遇真实 /reload，下次 /reload 是考场。
+- 03:3x probe fallback 真根因：**多个残留 probe 进程双写同一 state json**（27572 旧代码 2:13 启动 + 31032 新代码 3:28 启动同时跑），旧进程反复写 fallback 覆盖新进程的好数据。清理后唯一 probe 恢复正常（src=BPState ver=12 frd=1）。教训：重启 probe 前先 Get-CimInstance 清点全部 python 进程，按 CommandLine 认领，避免双写。已加首读 BPState 诊断日志。

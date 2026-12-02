@@ -276,7 +276,13 @@ def main():
                 pid = cur
                 gr = GlobalReader(pid)
                 last_gt = None
-                log(f'GlobalReader attached pid={pid}')
+                log(f'GlobalReader attached pid={pid} L={hex(gr.L) if gr.L else None}')
+                # ★2026-12-03 诊断：首建后立刻试读 BPState，区分「建时就读不到」
+                try:
+                    _probe = gr.read_string('BPState')
+                    log(f'首读 BPState = {(_probe or "<None>")[:40]!r}')
+                except Exception as _e:
+                    log(f'首读 BPState 异常 {_e!r}')
             rec, gt = poll_once(gr, last_gt)
             if rec is None:
                 fail_streak += 1
