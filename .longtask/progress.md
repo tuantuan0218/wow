@@ -34,3 +34,11 @@
 - 23:5x bp_tape 补 flush（fsync 全盘 EPERM 只 flush）；注意 PBRDotSecs/next 自首版即每拍同记（read_ledger 独立 GlobalReader），jsonl 即完整证据链。tape 重启 pid=30572。
 - 23:5x bp_tape 加固三连：①psutil 对 23:50 提权重启的 Wow（新 pid 21996）假阴性 → wow_pid 改 Toolhelp 直查（照搬 auto_recover._enum_pys）；②GlobalReader 循环外复用+失效重建（保 pbread 节点缓存，防超 0.5s 跳帧）；③--pid 显式覆盖、写后 flush、pid_alive 重探。验证：tape pid 22964，jsonl 含 dotsecs/next/wow_pid 全链证据。dot_check.wow_pid 同款 psutil 脆性待顺手修（会假报「未找到 Wow.exe」）。
 - 00:0x dot_check.wow_pid 已同款修复（复用 bp_tape.wow_pid → Toolhelp），实测命中提权实例 21996，exit=2 为脱战正常语义。
+
+## 2026-12-03 00:1x-00:2x 决定性实验前夜
+- tape 捕获三段账脉冲（全部 OOC）：[681-682] 有目标+痛17→16s+tf=0+tseen=None；[1449-1475] 无目标痛17→1s；[2482-2516] 无目标痛18→0。零 ERR 帧 → 战斗中才 ERR（23:39/23:44），OOC 是读 0 条。
+- 三通道活性：PBRHarmCount 活（当前 0.0）、BPState 阶梯活（OOC 读 0 条）、PBRDotSecs 活（脉冲递减）。painSeen 恒 nil（:556 定案能力边界）、PBRPainBeat 从未存在 → _aura3 砍掉这两列。
+- 幻影账评估：记账点 :178 在 SUCCEEDED 即写，但木桩同级无 miss，SUCCEEDED≈上身 → 实验可定性。
+- psutil 假阴性定案修正：**非提权**，是偶发空枚举（同刻 Toolhelp 可见 + buffprobe_live 23:50:04 attach 21996 零丢帧实证）。docstring 措辞已改「dot_check/bp_tape 已弃用 psutil」。buffkeeper/v12 本就 Toolhelp。
+- 归档 7 个 12-01 死探针 → archive/tools_probes/g_pain_family/（aura_enum/dot_mem/hunt_pain_str/pain_now/pain_ok/watch_pain_drop/watch_failed）；活产线 buffprobe_live.find_wow_pid 改 Toolhelp（旧注「Py3.14 结构错位证伪」被 bp_tape 实跑推翻）。
+- bp_tape 新增 harm 字段（PBRHarmCount 每拍同记）；tape pid 26532；tests 7 项过。

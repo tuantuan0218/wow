@@ -1,40 +1,55 @@
 # 当前长程任务：目标 DoT 真值通道收尾
 
 ## 最终目标
-在"有目标且至少一个 DoT/debuff 在场"的样本上，验证 BuffProbe v10 的 `HARMFUL|PLAYER → HARMFUL` 阶梯与 `tgtdots` 三族真值；`dot_check.py` 对拍一致后提交，并继续接通自动补 DoT 产线。
+在"有目标且至少一个 DoT 在场"的样本上，验证 BuffProbe v10 的 `HARMFUL|PLAYER → HARMFUL` 阶梯与 `tgtdots` 三族真值；`dot_check.py` 对拍一致后提交，并继续接通自动补 DoT 产线。
 
-## 当前状态（2026-12-02 23:47 更新）
-- WoW PID 26088，23:44 一场实弹（combat=1，痛4s/瘟7s/拥11s 回执账递减中）。
-- **战斗中目标 aura 读取已定案为服务端封锁**（三路旁证，见 progress.md）：
-  23:39/23:44 两帧 tfilter=1 + tseen=[ERR:GetAuraDataByIndex...]+tgtdots 全 0，
-  与 pain_now.py 头注 2026-12-01 实测、commit fc5a837 止损记录同源。
-  **不要试图改 Lua 阶梯或拿错误全文来"解开"这堵墙。**
-- 战斗中"判断"的正解（本轮定案）：
-  1. 回执账 PBRDotSecs（decide 的输入，战斗中权威）——dot_check 已支持；
-  2. 游戏真值采样走"**脱战 + 目标 DoT 未掉**"窗口（oocVerify 同口径）；
-  3. 战斗中内存真值 = 定位目标对象 AuraContainer（另一工程，dot_mem 纯扫已证不可行）。
-- 采集管道已加固：`tools/bp_tape.py` 常驻（pid 26448）逐拍写 `tools/bp_tape.jsonl`；
-  dot_check 重定向必须 `python -u`（本次 240s 输出曾被吞）。
+## 当前状态（2026-12-03 00:22 更新）
+**已推进到"一次实验即可定案"**：所有采集/判读工具就绪，只差用户施放一发痛。
+
+### 本次采样已捕获的证据（tape 2547→2854 帧）
+- 三段账脉冲（dotsecs 非零），全部 OOC：
+  - [681-682] gt8462: 痛17→16s，**has_target=true**，tf=0，tseen=None
+  - [1449-1475] gt8978: 痛17→1s，has_target=false
+  - [2482-2516] gt9546: 痛18→0s，has_target=false
+- **零 ERR 帧**：所有 has_target 帧 tfilter 均为 '0'、tseen 为 None
+  → 说明 `[ERR:...]` 只在**战斗中**出现（23:39/23:44 两帧），OOC 是"读 0 条"。
+- gt 断档仅 1 次（3609→8144，为上次会话重启）；Wow 23:50:04 重启零丢帧
+  （buffprobe_live.log 同刻 attach pid=21996）。
+
+### 三通道现状
+| 通道 | 实测 |
+|---|---|
+| PBRHarmCount（GetUnitAuras 全表） | 活着，当前 harm=0.0（目标无 debuff） |
+| BPState tseen（逐索引阶梯） | 活着，OOC 有目标时读到 0 条 |
+| PBRDotSecs（SUCCEEDED 回执账） | 活着，三段脉冲递减正常 |
 
 ## 已确认完成
-- dot_check.py `report()` NameError 修复（bp→r['bp']），py_compile=0，单拍跑通。
-- bp_tape.py 上线并验证写入（2 拍，dedupe by wall_ts+gt 正常）。
-- BuffProbe.lua 阶梯改动（filter 阶梯 + 诊断输出）在游戏中生效（tfilter 通道活）。
-- dot_mem.py 内存路线**不可行已归档**（fc5a837）：目标 debuff 不在玩家 aura 池，
-  dur 匹配全为 left>dur 假记录；全堆扫 77s >> 痛 23s；缓存从未成功。
+- `tools/bp_tape.py`：常驻（pid 26532），每拍含 tseen/tfilter/tgtdots/dotsecs/next/**harm**/wow_pid。
+- `tools/_aura3.py`：harm vs tseen 双通道对拍探针（已砍 painSeen/PBRPainBeat 两列——
+  painSeen 恒 nil 是 :556 定案的能力边界，PBRPainBeat 从未存在）。
+- `dot_check.py` NameError 修复 + wow_pid 改 Toolhelp；tests 7 项通过。
+- 7 个 12-01 死探针归档至 `archive/tools_probes/g_pain_family/`
+  （aura_enum/dot_mem/hunt_pain_str/pain_now/pain_ok/watch_pain_drop/watch_failed）。
+- `buffprobe_live.find_wow_pid` 改 Toolhelp（活产线）。
 
 ## 当前阻塞点
-角色 23:45 曾死亡（已复活），缺下一场"战斗+痛"的决定性样本采集。
+缺"痛在身 + 选中目标保持 ≥10s"的样本——需一次决定性实验。
 
-## 下一条具体行动
-用户打木桩/野怪丢痛：
-1. 战斗中：tape 已在录；agent 跑 `python -u tools/dot_check.py -w 60` 看回执账递减；
-2. 停手等脱战、**不要换目标**（痛还在身上）→ tape 里应出现 tfilter=1 且
-   tseen 含"暗言术：痛"、tgtdots[589]=true 的帧 = 决定性样本；
-3. 若 OOC+DoT 在身仍 ERR → 才需要 /bprobe + 截图取证（暂无必要）。
+## 下一条具体行动（一次实验定案）
+用户对**暴风城木桩**丢一发暗言术：痛，**保持选中该木桩 ≥10s**，同时 agent 跑
+`python -u tools/_aura3.py -w 30`。判读：
+| 观测 | 结论 | 动作 |
+|---|---|---|
+| harm≥1 且 tseen 空 | 逐索引 API 被拒、全表可读 → **BuffProbe 阶梯 bug** | 阶梯改走 GetUnitAuras 全表 |
+| harm≥1 且 tseen 有名 | 阶梯正常，此前样本皆无 debuff | 直接定案提交 |
+| harm=0 且账有痛 | **本服 OOC 也封 target 光环** | PBRotate:933 前提翻案，改走 harm 计数 |
+| harm=0 且账为零 | 目标真无 debuff（正常） | 重试实验 |
+
+★幻影账风险已评估：对木桩施法同级无 miss，SUCCEEDED≈真上身（PBRotate.lua:178 记账点在
+SUCCEEDED 即写账，理论上 resist 也会记账，但木桩场景可排除）。
 
 ## 验收方法
-- bp_tape.jsonl 中存在：combat=1 且 dotsecs 递减的帧（回执账），
-  以及同目标 OOC 后 tseen 含痛名、tgtdots[589]=true 的帧（真值）。
-- dot_check 渲染一致，无 NameError。
-- selftest/preflight 通过；提交仅含 BuffProbe.lua、dot_check.py、bp_tape.py、任务记录。
+- `_aura3.py` 输出中 harm 与 tseen 的关系落定（四种判读之一）。
+- tape 中同一时段记录可交叉验证。
+- 依结论修改（阶梯或判据）后：dot_check 渲染一致、selftest/preflight 全绿。
+- 提交仅含相关工具与任务记录。

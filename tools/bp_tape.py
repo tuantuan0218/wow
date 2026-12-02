@@ -18,7 +18,7 @@
 去重：wall_ts+gt 相同的拍不重复写（buffprobe 0.5s 节拍）。
 
 2026-12-02 23:5x 修复：
-  · psutil 对提权重启的 Wow 假阴性（name AccessDenied 被吞）→ wow_pid 改
+  · psutil 假阴性（偶发空枚举，非提权问题；同刻 Toolhelp 可见）→ wow_pid 改
     Toolhelp 直查（照搬 auto_recover._enum_pys，勿 import——其模块级读 argv）
   · GlobalReader 每拍新建 = 放弃 pbread 节点缓存 → 循环外建一次复用
   · 写后 flush（本机 fsync 全盘 EPERM，不 fsync）
@@ -92,8 +92,8 @@ def read_state():
 
 
 def read_ledger(gr_box, override=0):
-    """PBRotate 回执账直读；gr_box=[gr, pid] 跨拍复用（pbread 节点缓存），
-    失效/未建才重建：override 活着优先，否则自动重探 PID。任何异常 → (None, None)。"""
+    """PBRotate 回执账+HarmCount 直读；gr_box=[gr, pid] 跨拍复用（pbread 节点缓存），
+    失效/未建才重建：override 活着优先，否则自动重探 PID。任何异常 → (None, None, None)。"""
     gr, pid = gr_box
     if gr is not None and pid and not pid_alive(pid):
         gr = None                      # 游戏重启，旧句柄作废
@@ -101,19 +101,20 @@ def read_ledger(gr_box, override=0):
         pid = override if (override and pid_alive(override)) else wow_pid()
         if not pid:
             gr_box[0], gr_box[1] = None, 0
-            return None, None
+            return None, None, None
         try:
             from pbread import GlobalReader
             gr = GlobalReader(pid)
             gr_box[0], gr_box[1] = gr, pid
         except Exception:
             gr_box[0], gr_box[1] = None, 0
-            return None, None
+            return None, None, None
     try:
-        return gr.read_string('PBRDotSecs'), gr.read_number('PBRNextSpellID')
+        return (gr.read_string('PBRDotSecs'), gr.read_number('PBRNextSpellID'),
+                gr.read_number('PBRHarmCount'))
     except Exception:
         gr_box[0] = None               # 读失败 → 下拍重建
-        return None, None
+        return None, None, None
 
 
 def main():
@@ -138,10 +139,11 @@ def main():
             key = (st.get('wall_ts'), st.get('gt'))
             if key != last_key:
                 last_key = key
-                dotsecs, nxt = read_ledger(gr_box, args.pid)
+                dotsecs, nxt, harm = read_ledger(gr_box, args.pid)
                 rec = {k: st.get(k) for k in FIELDS}
                 rec['dotsecs'] = dotsecs
                 rec['next'] = nxt
+                rec['harm'] = harm   # PBRHarmCount：GetUnitAuras(target) 全表条数
                 rec['wow_pid'] = gr_box[1] or None
                 rec['tape_wall'] = time.time()
                 try:

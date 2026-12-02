@@ -58,18 +58,13 @@ def log(msg):
 
 
 def find_wow_pid():
-    """psutil 找 Wow.exe（auto_recover 同款；ctypes Toolhelp 在 x64 Py3.14 结构错位已证伪）"""
-    try:
-        import psutil
-    except ImportError:
-        return 0
-    for p in psutil.process_iter(['name']):
-        try:
-            if (p.info['name'] or '').lower() == 'wow.exe':
-                return p.pid
-        except Exception:
-            continue
-    return 0
+    """Toolhelp 直查（复用 bp_tape）。
+    ★2026-12-02 23:5x 实测：psutil 偶发假阴性（同一时刻 Toolhelp/tasklist
+    可见、process_iter 空枚举；非提权问题）→ 统一走 Toolhelp。
+    ★旧注「ctypes Toolhelp 在 x64 Py3.14 结构错位已证伪」已被 bp_tape
+    实跑推翻（I:\\Python314 x64 上枚举正常，wow_pid 命中 21996）。"""
+    from bp_tape import wow_pid as _tp
+    return _tp()
 
 
 def parse_bpstate(s):
