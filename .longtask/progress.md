@@ -60,3 +60,8 @@
 - 04:3x advisory 收尾三件：①vault 旧句已确认无残留（上轮 Replace 生效）；②「阶梯实际读 player」软化——gt13315 只证明读到玩家侧光环，自选target与unit失效仍同容，勿据此立项修unit（current.md+vault 同步）；③验收表提交行更新为增量61-79。
 - 03:1x-03:2x /reload 后 probe 卡 fallback 根因定案：refresh() 只在 L **变地址**才清缓存；/reload 后 L 常同址而 BPState/PBRDotSecs 是新建 TString → 旧 nil 缓存永久卡住。修法：probe 连5拍非BPState源时显式 gr._cache.clear()+refresh；tape read_ledger 读到 None 时同样清缓存重读。重启后 v12 全链路通：tape 见 atk=1 enm=1 frd=0，probe src=BPState ver=12。
 - 03:2x read_ledger 归位核实：函数读 PBRDotSecs(非 BPState)，返回 (dotsecs, next, harm)；端测 dotsecs="000000"/next=589 格式正确；live tape 落盘 dotsecs="162023" 纯数字串、v12 旗标 atk=1/enm=1/frd=0 全在。probe 自愈升级：清缓存+refresh 连2轮仍非BPState → gr=None 整轮重建（find_L 于/reload 后可能返回旧死 state，重启兜底）。
+
+## 03:3x 三件收尾（advisory 采纳）
+1. 增量82 曾早于注释修复/rebuild 升级提交 → 已由增量83 补齐（工作树现干净）。
+2. **tape 污染行边界**：130 行（行号 26435-26564，wall 1796239066-1796239108，gt 20576.8-20619.1）dotsecs 列写入整串 `v12|...`——为 read_ledger 半重构期产物。已确认 `dot_check.parse_dotsecs('v12|...')` 返回 **None**（走「不可判」），不会把 `'v12|20583.8'` 当账解析。判读脚本安全。
+3. **自愈升级路径待真机检验**：probe「清缓存+refresh 连2轮失败→gr=None 整轮重建」尚未遇真实 /reload，下次 /reload 是考场。
