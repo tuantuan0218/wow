@@ -57,3 +57,4 @@
 - 04:0x 收尾：goal 达成。验收：阶梯在 DoT 在场时验证(gt13315 tseen含暗言术：痛)、tgtdots={589:True}映射正确、dot_check 对拍一致、增量61-73 提交。产线定案：真值=PBRDotSecs账、门=frd!=1、光环通道仅诊断。待用户 /reload 让 v12 生效。临时脚本归档 archive/tools_probes/scratch_20261202/（_aura3.py 保留）。
 - 04:1x harm×tfilter 交叉表定案（OOC+有目标 6084帧）：①harm≥1 的45帧全 tfilter=1 且 tseen 全「强化休息」→ GetUnitAuras 与逐索引完全一致，判读表 row2 不适用；②harm=None 广泛存在(且与tfilter无关)=pcall抛错，不能当falsy证据；③风筝窗口 harm 全 None（抛错）而非 0 → 前文「静默0条」措辞已修正为「GetUnitAuras抛错+阶梯全空」；④「unit参数有效性实锤」撤回——毒蛇钉刺/感染撕咬/鬼魂均有平凡player侧解释（被怪打/死亡态）。待用户三问：风筝时死没死、图标在身否、怪有无猎人型。
 - 04:2x 假阳辨析（advisory blocker 采纳）：gt13315 的 tseen=[强化休息,暗言术：痛,精神鞭笞] 中痛与鞭笞不可能是自施（有害法术不能上自身）→ 是暗影牧师型怪打在你身上；同列混「强化休息」(玩家专属 POSITIVE) ⟹ 阶梯实际读 player+filter被忽略 → 589=True 置的是「你收到的痛」=**假阳性产线地雷**（打会施痛的怪会误判痛已在身跳过施痛）。加上风筝窗口假阴性 ⟹ 阶梯真值语义双向失效，不能当目标DoT真值。current.md 验收表1/2行改⚠/❌，第二大脑同步。
+- 04:3x advisory 收尾三件：①vault 旧句已确认无残留（上轮 Replace 生效）；②「阶梯实际读 player」软化——gt13315 只证明读到玩家侧光环，自选target与unit失效仍同容，勿据此立项修unit（current.md+vault 同步）；③验收表提交行更新为增量61-79。
