@@ -286,7 +286,7 @@ def main():
             if rec.get('src') != 'BPState':
                 bp_none_streak += 1
                 if bp_none_streak >= 5:
-                    log('BPState 连绕5拍不可读（/reload 换代？）→ gr.refresh()')
+                    log('BPState 连续5拍不可读（/reload 换代？）→ gr.refresh()')
                     gr.refresh()
                     bp_none_streak = 0
             else:
