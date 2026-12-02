@@ -117,6 +117,8 @@ def should_judge_target(bp):
     if ht is False:
         return False, '无目标'
     frd = bp.get('frd')
+    if frd == '-':
+        return False, '无目标（旗标="-"）'
     if frd == '1':
         return False, '友善目标（跳过，不上 DoT）'
     if frd in ('0',):
