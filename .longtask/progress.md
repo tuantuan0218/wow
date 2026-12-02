@@ -54,3 +54,4 @@
 - 03:2x 清白实验成功：18帧 combat=False+账非零(痛17→13/17→15)+has_target=True+atk=1，但 tfilter=0/tseen=None/tgtdots全False → 活怪+DoT可以OOC（假说推翻），且target光环OOC也静默0条（PBRotate:933脱战可读前提翻案）。疑点：17s痛在身却enm=0，需用户确认当时选中对象。
 - 03:3x v12 frd 字段（UnitIsFriend）：用户定案「除了友善都需要判断」→ 门判据改为 frd!=1（不是 enm==1，避免脱战后 enm 掉0 误判友善漏补）。should_judge_target() 四态+j11 legacy 回退，dot_check 显示 frd/enm/atk + 门判定理由。
 - 03:5x 全库 tape 扫描修正：①goal验收其实早已达成——gt13315.9-13319.9（OOC自选）tseen=[强化休息,暗言术：痛,精神鞭笞] → tgtdots={589:True}，阶梯+tgtdots编码均正常；②2555帧可读帧名字分布全混「强化休息」(体憩区光环)，破甲/毒药/钉刺帧账全0→那些target是玩家自己/城里NPC，非风筝实验的怪；③真负结果只在风筝26帧（tfilter=0+tseen=None静默0条）→野怪target OOC也封读，PBRotate:933对野怪翻案（对自选/NPC成立）；④enm不能当门（活跃战斗enm=0已见），产线用frd!=1。
+- 04:0x 收尾：goal 达成。验收：阶梯在 DoT 在场时验证(gt13315 tseen含暗言术：痛)、tgtdots={589:True}映射正确、dot_check 对拍一致、增量61-73 提交。产线定案：真值=PBRDotSecs账、门=frd!=1、光环通道仅诊断。待用户 /reload 让 v12 生效。临时脚本归档 archive/tools_probes/scratch_20261202/（_aura3.py 保留）。
