@@ -24,7 +24,17 @@
 | PBRDotSecs（SUCCEEDED 回执账） | 活着，三段脉冲递减正常 |
 
 ## 已确认完成
-- `tools/bp_tape.py`：常驻（pid 26532），每拍含 tseen/tfilter/tgtdots/dotsecs/next/**harm**/wow_pid。
+- **BPState v11 敌对旗标（增量 61，bd4ce8d）**：第 18/19 段 atk(UnitCanAttack)/enm(UnitIsEnemy)，
+  秘密值 pcall 内包比较（失败写 "?"），无目标写 "-"；v9/v10 向后兼容已验；
+  游戏侧已部署（备份 .longtask/backups/BuffProbe.lua.bak-20261203-v10）。
+  生效：用户在场时 /reload（仓庠惯例：dot_check.py.bak:143、PUSH_CHANNEL.md:336
+  聊天注入 /reload 实测成功；旧「禁 /reload」无出处已撒销——tap 已退役，
+  GlobalReader 有失效重建，/reload 后 _G 重建属正常换代）。
+- ★新发现（tape 3240 帧 tfilter=1 分析）：非 ERR 的可读帧 tseen 全是
+  玩家自身光环（强化休息/复活虚弱/虚弱灵魂）→ 均为 self-target 帧；
+  且 POSITIVE（强化休息）混入 HARMFUL|PLAYER 阶梯 → **本服 filter 参数失效，
+  阶梯读的是全部光环**。对野怪 target OOC 可读性仍待丢痛实验定性。
+- `tools/bp_tape.py`：常驻（pid 24128），每拍含 tseen/tfilter/tgtdots/dotsecs/next/harm/atk/enm/wow_pid。
 - `tools/_aura3.py`：harm vs tseen 双通道对拍探针（已砍 painSeen/PBRPainBeat 两列——
   painSeen 恒 nil 是 :556 定案的能力边界，PBRPainBeat 从未存在）。
 - `dot_check.py` NameError 修复 + wow_pid 改 Toolhelp；tests 7 项通过。
