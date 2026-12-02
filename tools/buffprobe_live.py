@@ -76,7 +76,9 @@ def parse_bpstate(s):
     """
     if not isinstance(s, str):
         return None
-    if s.startswith('v11|'):
+    if s.startswith('v12|'):
+        ver = 12
+    elif s.startswith('v11|'):
         ver = 11
     elif s.startswith('v10|'):
         ver = 10
@@ -113,6 +115,10 @@ def parse_bpstate(s):
         #   '?' = pcall 失败/秘密值不可比；'-' = 无目标
         d['atk'] = parts[17]
         d['enm'] = parts[18]
+    if ver >= 12 and len(parts) >= 20:
+        # ★v12：第 20 段 frd = UnitIsFriend("player","target")
+        #   「除了友善都需要判断」的门判据：frd!='1' → 需要判断 DoT
+        d['frd'] = parts[19]
     return d
 
 
@@ -154,6 +160,7 @@ def normalize(rec, last_gt):
            'has_target': rec.get('has_target'),
            'tfilter': rec.get('tfilter'),
            'atk': rec.get('atk'), 'enm': rec.get('enm'),   # ★v11 敌对旗标（v9/v10 串下 None）
+           'frd': rec.get('frd'),                          # ★v12 友善旗标（旧串 None）
            'ver': rec.get('ver')}
     gt = out['gt']
     advanced = last_gt is None or gt > last_gt + 0.05   # 至少推 50ms
@@ -196,7 +203,8 @@ def poll_once(gr, last_gt=None):
                        'tgtdots_map': tgtdots,
                        'has_target': d.get('has_target'),
                        'tfilter': d.get('tfilter'),
-                       'atk': d.get('atk'), 'enm': d.get('enm')}
+                       'atk': d.get('atk'), 'enm': d.get('enm'),
+                       'frd': d.get('frd')}
                 return normalize(rec, last_gt)
     except Exception:
         pass

@@ -40,7 +40,7 @@ MAX_BYTES = 20 * 1024 * 1024
 
 FIELDS = ('wall_ts', 'gt', 'combat', 'dead', 'has_target',
           'tfilter', 'tseen', 'tgtdots',
-          'atk', 'enm',   # ★v11 敌对旗标（游戏重启后 v11 格式生效前恒 None）
+          'atk', 'enm', 'frd',   # ★v11/v12 旗标（v11 串下 frd 恒 None）
           'mana', 'hp')
 
 

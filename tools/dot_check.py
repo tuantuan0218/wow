@@ -100,6 +100,38 @@ def sample(gr):
     return r
 
 
+def should_judge_target(bp):
+    """★用户定案（2026-12-03）：「除了友善 都需要判断」。
+
+    门判据 = 非友善（frd != '1'），**不是** enm=='1'。理由：
+      · 友善（队友/NPC/绿名）→ 跳过，不该给队友上 DoT；
+      · 其余全部判断：敌对红名、中立黄名、可攻击非敌对、脱战后 enm 掉0 的原怪；
+      · 若拿 enm=='1' 当门，脱战瞬间 enm 掉 0 → 误判为「友善」→ 漏补 DoT。
+
+    → (bool 需要判断, str 理由)
+    v11 串（无 frd 段）→ 回退 enm 启发式，理由标注 legacy。
+    """
+    if not bp:
+        return False, '无 BPState'
+    ht = bp.get('has_target')
+    if ht is False:
+        return False, '无目标'
+    frd = bp.get('frd')
+    if frd == '1':
+        return False, '友善目标（跳过，不上 DoT）'
+    if frd in ('0',):
+        return True, '非友善 → 需判断'
+    if frd == '?':
+        return True, 'frd 读取失败(secret) → 保守判断'
+    # v11 串或旧数据：无 frd 段，回退 enm 启发式
+    enm = bp.get('enm')
+    if enm == '1':
+        return True, 'legacy: enm=1 敌对'
+    if enm == '0':
+        return False, 'legacy: enm=0（无法区分友善/中立，建议 v12）'
+    return False, f'legacy: frd/enm 不可用（frd={frd} enm={enm}）'
+
+
 def target_dots(bp):
     """→ (状态, {589: bool, 2944: bool, 15286: bool} 或 None)
     状态：'no_target' = 无目标（不可判，非全缺）
@@ -225,11 +257,11 @@ def report(r, okay):
             print('  （真值通道，无剩余秒：铁律一禁读 expirationTime）\n')
     print('  ── DoT 剩余秒（PBRotate 回执账口径 = 战斗中真值，2026-12-03 定案）──')
     bp = r['bp'] or {}
-    atk, enm = bp.get('atk'), bp.get('enm')
-    if atk not in (None, '-'):
-        print(f'  敌对门：atk={atk} enm={enm}'
-              + ('  ✓ 可攻击且敌对' if enm == '1' else
-                 '  ⚠ enm≠1（非敌对/语义待标定）' if atk == '1' else ''))
+    atk, enm, frd = bp.get('atk'), bp.get('enm'), bp.get('frd')
+    judge, why = should_judge_target(bp)
+    if bp.get('has_target'):
+        print(f'  目标门：frd={frd} enm={enm} atk={atk} → '
+              f'{"✓ " if judge else "✗ "}{why}')
     missing = []
     for n, v in zip(DOT_NAME, trio):
         if v > 0:
