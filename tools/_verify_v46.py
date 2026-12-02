@@ -21,7 +21,7 @@ print(f'shellcode 长度: {len(sc)}B（上限 0x400={0x400}）')
 assert len(sc) < 0x400, '超限'
 
 # ── 关键指令特征存在性 ──
-assert b'\x48\xc7\x42\x20\x04\x00\x00\x00' in sc, 'mode_str tt=4 缺失'
+assert b'\x48\xc7\x42\x20\x44\x00\x00\x00' in sc, 'mode_str tt=0x44（ctb|4）缺失'
 assert b'\x48\xc7\x42\x20\x03\x00\x00\x00' in sc, 'mode_num tt=3 缺失'
 assert sc.count(b'\x48\x8d\x4a\x30') == 1, 'top=func+0x30（1参）缺失'
 assert sc.count(b'\x48\x8d\x4a\x18') == 1, 'top=func+0x18（0参）缺失'

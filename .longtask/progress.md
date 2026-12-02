@@ -1,0 +1,27 @@
+# 进度记录
+
+## 2026-12-02 恢复现场
+- `git rev-parse --is-inside-work-tree` → true，根目录 `D:/tdsh/wow`。
+- 阅读 PR2 交接：产线为 reader + keeper + probe + auto_recover；禁止双 keeper。
+- 初始进程：reader=21112，probe=16068；keeper/auto_recover/Wow 均不存在。
+- 以 `I:\Python314\python.exe -X utf8 -u tools\auto_recover.py 30` 启动唯一 watchdog（PID 31396），未并行手工运行 relaunch/keeper。
+
+## 启动与实弹验收
+- auto_recover 自动 relaunch，Wow PID 35688；19:05:42 日志 `=== 恢复链完成，回监控 ===`，strlen 复验 errcode=0、stage=0x21。
+- 19:06:14 watchdog 自动拉起 keeper PID 25188，无双实例。
+- 19:06 启动门禁 10s 后真实补挂：心火 545ms 确认、韧 914ms、暗影防护 913ms；神圣之灵首次未确认，退避后 819ms 确认。四 Buff 全链路生效。
+- 19:19:05 最终计数：reader=21112、keeper=25188、probe=16068、auto_recover=31396、Wow=35688，均 count=1。
+- 同时刻 probe：src=BPState、fresh=true、healthy=true、wall age=0.50s、dead=false、mana=3541。
+- 19:16 心火/暗影防护到期，keeper 正常检测并尝试补挂；19:16:51 游戏进后台后按“不抢前台”规则暂停，不是错误循环。
+
+## 验证命令与结果
+- `I:\Python314\python.exe -X utf8 tools\selftest_buff_keeper.py` → `ALL PASS (104 项断言)`，exit 0。
+- 首次 preflight → `_verify_v46 shellcode` FAIL：旧断言仍要求 string tt=4，但 flash_tap 已采用官方 collectable 编码 tt=0x44；不是运行时退化（live strlen 已通过）。
+- 修正 `tools/_verify_v46.py` 的过期断言后：
+  - `I:\Python314\python.exe -X utf8 tools\_verify_v46.py` → 全部通过，exit 0。
+  - `I:\Python314\python.exe -X utf8 tools\preflight.py` → `PREFLIGHT ALL GREEN (7 项)`，exit 0。
+
+## 可复用结论
+- 重启只需启动唯一 auto_recover；reader/keeper/probe 交给 watchdog，避免双 keeper。
+- 现役 keeper 日志：`tools/keeper_stdout.log` + `tools/buff_keeper.log`；`buff_keeper_stdout.log` 是旧进程历史文件。
+- reader 当前 deaf 是已知内存形状失效，健康 BPState probe 为真值主源；不要把单条 reader_deaf  informational 日志误判为补 Buff 失效。
