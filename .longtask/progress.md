@@ -51,3 +51,4 @@
 - dot_check 加敌对门展示 + 战斗中账口径标注；02:26 实跑 exit=2（脱战）正常。
 - 02:5x 定案降级：gt17267样本 combat=True 被连续施法污染（账三段跳变证三发连丢），『DoT tick 单独维持战斗』未验证→待清白实验（丢痛→零施法→看combat）；增量66曾被 abort（preflight 中断无 hash），advisory ③ 提示后经 git log 确认未入库，补提交为 c79a679；木桩措辞改『没找到非不存在』。
 - 03:0x 清白实验护栏预注册：①持续绕圈跑（站桩=怪近身incoming维持combat读假；直线拉远=leash重置清痛+脱战同帧，判别帧全无）②选近战怪（法系怪30码外仍打你，同样污染）。
+- 03:2x 清白实验成功：18帧 combat=False+账非零(痛17→13/17→15)+has_target=True+atk=1，但 tfilter=0/tseen=None/tgtdots全False → 活怪+DoT可以OOC（假说推翻），且target光环OOC也静默0条（PBRotate:933脱战可读前提翻案）。疑点：17s痛在身却enm=0，需用户确认当时选中对象。
