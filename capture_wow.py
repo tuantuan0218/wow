@@ -6,6 +6,16 @@ import ctypes.wintypes as wt
 import sys
 import time
 
+# ★ 必须在任何窗口 API 之前声明 DPI 感知：本机 150% 缩放，不声明则
+# PrintWindow 输出 838×440 虚拟化像素，与 ah_driver 的物理客户区坐标（1257×660）
+# 差 1.5 倍——从本截图取点必须乘 1.5。声明后 PrintWindow 输出物理像素，直接可用。
+try:
+    ctypes.windll.shcore.SetProcessDpiAwareness(2)  # PROCESS_PER_MONITOR_DPI_AWARE
+except Exception:
+    try:
+        ctypes.windll.user32.SetProcessDPIAware()
+    except Exception:
+        pass
 user32 = ctypes.windll.user32
 gdi32 = ctypes.windll.gdi32
 
