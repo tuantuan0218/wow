@@ -2529,3 +2529,26 @@ is_refresh_pre/is_refresh 恒 False → press_char 恒 urgent=True；后台静�
    `call target <UnitPosition_closure> --str` 读拍卖师坐标 → 坐标差导航 → 走近 →
    INTERACTTARGET（最近对象逻辑在远离邮箱后即交互拍卖师）→ AH 开 → 全自动链接管同。
 ════════════════════════════════════════════════════════
+
+════════════════════════════════════════════════════════
+### ★ 增量 57（2026-12-02 续六）——--str 通道根因定案：直连 C API 入口校验，不是 tt/TString 问题
+
+**第七~九轮实弹（pid 6360/16804/29612）**。shellcode 字符串通道系统性诊断完成：
+
+1. **排除法三连**：tt=4（短串）→ 抛错；tt=0x14（长串）→ 抛错；tt=0x44（ctb 短串）→ 抛错；
+   **--keep（保留真实 MAGIC 串参数，不改槽）→ 同样抛错**——**问题不在 tt、不在假 TString**。
+2. **根因定案**：**直连 C 函数（UnitExists/GetTime/UnitPosition）的入口校验**——
+   与 RunScript 门2 同类「caller 返回地址 ∈ .text」检查（shellcode 的 call 返回地址在 code page，
+   不在 .text → 抛错 errorJmp）。CastSpellByID 1006 的「成功」（errcode=0）是**包装器型
+   （0x6965e0）的静默 bail**——只证明没炸，不证明执行了。
+3. **v4.7 补回一个真实缺陷**：shellcode 直调段注释声称「换柱 func.value=target」但**写入丢失**
+   （只有存原/还原，没有换）——已补 `mov [rdx], rcx`（349-350 行间）。包装器读 ci->func 取
+   upvalue 真身的语义由此正确，但不解决直连函数的入口校验。
+4. **结论**：**shellcode 直调直连 Lua C API 是系统性屏障**，与 RunScript 门2 同源。
+   修复需 cave trampoline 级伪造 caller（增量 42 已证 MEM_IMAGE 加固下此路也阵亡）。
+   **UnitPosition 数字化导航路径在本环境不可行**——除非先解决入口校验（长期逆向债）。
+5. **最终裁决**：agent 自动开 AH 的两条路——GUI 导航（视觉/盲走，四轮实证不可行）与
+   shellcode 直调（入口校验，本轮实证不可行）——**均已探明边界**。
+   **唯一可行交付 = 用户右键点一下拍卖师（亚克森，2 秒）→ 之后 v0.3.9 全自动**。
+   此路径的全部组件（登录链/活体验活/买入探针/判读工具/preflight）已就绪且自测全绿。
+════════════════════════════════════════════════════════
