@@ -2499,3 +2499,33 @@ is_refresh_pre/is_refresh 恒 False → press_char 恒 urgent=True；后台静�
    买入探针自动跑（≤2 笔、≤20G）→ `ahd_probe_reader` 出证据 → WM_CLOSE 退出 → preflight 全绿。
 4. agent 侧唯一被禁止的操作：不再尝试「视觉找 NPC/盲走/盲键」——三轮实弹 60+ 次操作换来的结论。
 ════════════════════════════════════════════════════════
+
+════════════════════════════════════════════════════════
+### ★ 增量 56（2026-12-02 续五）——flash_tap --str 通道诊断：tt 已修，仍抛错，怀疑栈布局
+
+**本会话第五/六轮实弹（pid 11712/2580/19988/22836）**。核心突破与卡点：
+
+1. **UnitPosition 存在**（InteractUnit/RunMacroText/UnitCoordinates 全被裁剪）——
+   `UnitPosition(unit)` 直调成功即可读 X/Y 坐标 → 数字化导航（角色/目标坐标差 → 转身+左键点地面），
+   彻底绕开视觉找 NPC。**这是下次会话的第一优先路径。**
+2. **直调通道数字参数实证可用**（CastSpellByID 1006 → stage=0x21 errcode=0，v4.3 时代）；
+   **--str 字符串参数通道从未成功**（本轮 4 次实弹全 stage=0x20）。
+3. **已修一个真 bug**：shellcode build_shellcode_v4 的 string 模式 `arg1.tt=4` →
+   本私服变体 collectable string rawtt=**0x14**（pbread 全局键实测 4/20 双值）——已改 0x14（commit 本轮）。
+4. **修后仍抛错**，且 **UnitExists("player")（最小 1 参 1 返回值 API）同样抛错**——
+   **--str 通道本身有 bug**，与 UnitPosition 无关。嫌疑：哨兵帧的 TValue 槽布局
+   （rdx+0x18/0x20/0x30/0x38 与 L->top=rdx+0x30 的对齐——TValue 可能是 16B 或 24B 未实测）；
+   或 TString 假对象缺 GC 头字段（marked/next 之外还有 hash/extra）。
+5. **哨兵帧脆弱性**：每次 stage=0x20（longjmp errorJmp）都会**炸死哨兵帧**
+   （后续 call 全部 stage=0x0，strfind 永不被调）——**每轮调试成本=重登 36s+arm 4s**。
+6. **聊天区看不到 Lua 错误消息**（截图确认，无红字）——错误被抑制或走别的通道。
+
+**下次会话修复路径（按序）**：
+1. 反汇编哨兵 strfind 调用帧的精确 TValue 布局（rdx 基址、槽间距、top 语义）——
+   用 pbread 走查 + 游戏内存比对，确认 TValue 是 16B 还是 24B。
+2. 修 build_shellcode_v4 的 mode_str 槽位/top；或改走 **--zero 修 mode_zero**（GetTime 验证，
+   但 GetTime 无坐标意义不大）——**核心目标只有一个：让字符串参数到达 C 函数**。
+3. --str 通了之后：`call player <UnitPosition_closure> --str` 读 X/Y（回读 res0/res1 浮点已支持）→
+   `call target <UnitPosition_closure> --str` 读拍卖师坐标 → 坐标差导航 → 走近 →
+   INTERACTTARGET（最近对象逻辑在远离邮箱后即交互拍卖师）→ AH 开 → 全自动链接管同。
+════════════════════════════════════════════════════════
