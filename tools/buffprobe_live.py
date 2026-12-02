@@ -76,7 +76,9 @@ def parse_bpstate(s):
     """
     if not isinstance(s, str):
         return None
-    if s.startswith('v10|'):
+    if s.startswith('v11|'):
+        ver = 11
+    elif s.startswith('v10|'):
         ver = 10
     elif s.startswith('v9|'):
         ver = 9
@@ -104,6 +106,13 @@ def parse_bpstate(s):
         # 第 17 段 tfilter：实际生效的 filter（诊断，确认哪个能读到）
         if len(parts) >= 17:
             d['tfilter'] = parts[16]
+    if ver >= 11 and len(parts) >= 19:
+        # ★v11 扩展：第 18/19 段敌对旗标（'1'/'0'/'?'/'-'）
+        #   atk = UnitCanAttack("player","target")
+        #   enm = UnitIsEnemy("player","target")
+        #   '?' = pcall 失败/秘密值不可比；'-' = 无目标
+        d['atk'] = parts[17]
+        d['enm'] = parts[18]
     return d
 
 

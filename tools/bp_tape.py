@@ -39,7 +39,9 @@ OUT = os.path.join(HERE, 'bp_tape.jsonl')
 MAX_BYTES = 20 * 1024 * 1024
 
 FIELDS = ('wall_ts', 'gt', 'combat', 'dead', 'has_target',
-          'tfilter', 'tseen', 'tgtdots', 'mana', 'hp')
+          'tfilter', 'tseen', 'tgtdots',
+          'atk', 'enm',   # ★v11 敌对旗标（游戏重启后 v11 格式生效前恒 None）
+          'mana', 'hp')
 
 
 def _enum_pys():

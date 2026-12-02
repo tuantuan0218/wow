@@ -76,7 +76,8 @@ def bpstate_fields(s):
             'seen': [n for n in (d['seen'] or '').split(';') if n],
             'ver': d.get('ver'), 'tgtdots': d.get('tgtdots'),
             'tseen': d.get('tseen'), 'has_target': d.get('has_target'),
-            'tfilter': d.get('tfilter')}
+            'tfilter': d.get('tfilter'),
+            'atk': d.get('atk'), 'enm': d.get('enm')}  # v11 敌对旗标（旧格式 None）
 
 
 def sample(gr):

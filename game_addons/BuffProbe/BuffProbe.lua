@@ -159,20 +159,38 @@ f:SetScript("OnUpdate", function(_, dt)
   -- ★目标存在标志：无目标时 tseen 也用 "^" 前缀标记，
   -- 否则空串无法区分「没目标」与「有目标但身上无 debuff」。
   local hasTarget = (UnitExists and UnitExists("target")) and "1" or "0"
+  -- ★2026-12-03 v11：敌对旗标两段（第 18/19 段 atk/enm）。
+  --   atk = UnitCanAttack("player","target")，enm = UnitIsEnemy("player","target")
+  --   语义："1"=是 / "0"=否 / "?"=pcall 失败或值不可比（secret） / "-"=无目标
+  --   秘密值铁律：pcall 内包住调用+比较，secret 抛错 → ok=false → "?"
+  local function _askFlag(fn)
+    local ok, v = pcall(function()
+      local x = fn()
+      if x == true then return "1" elseif x == false then return "0" end
+      return "?"
+    end)
+    return (ok and type(v) == "string") and v or "?"
+  end
+  local atk, enm = "-", "-"
+  if hasTarget == "1" then
+    atk = _askFlag(function() return UnitCanAttack("player", "target") end)
+    enm = _askFlag(function() return UnitIsEnemy("player", "target") end)
+  end
   -- ★BPState v9：一个字符串全局，pbread.read_string 直读，解析见 parse_bpstate
   -- ★2026-12-01 v10：追加 |tseen|tgtdots 两段（v9 前 13 段不变，向后兼容）
+  -- ★2026-12-03 v11：再追加 |atk|enm 两段（v10 17 段不变，向后兼容；重启后生效）
   _G.BPState = string.format(
-    "v10|%.1f|%.1f|%.1f|%.1f|%.1f|%d|%d|%d|%d|%d|%d|%s|%s|%s|%s|%s",
+    "v11|%.1f|%.1f|%.1f|%.1f|%.1f|%d|%d|%d|%d|%d|%d|%s|%s|%s|%s|%s|%s|%s",
     res.ts or 0, res.fire or 0, res.spirit or 0, res.fort or 0, res.shadow or 0,
     res.mana or 0, res.manamax or 0, res.hp or 0, res.hpmax or 0,
     res.dead or 0, res.combat or 0, res.seen or "", tseen, tgtdots, hasTarget,
-    tfilter)
+    tfilter, atk, enm)
 end)
 
 SLASH_BUFFPROBE1 = "/bprobe"
 SlashCmdList["BUFFPROBE"] = function()
   local d = BuffProbeDB
-  print(string.format("[BuffProbe v10] fire=%ds spirit=%ds fort=%ds err=%s",
+  print(string.format("[BuffProbe v11] fire=%ds spirit=%ds fort=%ds err=%s",
     math.floor(d.fire or 0), math.floor(d.spirit or 0), math.floor(d.fort or 0), tostring(d.err or "")))
   print("seen: " .. tostring(d.seen or ""))
   print("BPState: " .. tostring(_G.BPState or "<nil>"))
