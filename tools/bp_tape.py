@@ -101,6 +101,9 @@ def main():
                     rotate()
                     with open(OUT, 'a', encoding='utf-8') as f:
                         f.write(json.dumps(rec, ensure_ascii=False) + '\n')
+                        # 本机 fsync 全盘 EPERM：只 flush 保进程被硬杀时
+                        # 缓冲不丢（rename 原子写窗口读失败已在 read_state 容忍）
+                        f.flush()
                     n_written += 1
                 except Exception as e:
                     print(f'[bp_tape] 写入失败: {e}')
