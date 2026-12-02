@@ -36,17 +36,19 @@
 缺"痛在身 + 选中目标保持 ≥10s"的样本——需一次决定性实验。
 
 ## 下一条具体行动（一次实验定案）
-用户对**暴风城木桩**丢一发暗言术：痛，**保持选中该木桩 ≥10s**，同时 agent 跑
-`python -u tools/_aura3.py -w 30`。判读：
+用户对**暴风城木桩**丢一发暗言术：痛，**保持选中该木桩 ≥10s**；
+★**同时目视确认木桩血条上方出现痛图标且 ≥10s 内不掉**（目视锚点，必须记录：
+在身/从未出现）——这是区分 miss/幻影账与 OOC 封读的唯一干净证据
+（仪器上 harm=0+账非零与 miss 不可区分；3.3.5 同级基础 miss 近零但非零，
+progress.md 旧注「同级无 miss」说得太满已修正）。
+agent 同时跑 `python -u tools/_aura3.py -w 30`。判读：
 | 观测 | 结论 | 动作 |
 |---|---|---|
-| harm≥1 且 tseen 空 | 逐索引 API 被拒、全表可读 → **BuffProbe 阶梯 bug** | 阶梯改走 GetUnitAuras 全表 |
-| harm≥1 且 tseen 有名 | 阶梯正常，此前样本皆无 debuff | 直接定案提交 |
-| harm=0 且账有痛 | **本服 OOC 也封 target 光环** | PBRotate:933 前提翻案，改走 harm 计数 |
+| 图标在 + harm≥1 且 tseen 空 | 逐索引 API 被拒、全表可读 → **BuffProbe 阶梯 bug** | 阶梯改走 GetUnitAuras 全表 |
+| 图标在 + harm≥1 且 tseen 有名 | 阶梯正常，此前样本皆无 debuff | 直接定案提交 |
+| 图标在 + harm=0 且账有痛 | **本服 OOC 也封 target 光环** | PBRotate:933 前提翻案，改走 harm 计数 |
+| 图标从未出现 | miss/幻影账 | 重丢一发再测 |
 | harm=0 且账为零 | 目标真无 debuff（正常） | 重试实验 |
-
-★幻影账风险已评估：对木桩施法同级无 miss，SUCCEEDED≈真上身（PBRotate.lua:178 记账点在
-SUCCEEDED 即写账，理论上 resist 也会记账，但木桩场景可排除）。
 
 ## 验收方法
 - `_aura3.py` 输出中 harm 与 tseen 的关系落定（四种判读之一）。

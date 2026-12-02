@@ -42,3 +42,4 @@
 - psutil 假阴性定案修正：**非提权**，是偶发空枚举（同刻 Toolhelp 可见 + buffprobe_live 23:50:04 attach 21996 零丢帧实证）。docstring 措辞已改「dot_check/bp_tape 已弃用 psutil」。buffkeeper/v12 本就 Toolhelp。
 - 归档 7 个 12-01 死探针 → archive/tools_probes/g_pain_family/（aura_enum/dot_mem/hunt_pain_str/pain_now/pain_ok/watch_pain_drop/watch_failed）；活产线 buffprobe_live.find_wow_pid 改 Toolhelp（旧注「Py3.14 结构错位证伪」被 bp_tape 实跑推翻）。
 - bp_tape 新增 harm 字段（PBRHarmCount 每拍同记）；tape pid 26532；tests 7 项过。
+- 00:2x 协议补目视锚点：harm=0+账非零与 miss/幻影账仪器上不可区分（3.3.5 同级基础 miss 近零但非零），必须目视确认木桩痛图标在身；current.md 判读表已加「图标在/从未出现」维度。
