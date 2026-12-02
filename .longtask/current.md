@@ -1,8 +1,44 @@
 # 当前长程任务：目标 DoT 真值通道收尾
 
-## 最终目标
-在"有目标且至少一个 DoT 在场"的样本上，验证 BuffProbe 的 `HARMFUL|PLAYER → HARMFUL`
-阶梯与 `tgtdots` 三族真值；`dot_check.py` 对拍一致后提交，并接通自动补 DoT 产线。
+## ★ 状态：核心 GOAL 已达成 + 自动补痛产线上线（2026-12-03 04:3x）
+**维护停机中**（游戏/reader/keeper/probe/tape 全停，watchdog 已先停）。
+
+### 重启顺序（下次接手照此执行）
+1. 开 Wow（手动或 `I:\Python314\python.exe D:\tdsh\wow\tools\relaunch_game.py`）
+2. 等 36s 自动登录
+3. `I:\Python314\python.exe -u D:\tdsh\wow\tools\auto_recover.py 30`（watchdog 最后起，
+   它负责拉 reader/keeper/probe）
+4. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\bp_tape.py`（tape 单独起）
+5. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\dot_autopress.py`（补痛守护）
+6. 若 BPState 串不是 v12：聊天框 `/reload`
+
+### 本日成品（增量 61-86，全部提交）
+| 组件 | 作用 |
+|---|---|
+| BuffProbe.lua **v12** | BPState 第 20 段 frd=UnitIsFriend；门判据 `frd!='1'` 即非友善全判断 |
+| **dot_autopress.py** | 战斗中+非友善+账无痛+PBRNextSpellID=0 → **按 5**（实战首验通过 04:14:26） |
+| buffprobe_live.py | 换代自愈：连5拍非BPState源→清缓存+refresh→连2轮失败→gr=None 整轮重建 |
+| bp_tape.py | 每拍全字段落盘；read_ledger 读 None 时清缓存重读 |
+| tests/test_dot_autopress.py | 19 项判据单测（含假阳性地雷专测） |
+
+### 三条硬结论（勿推翻已实证的）
+1. **目标光环通道双向失效，不得当目标 DoT 真值**：战斗中全 ERR；对野怪 OOC
+   也 harm=None 抛错+tfilter=0；gt13315 假阳性（把「你收到的痛」置 589=True，
+   打暗影牧师型怪会误报痛已在身→跳过施痛=产线地雷）。
+2. **真值=PBRDotSecs 回执账**（SUCCEEDED记账/FAILED清账/oocVerify校正），
+   按目标隔离（PLAYER_TARGET_CHANGED 换账，dotStateBy 名字键），战斗中唯一可靠。
+3. **enm 不能当门**（活跃战斗也见 enm='0'，reaction 语义）；用 frd。
+
+### 待办（下次接手）
+- 重启后确认 BPState 是 v12（若不是则 /reload）
+- 污染行：tape 行号 26435-26564（gt20576.8-20619.1）dotsecs 列是整串 v12|...，
+  parse_dotsecs 返 None 走不可判，判读安全
+- 待验证：probe 自愈「连2轮 refresh 失败→整轮重建」的首次真机 /reload 考场
+- 未来可立项：目标对象 AuraContainer 内存直读（战斗真值另一条路）
+
+---
+
+## 历史过程（本轮完整证据链，按时间）
 
 ## ★ 状态：GOAL 已达成（2026-12-03 04:0x）
 

@@ -76,3 +76,11 @@
 - 单元测试 tests/test_dot_autopress.py 19 项（含假阳性地雷专测：tgtdots[589]=True 但账无痛 → 仍须补）。
 - **实战首验通过（04:14:26）**：`✓ 战斗中+非友善+账无痛 → 补痛` → `[PRESS] #1 按 5` → 痛上账 23s，之后判据正常拦住不重复按。
 - ★踩坑记录：pixelbridge.parse_dotsecs 是 OCR 管线的 **int** 版（传字符串恒返 None），账串解析必须用 dot_check.parse_dotsecs。
+
+## 03:5x 维护停机（用户：先关闭游戏吧 维护了）
+- 停机顺序（advisory 确认正确）：①auto_recover watchdog(20716) ②relaunch_game(3728) ③Wow.exe(27324) ④reader(24588)/keeper(20312)/probe(31032)/tape(6672)。已全停，Wow 相关 python 进程清零。litellm 等非本项目进程未动。
+- 重启顺序（下次）：relaunch_game.py 或手动开 Wow → auto_recover.py 30（watchdog 最后起，避免它先拉游戏）。
+
+## 04:1x-04:2x 实战闭环摘要（本日增量 61-86）
+- v12 敌对门生效（frd 两态实战验证）；tape/probe 常驻且换代自愈（缓存清空+整轮重建）。
+- dot_autopress.py 实战首验：04:14:26 战斗中+非友善+账无痛 → 按 5 → 痛上账 23s，判据正常拦住不重复按。
