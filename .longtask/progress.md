@@ -25,3 +25,9 @@
 - 重启只需启动唯一 auto_recover；reader/keeper/probe 交给 watchdog，避免双 keeper。
 - 现役 keeper 日志：`tools/keeper_stdout.log` + `tools/buff_keeper.log`；`buff_keeper_stdout.log` 是旧进程历史文件。
 - reader 当前 deaf 是已知内存形状失效，健康 BPState probe 为真值主源；不要把单条 reader_deaf  informational 日志误判为补 Buff 失效。
+
+## 2026-12-02 23:4x 战斗中判断定案 + 管道加固
+- 23:39/23:44 两帧实证：combat=1 时 tfilter=1 + tseen=[ERR:GetAuraDataByIndex(): Auras cannot be ac]+tgtdots 全 0，同拍回执账痛4/瘟7/拥11 正常 → 战斗中目标 aura 服务端封读再添两证（与 pain_now.py:8-11、fc5a837 同源）。
+- dot_check.py report() NameError（bp→r['bp']）已修，py_compile=0。
+- 新增 tools/bp_tape.py（逐拍 jsonl 落盘，防 dot_check -w 重定向被中止吞帧；本轮 240s 输出即被吞）。常驻 pid 26448。
+- 教训：① dot_check 重定向必须 python -u；② dot_mem.py 路线勿再试（fc5a837 止损：目标 debuff 不在玩家 aura 池，假匹配 left>dur；全堆扫 77s 不可行）；③ 战斗中真值=目标 AuraContainer 定位（另一工程）。

@@ -100,6 +100,9 @@ f:SetScript("OnUpdate", function(_, dt)
   -- ★故意不碰 d.expirationTime（可能 secret number，>0 比较会抛错）——
   --   剩余秒由 Python 侧按「第一次出现时间→消失时间」推算，不在此处算。
   local tseen = ""
+  local tfilter = "0"    -- ★代号（避免 "HARMFUL|PLAYER" 里的 "|" 打散 BPState）
+                        --   1=HARMFUL|PLAYER 可读  2=裸 HARMFUL 可读
+                        --   0=两种都读不到（未试/全失败）
   local tgtdots = ""      -- 命中 DoT 三族的（痛/瘟疫/拥抱）→ "589=1;2944=1;15286=1"
   if UnitExists and UnitExists("target") then
     local DOT_ALIAS = {
@@ -107,16 +110,33 @@ f:SetScript("OnUpdate", function(_, dt)
     }
     local found = {}
     if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
-      for i = 1, 40 do
-        local ok, d = pcall(C_UnitAuras.GetAuraDataByIndex,
-                            "target", i, "HARMFUL")
-        if not ok then break end
-        if type(d) ~= "table" then break end
-        local nm = d.name
-        if type(nm) ~= "string" then break end
-        tseen = tseen .. nm .. ";"
-        local base = DOT_ALIAS[nm]
-        if base then found[base] = true end
+      -- ★2026-12-01 对照修正：filter 必须带 |PLAYER（见 PBRotate.lua:923
+      -- OOC_AURA_FILTER="HARMFUL|PLAYER"）。裸 "HARMFUL" 在本服会被拒→
+      -- pcall not ok → break → 表现为「0 条」，与「真无 debuff」无法区分。
+      -- 回退：若带 |PLAYER 仍 0 条，再试裸 HARMFUL（写入 tsrc 供诊断）。
+      local FILTERS = { { "HARMFUL|PLAYER", "1" }, { "HARMFUL", "2" } }
+      for _, fc in ipairs(FILTERS) do
+        local filt, code = fc[1], fc[2]
+        local ctx = ""
+        for i = 1, 40 do
+          local ok, d = pcall(C_UnitAuras.GetAuraDataByIndex,
+                              "target", i, filt)
+          if not ok then
+            ctx = ctx .. "[ERR:" .. tostring(d):sub(1, 40) .. "]"
+            break
+          end
+          if type(d) ~= "table" then break end
+          local nm = d.name
+          if type(nm) ~= "string" then break end
+          ctx = ctx .. nm .. ";"
+          local base = DOT_ALIAS[nm]
+          if base then found[base] = true end
+        end
+        if ctx ~= "" then
+          tseen = ctx
+          tfilter = code
+          break
+        end
       end
     elseif UnitAura then
       for i = 1, 40 do
@@ -142,10 +162,11 @@ f:SetScript("OnUpdate", function(_, dt)
   -- ★BPState v9：一个字符串全局，pbread.read_string 直读，解析见 parse_bpstate
   -- ★2026-12-01 v10：追加 |tseen|tgtdots 两段（v9 前 13 段不变，向后兼容）
   _G.BPState = string.format(
-    "v10|%.1f|%.1f|%.1f|%.1f|%.1f|%d|%d|%d|%d|%d|%d|%s|%s|%s|%s",
+    "v10|%.1f|%.1f|%.1f|%.1f|%.1f|%d|%d|%d|%d|%d|%d|%s|%s|%s|%s|%s",
     res.ts or 0, res.fire or 0, res.spirit or 0, res.fort or 0, res.shadow or 0,
     res.mana or 0, res.manamax or 0, res.hp or 0, res.hpmax or 0,
-    res.dead or 0, res.combat or 0, res.seen or "", tseen, tgtdots, hasTarget)
+    res.dead or 0, res.combat or 0, res.seen or "", tseen, tgtdots, hasTarget,
+    tfilter)
 end)
 
 SLASH_BUFFPROBE1 = "/bprobe"
@@ -163,8 +184,12 @@ SlashCmdList["BUFFPROBE"] = function()
     local n = 0
     if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
       for i = 1, 40 do
-        local ok, dd = pcall(C_UnitAuras.GetAuraDataByIndex, "target", i, "HARMFUL")
-        if not ok or type(dd) ~= "table" then break end
+        local ok, dd = pcall(C_UnitAuras.GetAuraDataByIndex, "target", i, "HARMFUL|PLAYER")
+        if not ok then
+          print("  [ERR] " .. tostring(dd):sub(1, 80))
+          break
+        end
+        if type(dd) ~= "table" then break end
         if type(dd.name) ~= "string" then break end
         n = n + 1
         if n <= 8 then print("  target debuff: " .. dd.name) end

@@ -82,7 +82,8 @@ def bpstate_fields(s):
             'hpmax': d['hpmax'], 'dead': d['dead'], 'combat': d['combat'],
             'seen': [n for n in (d['seen'] or '').split(';') if n],
             'ver': d.get('ver'), 'tgtdots': d.get('tgtdots'),
-            'tseen': d.get('tseen'), 'has_target': d.get('has_target')}
+            'tseen': d.get('tseen'), 'has_target': d.get('has_target'),
+            'tfilter': d.get('tfilter')}
 
 
 def sample(gr):
@@ -133,6 +134,34 @@ def target_dots(bp):
     return 'ok', m
 
 
+def probe_context(bp):
+    """解读 tseen/tfilter 的三义（防把 ERR 当真值、防 tfilter=0 误定性）。
+    → ('err', [诊断串])  ：阶梯读 aura 时 pcall 抛错——本次 tgtdots 不可作真值
+      ('read', [名], code)：确实读到 N 条 debuff（tfilter=1/2）
+      ('empty', None, None)：有目标但两种 filter 均读到 0 条（可能真无 debuff，
+                            也可能是本服拒绝 filter；tfilter 仍为 '0'）
+      ('unknown', None, None)：无 tseen 段（v9/15 段）或无目标未试
+    ★注意：tfilter='1' 不保证成功——阶梯里 pcall ERR 也会写 code=1；
+      必须结合 tseen 的 [ERR:] 前缀判断（Lua 侧只设 code 不区分成功/ERR）。
+    """
+    if not bp:
+        return 'unknown', None, None
+    tseen = bp.get('tseen')
+    # bpstate_fields 直接透传 parse_bpstate 的原始字符串；
+    # poll_once 的 list 归一化只存在于 buffprobe_live 主链，不在此路径。
+    if isinstance(tseen, str):
+        tseen = [s for s in tseen.split(';') if s]
+    if not isinstance(tseen, list):
+        return 'unknown', None, None
+    errs = [s for s in tseen if isinstance(s, str) and s.startswith('[ERR:')]
+    if errs:
+        return 'err', errs, None
+    names = [s for s in tseen if isinstance(s, str) and s and not s.startswith('[ERR:')]
+    if names:
+        return 'read', names, bp.get('tfilter')
+    return 'empty', None, bp.get('tfilter')
+
+
 def classify(r):
     """→ (状态标签, 是否可判 DoT, 说明)。核心：给三种全 0 定性。"""
     if r['err']:
@@ -181,11 +210,24 @@ def report(r, okay):
         print('  ── 目标 DoT 在场：不可判 ──')
         print('  （BPState 无 tgtdots 段 = v9 插件，需 /reload 加载 v10）\n')
     else:
-        print('  ── 目标 DoT 在场（游戏 UnitAura 真值，BPState v10）──')
-        for base, n in zip(DOT_BASE, DOT_NAME):
-            mark = '✓ 在场' if tm.get(base) else '✗ 不在身'
-            print(f'  {mark}  {DOT_FULL[n]}')
-        print('  （真值通道，无剩余秒：铁律一禁读 expirationTime）\n')
+        ctx_state, ctx, tf = probe_context(r['bp'])
+        if ctx_state == 'err':
+            print('  ── 目标 DoT 在场：不可判（光环读取抛错）──')
+            for e in ctx[:4]:
+                print(f'  [ERR] {e}')
+            print('  （此时 tgtdots 是失败样本，不是「目标无 DoT」）\n')
+        else:
+            label = '（filter=1 HARMFUL|PLAYER）' if tf == '1' else (
+                    '（filter=2 裸 HARMFUL）' if tf == '2' else
+                    '（filter=0 两种均读到 0 条）')
+            print(f'  ── 目标 DoT 在场（游戏 UnitAura 真值，BPState v10）{label} ──')
+            for base, n in zip(DOT_BASE, DOT_NAME):
+                mark = '✓ 在场' if tm.get(base) else '✗ 不在身'
+                print(f'  {mark}  {DOT_FULL[n]}')
+            if ctx_state == 'empty' and tf == '0':
+                print('  ⚠ 此样本无法区分「真无 debuff」与「本服拒绝 filter」；'
+                      '阶梯定案需带 debuff 样本（tfilter=1/2）')
+            print('  （真值通道，无剩余秒：铁律一禁读 expirationTime）\n')
     print('  ── DoT 剩余秒（PBRotate 回执账口径）──')
     missing = []
     for n, v in zip(DOT_NAME, trio):
