@@ -59,4 +59,8 @@ rc, out = run_with(
     '["purchases"] = { { seq = 1, at = 1796079066, itemID = 16735, '
     'channel = "item", unit = 25000, qty = 1 } },\n}',
     HERE / "_tmp_sv4.lua")
+assert rc == 0 and "买入通道打通" in out and "等待邮件进包" in out, (rc, out)
+assert "seq=1" in out and "16735" in out, out   # purchases 数组被逐笔打印
+print("[4] bid_confirmed → OK + purchases 打印 + 卖出等待提示 OK")
+
 print("\nALL 4 PASS")

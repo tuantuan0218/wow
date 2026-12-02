@@ -2371,3 +2371,27 @@ is_refresh_pre/is_refresh 恒 False → press_char 恒 urgent=True；后台静�
    `python tools/ahd_probe_reader.py` 看通道 → 交易后 WM_CLOSE 退出落盘 → preflight 全绿。
    注意：preflight 的「激活」判据读落盘，需要一次退出落盘后才会转绿，属正常时序。
 ════════════════════════════════════════════════════════
+
+════════════════════════════════════════════════════════
+### ★ 增量 52（2026-12-02 续）——preflight 活体验活 + 离线续作（全程游戏未启动）
+
+承接用户裁决「没有必要的时候游戏不要在线」：本轮全程零游戏交互，纯离线推进。
+
+1. **新工具 tools/ahd_live_status.py（活体激活判定，只读）**：
+   落盘 stale 时直读活体 `AHDriverDB.lastScan.version` 兜底（pbread 同口径节点走查，
+   NODE_STRIDE=56/lsizenode 收口）。决策矩阵 `activation_verdict`：
+   落盘新→活；落盘旧+游戏未运行→FAIL 且**绝不启动游戏**（在线纪律写进输出文案）；
+   落盘旧+活体新→活（提示下次退出自动落盘）；落盘旧+活体旧→FAIL 指向 /rl。
+   自测 tools/selftest_ahd_live_status.py 12 项（决策矩阵 6 + FakeGr 仿真内存链路 4 + 不启动游戏 2）。
+2. **preflight 步骤 4 改造**：落盘优先、活体兜底；SELFTESTS 增至 4 套（40 项全绿）。
+   激活项 FAIL 文案不再误导（游戏离线=「待下次登录」，不再暗示必须 /rl）。
+   probe_reader 的「尚未经 /rl 激活」陈旧文案同步对齐。
+3. **插件头注释修正**：AHDriver.lua 第 1 行还是 v0.2.1 旧文案 → 改 v0.3.9 功能全称；
+   WATCH 6 条经 ahd_watch_sync --apply --deploy 重新部署（复筛数值未变，幂等）。
+   部署 hash 47da926b…（仓库=游戏目录）。
+4. **教训（测试桩）**：FakeGr 用 addr→bytes 整块存、rd 逐字节取 → 读串越界连带
+   （chunk 整段混进 rd 输出）。修法：put 逐字节落盘。区间 edit 本轮又打偏一次
+   （PUT 覆盖 __init__），重读重建后修复——长文件小段改动前先确认行号语义。
+5. 下次登录流程不变（增量 51 第 7 条）；preflight 现在登录+扫描后**无需退出落盘即可全绿**
+   （活体判定直接过）。
+════════════════════════════════════════════════════════

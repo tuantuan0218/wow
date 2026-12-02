@@ -5,7 +5,7 @@
   1. 部署一致性：游戏目录插件 == 仓库插件（sha256）
   2. 版本一致：toc Version == 代码内 version 字符串
   3. 测试套件：4 个 selftest 全跑（lupa 端到端 + 复筛 + 判读）
-  4. 激活状态：SavedVariables 落盘版本（0.2.0=未激活）
+  4. 激活状态：落盘版本优先；落盘 stale 时直读活体内存兜底（游戏未运行不启动）
   5. 探针结论：委托 ahd_probe_reader（退出码 0=买入通/1=API 抛错/2=未激活）
 
 退出码：0=全部通过；1=存在失败项（见输出）。
@@ -25,7 +25,7 @@ TOC_REPO = REPO / "game_addons" / "AHDriver" / "AHDriver.toc"
 SV = Path(r"D:/World of Warcraft/_forever_/WTF/Account/155878451#2/SavedVariables/AHDriver.lua")
 
 SELFTESTS = ["selftest_ahdriver_lua.py", "selftest_ahd_rescreen.py",
-             "selftest_ahd_probe_reader.py"]
+             "selftest_ahd_probe_reader.py", "selftest_ahd_live_status.py"]
 
 failures = []
 
@@ -74,12 +74,15 @@ def main(argv=None) -> int:
         last = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr[-200:]
         check(f"selftest {st}", passed, last)
 
-    # 4. 激活状态
+    # 4. 激活状态：落盘优先，stale 时活体内存兜底（增量51：SavedVariables 只在
+    #    /rl 或登出落盘、version 只在新扫描盖章——游戏在线+已激活也可能落盘 stale）
     import ahd_reader
+    import ahd_live_status
     rep = ahd_reader.read_report()
     ver = (rep or {}).get("lastScan", {}).get("version")
-    activated = ver not in (None, "0.2.0")
-    check("插件已激活（落盘版本≥0.3.x）", activated, f"落盘 version={ver}")
+    live = ahd_live_status.live_scan_version()
+    activated, detail = ahd_live_status.activation_verdict(ver, live)
+    check("插件已激活（落盘或活体版本≥0.3.x）", activated, detail)
 
     # 5. 探针结论
     print("── 探针判读 ──")
