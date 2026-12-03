@@ -13,13 +13,14 @@ FAILED 清账 / oocVerify 脱战校正），**不读目标光环**：
 ══ 触发条件（两规则独立，公共门全过才按）══
   公共门：probe fresh+src='BPState' / 未死 / combat / has_target /
           frd∈{'0','?'}（非友善；enm 不作门） / 账编码合法
-  规则A（按5=痛）：账痛段==00 且 nxt∈{None,0,589}
-    ★nxt==589 必须放行：PBRotate 只导出决策不施法（pixelbridge auto 未跑），
-    nxt=589 恰是插件在喊「快补痛」，按 5 就是执行它。
-    03:19:31 实证：nxt=589 挂起 4s+ 期间痛账已尽——这就是「战斗中
-    好像不能判断痛」的根因（12-04 日志 22 次挂起，tape 1367 帧）。
+  规则A（按5=痛）：账痛段==00 且 nxt==589
+    ★跟插件决策走，不自己抢跑：decide() 在 GCD 中导出 0，此时按键会被
+    服务器吞掉（03:46:36-40 实测连按不落地）＝「反应慢/不挂痛」真因。
+    nxt=589 = GCD 已结束且插件判定缺痛，此刻按必落地；挂上后 nxt 自动
+    变 2944，天然不重复（12-04 03:46:40-41 双按 #24/#25 实证旧法浪费）。
+    ★nxt==589 仍要放行的原因不变：PBRotate 只导出决策不施法。
   规则B（按6=噬灵瘟疫）：账痛段>0（用户口径：目标身上有痛）且账瘟段==00
-    且 nxt∈{None,0,2944}
+    且 nxt==2944
     瘟疫 24s CD=24s 持续，账瘟段>0 即 CD 未好/在位，自动停按；
     插件 decide() 本就优先 痛→瘟疫→拥抱，nxt=2944 与本规则天然对齐。
 
@@ -44,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import ctypes.wintypes
 import json
 import os
 import sys
@@ -98,9 +100,15 @@ def find_wow():
     return None
 
 
-def foreground_is_wow(hwnd):
-    """只在游戏确实在前台时按键，避免把数字打进别的窗口。"""
-    return bool(hwnd) and user32.GetForegroundWindow() == hwnd
+def foreground_is_wow(hwnd=None):
+    """只在游戏确实在前台时按键：前台窗口的进程必须是 Wow。
+    （pid 判定比 hwnd 相等稳：游戏可能有多窗口/子窗口，句柄比对会误报）"""
+    fg = user32.GetForegroundWindow()
+    if not fg:
+        return False
+    pid = ctypes.wintypes.DWORD(0)
+    user32.GetWindowThreadProcessId(fg, ctypes.byref(pid))
+    return pid.value == (wow_pid() or -1)
 
 
 def read_state():
@@ -152,17 +160,18 @@ def decide(st, dotsecs=None, nxt=None, now=None):
 
     nx = int(nxt) if isinstance(nxt, (int, float)) else None
 
-    # 规则A：账无痛 → 按5。nxt==589 = 插件也在要痛（放行，按 5 即执行它）。
+    # 规则A：账无痛 → 按5，但只在插件要痛(nxt=589)时。
+    # nxt=0 = GCD 中/决策待定（decide() 冻结导出）——此刻按键会被吞，等。
     if pain == 0:
-        if nx not in (None, 0, PAIN_ID):
-            return None, f'插件要求先打 {nxt}（尊重决策层）'
-        return '5', '战斗中 + 非友善 + 账无痛 → 补痛'
+        if nx != PAIN_ID:
+            return None, f'账无痛但插件未要痛（nxt={nxt}，GCD 中/待定）→ 等'
+        return '5', '账无痛 + 插件要痛(589) → 补痛'
 
-    # 规则B：账有痛 + 瘟疫缺 → 按6（用户口径：目标身上有痛按噬灵瘟疫）。
+    # 规则B：账有痛 + 瘟疫缺 → 按6，同样只在插件要瘟疫(nxt=2944)时。
     if plague == 0:
-        if nx not in (None, 0, PLAGUE_ID):
-            return None, f'插件要求先打 {nxt}（尊重决策层）'
-        return '6', f'账有痛（剩 {pain}s）+ 瘟疫缺 → 噬灵瘟疫'
+        if nx != PLAGUE_ID:
+            return None, f'账有痛瘟缺但插件未要瘟疫（nxt={nxt}）→ 等'
+        return '6', f'账有痛（剩 {pain}s）+ 瘟疫缺 + 插件要瘟疫 → 按6'
 
     return None, f'账痛 {pain}s 瘟疫 {plague}s（都在位）'
 
@@ -174,7 +183,7 @@ def main():
     ap.add_argument('--key6', default='6', help='噬灵瘟疫的键（默认 6 = MULTIACTIONBAR6BUTTON2）')
     ap.add_argument('-w', '--watch', type=float, default=0, help='运行秒数，0=常驻')
     ap.add_argument('--dry', action='store_true', help='只打印不按键')
-    ap.add_argument('--poll', type=float, default=0.25, help='轮询间隔秒')
+    ap.add_argument('--poll', type=float, default=0.15, help='轮询间隔秒')
     a = ap.parse_args()
 
     vks = {}
@@ -222,12 +231,12 @@ def main():
                 log(f'  [?] 按{k}后 {VERIFY_SEC:.0f}s 账仍缺（miss/驱散/GCD？）')
                 del pending[k]
 
-        if action and time.time() - last_press.get(action, -1e18) >= COOLDOWN[action]:
-            hwnd = find_wow()
+        if action and time.time() - last_press.get(action, -1e18) >= COOLDOWN[action] \
+                and action not in pending:   # ★上账确认中不重按（防双按 #24/#25）
             if a.dry:
                 log(f'  [DRY] 应当按 {a.key if action == "5" else a.key6}')
                 last_press[action] = time.time()
-            elif not foreground_is_wow(hwnd):
+            elif not foreground_is_wow():
                 log('  ! 游戏不在前台，跳过（不抢焦点）')
                 last_reason = None      # 下拍重评，避免刷屏
             elif wininput.press_vk(vks[action]):

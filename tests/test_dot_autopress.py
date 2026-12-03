@@ -42,23 +42,25 @@ def base_state(**kw):
     return st
 
 
-# ══ 规则A：补痛 ═══════════════════════════════════════════════════
+# ══ 规则A：补痛（只在插件要痛 nxt=589 时；nxt=0=GCD 中等待）═════════════════
 
-def test_press_when_combat_hostile_no_pain():
-    action, why = da.decide(base_state(), dotsecs='000000', nxt=0)
-    assert action == '5', why
-
-
-def test_press_when_plugin_also_wants_pain():
-    """★增量90核心修复：nxt=589 是插件在要痛，必须放行（旧判据挂起 4s+）。"""
+def test_press_when_plugin_wants_pain():
+    """★核心：nxt=589 = GCD 已结束且插件判定缺痛 → 按，必落地。"""
     action, why = da.decide(base_state(), dotsecs='000000', nxt=589)
     assert action == '5', why
 
 
-def test_no_press_when_plugin_wants_mindblast():
+def test_wait_when_gcd_active():
+    """nxt=0 = GCD 中/决策待定，此刻按键会被吞（03:46:36-40 实测）→ 等。"""
+    action, why = da.decide(base_state(), dotsecs='000000', nxt=0)
+    assert action is None
+    assert '等' in why
+
+
+def test_wait_when_plugin_wants_mindblast():
     action, why = da.decide(base_state(), dotsecs='000000', nxt=8092)
     assert action is None
-    assert '插件要求' in why
+    assert '等' in why
 
 
 def test_no_press_when_pain_on_ledger_and_plague_up():
@@ -76,13 +78,13 @@ def test_no_press_when_friendly():
 def test_enm_zero_does_not_block_when_frd_zero():
     """enm 不能当门：活跃战斗中也出现过 enm='0'（reaction 语义）。"""
     action, why = da.decide(base_state(enm='0', atk='1', frd='0'),
-                            dotsecs='000000', nxt=0)
+                            dotsecs='000000', nxt=589)
     assert action == '5', why
 
 
 def test_secret_frd_conservative_judge():
     """frd='?'（secret 读失败）→ 保守判断，不伪造友善。"""
-    action, why = da.decide(base_state(frd='?'), dotsecs='000000', nxt=0)
+    action, why = da.decide(base_state(frd='?'), dotsecs='000000', nxt=589)
     assert action == '5', why
 
 
@@ -91,20 +93,21 @@ def test_phantom_positive_tgtdots_must_not_block():
     账里没痛 → 仍然必须补。"""
     action, why = da.decide(base_state(tgtdots={'589': True, '2944': False,
                                                 '15286': False}),
-                            dotsecs='000000', nxt=0)
+                            dotsecs='000000', nxt=589)
     assert action == '5', why
 
 
-# ══ 规则B：噬灵瘟疫（账有痛 + 瘟疫缺 → 按 6）═══════════════════════
+# ══ 规则B：噬灵瘟疫（账有痛 + 瘟疫缺 + 插件要瘟疫 → 按 6）═════════════
 
 def test_plague_press_when_pain_up_and_plague_missing():
     action, why = da.decide(base_state(), dotsecs='170000', nxt=2944)
     assert action == '6', why
 
 
-def test_plague_press_when_plugin_idle():
+def test_plague_wait_when_gcd_active():
     action, why = da.decide(base_state(), dotsecs='170000', nxt=0)
-    assert action == '6', why
+    assert action is None
+    assert '等' in why
 
 
 def test_plague_no_press_when_plague_already_up():
@@ -116,12 +119,12 @@ def test_plague_no_press_when_plague_already_up():
 def test_plague_blocked_when_plugin_wants_mindblast():
     action, why = da.decide(base_state(), dotsecs='170000', nxt=8092)
     assert action is None
-    assert '插件要求' in why
+    assert '等' in why
 
 
 def test_pain_takes_priority_over_plague():
-    """痛缺 + 瘟疫也缺 → 先补痛（按 5，不按 6）。"""
-    action, why = da.decide(base_state(), dotsecs='000000', nxt=0)
+    """痛缺 + 瘟疫也缺 + 插件要痛 → 先补痛（按 5，不按 6）。"""
+    action, why = da.decide(base_state(), dotsecs='000000', nxt=589)
     assert action == '5', why
 
 
