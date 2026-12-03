@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: SlotDump
+## Notes: 动作条第7排(键5/6/7/8/9/0)实际绑定的 spellID 导出到 _G.SLOTDUMP（纯诊断）
+## Author: local
+## Version: 1.0
+
+SlotDump.lua

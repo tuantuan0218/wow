@@ -274,6 +274,9 @@ relaunch 停在登录层（`missing WEB_TOKEN`），盲重试必然复现失败�
 2. **rva 一律动态取**（build_anchors.json），硬编码 rva 在客户端更新当天全体作废。
 3. **fail-closed**：读不到 = 未知 = 拒动作。战斗门禁、锚点缺失、precheck NOT-FOUND 同理。
 4. **还原纪律**：call 的 finally 无条件还原 c.f + 清 flag；游戏死后 state 直接 rm 勿 disarm。
+   ★state 过期（/reload 重建闭包而 L/pid 不变——实测 reload 后 L 恒定但闭包地址变）
+   由 auto_recover 的 verified_at TTL + 周期 strlen 复验兜底（2026-12-04 盲区修复）；
+   勿用"patch 在场"判活——call finally 还原 c.f 是正常终态。
 5. **禁飞靶白名单**：换柱通道只调 precheck 判 OK 的闭包；GetGameTime 类 div-trap 靶永禁。
 6. **哨兵过滤不可省**：偷到 secure 路径帧 = Security Crash 340，两个 boot 实证。
 7. **一层一件事**：luaenv 只管字节口径，pbread 只管表语义，flash_tap 只管注入，

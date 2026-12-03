@@ -127,6 +127,65 @@ def in_world(pid):
         log(f'[!] walk 异常: {e!r}')
         return False, ns, L
 
+def tap_state_ok(pid, fresh_L, ns):
+    """state 与现进程/现 VM 匹配性（只读，零写内存）。
+      1) state.pid == 现进程 pid（跨 boot 检测，含 pid 复用）
+      2) state.L == 活体 find_L（重登/换角色检测）
+    ★不查 c.f patch 在场——arm_and_verify 的 strlen call 结束时 finally 会还原
+    c.f（patched=False 是正常终态），按 patch 判过期会造成 rm+重挂死循环
+    （2026-12-04 07:21 实测 30s 一轮泄漏 4KB code page，已废）。
+    reload 重建闭包而 L/pid 不变的场景由 verified_at TTL + 周期 strlen 复验兜底。
+    → (bool, 原因)"""
+    try:
+        st = json.load(open(STATE))
+    except Exception:
+        return False, 'state 不可读'
+    if st.get('pid') != pid:
+        return False, f"state.pid={st.get('pid')}≠现 pid {pid}"
+    if fresh_L and st.get('L') and st.get('L') != fresh_L:
+        return False, 'state.L 与活体 L 不一致（重登/重启?）'
+    return True, 'ok'
+
+
+VERIFY_TTL = 600.0   # strlen 复验有效期（秒）；到期触发周期性零副作用复验
+
+
+def _state_verified_at():
+    """state.verified_at（arm/复验成功时刻）；缺失按 0（=立即触发一次复验补写）。"""
+    try:
+        return float(json.load(open(STATE)).get('verified_at') or 0)
+    except Exception:
+        return 0.0
+
+
+def verify_tap(pid):
+    """零副作用 strlen 复验：复用现有 state 的 code_page/call_target
+    （不新分配页），re-patch → call → finally 还原，成功刷新 verified_at。
+    → (ok, msg)；失败 → 调用方 rm + 全量重挂。
+    ★风险边界（接受并记录）：若 state 已过期（reload 重建闭包而 L/pid 未变——
+    本日实证 reload 会换闭包地址但 L 恒定），re-patch 的 8 字节写可能落在
+    已释放堆。与既有 call 路径同类风险；不探测的代价是永久盲区（本日实测
+    踩中：过期 state 让旧版 watchdog 永远静默）。"""
+    if not os.path.exists(STATE):
+        return False, '无 state'
+    r = subprocess.run([sys.executable, os.path.join(TOOLS, 'flash_tap.py'),
+                        str(pid), 'call', '--keep'],
+                       capture_output=True, text=True, encoding='utf-8',
+                       errors='replace', timeout=180, cwd=TOOLS)
+    out = r.stdout or ''
+    for ln in out.strip().splitlines():
+        log('  reverify| ' + ln)
+    ok = 'stage=0x21' in out and 'errcode=0x0' in out
+    if ok:
+        try:
+            st = json.load(open(STATE))
+            st['verified_at'] = time.time()
+            json.dump(st, open(STATE, 'w'), indent=1)
+        except Exception:
+            pass
+    return ok, ('strlen 复验通过' if ok else 'strlen 复验未达标')
+
+
 def relaunch():
     r = subprocess.run([sys.executable, os.path.join(TOOLS, 'relaunch_game.py')],
                        capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=480, cwd=TOOLS)
@@ -183,6 +242,13 @@ def arm_and_verify(pid):
         log('  call| ' + ln)
     ok = 'stage=0x21' in out and 'errcode=0x0' in out
     log(('[+] strlen 复验通过' if ok else '[!] strlen 复验未达标') + f'（closure={clo:#x}）')
+    if ok:
+        # ★2026-12-04：验证时刻入 state——watchdog 的 TTL 周期复验据此判断新鲜度
+        try:
+            st['verified_at'] = time.time()
+            json.dump(st, open(STATE, 'w'), indent=1)
+        except Exception:
+            pass
     return ok
 
 def recover():
@@ -219,16 +285,37 @@ while True:
         else:
             consec_fail = 0
             pid = pids[0]
-            ok, _, _ = in_world(pid)
+            ok, ns, fl = in_world(pid)
             if not ok:
                 log(f'pid={pid} 不在世界（登录/选人/加载中）→ 盲驱')
                 drive_login(pid)
             else:
-                if not os.path.exists(STATE):
-                    log(f'pid={pid} 在世界但 tap 未挂 → arm+复验')
+                st_ok, why = tap_state_ok(pid, fl, ns)
+                if not st_ok:
+                    log(f'pid={pid} tap state 过期（{why}）→ rm+重挂')
+                    try:
+                        if os.path.exists(STATE):
+                            os.remove(STATE)
+                    except OSError:
+                        pass
                     arm_and_verify(pid)
-                # 在世界 + tap 已挂 = 一切正常，静默；顺手看护 reader/keeper
-                _ensure_helpers(time.time())
+                else:
+                    age = time.time() - _state_verified_at()
+                    if age > VERIFY_TTL:
+                        ok2, msg = verify_tap(pid)
+                        if ok2:
+                            log(f'[+] tap 周期复验通过（上次验证 {age:.0f}s 前）')
+                        else:
+                            log(f'[!] tap 复验失败（{msg}）→ rm+重挂')
+                            try:
+                                if os.path.exists(STATE):
+                                    os.remove(STATE)
+                            except OSError:
+                                pass
+                            arm_and_verify(pid)
+                    else:
+                        # 在世界 + state 新鲜 = 一切正常，静默；顺手看护 reader/keeper
+                        _ensure_helpers(time.time())
     except Exception as e:
         log(f'[!] watchdog 异常: {e!r}')
     time.sleep(INTERVAL)

@@ -1,10 +1,24 @@
 # 当前长程任务：目标 DoT 真值通道收尾
 
-## ★ 状态：文档轮完成（2026-12-04 06:3x）
-- 新增 **CLIENT_BYPASS_STACK.md**：四通道绕过架构文档（写/读/输入/韧性），
-  覆盖 unlocker+flash_tap 偷梁换柱、luaenv/pbread 直读、SendInput/PostMessage
-  双通道、auto_recover 恢复链，全部内容与代码实核一致。
-- 待用户检阅；产线状态见下（未动产线，无在跑进程变更）。
+## ★ 状态：CD 判断问题定案（2026-12-04 07:2x）
+- **六键 CD 全通道**：5灭=PBSWDCD(1309633) / 6瘟疫=账seg1(19278) / 7拥抱=账seg2(15286)
+  / 8震爆=PBMBCD(10945) / 9星辰碎片=PBSTARCD+PBSTARID(19303) / 0鞭子=GCD。
+  cd_watch 实弹六键全出值；tests 89 项全绿（cd_watch 28 项重写）。
+- **键位真相**（SLOTDUMP v3 全 192 槽 + SLOTBARS frame 探针 + 宏缓存）：
+  键 5-0 = 翻页宏（/changeactionbar N，槽 157-162），翻页后 **R=ACTIONBUTTON7**
+  施放该页 pos7 旋转技能。服务端换过 spellID（灭 1309595→1309633 实证）。
+- **插件增量**：PixelBridge 加 PBSTARCD/PBSTARID（星辰碎片运行期名字+动作条解析）、
+  PBMBCD（震爆）、SWD ID 修正 1309633、通用 spell_cd_str 重构；SlotDump 升 v3
+  （全 192 槽 + 按钮映射探针 + 绑定反查）。经 3 次 /reload 生效。
+- **auto_recover 盲区修复**：过期 state（reload 换闭包而 L/pid 不变）曾让 watchdog
+  永远静默；新增 tap_state_ok(pid/L 只读校验) + verified_at TTL(600s) + 周期
+  strlen 复验（复用 code page 零新分配）。watchdog 已重启 pid 34652，周期复验通过。
+  ★教训：patched 检查是错的（call finally 还原 c.f 是正常终态）——曾致 30s 重挂
+  循环泄漏 code page（~5 轮已止）。
+- 待用户：无。下次进战斗后看 cd_watch 战斗中表现（法术层 999→ready=None 的诚实降级）。
+
+## ★ 历史状态：文档轮完成（2026-12-04 06:3x）
+- 新增 CLIENT_BYPASS_STACK.md：四通道绕过架构文档（写/读/输入/韧性）。
 
 ## ★ 状态：全链已重启上线（2026-12-04 04:30）
 - Wow pid 23088（用户从战网客户端点启动，tap armed）

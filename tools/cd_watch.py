@@ -1,21 +1,27 @@
 # -*- coding: utf-8 -*-
 """cd_watch.py — 动作条键位 CD 监控（只读，零按键，零写内存）。
 
-══ 2026-12-04 增量100（键位定案）══
-  用户口径：5=灭  6=瘟疫  7=拥抱  8=震爆  9=星辰碎片  0=鞭子（填充）
-  （旧口径「5=痛」作废——动作条已改；痛不在这些键上，账 seg0 仅供参考）
+══ 2026-12-04 CD 判断问题定案（键位真相 + 三法术层通道）══
+  键位真义（SLOTDUMP 全 192 槽 + SLOTBARS frame 探针 + 宏缓存实锤）：
+    键 5-0 是**翻页宏**（/changeactionbar N，槽 157-162），翻页后按 **R**
+    （bind R = ACTIONBUTTON7）施放该页 pos7 的旋转技能：
+      5→页1 → R=灭(1309633)      6→页2 → R=瘟疫(19278)
+      7→页3 → R=拥抱(15286)      8→页4 → R=震爆(10945)
+      9→页5 → R=星辰碎片(19303)  0→页6 → R=鞭子宏(引导)
+    键 3/4 = 痛/盾宏（各页同位）。键位真相每 1s 见 _G.SLOTDUMP。
+  法术 ID 以 SLOTDUMP 实证为准（服务端换过 ID：灭 1309595→1309633）。
 
-══ 通道现状（诚实清单）══
-  · 6 瘟疫 / 7 拥抱：**回执账即真值**（cd == 持续时间 24s/30s，剩余=CD）
-  · 5 灭（本服 ID 1309595）：走 PixelBridge 新增的 `_G.PBSWDCD` 逐拍导出
-    （GetSpellCooldown 五字段实测明文）——**需 /reload 生效**，未生效前
-    如实标「通道未导出」
-  · 9 星辰碎片：PBRotate/PixelBridge 都没记它 → **暂无通道**（要加需改
-    Lua + /reload，立项另说）
-  · 8 震爆 / 0 鞭子：本服无真 CD（震爆实测 cd=0；鞭子引导无 CD），
-    只看 GCD；GCD 只在「战斗中+有目标」时从 nxt==0 推断（脱战的
-    nxt=0 是「未决策」不是 GCD）
-  · 痛：已按用户要求不监控不施放；账 seg0 仍存在仅供对照
+══ 通道清单 ══
+  · 5 灭（1309633）：_G.PBSWDCD（PixelBridge 法术层 GetSpellCooldown）
+  · 6 瘟疫（19278）/ 7 拥抱（15286）：**回执账即真值**（cd==持续 24s/30s）
+  · 8 震爆（10945）：_G.PBMBCD（法术层活通道；无 CD 恒 000，有 CD 如实递减）
+    + GCD 门：GCD 只在「战斗中+有目标」时从 nxt==0 推断（脱战 nxt=0=未决策）
+  · 9 星辰碎片（19303）：_G.PBSTARCD + _G.PBSTARID（名字/动作条运行期解析，
+    四态分开：未导出 / "--"=API缺失 / "-"=未解析到 / "999"=机密 / NNN=秒）
+  · 0 鞭子（17313）：引导无 CD，只看 GCD
+  · 痛：不监控不施放（用户定案）；账 seg0 仅供参考
+  ★999 语义：法术层在战斗中机密（PBCD_FINDINGS #17）→ ready=None 不谎报可放。
+  ★未导出（/reload 前）与 API 缺失（"--"）必须分开——混了会反复误导 /reload。
 
 ══ 用法 ══
   python -X utf8 tools/cd_watch.py           # 单拍快照
@@ -38,17 +44,15 @@ from dot_check import parse_dotsecs
 
 STATE = os.path.join(HERE, 'buffprobe_state.json')
 
-# 键位（2026-12-04 用户定案；bindings: 5..9,0 = MULTIACTIONBAR6BUTTON1..6）
-# 灭本服 ID = 1309595（PixelBridge MUX_SWD_SPELL），CD 走 _G.PBSWDCD
-# （需 /reload 后生效；未生效前读不到 → 如实标「通道未导出」）
-# 星辰碎片：无任何通道（PBRotate/PixelBridge 都没记它）→ 如实标「暂无」
+# 键位（2026-12-04 翻页方案实锤：5..9,0 = MULTIACTIONBAR6BUTTON1..6 = 翻页宏；
+# 翻页后 R=ACTIONBUTTON7 施放。ids = SLOTDUMP 实证的服务端真 ID）
 KEYS = {
-    '灭':       {'key': '5', 'ids': [1309595], 'src': 'PBSWDCD'},
-    '瘟疫':     {'key': '6', 'ids': [2944],    'src': '账 seg1'},
+    '灭':       {'key': '5', 'ids': [1309633], 'src': 'PBSWDCD'},
+    '瘟疫':     {'key': '6', 'ids': [19278],   'src': '账 seg1'},
     '拥抱':     {'key': '7', 'ids': [15286],   'src': '账 seg2'},
-    '震爆':     {'key': '8', 'ids': [8092],    'src': 'cd=0 只看GCD'},
-    '星辰碎片':  {'key': '9', 'ids': [],       'src': '无通道'},
-    '鞭子':     {'key': '0', 'ids': [15407],   'src': '无CD填充 只看GCD'},
+    '震爆':     {'key': '8', 'ids': [10945],   'src': 'PBMBCD'},
+    '星辰碎片':  {'key': '9', 'ids': [19303],  'src': 'PBSTARCD'},
+    '鞭子':     {'key': '0', 'ids': [17313],   'src': '无CD引导 只看GCD'},
 }
 SHOW_ORDER = ('灭', '瘟疫', '拥抱', '震爆', '星辰碎片', '鞭子')
 
@@ -61,25 +65,29 @@ def read_state():
         return None
 
 
-def _swdcd(gr):
-    """→ (状态, 秒数)。状态：'ok' / 'noapi' / 'unexported'..
+def _spell_cd(gr, gname):
+    """读 _G.<gname> 法术层 CD 串 → (状态, 秒数)。
 
-    ★区分三种空：
-      · 未导出（/reload 前）→ _G.PBSWDCD 不存在 → 'unexported'
-      · 已导出但 API 缺失 → 值为 "--"（PixelBridge.lua:62 的约定）→ 'noapi'
-      · 已导出但字段机密 → "999" → ('ok', 999)
+    ★四种空分开（PBSWDCD/PBSTARCD/PBMBCD 共用）：
+      · 未导出（/reload 前/全局不存在）→ 'unexported'
+      · 已导出但 API 缺失 → "--" → 'noapi'
+      · 星辰碎片未解析到技能（名字+动作条都找不到）→ "-" → 'unresolved'
+      · 已导出但字段机密 → "999" → ('ok', 999)（消费端必须当不可判）
+      · 正常 → "NNN" → ('ok', N)
     不区分就会让「API 缺失」永远提示用户反复 /reload。
     """
     if gr is None:
         return 'unexported', None
     try:
-        v = gr.read_string('PBSWDCD')
+        v = gr.read_string(gname)
     except Exception:
         return 'unexported', None
     if v is None or v == '':
         return 'unexported', None
     if v == '--':
         return 'noapi', None
+    if v == '-':
+        return 'unresolved', None
     if v.isdigit() and len(v) == 3:
         return 'ok', int(v)
     return 'unexported', None
@@ -114,7 +122,7 @@ def snapshot(gr_box):
         '可放' if gcd_known else 'GCD 未知（脱战/无目标）')
 
     # ── 5 灭：PBSWDCD（需 /reload；未导出/API缺失/机密 三种分开标）────
-    st_sw, sw = _swdcd(gr_box[0])
+    st_sw, sw = _spell_cd(gr_box[0], 'PBSWDCD')
     if st_sw == 'unexported':
         out['skills']['灭'] = {
             'key': '5', 'cd_left': None, 'ready': None,
@@ -137,7 +145,7 @@ def snapshot(gr_box):
     else:
         out['skills']['灭'] = {
             'key': '5', 'cd_left': sw, 'ready': sw == 0,
-            'src': 'PBSWDCD（GetSpellCooldown 明文）',
+            'src': 'PBSWDCD（1309633 法术层）',
             'note': f'剩 {sw}s' if sw > 0 else '可放',
         }
 
@@ -161,21 +169,74 @@ def snapshot(gr_box):
             'note': f'剩 {embrace}s' if embrace > 0 else '可放',
         }
 
-    # ── 8 震爆 / 0 鞭子：无真 CD，只看 GCD ────────────────────────
-    for name in ('震爆', '鞭子'):
-        out['skills'][name] = {
-            'key': KEYS[name]['key'], 'cd_left': 0, 'ready': not gcd,
-            'src': KEYS[name]['src'],
-            'note': ('GCD 中' if gcd else
-                     '可放' if gcd_known else '可放（GCD 未知：脱战/无目标）'),
+    # ── 8 震爆：PBMBCD 法术层活通道 + GCD 门；未导出回退纯 GCD ──────
+    st_mb, mb = _spell_cd(gr_box[0], 'PBMBCD')
+    gcd_note = ('GCD 中' if gcd else
+                '可放' if gcd_known else '可放（GCD 未知：脱战/无目标）')
+    if st_mb == 'ok' and mb != 999:
+        out['skills']['震爆'] = {
+            'key': '8', 'cd_left': mb, 'ready': (mb == 0) and not gcd,
+            'src': 'PBMBCD（10945 法术层）',
+            'note': f'剩 {mb}s' if mb > 0 else gcd_note,
+        }
+    elif st_mb == 'ok':                       # 999 = 机密，不谎报可放
+        out['skills']['震爆'] = {
+            'key': '8', 'cd_left': None, 'ready': None,
+            'src': 'PBMBCD（法术层）', 'note': '字段机密不可读（999）',
+        }
+    elif st_mb == 'noapi':
+        out['skills']['震爆'] = {
+            'key': '8', 'cd_left': None, 'ready': None,
+            'src': 'PBMBCD', 'note': '⚠ C_Spell.GetSpellCooldown 缺失（API 缺失）',
+        }
+    else:                                     # unexported：回退旧 GCD 语义
+        out['skills']['震爆'] = {
+            'key': '8', 'cd_left': 0, 'ready': not gcd,
+            'src': 'PBMBCD 未导出→GCD',
+            'note': '⚠ 通道未导出（/reload 生效）·' + gcd_note,
         }
 
-    # ── 9 星辰碎片：无通道 ────────────────────────────────────────
-    out['skills']['星辰碎片'] = {
-        'key': '9', 'cd_left': None, 'ready': None,
-        'src': '无通道（插件未记此技能）',
-        'note': '暂无法监控（需立项加导出 + /reload）',
+    # ── 0 鞭子：引导无 CD，只看 GCD ─────────────────────────────────
+    out['skills']['鞭子'] = {
+        'key': '0', 'cd_left': 0, 'ready': not gcd,
+        'src': KEYS['鞭子']['src'],
+        'note': gcd_note,
     }
+
+    # ── 9 星辰碎片：PBSTARCD + PBSTARID（四态分开）───────────────────
+    st_star, star = _spell_cd(gr_box[0], 'PBSTARCD')
+    star_sid = None
+    if gr_box[0] is not None:
+        try:
+            star_sid = gr_box[0].read_number('PBSTARID')
+        except Exception:
+            star_sid = None
+    star_src = f'PBSTARCD（{int(star_sid)} 法术层）' if star_sid else 'PBSTARCD（法术层）'
+    if st_star == 'unexported':
+        out['skills']['星辰碎片'] = {
+            'key': '9', 'cd_left': None, 'ready': None, 'src': star_src,
+            'note': '⚠ 通道未导出——游戏内 /reload 一次即生效',
+        }
+    elif st_star == 'noapi':
+        out['skills']['星辰碎片'] = {
+            'key': '9', 'cd_left': None, 'ready': None, 'src': star_src,
+            'note': '⚠ 通道已导出但 C_Spell.GetSpellCooldown 缺失（API 缺失）',
+        }
+    elif st_star == 'unresolved':
+        out['skills']['星辰碎片'] = {
+            'key': '9', 'cd_left': None, 'ready': None, 'src': star_src,
+            'note': '未解析到技能（名字+动作条都找不到星辰碎片）',
+        }
+    elif star == 999:
+        out['skills']['星辰碎片'] = {
+            'key': '9', 'cd_left': None, 'ready': None, 'src': star_src,
+            'note': '字段机密不可读（999）',
+        }
+    else:
+        out['skills']['星辰碎片'] = {
+            'key': '9', 'cd_left': star, 'ready': star == 0, 'src': star_src,
+            'note': f'剩 {star}s' if star > 0 else '可放',
+        }
     return out
 
 

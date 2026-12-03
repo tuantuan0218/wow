@@ -1,0 +1,77 @@
+-- SlotDump v1 — 把动作条 MULTIACTIONBAR6BUTTON1..6（键 5/6/7/8/9/0）的
+-- 实际 spellID 导出到 _G.SLOTDUMP，供外部只读核对「键位到底绑了什么技能」。
+--
+-- 为什么需要：2026-12-04 用户告知键位真相（5=灭 6=瘟疫 7=拥抱 8=震爆
+-- 9=星辰碎片 0=鞭子），但「星辰碎片」在本服找不到官方 spellID 记录，
+-- 私服自定义技能只能从动作条反查。GetActionInfo 明文可读（PBSlot 历史实证）。
+--
+-- 输出格式：_G.SLOTDUMP = "1:type:id;2:type:id;..."（键5→1，键0→6）
+--   type = spell/macro/item/空；id = spellID 或 macroIndex
+--   宏会再拼宏名（GetMacroInfo 明文）
+--
+-- 本文件纯诊断：不施法、不改决策、不碰 CELLS 协议。
+
+local BUTTONS = {
+    { key = "5", btn = "MULTIACTIONBAR6BUTTON1" },
+    { key = "6", btn = "MULTIACTIONBAR6BUTTON2" },
+    { key = "7", btn = "MULTIACTIONBAR6BUTTON3" },
+    { key = "8", btn = "MULTIACTIONBAR6BUTTON4" },
+    { key = "9", btn = "MULTIACTIONBAR6BUTTON5" },
+    { key = "0", btn = "MULTIACTIONBAR6BUTTON6" },
+}
+
+local f = CreateFrame("Frame")
+local acc = 0
+
+local function dump()
+    local parts = {}
+    for _, b in ipairs(BUTTONS) do
+        local slot = 72 + tonumber(b.btn:match("BUTTON(%d+)$") or 0)
+        local seg = b.key .. "="
+        if type(GetActionInfo) == "function" then
+            local ok, atype, aid = pcall(GetActionInfo, slot)
+            if ok and atype ~= nil then
+                seg = seg .. tostring(atype) .. ":" .. tostring(aid)
+                -- 宏的话再取宏名/宏体（明文）
+                if atype == "macro" and type(aid) == "number" then
+                    local okM, mname = pcall(GetMacroInfo, aid)
+                    if okM and type(mname) == "string" then
+                        seg = seg .. ":" .. mname
+                    end
+                elseif atype == "spell" and type(aid) == "number" then
+                    -- 技能名（明文；若 secret 则 pcall 失败留空）
+                    if type(GetSpellInfo) == "function" then
+                        local okS, sname = pcall(GetSpellInfo, aid)
+                        if okS and type(sname) == "string" then
+                            seg = seg .. ":" .. sname
+                        end
+                    end
+                end
+            else
+                seg = seg .. "EMPTY"
+            end
+        else
+            seg = seg .. "NOAPI"
+        end
+        parts[#parts + 1] = seg
+    end
+    _G.SLOTDUMP = table.concat(parts, ";")
+end
+
+f:SetScript("OnUpdate", function(_, dt)
+    acc = acc + dt
+    if acc < 1.0 then return end
+    acc = 0
+    pcall(dump)
+end)
+
+-- 登录/换装后立即刷一次
+f:RegisterEvent("PLAYER_ENTERING_WORLD")
+f:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
+f:SetScript("OnEvent", function() pcall(dump) end)
+
+SLASH_SLOTDUMP1 = "/slotdump"
+SlashCmdList["SLOTDUMP"] = function()
+    pcall(dump)
+    print("[SlotDump] " .. tostring(_G.SLOTDUMP))
+end

@@ -59,10 +59,14 @@ end
 --   CCC = 该槽剩余秒 000-998；999 = 机密/不可读
 --   000000 = 无任何有内容槽位
 --   Python 逐帧采样累积成 slot→剩余秒 快照（带时间戳老化）。
--- SWDCD 编码（3 位数字）：灭(1309595) 剩余秒，999 = 不可读，-- = API 缺失。
+-- SWDCD 编码（3 位数字）：灭 剩余秒，999 = 不可读，-- = API 缺失。
+-- ★2026-12-04：ID 由 1309595 → 1309633。SlotDump v2 全槽枚举实证服务端已换 ID
+--（槽 7 = spell:1309633:暗言术：灭；旧 1309595 已不存在——GetSpellCooldown 对
+-- 不存在的 ID 恒返 ready → 000 假「可放」，比没有通道更毒）。
+-- 旧 ID 实证存档：archive/probes/PBCD_FINDINGS.md（11-19 combatlog 1309595）。
 -- TGTHASH 编码（6 位数字）：目标名哈希（byte×31 累积 mod 1e6，明文名才
 --   算得动；机密名 → "--"）。000000 = 无目标。仅日志/识别，不入控制流。
-local MUX_SWD_SPELL = 1309595    -- 灭（本服自定义 ID，v13 冻结事故主角）
+local MUX_SWD_SPELL = 1309633    -- 灭（12-04 SlotDump 实证换 ID；旧 1309595 已失效）
 local muxSlot = 0                -- CDMUX 游标（1-120）
 local muxOut = "000000"
 
@@ -177,21 +181,103 @@ local function pb_cd_mux()
   return muxOut
 end
 
-local function pb_swd_cd()
+-- ═══ 通用法术层 CD（2026-12-04 重构：SWD/星辰/震爆 共用一份实现，R5 反重复）══
+-- 读 C_Spell.GetSpellCooldown(sid) 五字段 → 明文数字对算剩余秒 →
+-- 机密/字段异常 → cd_final_sec 内落 duration 对象回退。
+-- 返回 3 位数字字符串（"NNN" 剩余秒 / "999" 机密 / "998" 封顶）。
+-- API 缺失或 info 为 nil → 返回 noapi 标记（SWD 历史语义 "--"；星辰 "-"=未解析）。
+local function spell_cd_str(sid, noapi)
   if type(C_Spell) ~= "table"
       or type(C_Spell.GetSpellCooldown) ~= "function" then
     return "--"
   end
-  local ok, info = pcall(C_Spell.GetSpellCooldown, MUX_SWD_SPELL)
-  if not ok or info == nil then return "--" end
+  local ok, info = pcall(C_Spell.GetSpellCooldown, sid)
+  if not ok or info == nil then return noapi end
   -- info 是普通 table（探针实证 tbl）；字段可能机密 → 取数全 pcall
   local okD, du = pcall(function() return info.duration end)
   local okT, st = pcall(function() return info.startTime end)
   local sec = nil
   if okD and okT then sec = pb_cd_left_sec(st, du) end
   -- 字段机密/读不出 → cd_final_sec 内落 duration 对象回退（共用合并语义）
-  sec = cd_final_sec(sec, MUX_SWD_SPELL)
+  sec = cd_final_sec(sec, sid)
   return string.format("%03d", sec)
+end
+
+local function pb_swd_cd()
+  return spell_cd_str(MUX_SWD_SPELL, "--")
+end
+
+-- ═══ 星辰碎片 CD（键 9，2026-12-04 CD 判断问题）═══════════════════
+-- 本服无静态 ID（SlotDump v1 定案：官方 spellID 记录找不到，私服自定义），
+-- 运行期两级解析（10s 缓存）：
+--   ① 名字→ID：C_Spell.GetSpellInfo(名字).spellID，兜底 GetSpellInfo 第 7 返回值
+--   ② 兜底：枚举 1..120 动作条槽，GetActionInfo=spell 且技能名同名
+--   两级都失败 → 无 ID。
+-- 导出 _G.PBSTARCD，编码与 PBSWDCD 同款外加一态：
+--   "--"=API 缺失  "-"=未解析到技能（键位/名字都找不到）  "999"=机密  "NNN"=剩余秒
+-- 消费方 tools/cd_watch.py；三种空必须分开（同 PBSWDCD 的三态纪律）。
+local STAR_NAME = "星辰碎片"
+local starSid, starAt = nil, 0
+
+local function spell_id_by_name(name)
+  if type(C_Spell) == "table" and type(C_Spell.GetSpellInfo) == "function" then
+    local ok, info = pcall(C_Spell.GetSpellInfo, name)
+    if ok and type(info) == "table" and type(info.spellID) == "number" then
+      return info.spellID
+    end
+    if ok and type(info) == "number" then return info end
+  end
+  if type(GetSpellInfo) == "function" then
+    -- classic GetSpellInfo(name) → name,rank,icon,castTime,minRange,maxRange,spellID
+    local ok, _, _, _, _, _, sid = pcall(GetSpellInfo, name)
+    if ok and type(sid) == "number" then return sid end
+  end
+  return nil
+end
+
+local function star_sid_by_bar()
+  if type(GetActionInfo) ~= "function" then return nil end
+  -- 2026-12-04：范围 120 → 192。SLOTBARS frame 探针实证本服 MultiBar5/6/7
+  -- 映射槽位 145-180（键 5-0 = MULTIACTIONBAR6BUTTON1-6 = 槽 157-162），
+  -- 旧 1..120 枚举永远扫不到键位区。
+  for slot = 1, 192 do
+    local ok, atype, aid = pcall(GetActionInfo, slot)
+    if ok and atype == "spell" and type(aid) == "number" then
+      local nm = nil
+      if type(C_Spell) == "table" and type(C_Spell.GetSpellInfo) == "function" then
+        local okI, info = pcall(C_Spell.GetSpellInfo, aid)
+        nm = (okI and type(info) == "table") and info.name or nil
+      elseif type(GetSpellInfo) == "function" then
+        local okN, n1 = pcall(GetSpellInfo, aid)
+        nm = okN and n1 or nil
+      end
+      if nm == STAR_NAME then return aid end
+    end
+  end
+  return nil
+end
+
+local function star_resolve()
+  local now = GetTime() or 0
+  if now - starAt < 10 then return starSid end
+  starAt = now
+  starSid = spell_id_by_name(STAR_NAME) or star_sid_by_bar()
+  return starSid
+end
+
+local function pb_star_cd()
+  local sid = star_resolve()
+  if not sid then return "-" end
+  return spell_cd_str(sid, "-")
+end
+
+-- ═══ 心灵震爆 CD（键 8 → 页4 R，本服 10945）══
+-- 11-19 实测本服 cd=0（无真 CD，只看 GCD），但服务端已换过 spellID
+-- （灭 1309595→1309633 实证会热更）——活通道强于冻结假设：
+-- 本服若无 CD 恒导 000；若有 8s CD 则如实递减。消费方 cd_watch。
+local MB_SPELL = 10945
+local function pb_mb_cd()
+  return spell_cd_str(MB_SPELL, "--")
 end
 
 local function pb_tgt_hash()
@@ -1691,6 +1777,13 @@ local CELLS = {
       -- 消费方 tools/cd_watch.py 读它监控灭的 CD；本服灭 = 1309595。
       local v = pb_swd_cd()
       _G.PBSWDCD = v
+      -- ★2026-12-04 同款逐拍导出：星辰碎片（键 9）CD + 解析到的 spellID 观测值。
+      -- 零新增格位，13 格布局不动。PBSTARID 供 cd_watch 显示解析身份
+      --（名字解析可能命中不同 rank，与 SLOTDUMP 槽位实证 19303 对账用）。
+      local star = pb_star_cd()
+      _G.PBSTARCD = star
+      _G.PBSTARID = starSid
+      _G.PBMBCD = pb_mb_cd()   -- 震爆（10945）CD，同一通用法术层通道
       return v
     end },
   { slot = 12, id = "TGTHASH",   label = "名哈希", bg = {120,  60, 180},

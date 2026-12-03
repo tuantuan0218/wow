@@ -1,5 +1,45 @@
 # 进度记录
 
+## 2026-12-04 06:4x-07:2x CD 判断问题定案（用户：继续推进 解决CD判断问题）
+- **起点**：cd_watch 两缺口（灭=PBSWDCD 未导出、星辰碎片=无通道）+ 部署文件落后
+  repo（PixelBridge 差 8 行=PBSWDCD 块；BuffProbe 差 5 行未动——live v12 正常，最小爆炸半径）。
+- **键位真相三级递进**（每级都推翻上一级的假设）：
+  1. SlotDump v1（已部署）读 _G.SLOTDUMP：键 5-9 全 EMPTY、0=macro PBRNEXT——
+     但 72+BUTTONn 映射是 v1 自己的假设；
+  2. SlotDump v2（全 120 槽 + frame.action 探针）：bar6=MultiBar6Button→**槽 157-168**，
+     键 5-0=槽 157-162——但枚举止步 120 没覆盖；
+  3. SlotDump v3（全 192 槽）：**157-162 = 翻1~翻6 宏**（/changeactionbar N）；
+     翻页后 R（bind R ACTIONBUTTON7）施放该页 pos7：灭p1@7、瘟疫p2@19、拥抱p3@31、
+     震爆p4@43、星辰p5@55、鞭子宏p6@67。宏缓存（macros-cache.txt 06:12 刚改）实锤。
+- **spellID 换代实锤**：灭=**1309633**（槽 7 明文），旧 1309595 已失效——
+  GetSpellCooldown 对不存在 ID 恒 000 = **假可放**（比没通道更毒）。
+  星辰碎片=**19303**（槽 55）；PBSTARID 读回 19303 与槽位实证一致。
+  瘟疫=19278（非 2944）、震爆=10945（非 8092）、鞭子=17313（非 15407）；
+  账 seg 语义不受影响（PBRotate 自己的记账按段导出）。
+- **插件三增量**（game_addons，均部署+备份在 .longtask/backups）：
+  · PixelBridge：MUX_SWD_SPELL 1309595→1309633；PBSTARCD+PBSTARID（星辰碎片
+    名字→ID 优先、动作条 1..192 枚举兜底，10s 缓存）；PBMBCD（震爆 10945 活通道——
+    11-19「cd=0」是冻结假设，服务器会热更）；通用 spell_cd_str 重构（R5 反重复，
+    SWD/星辰/震爆共用）。
+  · SlotDump v3：全 192 槽 + FRAME_FAMILIES（含 MultiBar8）+ GetBindingAction 反查。
+  · 均挂在 SWDCD 格既有渲染 fn（零新增格位，13 格布局不动，v13 冻结形态避开）。
+- **三次 /reload**（drive_reload.py 剪贴板通道；第 2/3 次「前台确认=False」但实际
+  送达——验证以 pbread 读新全局为准）。每次 reload 后 L 恒定（0x26135762108）
+  但**闭包地址变**（06:45 closure=0x26148cd2958 → 07:21 closure=0x2617ff78840）。
+- **cd_watch.py 重写**：_spell_cd 四态（unexported/noapi/unresolved/ok-999-NNN）；
+  灭=PBSWDCD、震爆=PBMBCD(+GCD 门,未导出回退纯 GCD)、星辰=PBSTARCD+ID 显示；
+  KEYS ids 全改服务端真 ID。tests/test_cd_watch.py 重写 28 项；全套 89 项绿。
+- **auto_recover 盲区修复**（今天实测踩中：过期 state 让 watchdog 永远静默）：
+  · 新增 tap_state_ok（pid+L 只读校验）+ verified_at 时间戳 + VERIFY_TTL=600s
+    周期 strlen 复验（复用 code page 零新分配，成功刷新 verified_at）。
+  · ★废案教训：patched 检查错误——call finally 还原 c.f 是正常终态，按它判过期
+    = 30s 重挂死循环（07:21-07:23 泄漏 ~5 页 20KB，已止）。import auto_recover
+    会执行模块顶层 watchdog 循环——测试时必须小心（本次事故起了重复 watchdog
+    34492，已杀；产线 watchdog 现为 34652，周期复验通过）。
+- **验证**：cd_watch 实弹六键全出值（07:19）；tests 89 绿；py_compile OK；
+  watchdog 首轮周期复验通过（07:27:04）。
+- 提交：见 git log（本轮含插件 v3/cd_watch/auto_recover/文档）。
+
 ## 2026-12-04 06:3x 文档轮：四通道绕过架构文档 CLIENT_BYPASS_STACK.md
 - 用户需求：整理「绕过游戏客户端防护驱动与读取游戏」的四条技术线。
 - 产出：根目录 CLIENT_BYPASS_STACK.md。结构：§0 敌情（10 项防护面：令牌守卫/
