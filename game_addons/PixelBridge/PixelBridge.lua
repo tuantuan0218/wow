@@ -1685,7 +1685,14 @@ local CELLS = {
   { slot = 10, id = "CDMUX",     label = "栏CD",   bg = { 30, 160, 160},
     fn = function() return pb_cd_mux() end },
   { slot = 11, id = "SWDCD",     label = "灭CD",   bg = {150, 150,  30},
-    fn = function() return pb_swd_cd() end },
+    fn = function()
+      -- ★2026-12-04：逐拍 _G 导出（挂在既有渲染 fn 里，零新增 API 调用，
+      -- 不会冻结在单次赋值——v13 冻结事故的同款失败形态已避开）。
+      -- 消费方 tools/cd_watch.py 读它监控灭的 CD；本服灭 = 1309595。
+      local v = pb_swd_cd()
+      _G.PBSWDCD = v
+      return v
+    end },
   { slot = 12, id = "TGTHASH",   label = "名哈希", bg = {120,  60, 180},
     fn = function() return pb_tgt_hash() end },
   -- ── 2026-11-30 增量 48：MANA 蓝量格（keeper 蓝量门禁数据源）──
