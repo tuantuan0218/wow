@@ -12,7 +12,9 @@
      GCD 从 PBRNextSpellID==0 推断（插件在 GCD 中会冻结导出 0）。
   3. 痛(589) —— cd=0，**不能用 CD 语义**。真值必须来自「目标身上在不在」。
      2026-12-04 实测结论（本脚本把这条写死成注释，防止未来再走弯路）：
-       · 账：SUCCEEDED 才记账，痛被驱散/抵抗时账虚挂最长 18s → 不可信
+       · 账：SUCCEEDED 才记账，痛被驱散/抵抗时账虚挂最长 24s
+         （tape 实测账初值=24s；PBRotate dur=18 只是解析失败的回退基值，
+         PAIN_WINDOW=16 是 v5 决策窗口，两者都不是虚挂上限）→ 不可信
        · 目标光环阶梯（BPState tseen/tgtdots）：战斗中全 ERR；
          脱战对野怪 target 也读不到；且 gt13315 有假阳性（把你收到的痛
          当成你的痛）
@@ -123,7 +125,7 @@ def snapshot(gr_box):
             'cd_left': pain,
             'ready': False,
             'src': '回执账（疑似在身）',
-            'note': f'账剩 {pain}s ⚠ 被驱散时账仍会虚挂，无法确认',
+            'note': f'账剩 {pain}s ⚠ 被驱散时账仍会虚挂（初值24s），无法确认',
             'verified': False,
         }
     else:

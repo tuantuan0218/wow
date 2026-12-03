@@ -83,13 +83,13 @@
     CD 剩余秒，语义完全等价，零新通道。
   · 心爆 8092：cd=0，只看 GCD（从 PBRNextSpellID==0 且战斗中推断）。
   · 痛 589：cd=0，不能用 CD 语义；只能标「账=疑似在身（verified=False）」/
-    「账空=确定缺（verified=True）」——驱散/抵抗时账虚挂 18s，无法确证。
+    「账空=确定缺（verified=True）」——驱散/抵抗时账虚挂最长 24s（账初值实测 24s，见三数辨析），无法确证。
 - **★目标光环三条路全否定**（本轮实测，勿再走）：
   ① BPState tseen 逐索引：战斗中全 ERR；
   ② C_CooldownViewer（CDVProbe.CDVSTATE）：**无目标时仍返回
     `ok|pain=1,plague=1,embrace=1`**（同刻 BPState hasTarget=0）→
     不反映目标状态，selfAura 恒 false → 不可用；
-  ③ 回执账：SUCCEEDED 才记，痛被驱散/抵抗时虚挂最长 18s。
+  ③ 回执账：SUCCEEDED 才记，痛被驱散/抵抗时虚挂最长 24s（账初值实测）。
   ⇒ 本服战斗中「痛在不在目标身上」无可靠真值，属客户端能力边界。
 - 工具：tools/cd_watch.py（单拍/-w 连续/--json；只读零按键）。
 - 修正：心爆 GCD 判定假阳性——脱战/无目标时 nxt=0 是「未决策」非「GCD 中」，
@@ -158,7 +158,7 @@
   · 每键独立冷却（5→1.5s / 6→2.5s）；按键后 3s 账核对，未上账打 [?]（可观测）。
 - 绑键核实：bindings-cache.wtf `bind 5 MULTIACTIONBAR6BUTTON1 / bind 6 ...BUTTON2`。
 - 判定可信度（告知用户）：战斗中目标 aura 全封（ERR/harm=None），痛真值只有
-  回执账；痛被驱散/抵抗时账虚挂最长 18s 是已知盲区（SUCCEEDED 不知道 miss）。
+  回执账；痛被驱散/抵抗时账虚挂最长 24s 是已知盲区（SUCCEEDED 不知道 miss）。
 - 验收：tests 25 项过（旧19改写+瘟疫6项）；preflight 全绿；实弹重启 pid=7344。
 
 ## 2026-12-04 03:2x 后台盘点与清理（用户：无效的都关闭）

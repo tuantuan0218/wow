@@ -3,7 +3,8 @@
 重点覆盖 2026-12-04 的真实教训：
   · 脱战/无目标时 nxt=0 是「未决策」不是「GCD 中」——
     拿它判 GCD 会造成「脱战却显示 GCD 中」的假阳性（首拍实测过）。
-  · 痛的账有值 ≠ 痛在身（驱散/抵抗时账虚挂最长 18s）→ 必须标 verified=False。
+  · 痛的账有值 ≠ 痛在身（驱散/抵抗时账虚挂最长 24s，
+    实测账初值=24s：强化痛天赋 18+6）→ 必须标 verified=False。
   · 痛账为空 = 确定缺失 → verified=True。
 """
 from __future__ import annotations
@@ -95,7 +96,8 @@ def test_plague_ready_when_segment_zero(patch):
 # ══ 痛：账 ≠ 真值，必须诚实标注 ═══════════════════════════════════
 
 def test_pain_present_is_unverified(patch):
-    """★账里有痛 ≠ 痛真在身（驱散/抵抗时账虚挂 18s）→ 不得标 verified。"""
+    """★账里有痛 ≠ 痛真在身（驱散/抵抗时账虚挂最长 24s，实测初值）
+    → 不得标 verified。"""
     patch(_state(combat=True, has_target=True, frd='0'), '172300', 8092.0)
     s = cd_watch.snapshot([None, 0])
     pain = s['skills']['痛']
