@@ -1,5 +1,23 @@
 # 进度记录
 
+## 2026-12-04 07:3x-07:4x 停机 + 事故修复（用户：先关闭游戏 明天再优化）
+- **advisor 揪出 import 地雷**：auto_recover 模块顶层 while True 循环——今天
+  34492 重复 watchdog 事故的根因，而我验证代码的习惯恰是 `import auto_recover`
+  跑活体测试，必复发。已修：循环入 main() + `__main__` 守卫；顺手删除顶层
+  INTERVAL argv 解析（pytest 的 argv[1]=测试路径，import 即 ValueError）。
+- **补 tap_state_ok/verify_tap 单测**（本模块此前 py_compile 而已，恰是唯一
+  实测出 bug 的模块）：tests/test_auto_recover.py 11 项——import 零副作用
+  （pytest 收集即回归）、pid/L 匹配四态、verified_at 读写、verify_tap 成功
+  刷新/失败不刷新/无 state 拒绝、main 守卫结构断言。全套 100 绿。
+- **停机时踩出第二个雷**：flash_tap.py STATE 相对路径——从仓库根目录跑
+  `tools/flash_tap.py disarm` 读到**根目录陈旧 state**（pid 29612 死地址
+  0x2c5285fd920），对野地址 WPM（硬拒未腐蚀，但 disarm 链路断）。已修：
+  STATE 改绝对路径（os.path.dirname(abspath(__file__))）；根目录陈旧 state 已 rm。
+- **停机序列（全净）**：①watchdog 34652 先杀（防拉起）②disarm 干净还原
+  （closure c.f/slot1 逐字节一致）③Wow 23088 CloseMainWindow 不动→Force
+  ④reader/keeper/probe/tape 全停 ⑤校验 Wow+本项目 python 清零 ✓。
+- 明日接续与优化方向已写入 current.md（战斗中 999 处理、PBPAGE 当前页导出）。
+
 ## 2026-12-04 06:4x-07:2x CD 判断问题定案（用户：继续推进 解决CD判断问题）
 - **起点**：cd_watch 两缺口（灭=PBSWDCD 未导出、星辰碎片=无通道）+ 部署文件落后
   repo（PixelBridge 差 8 行=PBSWDCD 块；BuffProbe 差 5 行未动——live v12 正常，最小爆炸半径）。

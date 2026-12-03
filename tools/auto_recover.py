@@ -10,8 +10,8 @@
 import json, os, subprocess, sys, time, ctypes, ctypes.wintypes as wt
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
-sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-INTERVAL = int(sys.argv[1]) if len(sys.argv) > 1 else 30
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 STATE = os.path.join(TOOLS, 'flash_tap_state.json')
 LOG = os.path.join(TOOLS, 'auto_recover.log')
 
@@ -271,51 +271,63 @@ def recover():
     log('=== 恢复链完成，回监控 ===')
     return True
 
-log(f'watchdog 启动 间隔={INTERVAL}s pid=自身{os.getpid()}')
-consec_fail = 0
-while True:
-    try:
-        pids = wow_pids()
-        if not pids:
-            log('游戏进程消失')
-            consec_fail += 1
-            if consec_fail >= 2:  # 迟滞：连续两轮确认再动，防 ps 瞬时抖动
-                recover()
-                consec_fail = 0
-        else:
-            consec_fail = 0
-            pid = pids[0]
-            ok, ns, fl = in_world(pid)
-            if not ok:
-                log(f'pid={pid} 不在世界（登录/选人/加载中）→ 盲驱')
-                drive_login(pid)
+def main():
+    """watchdog 主循环。★只允许 __main__ 入口——模块顶层起循环曾让
+    「import auto_recover 做活体测试」直接变成第二个 watchdog（2026-12-04
+    事故：重复实例每 30s rm+重挂、泄漏 code page）。import 必须零副作用。"""
+    interval = int(sys.argv[1]) if len(sys.argv) > 1 else 30
+    log(f'watchdog 启动 间隔={interval}s pid=自身{os.getpid()}')
+    consec_fail = 0
+    while True:
+        try:
+            pids = wow_pids()
+            if not pids:
+                log('游戏进程消失')
+                consec_fail += 1
+                if consec_fail >= 2:  # 迟滞：连续两轮确认再动，防 ps 瞬时抖动
+                    recover()
+                    consec_fail = 0
             else:
-                st_ok, why = tap_state_ok(pid, fl, ns)
-                if not st_ok:
-                    log(f'pid={pid} tap state 过期（{why}）→ rm+重挂')
-                    try:
-                        if os.path.exists(STATE):
-                            os.remove(STATE)
-                    except OSError:
-                        pass
+                consec_fail = 0
+                pid = pids[0]
+                ok, ns, fl = in_world(pid)
+                if not ok:
+                    log(f'pid={pid} 不在世界（登录/选人/加载中）→ 盲驱')
+                    drive_login(pid)
+                elif not os.path.exists(STATE):
+                    log(f'pid={pid} 在世界但 tap 未挂 → arm+复验')
                     arm_and_verify(pid)
                 else:
-                    age = time.time() - _state_verified_at()
-                    if age > VERIFY_TTL:
-                        ok2, msg = verify_tap(pid)
-                        if ok2:
-                            log(f'[+] tap 周期复验通过（上次验证 {age:.0f}s 前）')
-                        else:
-                            log(f'[!] tap 复验失败（{msg}）→ rm+重挂')
-                            try:
-                                if os.path.exists(STATE):
-                                    os.remove(STATE)
-                            except OSError:
-                                pass
-                            arm_and_verify(pid)
+                    st_ok, why = tap_state_ok(pid, fl, ns)
+                    if not st_ok:
+                        log(f'pid={pid} tap state 过期（{why}）→ rm+重挂')
+                        try:
+                            if os.path.exists(STATE):
+                                os.remove(STATE)
+                        except OSError:
+                            pass
+                        arm_and_verify(pid)
                     else:
-                        # 在世界 + state 新鲜 = 一切正常，静默；顺手看护 reader/keeper
-                        _ensure_helpers(time.time())
-    except Exception as e:
-        log(f'[!] watchdog 异常: {e!r}')
-    time.sleep(INTERVAL)
+                        age = time.time() - _state_verified_at()
+                        if age > VERIFY_TTL:
+                            ok2, msg = verify_tap(pid)
+                            if ok2:
+                                log(f'[+] tap 周期复验通过（上次验证 {age:.0f}s 前）')
+                            else:
+                                log(f'[!] tap 复验失败（{msg}）→ rm+重挂')
+                                try:
+                                    if os.path.exists(STATE):
+                                        os.remove(STATE)
+                                except OSError:
+                                    pass
+                                arm_and_verify(pid)
+                        else:
+                            # 在世界 + state 新鲜 = 正常，静默；顺手看护 reader/keeper
+                            _ensure_helpers(time.time())
+        except Exception as e:
+            log(f'[!] watchdog 异常: {e!r}')
+        time.sleep(interval)
+
+
+if __name__ == '__main__':
+    main()

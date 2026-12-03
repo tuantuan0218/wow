@@ -46,7 +46,11 @@ ARGS = sys.argv[3:]
 CMD = sys.argv[2] if len(sys.argv) > 2 else 'arm'
 PID = int(sys.argv[1])
 
-STATE = 'flash_tap_state.json'
+# ★2026-12-04：STATE 必须绝对路径——相对路径版从仓库根目录跑
+# `python tools/flash_tap.py` 会读到根目录的陈旧 state（pid 29612 死地址），
+# disarm 对野地址 WPM（本日实测：WPM 硬拒侥幸未腐蚀，但 disarm 链路已断）。
+# 产线调用方（auto_recover/unlocker）都用 cwd=TOOLS/HERE，此处再兜一层。
+STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flash_tap_state.json')
 
 # ══ build 感知锚点（2026-11-27，71139 事件驱动）══
 # 旧版在此硬编码 70959 rva（lua_d_call=0x42c2a10 / setjmp=0x446fa00 /

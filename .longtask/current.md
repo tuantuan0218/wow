@@ -1,6 +1,45 @@
 # 当前长程任务：目标 DoT 真值通道收尾
 
-## ★ 状态：CD 判断问题定案（2026-12-04 07:2x）
+## ★ 状态：已停机（2026-12-04 07:4x，用户：先关闭游戏 明天再优化）
+- **全部已停**：Wow(23088 强制)、auto_recover(34652)、reader(15112)、
+  keeper(21660)、probe(14708)、bp_tape(9248)。tap 已 disarm 干净还原，
+  state 已删（含根目录陈旧 state 29612——相对路径陷阱产物）。校验清零 ✓。
+- **停机前全绿**：cd_watch 六键全通道、tests 100 项、watchdog 周期复验通过。
+
+### 明日接续（照此执行）
+1. 开 Wow（手动或 `I:\Python314\python.exe D:\tdsh\wow\tools\relaunch_game.py`），
+   若停在登录层 = 战网票据过期（`missing WEB_TOKEN`），需用户在战网客户端点一次启动
+2. 等 36s 自动登录
+3. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\auto_recover.py 30`
+   （watchdog 最后起；会自动拉 reader/keeper/probe 并 arm tap + 周期复验）
+4. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\bp_tape.py`（tape 单独起）
+5. 验收：`cd_watch.py` 六键出值；`pytest tests` 100 绿
+- **明日优化方向**（用户原话「明天再优化」）：
+  · 战斗中法术层 999 的处理实测（PBMBCD/PBSTARCD/PBSWDCD 战斗中 SEC →
+    ready=None 诚实降级；若需要战斗中真值，评估本地记忆回退）
+  · cd_watch 观测 R 键当前页语义（PBPAGE 导出未做——已论证价值，未实施）
+
+### 本日成品（提交至 81fd57a + 停机前补丁）
+| 项 | 内容 |
+|---|---|
+| 六键 CD 全通道 | 灭=PBSWDCD(1309633) 瘟疫=账 拥抱=账 震爆=PBMBCD(10945) 星辰=PBSTARCD(19303) 鞭子=GCD |
+| 键位真相 | 键 5-0=翻页宏(/changeactionbar N)，R=ACTIONBUTTON7 施放页内 pos7 |
+| spellID 换代 | 灭 1309595→1309633（假可放毒通道已除）；星辰=19303、瘟疫=19278、震爆=10945、鞭子=17313 |
+| 插件 | PixelBridge(+PBSTARCD/PBSTARID/PBMBCD/通用 spell_cd_str)、SlotDump v3(全 192 槽+映射探针) |
+| auto_recover | 过期 state 盲区修复（pid/L 校验 + verified_at TTL 600s + 周期 strlen 复验） |
+| 事故修复 | ★import auto_recover 起双 watchdog → main() 守卫 + 11 项单测（tests 100 绿）★flash_tap STATE 相对路径 → 绝对路径 |
+
+### 硬教训（新增，勿重蹈）
+1. **import auto_recover 曾直接启动 watchdog 循环**——「import 做测试」= 起第二个
+   watchdog。已修（main() + `__main__` 守卫）；今后模块顶层禁止起循环/线程。
+2. **flash_tap.py STATE 曾是相对路径**——从仓库根目录跑会读写错 state 文件
+   （disarm 对死地址 WPM，靠 WPM 硬拒侥幸未腐蚀）。已修为绝对路径。
+3. patched 检查判 tap 死活是**错的**（call finally 还原 c.f = 正常终态）——
+   判活只能靠 pid/L 校验 + 周期 strlen 复验。
+4. /reload 后 L 恒定但**闭包地址变**（0x26148cd2958→0x2617ff78840）——
+   L 比对检测不到 reload，只有 strlen 复验能探测。
+
+## ★ 历史状态：CD 判断问题定案（2026-12-04 07:2x）
 - **六键 CD 全通道**：5灭=PBSWDCD(1309633) / 6瘟疫=账seg1(19278) / 7拥抱=账seg2(15286)
   / 8震爆=PBMBCD(10945) / 9星辰碎片=PBSTARCD+PBSTARID(19303) / 0鞭子=GCD。
   cd_watch 实弹六键全出值；tests 89 项全绿（cd_watch 28 项重写）。
