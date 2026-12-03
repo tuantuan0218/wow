@@ -63,6 +63,39 @@ def test_wait_when_gcd_active():
     assert '等' in why
 
 
+# ══ 规则C：三 DoT 全在位 + 无技能可打 → 按 9 ═════════════════════
+
+def test_filler_when_all_dots_up_and_idle():
+    """痛/瘟/拥 都在账 + nxt=0 持续超 GCD → 按 9（用户口径：剩下三个都在冷却）。"""
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=da.NINE_MIN_IDLE + 0.1)
+    assert skill == da.NINE_ID, why
+    assert '9' in why
+
+
+def test_no_filler_when_gcd_just_started():
+    """nxt=0 只在 GCD 内闪烁（< 1.6s）→ 不按 9，避免每次自己按键后重按。"""
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=0.3)
+    assert skill is None
+    assert '等' in why
+
+
+def test_no_filler_when_any_dot_missing():
+    """三 DoT 必须全在位；任一段为 00 → 不按 9（让插件继续点名 DoT）。"""
+    for ds in ('002321', '170021', '172300'):
+        skill, why = da.decide(base_state(), dotsecs=ds, nxt=0,
+                               nxt_zero_for=5.0)
+        assert skill is None, ds
+
+
+def test_no_filler_when_plugin_still_has_skill():
+    """插件还在点名技能 → 按技能，不按 9。"""
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=8092,
+                           nxt_zero_for=5.0)
+    assert skill == 8092, why
+
+
 def test_unknown_skill_not_pressed():
     """插件点名表外技能 → 不按，不猜。"""
     skill, why = da.decide(base_state(), dotsecs='000000', nxt=12345)
@@ -126,10 +159,12 @@ def test_stale_state_blocked():
 
 def test_key_map_matches_bindings():
     """键位与 bindings-cache.wtf 实证一致：
-    bind 5 MULTIACTIONBAR6BUTTON1 / 6 ...BUTTON2 / 7 ...BUTTON3 / 8 ...BUTTON4"""
+    bind 5 MULTIACTIONBAR6BUTTON1 / 6 ...BUTTON2 / 7 ...BUTTON3 / 8 ...BUTTON4
+    bind 9 MULTIACTIONBAR6BUTTON5（规则C 填充）"""
     assert da.SKILL_KEY[589][0] == '5'
     assert da.SKILL_KEY[2944][0] == '6'
     assert da.SKILL_KEY[15286][0] == '7'
     assert da.SKILL_KEY[8092][0] == '8'
-    for key in ('5', '6', '7', '8'):
+    assert da.SKILL_KEY[da.NINE_ID][0] == '9'
+    for key in ('5', '6', '7', '8', '9'):
         assert key in da.VK

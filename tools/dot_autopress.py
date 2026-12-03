@@ -73,12 +73,32 @@ SKILL_KEY = {
     2944:  ("6", "噬灵瘟疫", 1),   # DP       → 账段 1
     15286: ("7", "吸血鬼拥抱", 2),  # VE       → 账段 2
     8092:  ("8", "心灵震爆", -1),  # MB       → 无账段（直伤）
+    9:     ("9", "填充技",   -1),  # ★规则C：三 DoT 全在位且无技能可打时的填充
 }
+
+# ★规则C（2026-12-04 增量93，用户定案）：
+#   「目标有痛，剩下三个技能都在冷却的时候按 9」
+#   判据 = 账痛/瘟/拥均>0（三 DoT 全在位）且 nxt==0 持续 >= NINE_MIN_IDLE。
+#   为何要持续门：nxt==0 有两种语义——① GCD 中（decide 冻结导出 0）；
+#   ② 三 DoT 在位 + 心爆真 CD 中（decide 返回 nil）= 真的没事可打。
+#   不加持续门就会在每次自己按键后的 GCD 里再按一次 9（被吞 + 浪费）。
+#   NINE_MIN_IDLE 取 1.6s（GCD 1.5s + 余量）。
+NINE_ID = 9
+NINE_MIN_IDLE = 1.6
+NINE_KEY = "9"
 
 STALE_SEC = 3.0        # state 落后墙钟超过此值 → 视为不可用（probe 挂了/读图中）
 COOLDOWN = 1.2         # 单键最小间隔（<GCD，实际节奏由 nxt 变化驱动）
 VERIFY_SEC = 3.0       # DoT 按键后账确认窗口（超时打 [?]）
 MB_PENDING_SEC = 1.8   # 心爆无账可确认：只盖住 GCD(1.5s)+施法+读延迟，不拖慢节奏
+# ★失败退避（2026-12-04 增量94）：04:19 实测连按 9 次痛全部未上账，而法力
+# 从 3268 涨到满 3520（痛若放出去必掉蓝）——按键根本没进游戏。根因候选：
+# ①聊天框/输入框吃掉了按键（那 9 个 "5" 会变成聊天内容）②动作条槽位不对
+# ③游戏未真正接受 SendInput。无论哪种，疯狂重按都是错的：既刷日志，
+# 也可能把人话打进聊天框。连续 FAIL_BACKOFF_AFTER 次未生效 → 退避
+# FAIL_BACKOFF_SEC 秒并醒目标记，让人能看见。
+FAIL_BACKOFF_AFTER = 2
+FAIL_BACKOFF_SEC = 20.0
 
 
 def log(msg):
@@ -113,13 +133,14 @@ def read_state():
     return None
 
 
-def decide(st, dotsecs=None, nxt=None, now=None):
-    """纯函数：→ (action 或 None, reason)。action = 技能ID（589/2944/15286/8092）。
+def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0):
+    """纯函数：→ (action 或 None, reason)。action = 技能ID（589/2944/15286/8092/9）。
 
     ★这是本文件唯一的判断逻辑；改判据只改这里。
-    st      = buffprobe_state.json 内容（probe 输出）
-    dotsecs = PBRDotSecs 账串（bp_tape.read_ledger 直读）
-    nxt     = PBRNextSpellID（插件点名的下一个技能；0=GCD中/决策待定）
+    st           = buffprobe_state.json 内容（probe 输出）
+    dotsecs      = PBRDotSecs 账串（bp_tape.read_ledger 直读）
+    nxt          = PBRNextSpellID（插件点名的下一个技能；0=GCD中/决策待定）
+    nxt_zero_for = nxt 已连续为 0 的秒数（规则C 用来区分 GCD 与真的无技能可打）
     """
     now = time.time() if now is None else now
     if not st:
@@ -147,15 +168,20 @@ def decide(st, dotsecs=None, nxt=None, now=None):
     if parse_dotsecs(dotsecs or '') is None:
         return None, '账编码异常（跳过，不猜）'
 
+    trio = parse_dotsecs(dotsecs)
     nx = int(nxt) if isinstance(nxt, (int, float)) else None
     if not nx:
+        # ★规则C：三 DoT 全在位 + 插件连续无技能可打（排除 GCD 闪现）→ 按 9
+        if (trio[0] > 0 and trio[1] > 0 and trio[2] > 0
+                and nxt_zero_for >= NINE_MIN_IDLE):
+            return NINE_ID, (f'痛 {trio[0]}s / 瘟 {trio[1]}s / 拥 {trio[2]}s 都在位'
+                             f' + 插件无技能可打 {nxt_zero_for:.1f}s → 按 {NINE_KEY}')
         return None, '插件未点名（nxt=0，GCD 中/决策待定）→ 等'
     hit = SKILL_KEY.get(nx)
     if hit is None:
         return None, f'插件点名未知技能 {nx}（不按，不猜）'
 
     key, name, seg = hit
-    trio = parse_dotsecs(dotsecs)
     if seg >= 0:
         left = trio[seg]
         tail = f'（账剩 {left}s）' if left else '（账无）'
@@ -181,7 +207,7 @@ def main():
         log(f'[FAIL] {e}')
         return 2
 
-    log('start 跟随 nxt 决策：5=痛 6=瘟疫 7=拥抱 8=心爆 '
+    log('start 跟随 nxt 决策：5=痛 6=瘟疫 7=拥抱 8=心爆 9=填充 '
         f'dry={a.dry} poll={a.poll}s')
     t0 = time.time()
     last_press = {}               # 技能ID → ts
@@ -189,13 +215,25 @@ def main():
     last_reason = None
     pending = {}                  # 技能ID → (press_ts, 账段)  DoT 上账核对
     gr_box = [None, 0]            # [GlobalReader, pid] 跨拍复用（见 bp_tape）
+    zero_since = [None]           # nxt 连续为 0 的起点（规则C 持续门）
+    fail_streak = [0]             # 连续「按了但账没上」次数
+    backoff_until = [0.0]         # 退避截止墙钟
 
     while True:
         if a.watch > 0 and time.time() - t0 > a.watch:
             break
         st = read_state()
         dotsecs, nxt, _harm = read_ledger(gr_box)
-        skill, why = decide(st, dotsecs, nxt)
+        now = time.time()
+        # nxt 连续为 0 的时长（用于区分「GCD 中」与「真的无技能可打」）
+        nx_now = int(nxt) if isinstance(nxt, (int, float)) else 0
+        if nx_now:
+            zero_since[0] = None
+        elif zero_since[0] is None:
+            zero_since[0] = now
+        zero_for = (now - zero_since[0]) if zero_since[0] else 0.0
+
+        skill, why = decide(st, dotsecs, nxt, now=now, nxt_zero_for=zero_for)
         if why != last_reason:
             log(('  ✓ ' if skill else '  · ') + why)
             last_reason = why
@@ -212,15 +250,30 @@ def main():
             limit = VERIFY_SEC if seg >= 0 else MB_PENDING_SEC
             if seg >= 0 and trio and trio[seg] > 0:
                 log(f'  [OK] {SKILL_KEY[sid][1]} 已上账 {trio[seg]}s')
+                fail_streak[0] = 0        # 能上账 = 按键链路正常
                 del pending[sid]
             elif time.time() - pts > limit:
                 if seg >= 0:
+                    fail_streak[0] += 1
                     log(f'  [?] {SKILL_KEY[sid][1]} 按后 {VERIFY_SEC:.0f}s 账仍缺'
-                        '（miss/驱散/GCD？）')
+                        f'（连续 {fail_streak[0]} 次）')
+                    if fail_streak[0] >= FAIL_BACKOFF_AFTER:
+                        backoff_until[0] = time.time() + FAIL_BACKOFF_SEC
+                        fail_streak[0] = 0
+                        log(f'  [!!] 连续按键未能生效 → 退避 {FAIL_BACKOFF_SEC:.0f}s。'
+                            '请检查：①游戏内是否开着聊天框/输入框 '
+                            '②动作条第 7 条第 1 格是否真的是痛 '
+                            '③游戏窗口是否有焦点')
                 del pending[sid]
 
         if skill and time.time() - last_press.get(skill, -1e18) >= COOLDOWN \
                 and skill not in pending:      # 上账确认中不重按
+            if time.time() < backoff_until[0]:
+                if last_reason != 'backoff':
+                    log(f'  [!!] 退避中（剩 {backoff_until[0] - time.time():.0f}s）→ 不按键')
+                    last_reason = 'backoff'
+                time.sleep(a.poll)
+                continue
             key, name, seg = SKILL_KEY[skill]
             if a.dry:
                 log(f'  [DRY] 应当按 {key}（{name}）')
