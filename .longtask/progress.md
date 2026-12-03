@@ -77,6 +77,37 @@
 - **实战首验通过（04:14:26）**：`✓ 战斗中+非友善+账无痛 → 补痛` → `[PRESS] #1 按 5` → 痛上账 23s，之后判据正常拦住不重复按。
 - ★踩坑记录：pixelbridge.parse_dotsecs 是 OCR 管线的 **int** 版（传字符串恒返 None），账串解析必须用 dot_check.parse_dotsecs。
 
+## 2026-12-04 03:0x 重启成功（票据刷新后全链打通）
+- 02:59 战网客户端重启后 `UnifiedAuth\A77D2495` blob 回来 → 用户从客户端点启动
+  （Wow pid 23088，父进程=Battle.net 1324）。auto_recover(pid 19856) 03:06:51 恢复链：
+  relaunch 检到 23088 → 盲驱 6s 进世界 → arm → strlen 复验 stage=0x21 errcode=0x0（03:09:44）。
+- **双开事故**：我 relaunch 的孤儿实例 28904（卡登录层）与用户点的 23088 并存，
+  已杀 28904 保 23088（tap armed 归属核对过 state.pid）。
+- watchdog 03:12:22 拉 reader(15112)/keeper(21660)/probe(14708)。
+- **BPState=v12 实战确认**：probe state ver=12，frd 字段活（has_target 时 frd='0'，
+  无目标 '-'）；tape 同款。**无需 /reload**。
+- **补buff 实弹**：03:16:27 keeper「暗影防护 确认补上 ← 全链路 151823ms」。
+- **补痛实弹**：03:19:49 dot_autopress `[PRESS] #1 按 5`（战斗中+非友善+账无痛），
+  之后账痛 23s 递减正常拦截。
+- tape(pid 9248) 落盘正常：combat/账 dotsecs/frd/atk/enm/wow_pid 全链证据。
+- aura_reader 熔断退避封顶 60min 生效，CPU 0.5%，非卡源；aura_data.json 新鲜（age 0.1s）。
+- **卡顿定案**：CPU 满载——24 逻辑核总占用 2407%，其中 29 个外部 python
+  （cube133907×21 / sat124778×2 / beatloop×2 等，J:\p=np 另一项目）占 ~1900%；
+  Wow 仅 ~185%(8%)，RAM 空闲 30GB，GPU 62%。游戏分辨率 2518x1324 在 RTX 2070 物理屏
+  （非 GameViewer 4K 虚拟屏）。Hearthstone(1.36GB) 也在跑。→ 待用户拍板是否停后台任务。
+
+## 2026-12-04 02:4x 重启游戏失败定案（缺战网票据）
+- 现象：relaunch_game.py 拉起 Wow(pid 29636)→2.5GB 阈值未达（稳在 1.94GB）→
+  02:48:33 干净退出。Logs\General.log: 02:44:32 `[N][Connection] Launcher login failed; missing WEB_TOKEN`。
+- 根因：`HKCU\...\Battle.net\UnifiedAuth` 键存在但**空**（reg query 无值/无子键）——
+  wowf 免密票据 blob 整个没了（12-03 04:48 relaunch 时还在，期间被清/过期）。
+  Launch Options\WTCG 的 WEB_TOKEN 是炉石的，不能顶 wowf 用。
+- 结论：盲重试 relaunch 必然复现失败，勿循环。需战网客户端重新写票：
+  客户端（已在跑，Battle.net×5+Agent）里用户手动点 wowf「启动」，
+  或客户端登录后回本项目重跑 relaunch_game.py。
+- 清理：无 Wow 残留；relaunch 守护已超时退出（pid 26696 消失）；
+  _relaunch_20261204.log 留档 tools/。
+
 ## 03:5x 维护停机（用户：先关闭游戏吧 维护了）
 - 停机顺序（advisory 确认正确）：①auto_recover watchdog(20716) ②relaunch_game(3728) ③Wow.exe(27324) ④reader(24588)/keeper(20312)/probe(31032)/tape(6672)。已全停，Wow 相关 python 进程清零。litellm 等非本项目进程未动。
 - 重启顺序（下次）：relaunch_game.py 或手动开 Wow → auto_recover.py 30（watchdog 最后起，避免它先拉游戏）。

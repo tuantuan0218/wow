@@ -1,7 +1,20 @@
 # 当前长程任务：目标 DoT 真值通道收尾
 
-## ★ 状态：核心 GOAL 已达成 + 自动补痛产线上线（2026-12-03 04:3x）
-**维护停机中**（游戏/reader/keeper/probe/tape 全停，watchdog 已先停）。
+## ★ 状态：全链已重启上线（2026-12-04 03:19）
+- Wow pid 23088（用户从战网客户端点启动，进世界，tap armed strlen 复验过）
+- auto_recover=19856，reader=15112，keeper=21660，probe=14708，bp_tape=9248，dot_autopress=29748
+- BPState=v12 实战确认（frd 字段活）；无需 /reload
+- 实弹：keeper 暗影防护 03:16:27 确认补上；dot_autopress PRESS#1 03:19:49
+- ★待用户拍板：29 个外部 python（cube/sat/beatloop，另一项目）吃 ~79% CPU 致游戏卡顿，
+  是否停由用户决定
+
+## 历史状态：维护停机（已解除）
+
+### ★ 2026-12-04 02:4x 重启被阻：缺战网免密票据
+- relaunch 拉起 Wow 后停在登录层：`Launcher login failed; missing WEB_TOKEN`（General.log 02:44:32），
+  02:48:33 游戏干净退出；`HKCU\...\Battle.net\UnifiedAuth` 已空（票据被清/过期）。
+- **需要用户**：在已运行的战网客户端里点 wowf「启动」（或先登录客户端），
+  客户端重写票据后，接续下述重启顺序即可（无需改任何代码）。
 
 ### 重启顺序（下次接手照此执行）
 1. 开 Wow（手动或 `I:\Python314\python.exe D:\tdsh\wow\tools\relaunch_game.py`）
