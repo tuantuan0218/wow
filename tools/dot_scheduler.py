@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""dot_scheduler.py — 盲排施法：痛优先，其余按 CD 由长到短排队。
+"""dot_scheduler.py — 盲排施法：按 CD 由长到短排队（拥抱 → 瘟疫 → 痛 → 心爆）。
 
 ══ 用户口径（2026-12-04 增量97）══
   「身上没有痛你就排着打，打 CD 最长的技能就完事了」
@@ -34,7 +34,8 @@
 
 ══ 安全 ══
   · 公共门：probe fresh+src=BPState / 未死 / combat / has_target /
-            frd∈{'0','?'}（非友善）
+            **frd == '0'**（只认确定非友善；'?' 友善性未知时不自动打
+            伤害 DoT，'-' 无目标也不动）
   · 前台 pid==Wow pid 才按。
   · 连续 2 次「按了但账没上」→ 退避 20s 并告警（04:19 连按 9 次全失败的教训）。
   · 只读内存 + 只发按键（CONTRACT.md 铁律五）。
@@ -172,11 +173,9 @@ def decide(st, dotsecs=None, nxt=None, now=None):
 
     return None, f'队列全在 CD/等 GCD（账 {trio[0]}/{trio[1]}/{trio[2]}）'
 
-    return None, f'队列全在 CD/等 GCD（账 {trio[0]}/{trio[1]}/{trio[2]}）'
-
 
 def main():
-    ap = argparse.ArgumentParser(description='盲排施法：痛优先，其余按 CD 从长到短')
+    ap = argparse.ArgumentParser(description='盲排施法：按 CD 由长到短（拥抱→瘟疫→痛→心爆）')
     ap.add_argument('-w', '--watch', type=float, default=0)
     ap.add_argument('--dry', action='store_true')
     ap.add_argument('--poll', type=float, default=0.12)
