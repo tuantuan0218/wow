@@ -78,6 +78,7 @@ SKILL_KEY = {
 STALE_SEC = 3.0        # state 落后墙钟超过此值 → 视为不可用（probe 挂了/读图中）
 COOLDOWN = 1.2         # 单键最小间隔（<GCD，实际节奏由 nxt 变化驱动）
 VERIFY_SEC = 3.0       # DoT 按键后账确认窗口（超时打 [?]）
+MB_PENDING_SEC = 1.8   # 心爆无账可确认：只盖住 GCD(1.5s)+施法+读延迟，不拖慢节奏
 
 
 def log(msg):
@@ -204,10 +205,15 @@ def main():
         trio = parse_dotsecs(dotsecs or '')
         for sid in list(pending):
             pts, seg = pending[sid]
+            # ★超时窗口按 seg 区分：DoT = VERIFY_SEC（有 [OK] 早退路径，不受影响）；
+            #   心爆 seg=-1 没有账可早退，若用 3.0s 会把 GCD 1.5s 的节奏压成 3s
+            #   （插件每个 GCD 都点名 8092，白白浪费一半输出）。用 1.8s 刚好
+            #   盖住 GCD+施法+读延迟。
+            limit = VERIFY_SEC if seg >= 0 else MB_PENDING_SEC
             if seg >= 0 and trio and trio[seg] > 0:
                 log(f'  [OK] {SKILL_KEY[sid][1]} 已上账 {trio[seg]}s')
                 del pending[sid]
-            elif time.time() - pts > VERIFY_SEC:
+            elif time.time() - pts > limit:
                 if seg >= 0:
                     log(f'  [?] {SKILL_KEY[sid][1]} 按后 {VERIFY_SEC:.0f}s 账仍缺'
                         '（miss/驱散/GCD？）')
