@@ -77,6 +77,18 @@
 - **实战首验通过（04:14:26）**：`✓ 战斗中+非友善+账无痛 → 补痛` → `[PRESS] #1 按 5` → 痛上账 23s，之后判据正常拦住不重复按。
 - ★踩坑记录：pixelbridge.parse_dotsecs 是 OCR 管线的 **int** 版（传字符串恒返 None），账串解析必须用 dot_check.parse_dotsecs。
 
+## 2026-12-04 03:2x 后台盘点与清理（用户：无效的都关闭）
+- 02:43 那波 29 进程风暴（hunt133907×17 + cube×17 + sat×5，1800/2400s 限时批）
+  已自行跑完退场，无需人工干预。
+- 剩余外部任务全部核身：cube133907 idx20（132 片里唯一未完）、sat124778 8400896020
+  s=16/s=17 双探（J:\p=np\dl SAT 电路极小化项目，活跃有效，**保留**）；
+  fatal_loop_watchdog + Hearthstone（炉石 bot 项目守护，保留）。
+- **已杀**：beatloop(beat_lib10402, pid 21196)——grab.py 连续 4 轮 Traceback
+  稳定崩溃，租约 03:41 本地过期，只剩空转=无效。
+- 卡顿自愈确认：总 CPU 2407% → 589%/2400（Wow ~150% + SAT×3 ~300%）。
+- 教训：`Get-CimInstance | Where CommandLine -match 'p=np'` 管道虚报空结果，
+  枚举进程必须用 ForEach-Object 直接格式化输出复核。
+
 ## 2026-12-04 03:0x 重启成功（票据刷新后全链打通）
 - 02:59 战网客户端重启后 `UnifiedAuth\A77D2495` blob 回来 → 用户从客户端点启动
   （Wow pid 23088，父进程=Battle.net 1324）。auto_recover(pid 19856) 03:06:51 恢复链：
