@@ -77,6 +77,25 @@
 - **实战首验通过（04:14:26）**：`✓ 战斗中+非友善+账无痛 → 补痛` → `[PRESS] #1 按 5` → 痛上账 23s，之后判据正常拦住不重复按。
 - ★踩坑记录：pixelbridge.parse_dotsecs 是 OCR 管线的 **int** 版（传字符串恒返 None），账串解析必须用 dot_check.parse_dotsecs。
 
+## 04:40 增量96：CD 监控 cd_watch.py + 三条目标光环路线全否定
+- 用户需求：「痛还是监视光环，其他的都是有 CD 的技能」→ 分层处理：
+  · 瘟疫 2944 / 拥抱 15286：**cd == 持续时间（24s/30s）**，回执账剩余秒就是
+    CD 剩余秒，语义完全等价，零新通道。
+  · 心爆 8092：cd=0，只看 GCD（从 PBRNextSpellID==0 且战斗中推断）。
+  · 痛 589：cd=0，不能用 CD 语义；只能标「账=疑似在身（verified=False）」/
+    「账空=确定缺（verified=True）」——驱散/抵抗时账虚挂 18s，无法确证。
+- **★目标光环三条路全否定**（本轮实测，勿再走）：
+  ① BPState tseen 逐索引：战斗中全 ERR；
+  ② C_CooldownViewer（CDVProbe.CDVSTATE）：**无目标时仍返回
+    `ok|pain=1,plague=1,embrace=1`**（同刻 BPState hasTarget=0）→
+    不反映目标状态，selfAura 恒 false → 不可用；
+  ③ 回执账：SUCCEEDED 才记，痛被驱散/抵抗时虚挂最长 18s。
+  ⇒ 本服战斗中「痛在不在目标身上」无可靠真值，属客户端能力边界。
+- 工具：tools/cd_watch.py（单拍/-w 连续/--json；只读零按键）。
+- 修正：心爆 GCD 判定假阳性——脱战/无目标时 nxt=0 是「未决策」非「GCD 中」，
+  首拍实测过「脱战却显示 GCD 中」。现改为 combat+has_target+nxt 非空才判 GCD。
+- 测试：tests/test_cd_watch.py 12 项（含假阳性专测、痛 verified 语义）；全套 52 绿。
+
 ## 04:30 增量95：dot_autopress 停用（用户：不用你跑痛的判定了）
 - 用户定案：**不再由外部脚本判定/施放 DoT**。已杀 dot_autopress（pid 9476）。
 - 保留在跑：auto_recover(19856) / reader(15112) / keeper(21660) /
