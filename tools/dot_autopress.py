@@ -200,15 +200,17 @@ def main():
             last_reason = why
 
         # DoT 上账核对：按键后 VERIFY_SEC 内账应有值，否则打 [?]（可观测 miss）
+        # ★seg<0 = 心爆（无账段）→ 跳过账核对，仅由 pending 做防重按卫
         trio = parse_dotsecs(dotsecs or '')
         for sid in list(pending):
             pts, seg = pending[sid]
-            if trio and trio[seg] > 0:
+            if seg >= 0 and trio and trio[seg] > 0:
                 log(f'  [OK] {SKILL_KEY[sid][1]} 已上账 {trio[seg]}s')
                 del pending[sid]
             elif time.time() - pts > VERIFY_SEC:
-                log(f'  [?] {SKILL_KEY[sid][1]} 按后 {VERIFY_SEC:.0f}s 账仍缺'
-                    '（miss/驱散/GCD？）')
+                if seg >= 0:
+                    log(f'  [?] {SKILL_KEY[sid][1]} 按后 {VERIFY_SEC:.0f}s 账仍缺'
+                        '（miss/驱散/GCD？）')
                 del pending[sid]
 
         if skill and time.time() - last_press.get(skill, -1e18) >= COOLDOWN \
@@ -224,8 +226,9 @@ def main():
                 presses += 1
                 last_press[skill] = time.time()
                 log(f'  [PRESS] #{presses} 按 {key}（{name}）')
-                if seg >= 0:
-                    pending[skill] = (time.time(), seg)
+                # ★无条件登记 pending（含心爆 seg=-1）：nxt 不随按键即时变化，
+                # 光靠 1.2s 冷却会在 nxt 仍指同一技能时重按（#24/#25 前车之鉴）。
+                pending[skill] = (time.time(), seg)
             else:
                 log('  [FAIL] SendInput 未投递（检查 INPUT 尺寸/权限）')
                 last_reason = None
