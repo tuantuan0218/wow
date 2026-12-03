@@ -122,7 +122,11 @@ f:SetScript("OnUpdate", function(_, dt)
           local ok, d = pcall(C_UnitAuras.GetAuraDataByIndex,
                               "target", i, filt)
           if not ok then
-            ctx = ctx .. "[ERR:" .. tostring(d):sub(1, 40) .. "]"
+            -- ★2026-12-04：截断 40→200。战斗中目标光环只会报
+            -- "Auras cannot be accessed when secret while tainted by 'X'"，
+            -- 截在 40 字符会把决定性限定词（when secret / tainted by 谁）
+            -- 全切掉，导致无法定位根因。全量错误串是定位这类问题的唯一线索。
+            ctx = ctx .. "[ERR:" .. tostring(d):sub(1, 200) .. "]"
             break
           end
           if type(d) ~= "table" then break end

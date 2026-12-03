@@ -73,7 +73,9 @@ local function bulkReadTarget()
   local filt = 'HARMFUL|PLAYER'
   local ok, auras = pcall(C_UnitAuras.GetUnitAuras, 'target', filt)
   if not ok then
-    return 'ERR:' .. tostring(auras):sub(1, 60)
+    -- ★2026-12-04：60→200，与 BuffProbe 同口径。完整错误串才能看到
+    -- "when secret while tainted by 'X'" 的尾部限定词（taint 源是谁）。
+    return 'ERR:' .. tostring(auras):sub(1, 200)
   end
   if type(auras) ~= 'table' then
     return 'notable:' .. tostring(auras)
@@ -156,6 +158,9 @@ local function scan()
   lastInfoDump = table.concat(dumps, '\n  ')
   -- ★官方批量路线同时测
   lastBulk = bulkReadTarget()
+  -- ★2026-12-04：批量读结果外显（以前只存局部变量 lastBulk，外部读不到；
+  -- 战斗中它报什么错是判定「光环通道是否封死」的直接证据）。
+  _G.CDVBULK = lastBulk
   if #parts > 0 then
     _G.CDVSTATE = 'ok|' .. table.concat(parts, ',')
   else
