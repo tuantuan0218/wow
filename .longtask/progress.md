@@ -77,6 +77,29 @@
 - **实战首验通过（04:14:26）**：`✓ 战斗中+非友善+账无痛 → 补痛` → `[PRESS] #1 按 5` → 痛上账 23s，之后判据正常拦住不重复按。
 - ★踩坑记录：pixelbridge.parse_dotsecs 是 OCR 管线的 **int** 版（传字符串恒返 None），账串解析必须用 dot_check.parse_dotsecs。
 
+## 05:03 增量97：盲排施法器 dot_scheduler.py（用户：痛判断排着打，CD 最长的先）
+- **用户口径**：「身上没有痛你就排着打，打 CD 最长的技能就完事了」。
+- **痛点定案（四条路全实测封死，别再试）**：
+  ① BPState tseen 逐索引 → 战斗中全 ERR；
+  ② C_UnitAuras.GetUnitAuras 批量 → 战斗中同样抛错；
+  ③ C_CooldownViewer(CDVProbe) → **无目标时仍返 hasAura=1**，不反映目标；
+  ④ `flash_tap flash_runscript` 注入 Lua → **门1 界槽 .rdata 不可写**
+     （NtProtect/WPM 硬拒，与 .text 同级 MEM_IMAGE 写保护）——cave trampoline v2
+     在此环境不可实施（2026-12-04 05:0x 实弹重验，与 UNICORN_RUNSCRIPT_FINDINGS 一致）。
+  ⇒ 本服战斗中「痛在不在目标身上」属客户端能力边界，无外部通道。
+- **方案（不依赖判痛）**：队列按 CD 由长到短：
+  拥抱 15286(CD30，键7) → 瘟疫 2944(CD24，键6) → 痛 589(账空则补，键5) → 心爆 8092(填充，键8)。
+  ★与 PBRotate 内建顺序（痛→瘟→拥）相反——用户口径是「CD 长的先」。
+  痛的弱判据：账空→补（确定缺）；账>0→跳过（虚挂盲区最长 24s）。
+  「盲排」= 不追求痛的真值，不是无脑每拍按痛。
+- 安全门收紧：**只认 frd=='0'**（'?' 友善性未知时不自动打伤害 DoT，原 dot_autopress
+  放行 '?' 太宽）。其余：state<3s、BPState 源、combat、has_target、
+  前台 pid==Wow pid、每键 1.2s 冷却、上账核对、连续 2 次未生效退避 20s。
+- **无双施法者风险**：实测 PBRotateDB.macro_mode=True（宏模式，插件只导出
+  PBRNextSpellID 不直施）。
+- 验收：tests/test_dot_scheduler.py 21 项（含队列 CD 降序、'?' 门、账段语义）；
+  全套 73 项绿；dry 跑通输出正确队列。
+
 ## 04:40 增量96：CD 监控 cd_watch.py + 三条目标光环路线全否定
 - 用户需求：「痛还是监视光环，其他的都是有 CD 的技能」→ 分层处理：
   · 瘟疫 2944 / 拥抱 15286：**cd == 持续时间（24s/30s）**，回执账剩余秒就是
