@@ -1,12 +1,13 @@
 # 当前长程任务：目标 DoT 真值通道收尾
 
-## ★ 状态：全链已重启上线（2026-12-04 03:19）
-- Wow pid 23088（用户从战网客户端点启动，进世界，tap armed strlen 复验过）
-- auto_recover=19856，reader=15112，keeper=21660，probe=14708，bp_tape=9248，dot_autopress=29748
-- BPState=v12 实战确认（frd 字段活）；无需 /reload
-- 实弹：keeper 暗影防护 03:16:27 确认补上；dot_autopress PRESS#1 03:19:49
-- ★待用户拍板：29 个外部 python（cube/sat/beatloop，另一项目）吃 ~79% CPU 致游戏卡顿，
-  是否停由用户决定
+## ★ 状态：全链已重启上线（2026-12-04 04:30）
+- Wow pid 23088（用户从战网客户端点启动，tap armed）
+- **在跑**：auto_recover=19856，reader=15112，keeper=21660，probe=14708，bp_tape=9248
+- **已停**：dot_autopress（用户定案：不再由外部脚本判定/施放 DoT）
+  · 停前已验全链路成功：04:26:27-34 痛23s→瘟23s→拥29s→心爆 四键均落地
+  · 规则C（按 9）实际是死代码（nxt==0+三DoT在位 run 最长 0.3s）
+- BPState=v12（frd 字段活）；补 buff（心火/韧/神戴/暗防）产线正常
+- ★待用户拍板：29 个外部 python 中已清掉无效心跳；剩余 cube/sat 三个活跃计算保留
 
 ## 历史状态：维护停机（已解除）
 
