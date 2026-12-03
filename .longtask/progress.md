@@ -1,5 +1,25 @@
 # 进度记录
 
+## 2026-12-04 06:3x 文档轮：四通道绕过架构文档 CLIENT_BYPASS_STACK.md
+- 用户需求：整理「绕过游戏客户端防护驱动与读取游戏」的四条技术线。
+- 产出：根目录 CLIENT_BYPASS_STACK.md。结构：§0 敌情（10 项防护面：令牌守卫/
+  MEM_IMAGE 写保护/多态引擎 slot wipe/周期检测器/调用点 trap/安全上下文 gate/
+  secure 路径帧/消息级输入过滤/build 漂移/Secret 机制）→ §1 写通道（flash_tap
+  偷梁换柱：挂载链 gadget1→slot1→code page、v4.7 shellcode 流程、argmode 0-3、
+  RunScript string 通道、锚点体系；注明 cave trampoline v2 因 .rdata 写保护
+  在本环境不可实施）→ §2 读通道（luaenv 只读原语 + pbread 表走查：56 步长/
+  lsizenode 收口/登录 VM 陷阱/换代自愈）→ §3 输入通道（后台 PostMessage 不执行
+  勘误、前台 PostMessage+SendInput 兜底、40B INPUT 陷阱、不抢前台纪律）→
+  §4 韧性通道（auto_recover 恢复链 6 步、rm stale 勿 disarm、票据死穴）→
+  §5 横切纪律 7 条 → §6 快速命令。
+- 材料来源：flash_tap.py（v4.7 shellcode/arm/call 全读）、pbread.py/luaenv.py
+  全读、wininput.py/buff_keeper.press_char/relaunch_game/_drive_login/auto_recover
+  全读，HANDOFF 会话八（GetGameTime div-trap、eax 覆写三 AV 归一）、
+  UNICORN_RUNSCRIPT_FINDINGS（.rdata 不可写）、progress.md 历史定案。
+- 验证：文档无新增代码路径；所有命令行示例与现有 CLI 核对（unlocker/pbread/
+  send_key selftest/auto_recover）。产线未动。
+- 同步：第二大脑 02-Projects/wow-客户端绕过四通道架构-20261204.md；git commit。
+
 ## 2026-12-02 恢复现场
 - `git rev-parse --is-inside-work-tree` → true，根目录 `D:/tdsh/wow`。
 - 阅读 PR2 交接：产线为 reader + keeper + probe + auto_recover；禁止双 keeper。

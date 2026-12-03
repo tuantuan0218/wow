@@ -1,5 +1,11 @@
 # 当前长程任务：目标 DoT 真值通道收尾
 
+## ★ 状态：文档轮完成（2026-12-04 06:3x）
+- 新增 **CLIENT_BYPASS_STACK.md**：四通道绕过架构文档（写/读/输入/韧性），
+  覆盖 unlocker+flash_tap 偷梁换柱、luaenv/pbread 直读、SendInput/PostMessage
+  双通道、auto_recover 恢复链，全部内容与代码实核一致。
+- 待用户检阅；产线状态见下（未动产线，无在跑进程变更）。
+
 ## ★ 状态：全链已重启上线（2026-12-04 04:30）
 - Wow pid 23088（用户从战网客户端点启动，tap armed）
 - **在跑**：auto_recover=19856，reader=15112，keeper=21660，probe=14708，bp_tape=9248
