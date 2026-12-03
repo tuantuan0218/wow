@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""dot_autopress.py — 自动补痛：战斗中 + 非友善目标 + 账里没痛 → 按 5。
+"""dot_autopress.py — 战斗中自动补 DoT：账无痛→按5(痛)；账有痛+瘟疫缺→按6(噬灵瘟疫)。
 
-══ 决策口径（2026-12-03 定案，见 .longtask/current.md）══
-真值来源只用 **PBRDotSecs 回执账**（HANDOFF 里已验证：SUCCEEDED 记账 /
+══ 决策口径（2026-12-03 定案 + 2026-12-04 增量90）══
+真值来源只用 **PBRDotSecs 回执账**（HANDOFF 已验证：SUCCEEDED 记账 /
 FAILED 清账 / oocVerify 脱战校正），**不读目标光环**：
   · 战斗中 GetAuraDataByIndex 全抛 ERR（2269+ 帧实测）；
   · 脱战对野怪 target 也读不到（harm=None 抛错 + tfilter=0）；
@@ -10,25 +10,27 @@ FAILED 清账 / oocVerify 脱战校正），**不读目标光环**：
     会被置成 tgtdots[589]=True → 误报"痛已在身"从而跳过施痛。
     （gt 13315 实证，见 current.md「假阳性地雷」）
 
-══ 触发条件（全部满足才按 5）══
-  1. probe fresh 且 src='BPState'（数据源健康，不是兜底）
-  2. combat == True
-  3. has_target == True
-  4. 目标门：frd == '0'（非友善）
-     v12 语义：「除了友善都需要判断」。frd='1' 友善→跳过；'?' 保守→判断；
-     '-' 无目标→跳过。
-     ★enm 不能当门：活跃战斗中也见过 enm='0'（reaction 语义，中立怪被攻击
-     未必翻敌对）。frd 直接问「是不是友方」，语义正交且实战已验（'0'/'1' 两态）。
-  5. 账：PBRDotSecs 前两位（痛）== 00
-     ★不用 tseen/tgtdots —— 假阳性会把"收到的痛"当成"你的痛"。
-  6. PBRNextSpellID == 0
-     PBRotate 决策层明确说"此刻不该打技能"时不插手（尊重插件自己的 GCD/
-     蓝量/心爆窗口判断，它比外部脚本更懂优先级）。
+══ 触发条件（两规则独立，公共门全过才按）══
+  公共门：probe fresh+src='BPState' / 未死 / combat / has_target /
+          frd∈{'0','?'}（非友善；enm 不作门） / 账编码合法
+  规则A（按5=痛）：账痛段==00 且 nxt∈{None,0,589}
+    ★nxt==589 必须放行：PBRotate 只导出决策不施法（pixelbridge auto 未跑），
+    nxt=589 恰是插件在喊「快补痛」，按 5 就是执行它。
+    03:19:31 实证：nxt=589 挂起 4s+ 期间痛账已尽——这就是「战斗中
+    好像不能判断痛」的根因（12-04 日志 22 次挂起，tape 1367 帧）。
+  规则B（按6=噬灵瘟疫）：账痛段>0（用户口径：目标身上有痛）且账瘟段==00
+    且 nxt∈{None,0,2944}
+    瘟疫 24s CD=24s 持续，账瘟段>0 即 CD 未好/在位，自动停按；
+    插件 decide() 本就优先 痛→瘟疫→拥抱，nxt=2944 与本规则天然对齐。
+
+══ 判定可信度（对用户的诚实说明）══
+  战斗中目标 aura 通道全封（ERR/harm=None），痛真值只有回执账。
+  账的已知盲区：痛被驱散/抵抗时账虚挂最长 18s（SUCCEEDED 不知道 miss）。
+  本脚本每次按键后 3s 内核对账是否上账，未上账打 [?] 日志（可观测）。
 
 ══ 冷却与安全 ══
-  · COOLDOWN 秒内不重复按（默认 1.5s ≈ GCD），防止掉帧时连发。
-  · 只在**前台确实是游戏窗口**时按（复用 press_macro.foreground_is_wow 的思路），
-    避免把 "5" 打进别的程序。
+  · 每键独立冷却（5→1.5s，6→2.5s≈GCD+余量），防掉帧时连发。
+  · 只在**前台确实是游戏窗口**时按，避免把数字打进别的程序。
   · 只读内存 + 只发按键：无写内存、无注入（CONTRACT.md 铁律五）。
   · 账编码异常（非 6 位数字）→ 本拍跳过，不猜。
 
@@ -36,7 +38,7 @@ FAILED 清账 / oocVerify 脱战校正），**不读目标光环**：
     python -u tools/dot_autopress.py              # 常驻
     python -u tools/dot_autopress.py --dry        # 只打印不按键（演练）
     python -u tools/dot_autopress.py -w 60        # 跑 60 秒
-    python -u tools/dot_autopress.py --key 5      # 换键（默认 5）
+    python -u tools/dot_autopress.py --key 5 --key6 6   # 换键
 """
 from __future__ import annotations
 
@@ -70,8 +72,12 @@ VK = {
 }
 
 STALE_SEC = 3.0        # state 落后墙钟超过此值 → 视为不可用（probe 挂了/读图中）
-COOLDOWN = 1.5         # 两次按键最小间隔（≈GCD）
+COOLDOWN = {"5": 1.5, "6": 2.5}   # 每键独立冷却（≈GCD+余量）
 PAIN_INDEX = 0         # PBRDotSecs 前两位 = 暗言术：痛
+PLAGUE_INDEX = 1       # 中两位 = 噬灵瘟疫（2944）
+PAIN_ID = 589
+PLAGUE_ID = 2944
+VERIFY_SEC = 3.0       # 按键后账确认窗口（超时打 [?]）
 
 
 def log(msg):
@@ -109,60 +115,75 @@ def read_state():
 
 
 def decide(st, dotsecs=None, nxt=None, now=None):
-    """纯函数：→ (是否按, 原因)。便于单测，不碰 IO。
+    """纯函数：→ (action 或 None, reason)。action ∈ {'5','6'}。
 
     ★这是本文件唯一的判断逻辑；改判据只改这里。
     st      = buffprobe_state.json 内容（probe 输出）
     dotsecs = PBRDotSecs 账串（bp_tape.read_ledger 直读）
-    nxt     = PBRNextSpellID
+    nxt     = PBRNextSpellID（插件决策；None/0=无建议）
     """
     now = time.time() if now is None else now
     if not st:
-        return False, '无 state'
+        return None, '无 state'
     age = now - (st.get('wall_ts') or 0)
     if age > STALE_SEC:
-        return False, f'state 陈旧 {age:.1f}s'
+        return None, f'state 陈旧 {age:.1f}s'
     if not st.get('fresh'):
-        return False, 'fresh=False'
+        return None, 'fresh=False'
     if st.get('src') != 'BPState':
-        return False, f"数据源是 {st.get('src')}（非 BPState，兜底源不可信）"
+        return None, f"数据源是 {st.get('src')}（非 BPState，兜底源不可信）"
     if st.get('dead'):
-        return False, '玩家死亡'
+        return None, '玩家死亡'
     if not st.get('combat'):
-        return False, '脱战'
+        return None, '脱战'
     if not st.get('has_target'):
-        return False, '无目标'
+        return None, '无目标'
 
     frd = st.get('frd')
     if frd == '1':
-        return False, '友善目标（不上痛）'
+        return None, '友善目标（不上 DoT）'
     if frd not in ('0', '?'):
-        return False, f'目标门不可用 frd={frd!r}（v12 未生效？）'
+        return None, f'目标门不可用 frd={frd!r}（v12 未生效？）'
 
     trio = parse_dotsecs(dotsecs or '')
     if trio is None:
-        return False, '账编码异常（跳过，不猜）'
-    if trio[PAIN_INDEX] > 0:
-        return False, f'账里有痛（剩 {trio[PAIN_INDEX]}s）'
+        return None, '账编码异常（跳过，不猜）'
+    pain, plague, _embrace = trio
 
-    if nxt not in (None, 0):
-        return False, f'插件要求先打 {nxt}（尊重决策层）'
+    nx = int(nxt) if isinstance(nxt, (int, float)) else None
 
-    return True, '战斗中 + 非友善 + 账无痛 → 补痛'
+    # 规则A：账无痛 → 按5。nxt==589 = 插件也在要痛（放行，按 5 即执行它）。
+    if pain == 0:
+        if nx not in (None, 0, PAIN_ID):
+            return None, f'插件要求先打 {nxt}（尊重决策层）'
+        return '5', '战斗中 + 非友善 + 账无痛 → 补痛'
+
+    # 规则B：账有痛 + 瘟疫缺 → 按6（用户口径：目标身上有痛按噬灵瘟疫）。
+    if plague == 0:
+        if nx not in (None, 0, PLAGUE_ID):
+            return None, f'插件要求先打 {nxt}（尊重决策层）'
+        return '6', f'账有痛（剩 {pain}s）+ 瘟疫缺 → 噬灵瘟疫'
+
+    return None, f'账痛 {pain}s 瘟疫 {plague}s（都在位）'
 
 
 def main():
-    ap = argparse.ArgumentParser(description='自动补痛：战斗中非友善目标无痛时按 5')
-    ap.add_argument('--key', default='5', help='要按的键（默认 5 = MULTIACTIONBAR6BUTTON1）')
+    ap = argparse.ArgumentParser(
+        description='战斗中自动补 DoT：无痛按5(痛)；有痛瘟疫缺按6(噬灵瘟疫)')
+    ap.add_argument('--key', default='5', help='痛的键（默认 5 = MULTIACTIONBAR6BUTTON1）')
+    ap.add_argument('--key6', default='6', help='噬灵瘟疫的键（默认 6 = MULTIACTIONBAR6BUTTON2）')
     ap.add_argument('-w', '--watch', type=float, default=0, help='运行秒数，0=常驻')
     ap.add_argument('--dry', action='store_true', help='只打印不按键')
     ap.add_argument('--poll', type=float, default=0.25, help='轮询间隔秒')
     a = ap.parse_args()
 
-    vk = VK.get(a.key)
-    if vk is None:
-        log(f'[FAIL] 未知按键 {a.key!r}')
-        return 2
+    vks = {}
+    for label, k in (('5', a.key), ('6', a.key6)):
+        vk = VK.get(k)
+        if vk is None:
+            log(f'[FAIL] 未知按键 {k!r}（{label}）')
+            return 2
+        vks[label] = vk
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
@@ -172,34 +193,51 @@ def main():
         log(f'[FAIL] {e}')
         return 2
 
-    log(f'start key={a.key} vk=0x{vk:X} dry={a.dry} poll={a.poll}s')
+    log(f'start keys=5:{a.key}(0x{vks["5"]:X}) 6:{a.key6}(0x{vks["6"]:X}) dry={a.dry} poll={a.poll}s')
     t0 = time.time()
-    last_press = -1e18
+    last_press = {}               # key → ts（每键独立冷却）
     presses = 0
     last_reason = None
-    gr_box = [None, 0]              # [GlobalReader, pid] 跨拍复用（见 bp_tape）
+    pending = {}                  # key → (press_ts, expect_idx)  上账核对
+    gr_box = [None, 0]            # [GlobalReader, pid] 跨拍复用（见 bp_tape）
 
     while True:
         if a.watch > 0 and time.time() - t0 > a.watch:
             break
         st = read_state()
         dotsecs, nxt, _harm = read_ledger(gr_box)
-        ok, why = decide(st, dotsecs, nxt)
+        action, why = decide(st, dotsecs, nxt)
         if why != last_reason:
-            log(('  ✓ ' if ok else '  · ') + why)
+            log(('  ✓ ' if action else '  · ') + why)
             last_reason = why
-        if ok and time.time() - last_press >= COOLDOWN:
+
+        # 上账核对：按键后 VERIFY_SEC 内账应有值，否则打 [?]（可观测「能不能判断」）
+        trio = parse_dotsecs(dotsecs or '')
+        for k in list(pending):
+            pts, idx = pending[k]
+            if trio and trio[idx] > 0:
+                log(f'  [OK] 按{k}后账上账 {trio[idx]}s')
+                del pending[k]
+            elif time.time() - pts > VERIFY_SEC:
+                log(f'  [?] 按{k}后 {VERIFY_SEC:.0f}s 账仍缺（miss/驱散/GCD？）')
+                del pending[k]
+
+        if action and time.time() - last_press.get(action, -1e18) >= COOLDOWN[action]:
             hwnd = find_wow()
             if a.dry:
-                log('  [DRY] 应当按 %s' % a.key)
-                last_press = time.time()
+                log(f'  [DRY] 应当按 {a.key if action == "5" else a.key6}')
+                last_press[action] = time.time()
             elif not foreground_is_wow(hwnd):
                 log('  ! 游戏不在前台，跳过（不抢焦点）')
                 last_reason = None      # 下拍重评，避免刷屏
-            elif wininput.press_vk(vk):
+            elif wininput.press_vk(vks[action]):
                 presses += 1
-                last_press = time.time()
-                log(f'  [PRESS] #{presses} 按 {a.key}')
+                last_press[action] = time.time()
+                keyname = a.key if action == '5' else a.key6
+                label = '痛' if action == '5' else '瘟疫'
+                log(f'  [PRESS] #{presses} 按 {keyname}（{label}）')
+                pending[action] = (time.time(),
+                                   PAIN_INDEX if action == '5' else PLAGUE_INDEX)
             else:
                 log('  [FAIL] SendInput 未投递（检查 INPUT 尺寸/权限）')
                 last_reason = None
