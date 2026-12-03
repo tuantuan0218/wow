@@ -77,6 +77,14 @@
 - **实战首验通过（04:14:26）**：`✓ 战斗中+非友善+账无痛 → 补痛` → `[PRESS] #1 按 5` → 痛上账 23s，之后判据正常拦住不重复按。
 - ★踩坑记录：pixelbridge.parse_dotsecs 是 OCR 管线的 **int** 版（传字符串恒返 None），账串解析必须用 dot_check.parse_dotsecs。
 
+## 05:45 增量99：定案收敛——只做 CD 监控，不自动施放（用户：「你就看CD吧 不用你挂痛了」）
+- 已停：dot_scheduler（本轮未启动实弹）、dot_autopress（增量95已停）。自动施法进程数=0。
+- 在跑产线：auto_recover(19856)/reader(15112)/keeper(21660)/probe(14708)/bp_tape(9248)。
+- **CD 监控终态**：游戏内 DoTimerForever（已装，自动显示）；外部 `cd_watch.py`
+  （单拍/-w/--json）。痛标 verified 语义（账空=确定缺/账有=疑似无法确证）。
+- dot_scheduler.py / dot_autopress.py 代码保留入库（73 项测试覆盖），
+  用户改主意可随时重启，但默认不跑。
+
 ## 05:03 增量97：盲排施法器 dot_scheduler.py（用户：痛判断排着打，CD 最长的先）
 - **用户口径**：「身上没有痛你就排着打，打 CD 最长的技能就完事了」。
 - **痛点定案（四条路全实测封死，别再试）**：
