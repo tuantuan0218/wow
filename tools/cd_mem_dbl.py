@@ -285,14 +285,18 @@ def watch(seconds):
         else:
             # ── 热 tier：已知地址 16B 直读（微秒级，零全堆 IO）────────
             # 冷却帧原地更新（addr 跨夜稳定实证）→ 热读即得实时 left；
-            # 地址失效（GC/搬释放）→ 合法性检查剔除，等下轮冷扫补。
+            # ★advisor 06:17：热读必须复验 duration 指纹（±0.6 覆盖各技能
+            #   实测变化带），否则地址释放/复用后可连续 90s 喂假 CD。
+            hot_durs = {round(t, 3) for t, _nm in DUR2SPELL}
+            hot_durs |= {round(t, 3) for t, _nm in load_map()}
             hits = {}
             for a, (d0, _s0) in list(known.items()):
                 raw = ar.rd(a, 16)
                 if len(raw) != 16:
                     continue
                 d2, s2 = struct.unpack('<2d', raw)
-                if 1.2 <= d2 <= 31.5 and 0.0 <= s2 <= 70000.0:
+                if 1.2 <= d2 <= 31.5 and 0.0 <= s2 <= 70000.0 \
+                        and any(abs(d2 - t) <= 0.6 for t in hot_durs):
                     hits[a] = (round(d2, 3), round(s2, 3))
             se_hits = {}
             for a, (d0, _e0) in list(se_known.items()):
@@ -300,8 +304,10 @@ def watch(seconds):
                 if len(raw) != 16:
                     continue
                 v1, v2 = struct.unpack('<2d', raw)
-                if 1.2 <= (v2 - v1) <= 31.5 and 0.0 <= v1 <= 70000.0:
-                    se_hits[a] = (round(v2 - v1, 3), round(v2, 3))
+                dd = v2 - v1
+                if 1.2 <= dd <= 31.5 and 0.0 <= v1 <= 70000.0 \
+                        and any(abs(dd - t) <= 0.6 for t in hot_durs):
+                    se_hits[a] = (round(dd, 3), round(v2, 3))
         spells = {}
         unknown = []
         gcd = None
