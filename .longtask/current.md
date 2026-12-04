@@ -10,7 +10,10 @@
   星辰 duration 待首施放学习（落 unknown 桶，cd_mem.json 可查）。
 - **验收**：102 测试全绿（含 cd_mem 覆盖 2 专测）；cd_watch 实弹已显示
   「内存冷却帧」src。
-- **剩余动作**：用户打一场放灭/星辰 → cd_watch 战斗中四键全真值 → 本项完结。
+- **剩余动作**：用户实战放灭/星辰 → 看 watch 日志 learn 候选行（或 cd_mem.json
+  unknown 桶）拿到实测 duration → `python tools/cd_mem_dbl.py learn <名> <秒>`
+  录入（热生效）→ cd_watch 战斗中四键全真值 → 本项完结。
+  ★不是自动学习——需人工确认录入（advisor 03:07 纠正后已补 learn 机制）。
 - 诊断工具：cd_mem_scan.py（pool/grep/watch 差分）、cd_mem_analyze.py、
   cd_mem_dbl.py once、_tape_cross.py（账↔内存对拍）。
 

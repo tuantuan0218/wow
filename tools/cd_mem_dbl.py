@@ -40,11 +40,46 @@ OUT_JSON = os.path.join(HERE, 'cd_mem.json')
 PROBE_STATE = os.path.join(HERE, 'buffprobe_state.json')
 PROBE_FRESH = 3.0
 
-# duration → 技能（学习表：验证战后按实测值落定；区间匹配 ±0.25s）
+# duration → 技能（内置预设；用户学习表 cd_mem_map.json 优先且可覆盖）
 DUR2SPELL = [
     (24.071, '瘟疫'), (30.0, '拥抱'), (10.0, '灭'),
     (8.0, '震爆'), (1.5, 'GCD'),
 ]
+MAP_FILE = os.path.join(HERE, 'cd_mem_map.json')
+_map_cache = {'mtime': None, 'pairs': []}
+
+
+def load_map():
+    """学习表热加载（mtime 变了才重读）——learn 命令写入后 watcher 免重启生效。"""
+    try:
+        mt = os.path.getmtime(MAP_FILE)
+    except OSError:
+        if _map_cache['mtime'] is not None:
+            _map_cache['mtime'] = None
+            _map_cache['pairs'] = []
+        return []
+    if _map_cache['mtime'] == mt:
+        return _map_cache['pairs']
+    try:
+        with open(MAP_FILE, encoding='utf-8') as f:
+            data = json.load(f)
+        pairs = sorted(((float(v), k) for k, v in data.items()),
+                       key=lambda x: -x[0])
+        _map_cache['mtime'] = mt
+        _map_cache['pairs'] = pairs
+        return pairs
+    except Exception:
+        return []
+
+
+def spell_for(dur):
+    for d, nm in load_map():              # 学习表优先（可覆盖内置预设）
+        if abs(dur - d) <= 0.35:
+            return nm
+    for d, nm in DUR2SPELL:
+        if abs(dur - d) <= 0.25:
+            return nm
+    return None
 
 
 def combat_flag():
@@ -91,13 +126,6 @@ def scan_dbl(gt_lo=GT_LO, gt_hi=GT_HI, dur_extra=None):
                             break
             off += n
     return out
-
-
-def spell_for(dur):
-    for d, nm in DUR2SPELL:
-        if abs(dur - d) <= 0.25:
-            return nm
-    return None
 
 
 def write_state(obj):
@@ -173,7 +201,12 @@ def watch(seconds):
                 if nm not in spells or left > (spells[nm].get('left') or -99):
                     spells[nm] = ent
             elif -0.5 <= left <= dur + 120:
-                unknown.append(ent)   # 未名对只报新鲜的（星辰首施放会在这里现身）
+                unknown.append(ent)   # 未名对只报新鲜的（首施放在这里现身）
+                if left >= dur - 2:   # 刚施放（±2s）→ 高亮学习候选
+                    print(f'[learn 候选] dur={dur}s start={start} '
+                          f'← 刚施放、未命名；确认后执行 '
+                          f'python tools/cd_mem_dbl.py learn <技能名> {dur}',
+                          flush=True)
         # 纪元裁定：候选中位数；≥3 个共识且偏离 >90s → 跳变采纳（/reload 形态）
         if cands:
             med = statistics.median(cands)
@@ -203,8 +236,34 @@ def watch(seconds):
     print('[dbl-watch] 结束', flush=True)
 
 
+def cmd_learn(args):
+    """learn [名 秒 | 空=列表]：实测 duration 录入学习表（热生效）。"""
+    data = {}
+    if os.path.exists(MAP_FILE):
+        try:
+            with open(MAP_FILE, encoding='utf-8') as f:
+                data = json.load(f)
+        except Exception:
+            data = {}
+    if not args:
+        print('当前学习表 cd_mem_map.json:', json.dumps(data, ensure_ascii=False))
+        print('内置预设:', [(nm, d) for d, nm in DUR2SPELL])
+        return 0
+    if len(args) < 2:
+        print('用法: learn <技能名> <实测秒数>')
+        return 2
+    name, dur = args[0], float(args[1])
+    data[name] = dur
+    with open(MAP_FILE, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False)
+    print(f'已录入 {name} = {dur}s → cd_mem_map.json（watcher 热生效，免重启）')
+    return 0
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'once'
+    if cmd == 'learn':
+        return cmd_learn(sys.argv[2:])
     if not ar.h:
         ar.reopen()
     if not ar.h:

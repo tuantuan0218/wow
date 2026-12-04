@@ -19,6 +19,13 @@
     （过期对保留=可放语义）。
   · `cd_watch.py` 接入：read_cd_mem(fresh≤5s) 覆盖 灭/震爆/星辰 三键，
     src 标「内存冷却帧」；watcher 死→优雅回退（战斗中回 999 诚实降级）。
+  · ★advisor 纠正（03:07）：「随手放一次自动学习」原说法不成立——watch 无
+    unknown→命名路径。已补真学习机制：cd_mem_map.json 学习表（mtime 热加载，
+    覆盖内置预设）+ `cd_mem_dbl.py learn <名> <秒>` 录入命令 + watch 里
+    「刚施放±2s 未命名对」高亮 learn 候选。修 bug：新 spell_for 曾被文件
+    后方旧定义 shadow（grep 定位删除）。测试 104 全绿（+spell_for 2 项）。
+    ★正确流程：实战 → 看日志 learn 候选行/cd_mem.json unknown → 人工确认
+    技能名 → learn 录入（热生效）→ 闭环。
   · 测试：102 全绿（100 旧 + cd_mem 覆盖 2 专测；patch fixture 补环境隔离
     ——产线 cd_mem.json 不得泄漏进测试，5 个测试曾因此假失败）。
 - **观察器退役链**：v1(15s全扫)→v2(2-4s,掉帧事故)→v3(战斗门控)→v3b(跟踪扩容)
