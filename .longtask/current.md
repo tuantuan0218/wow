@@ -6,7 +6,7 @@
 - **格式终案**：双格式并存——PBRotate 内部 (dur,start)【账回执链：瘟疫/拥抱/震爆】
   + UI 按钮冷却帧 (start,end)【×1 位点：灭/星辰】。Secret 只封 Lua API 读，
   不封任何内存存储。
-- **产线终态**：cd_mem_dbl watch（pwsh-594）= ds 宽扫 + SE 定向（numpy 内
+- **产线终态**：cd_mem_dbl watch（pwsh-662，21600s 窗）= ds 宽扫 + SE 定向（numpy 内
   duration 过滤，全纪元 v1∈[100,70000]）+ 窄窗发现网 + tape 账自动锚定
   （瘟疫 ds 最新 start ↔ tape 回执墙钟；今晚全部「纪元跳变」= 表噪声误触发，
   实际零 reload）→ cd_mem.json → cd_watch 覆盖灭/震爆/星辰（max_age 30）。
