@@ -1,5 +1,16 @@
 # 当前长程任务：目标 DoT 真值通道收尾
 
+## ★★ 进行中：战斗中 CD 内存考古（2026-12-05 02:05）
+- **触发**：用户实测「战斗中CD判断技能还是没有落实」→ 999 是 Lua 三路全 SEC 的
+  诚实降级（#17/#18 定案），落实 = 内存直读（#23 只读授权，#24 end_tick 明文先例）。
+- **工具**：`tools/cd_mem_scan.py`（pool/grep/watch 三模式，watch=差分观察主用法，
+  jsonl=tools/cd_mem_watch.jsonl）。**watch 在跑**（~15s/拍，3600s 窗口）。
+- **基线已定**：pool=0（v12 池判据本 pid 无活记录，reader 已熔断靠 probe，产线不受影响）；
+  grep≈4290 全是静态法术缓存噪声；灭(1309633) 全堆零命中 = 冷却记录施放才出现。
+- **下一步**：①用户打一场放灭/震爆/星辰 ②差分抓冷却记录（新出现+tick/dur 邻域）
+  ③定布局 ④产线 cd_mem reader（热窗口 10Hz）⑤接 cd_watch 战斗中真值。
+- 若 watch 窗口过期重跑：`I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\cd_mem_scan.py watch 3600`
+
 ## ★★ 新会话接续入口（2026-12-05 01:4x 已上线）
 按 AGENTS.md 协议恢复现场，依次读：
 1. 本文件（`.longtask/current.md`）——现状/接续命令/硬教训
