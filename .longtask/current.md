@@ -1,31 +1,32 @@
 # 当前长程任务：目标 DoT 真值通道收尾
 
-## ★★ 新会话接续入口（2026-12-05 交接）
+## ★★ 新会话接续入口（2026-12-05 01:4x 已上线）
 按 AGENTS.md 协议恢复现场，依次读：
 1. 本文件（`.longtask/current.md`）——现状/接续命令/硬教训
 2. `.longtask/progress.md` ——完整过程与验证命令
 3. 第二大脑 `02-Projects/wow-交接-20261205-新窗口接续.md`（同内容速览）
 4. 需要架构背景再读 `CLIENT_BYPASS_STACK.md`
-恢复后第一动作 = 跑「明日接续」四步（见下）并跑 `pytest tests`（应 100 绿）。
-现场已核实（2026-12-05 01:26）：进程全停、git 干净 d1c7858、无陈旧 state。
 
-## ★ 状态：已停机（2026-12-04 07:4x，用户：先关闭游戏 明天再优化）
-- **全部已停**：Wow(23088 强制)、auto_recover(34652)、reader(15112)、
-  keeper(21660)、probe(14708)、bp_tape(9248)。tap 已 disarm 干净还原，
-  state 已删（含根目录陈旧 state 29612——相对路径陷阱产物）。校验清零 ✓。
-- **停机前全绿**：cd_watch 六键全通道、tests 100 项、watchdog 周期复验通过。
-
-### 明日接续（照此执行）
-1. 开 Wow（手动或 `I:\Python314\python.exe D:\tdsh\wow\tools\relaunch_game.py`），
-   若停在登录层 = 战网票据过期（`missing WEB_TOKEN`），需用户在战网客户端点一次启动
-2. 等 36s 自动登录
-3. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\auto_recover.py 30`
-   （watchdog 最后起；会自动拉 reader/keeper/probe 并 arm tap + 周期复验）
-4. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\bp_tape.py`（tape 单独起）
-5. 验收：`cd_watch.py` 六键出值；`pytest tests` 100 绿
-- **明日优化方向**（用户原话「明天再优化」）：
-  · 战斗中法术层 999 的处理实测（PBMBCD/PBSTARCD/PBSWDCD 战斗中 SEC →
-    ready=None 诚实降级；若需要战斗中真值，评估本地记忆回退）
+## ★ 状态：全链已上线（2026-12-05 01:41，用户：开启游戏 开启自动补buff 把空闲后台关一下）
+- **在跑**：Wow=3748（战网票据 F227C13F 有效，relaunch 一次成功免密进世界）、
+  auto_recover watchdog=34192、reader=3688、keeper=16188、probe=15456、bp_tape=17724。
+- **tap 已挂**：01:38:11 arm 完成，01:38:24 strlen 复验 errcode=0x0 stage=0x21
+  （L=0x1e9082b02c8，closure=0x1e9791a9a38，build 1.60.1.71139）。
+- **补 buff 正常**：四 buff 全在身（心火 530s/韧 2949s/神圣之灵 3536s/防护暗影 533s），
+  probe src=BPState ver=12 fresh+healthy，tape 落盘含 wow_pid=3748。
+- **验收全绿**：`pytest tests` **100 passed**（5.60s）；`cd_watch.py` 六键全出值
+  （脱战全可放，通道标注正确：灭=PBSWDCD 1309633、瘟疫/拥抱=账等价、
+  震爆=PBMBCD 10945、星辰=PBSTARCD 19303、鞭子=GCD）。
+- **空闲后台已清（12s CPU 增量采样定案）**：杀 beatloop×2（1324/2364，CPU≈0 空转，
+  12-04 已定案同类无效）+ 卡死 pip×3（26364/16536/20604，h3超分 会话残留，
+  --only-binary 不该有编译却烧 80% CPU 达 3h=代理重试风暴，释放 ~230% CPU）；
+  保留活跃计算 cube790×10/cube17022×4/sat×2/mk450/find（各 80%+）+ watchdog541 守护
+  + Hearthstone（175% 活跃）+ fatal_loop_watchdog + Battle.net 客户端（票据依赖）。
+- **下次停机顺序**（照 12-04 停机纪律）：①先杀 watchdog（防拉起）②`flash_tap.py disarm`
+  ③杀 Wow→reader/keeper/probe/tape 全停 ④校验 Wow+本项目 python 清零。
+- **待办（「明天再优化」延续，今日未动）**：
+  · 战斗中法术层 999 实测（PBMBCD/PBSTARCD/PBSWDCD 战斗中 SEC → ready=None
+    诚实降级；若需要战斗中真值，评估本地记忆回退）
   · cd_watch 观测 R 键当前页语义（PBPAGE 导出未做——已论证价值，未实施）
 
 ### 本日成品（提交至 81fd57a + 停机前补丁）

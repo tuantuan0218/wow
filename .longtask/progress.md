@@ -1,5 +1,27 @@
 # 进度记录
 
+## 2026-12-05 01:31-01:41 全链重启上线 + 空闲后台清理（用户：开启游戏 开启自动补buff 把空闲后台关一下）
+- **票据有效**：UnifiedAuth F227C13F blob 在 → relaunch_game.py 一次成功
+  （无 12-04 02:4x 的 missing WEB_TOKEN 问题）。Wow pid=3748 免密进世界
+  （Intel 弹窗自动关掉；relaunch 回调 OverflowError 是 ctypes 64位句柄噪音，不影响）。
+- **接续四步全执行**：relaunch → 45s 等登录（4.56GB Responding=True）→
+  auto_recover 30（watchdog pid 34192：01:37:52 起 → 01:38:11 arm 完成 →
+  01:38:24 strlen 复验 errcode=0x0 stage=0x21 → 01:39:01 自动拉
+  reader=3688/keeper=16188/probe=15456）→ bp_tape=17724。
+- **验收**：pytest tests **100 passed**（5.60s）；probe src=BPState ver=12 fresh+healthy，
+  四 buff 在身（fire=530s/spirit=3536s/fort=2949s/shadow=533s）；tape 尾帧含
+  wow_pid=3748；cd_watch 六键全出值（脱战全可放，PBSWDCD 1309633/PBMBCD 10945/
+  PBSTARCD 19303/账/GCD 通道标注正确）。
+- **空闲后台清理（12s CPU 增量采样定案）**：
+  · 杀 beatloop×2（pid 1324/2364：12s CPU=0ms，12-04 已定案同类=空转无效）
+  · 杀 pip×3（pid 26364/16536/20604：h3超分 会话残留，--only-binary 不该有编译却烧
+    80% CPU 达 3h = 代理重试风暴卡死；合计释放 ~230% CPU）
+  · 保留：cube790×10 + cube17022×4 + sat135905×2 + mk450 + find136541（各 80%+ 真活跃）、
+    watchdog541（0 CPU 计算集群守护）、Hearthstone（175% 活跃）+ fatal_loop_watchdog、
+    Battle.net 客户端（票据刷新依赖）
+  · 教训延续：杀前必须 CommandLine 二次核身（本轮全部按 pid→cmdline 匹配后 Stop-Process）
+- 本轮纯运维零代码改动；新日志 _relaunch/_auto_recover/_bp_tape_20261205.log 留档 tools/。
+
 ## 2026-12-04 07:3x-07:4x 停机 + 事故修复（用户：先关闭游戏 明天再优化）
 - **advisor 揪出 import 地雷**：auto_recover 模块顶层 while True 循环——今天
   34492 重复 watchdog 事故的根因，而我验证代码的习惯恰是 `import auto_recover`
