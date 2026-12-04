@@ -5,8 +5,10 @@
 R 用户自按。优先保证瘟疫和拥抱，剩下的根据冷却来判定。
 
 行为：
-  门（全过才动作）：probe fresh(≤3s) + combat + has_target + frd=='0'
-                   + 前台窗口=Wow
+  门（全过才动作）：前台窗口=Wow + cd_mem fresh(≤15s)
+                   + 帧活跃（90s 内有施放痕迹=某帧 start 变化）
+  ★06:40 教训：probe 假阴性（combat=False 而用户明明在打）锁死翻页——
+    probe 不再作为门，战斗由「冷却帧活跃度」推断（帧更新=施法=战斗）。
   决策：只翻「已冷却好」（left≤0.4）的技能页
         瘟疫 → 拥抱（最优先）→ 灭/震爆/星辰碎片 按 left 升序
         全部在 CD → 待命不翻（防预翻页偷 R）
@@ -81,25 +83,15 @@ def decide(spells):
 
 def main():
     last_vk = None
-    print('[rotator] 待命（门：战斗+目标+非友善+前台；'
+    last_starts = {}      # 名 -> start（帧活跃度检测用）
+    active_until = 0.0    # 帧活跃截止墙钟
+    print('[rotator] 待命（门：前台+cd_mem fresh+帧活跃；'
           f'急停=新建 {STOP}）；只翻页，R 用户自按', flush=True)
     while True:
         if os.path.exists(STOP):
             print('[rotator] stop 文件在 → 退出', flush=True)
             return
         t = time.time()
-        try:
-            st = json.load(open(PROBE, encoding='utf-8'))
-        except Exception:
-            time.sleep(0.3)
-            continue
-        if time.time() - st.get('wall_ts', 0) > 3:
-            time.sleep(0.3)
-            continue
-        if not (st.get('combat') and st.get('has_target')
-                and st.get('frd') == '0'):
-            time.sleep(0.3)
-            continue
         wow = tape_wow_pid()
         if not wow or foreground_pid() != wow:
             time.sleep(0.3)
@@ -113,6 +105,15 @@ def main():
             time.sleep(0.3)
             continue
         spells = cm.get('spells') or {}
+        # 帧活跃度：任一帧 start 变化 = 有施放 = 战斗（probe 假阴性免疫）
+        starts = {nm: e.get('start') for nm, e in spells.items()
+                  if e.get('start') is not None}
+        if starts != last_starts:
+            active_until = t + 90.0
+            last_starts = starts
+        if t > active_until:
+            time.sleep(0.5)
+            continue                       # 90s 无施放痕迹 → 待命
         nm = decide(spells)
         if not nm:
             time.sleep(0.25)
