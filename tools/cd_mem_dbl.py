@@ -41,8 +41,10 @@ PROBE_STATE = os.path.join(HERE, 'buffprobe_state.json')
 PROBE_FRESH = 3.0
 
 # duration → 技能（内置预设；用户学习表 cd_mem_map.json 优先且可覆盖）
+# ★灭已移出内置：服务端 CD 实测 27.97s（03:4x 三簇+节奏实证），10s 是 11-19
+#   旧值——留着会让 10.0 垃圾对误标成灭。灭走学习表。
 DUR2SPELL = [
-    (24.071, '瘟疫'), (30.0, '拥抱'), (10.0, '灭'),
+    (24.071, '瘟疫'), (30.0, '拥抱'),
     (8.0, '震爆'), (1.5, 'GCD'),
 ]
 MAP_FILE = os.path.join(HERE, 'cd_mem_map.json')
@@ -70,6 +72,59 @@ def load_map():
         return pairs
     except Exception:
         return []
+
+
+def scan_se(durs, gt_lo, gt_hi):
+    """(start,end) 格式扫描：相邻 f64 对 end-start≈已知 CD（UI 冷却帧，×1 位点）。
+
+    2026-12-05 03:5x 定案：灭/星辰等 R 页技能的冷却帧是 (start, end) 双
+    GetTime 值，与 PBRotate 内部的 (dur, start) 是两套格式。
+    durs=None → 不按 duration 过滤（未知技能首施放侦测用，配合窄 v1 窗）。
+    → {addr: (dur, end)}
+    """
+    out = {}
+    floor = max(5.0, gt_lo)   # ★(0.0,X) 反向零表海洋剔除（04:4x 卡死教训）
+    cap = 60000               # 内层命中硬顶（防意外海洋拖死单拍）
+    for base, size in ar.regions_all(private_only=True):
+        if len(out) >= cap:
+            break
+        off = 0
+        while off < size:
+            if len(out) >= cap:
+                break
+            n = min(16 * 1024 * 1024, size - off)
+            data = ar.rd(base + off, n)
+            if not data:
+                off += n
+                continue
+            for shift in (0, 4):
+                buf = data[shift:]
+                usable = (len(buf) // 8) * 8
+                if usable < 16:
+                    continue
+                a = np.frombuffer(buf[:usable], dtype='<f8')
+                v1, v2 = a[:-1], a[1:]
+                with np.errstate(over='ignore', invalid='ignore'):
+                    diff = v2 - v1
+                m = (v1 >= floor) & (v1 <= gt_hi)
+                m &= (diff >= 1.2) & (diff <= 31.5)
+                m &= (v2 >= floor) & (v2 <= gt_hi + 40)
+                idx = np.nonzero(m)[0]
+                if durs is not None:
+                    for i in idx:
+                        d = float(diff[i])
+                        for t in durs:
+                            if abs(d - t) <= 0.30:
+                                va = base + off + shift + int(i) * 8
+                                out[va] = (round(d, 3), round(float(v2[i]), 3))
+                                break
+                else:
+                    for i in idx:
+                        va = base + off + shift + int(i) * 8
+                        out[va] = (round(float(diff[i]), 3),
+                                   round(float(v2[i]), 3))
+            off += n
+    return out
 
 
 def spell_for(dur):
@@ -140,10 +195,12 @@ def write_state(obj):
 
 def watch(seconds):
     t0 = time.time()
-    # 纪元种子：tape 对拍（02:51:46 瘟疫上账 ↔ 内存对 start=4624.094）
-    EPOCH_SEED = time.mktime(time.strptime('2026-12-05 02:51:46',
-                                           '%Y-%m-%d %H:%M:%S')) - 4624.094
+    # 纪元种子：最后验证值（03:44:13 共识 59 采纳；其后 SE 簇 292-496 与战斗
+    # 时间线吻合——03:4x 的多次 /reload 使 01:34:42 原始种子失效）
+    EPOCH_SEED = 1796413389.8
     known = {}            # addr -> (dur, start)
+    se_known = {}         # addr -> (dur, end)   （(start,end) 格式帧）
+    printed_cand = set()  # 已打印过的学习候选（dur,start）去重
     epochs = [EPOCH_SEED]  # 最近 8 个 GetTime 零点（墙钟）
     baseline_done = False
     tail_until = 0.0
@@ -164,35 +221,80 @@ def watch(seconds):
         gt_now = wall - epoch
         do_scan = active or not baseline_done
         if do_scan:
-            if baseline_done:
-                # 纪元已知：只看最近 5 分钟施放的 对（噪声≈0）
-                hits = scan_dbl(gt_lo=max(GT_LO, gt_now - 300),
-                                gt_hi=gt_now + 5)
-            else:
-                hits = scan_dbl()
+            # 宽窗全扫（/reload 把 GetTime 归零，固定窗会漏新纪元的对——
+            # 03:1x 实战教训：/reload 后产线全瞎）。噪声三层剔：
+            # gt≥30（静态表 gt=0.0 ×600 簇）+ 复制品≥2（真计时器按渲染位点复制）
+            hits_all = scan_dbl(gt_lo=0.0, gt_hi=max(gt_now + 60, 70000.0))
+            from collections import Counter
+            rep = Counter((v[0], v[1]) for v in hits_all.values())
+            hits = {a: v for a, v in hits_all.items()
+                    if v[1] >= 5 and rep[(v[0], v[1])] >= 2}
+            # SE 格式单趟宽网（(start,end) 全 diff，分类在评估段做）：
+            # 04:4x 教训——se_fresh 独立全堆扫使单拍 19-28s，施放新鲜窗全错过
+            se_hits = scan_se(None, max(0.0, gt_now - 400), gt_now + 60)
         else:
             hits = {a: known[a] for a in list(known)[:64]}   # OOC 待机：复读已知
+            se_hits = {a: se_known[a] for a in list(se_known)[:80]}
         spells = {}
         unknown = []
         gcd = None
         cands = []            # 本拍纪元候选（改写对/新对，防污染后裁定）
+        # ── 段1：纯收集（不做门/不做评估）+ 纪元候选 ─────────────────
+        stash = []            # (fmt, addr, dur, anchor, is_new) anchor=cast时刻
         for addr, (dur, start) in hits.items():
             prev = known.get(addr)
             known[addr] = (dur, start)
+            is_new = False
             if prev is not None and prev != (dur, start):
                 cands.append(wall - start)          # 值被改写 = 刚施放
+                is_new = True
             elif prev is None and baseline_done:
-                # 新地址：只有「宣称 5 分钟内施放」才算候选（GC 搬家的旧对排除）
-                if start >= gt_now - 300:
-                    cands.append(wall - start)
-            left = round(start + dur - gt_now, 1) if gt_now else None
-            # 门：只排除「start 在未来」的噪声对（cast timer 的 left 必 ≤ dur+斜差）。
-            # 过期对必须保留——ready=true（可放）正来自过期的持久帧。
-            if left is None or left > dur + 3:
+                # 新地址 = 本拍间隔内被写入（施放痕迹）→ 纪元候选。
+                # 旧纪元残留/GC 搬家也在此进入，靠共识裁定。
+                cands.append(wall - start)
+                is_new = True
+            stash.append(('ds', addr, dur, start, is_new))
+        for addr, (dur, end) in list(se_hits.items())[:3000]:
+            prev = se_known.get(addr)
+            se_known[addr] = (dur, end)
+            is_new = False
+            if prev is not None and prev != (dur, end) and baseline_done:
+                cands.append(wall - (end - dur))
+                is_new = True
+            elif prev is None and baseline_done:
+                cands.append(wall - (end - dur))
+                is_new = True
+            stash.append(('se', addr, dur, end, is_new))
+        # ── 纪元裁定先于评估（04:3x 教训：施放瞬间撞上纪元跳变时，旧
+        #    gt_now 会把候选 left 算错并压掉学习候选——星辰首施放被吞实锤）
+        if cands:
+            med = statistics.median(cands)
+            agree = sum(1 for x in cands if abs(x - med) <= 2)
+            cur = statistics.median(epochs)
+            if agree >= 2 and abs(med - cur) > 90:
+                # ★≥2：SE 按钮冷却帧只有 ~2 副本（×1 位点×2 处），≥3 永远凑不齐
+                epochs = [med]
+                print(f'[dbl-watch] 纪元跳变采纳 → {med:.1f}（共识 {agree}）',
+                      flush=True)
+            elif cur is not None and abs(med - cur) <= 90:
+                epochs.append(med)
+                epochs = epochs[-8:]
+        epoch = statistics.median(epochs)
+        gt_now = wall - epoch
+        # ── 段2：评估（用裁定后的 gt_now 算 left/门/学习候选）──────────
+        for fmt, addr, dur, anchor, is_new in stash:
+            if fmt == 'ds':
+                left = round(anchor + dur - gt_now, 1)
+                cast_t = anchor
+            else:
+                left = round(anchor - gt_now, 1)     # se: anchor=end
+                cast_t = round(anchor - dur, 3)
+            if left > dur + 3:                       # 未来 start 噪声
                 continue
             nm = spell_for(dur)
-            ent = {'dur': dur, 'start': start, 'left': left,
-                   'ready': (left <= 0), 'addr': addr}
+            ent = {'dur': dur, 'start': round(cast_t, 3), 'left': left,
+                   'ready': (left <= 0), 'addr': addr, 'fmt': fmt,
+                   'seen': round(wall, 1)}
             if nm == 'GCD':
                 if -0.5 <= left <= 1.6 and (
                         gcd is None or left > (gcd.get('left') or -99)):
@@ -200,32 +302,26 @@ def watch(seconds):
             elif nm:
                 if nm not in spells or left > (spells[nm].get('left') or -99):
                     spells[nm] = ent
-            elif -0.5 <= left <= dur + 120:
-                unknown.append(ent)   # 未名对只报新鲜的（首施放在这里现身）
-                if left >= dur - 2:   # 刚施放（±2s）→ 高亮学习候选
-                    print(f'[learn 候选] dur={dur}s start={start} '
-                          f'← 刚施放、未命名；确认后执行 '
-                          f'python tools/cd_mem_dbl.py learn <技能名> {dur}',
-                          flush=True)
-        # 纪元裁定：候选中位数；≥3 个共识且偏离 >90s → 跳变采纳（/reload 形态）
-        if cands:
-            med = statistics.median(cands)
-            agree = sum(1 for x in cands if abs(x - med) <= 2)
-            cur = statistics.median(epochs)
-            if agree >= 3 and abs(med - cur) > 90:
-                epochs = [med]
-                print(f'[dbl-watch] 纪元跳变采纳 → {med:.1f}（共识 {agree}）',
-                      flush=True)
-            elif cur is not None and abs(med - cur) <= 90:
-                epochs.append(med)
-                epochs = epochs[-8:]
+            else:
+                # ★发现通道不受纪元毒化：新观测即入桶（left 在坏纪元下无意义）
+                unknown.append(ent)
+                if is_new and fmt == 'se':
+                    key = (round(dur, 2), round(cast_t, 1))
+                    if key not in printed_cand:
+                        printed_cand.add(key)
+                        print(f'[learn 候选·SE] dur={dur}s start={ent["start"]} '
+                              f'← 刚施放；确认后 learn <技能名> {dur}', flush=True)
         baseline_done = True
         if gt_now is not None and len(known) > 256:
             known = {a: v for a, v in known.items() if v[1] >= gt_now - 600}
+        if gt_now is not None and len(se_known) > 256:
+            se_known = {a: v for a, v in se_known.items() if v[1] >= gt_now - 600}
         write_state({'ts': wall, 'pid': ar.PID, 'combat': c,
                      'epoch': epoch, 'gt_now': round(gt_now, 2),
                      'spells': spells, 'gcd': gcd,
-                     'unknown': unknown[:12], 'pairs': len(hits)})
+                     'unknown': sorted(unknown,
+                                       key=lambda e: -(e.get('seen') or 0))[:24],
+                     'pairs': len(hits)})
         if active or not baseline_done:
             print(f"[{time.strftime('%H:%M:%S')}] combat={c} pairs={len(hits)} "
                   f"gt={gt_now:.1f} "
@@ -271,12 +367,28 @@ def main():
         return 1
     if cmd == 'once':
         t0 = time.time()
-        hits = scan_dbl()
+        # 宽窗全扫（/reload 后 GetTime 归零，固定 gt 下限会漏新纪元的对）
+        hits = scan_dbl(gt_lo=0.0, gt_hi=70000.0)
+        # 复制品过滤：真计时器按渲染位点复制（×3~145 实证），噪声对多为 ×1
         from collections import Counter
-        c = Counter((h[0], ) for h in hits.values())
-        print(f'once {time.time() - t0:.1f}s，对 {len(hits)}，dur 分布：')
-        for d, n in c.most_common(20):
-            print(f'  dur={d} ×{n}')
+        rep = Counter((v[0], v[1]) for v in hits.values())
+        kept = {a: v for a, v in hits.items() if rep[(v[0], v[1])] >= 2}
+        c = Counter(round(v[0], 3) for v in kept.values())
+        print(f'once {time.time() - t0:.1f}s，对 {len(hits)}（复制品≥2 保留 '
+              f'{len(kept)}），dur 分布：')
+        for d, n in c.most_common(24):
+            gts = sorted(set(round(v[1], 1) for v in kept.values()
+                             if round(v[0], 3) == d))
+            print(f'  dur={d} ×{n}  gt={gts[:6]}')
+        # ★全量保存（动作条按钮冷却帧只有 ×1 渲染位点，replica≥2 会漏；
+        #   静态噪声靠双快照 diff 抵消）。打印分布仍按复制品排序便于人工读。
+        p = os.path.join(HERE, f'cd_mem_dbl_{time.strftime("%H%M%S")}.json')
+        with open(p, 'w', encoding='utf-8') as f:
+            json.dump({'ts': time.time(), 'pid': ar.PID,
+                       'hits': [{'addr': a, 'dur': v[0], 'gt': v[1]}
+                                for a, v in hits.items()]},
+                      f, ensure_ascii=False)
+        print(f'  → {p}（全量 {len(hits)}）')
     elif cmd == 'watch':
         secs = float(sys.argv[2]) if len(sys.argv) > 2 else 7200.0
         watch(secs)

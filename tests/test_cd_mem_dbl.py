@@ -12,6 +12,26 @@ sys.path.insert(0, str(ROOT / "tools"))
 import cd_mem_dbl  # noqa: E402
 
 
+def test_load_map_mtime_reread(monkeypatch, tmp_path):
+    """learn 热生效路径：mtime 变化 → 重读到新值；不存在 → 空表不抛错。"""
+    mp = tmp_path / 'map.json'
+    mp.write_text(json.dumps({'星辰碎片': 15.31}, ensure_ascii=False),
+                  encoding='utf-8')
+    monkeypatch.setattr(cd_mem_dbl, 'MAP_FILE', str(mp))
+    cd_mem_dbl._map_cache['mtime'] = None
+    assert cd_mem_dbl.load_map() == [(15.31, '星辰碎片')]
+    import os
+    import time as _t
+    _t.sleep(0.02)                                   # 确保 mtime 变化
+    mp.write_text(json.dumps({'星辰碎片': 15.55, '灭': 10.35},
+                             ensure_ascii=False), encoding='utf-8')
+    got = cd_mem_dbl.load_map()
+    assert (15.55, '星辰碎片') in got and (10.35, '灭') in got
+    monkeypatch.setattr(cd_mem_dbl, 'MAP_FILE', str(tmp_path / 'nope.json'))
+    cd_mem_dbl._map_cache['mtime'] = None
+    assert cd_mem_dbl.load_map() == []
+
+
 def test_spell_for_builtin():
     """内置预设：瘟疫24.071/震爆8.17/GCD1.5 命中；未录入返回 None。"""
     assert cd_mem_dbl.spell_for(24.071) == '瘟疫'
