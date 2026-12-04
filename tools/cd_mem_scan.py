@@ -303,9 +303,13 @@ def watch(seconds):
             ggone = [{'sid': k[1], 'addr': k[0]} for k in list(gone_keys)[:POOL_CAP]]
             wall = time.strftime('%H:%M:%S')
             # 自动跟踪：rotation sid 新命中 → 抓 addr-40 起 24 u32 快照
+            # ★v3b：不再截断——全部 rotation 命中进跟踪（Lua 核心区活跃记录
+            #   曾被首轮 cap 挤掉，02:41 战斗快照漏轨迹的教训），cap 240 防失控。
             for g in gnew:
                 if g['sid'] not in TRACK_SIDS:
                     continue
+                if len(tracked) >= 240:
+                    break
                 data = ar.rd(g['addr'] - 40, 96)
                 if len(data) < 96:
                     continue

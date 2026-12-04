@@ -89,3 +89,10 @@ flash_tap_hot.json
 tools/bp_tape.jsonl
 TrinityCore-3.3.5/
 WoWUnit.cs
+
+cd_mem*.json
+cd_mem_dbl_2*.json
+cd_mem_era_*.json
+cd_mem_se_*.json
+cd_mem_small_*.json
+cd_mem_watch.jsonl
