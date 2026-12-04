@@ -26,6 +26,21 @@ def main():
     cb = [r for r in rows if r.get('combat')]
     print(f"总拍 {len(rows)}，战斗拍 {len(cb)}"
           + (f"，窗口 {cb[0]['wall']}~{cb[-1]['wall']}" if cb else "（无！）"))
+    # ---- trk 字段级轨迹（v2/v3 自动跟踪的候选动态，冷却布局的主证据）----
+    n_chg = 0
+    for r in rows:
+        for e in r.get('trk', []):
+            if e.get('ev') == 'chg':
+                n_chg += 1
+                diffs = ', '.join(f"[{d['i']}]{d['old']}→{d['new']}"
+                                  for d in e.get('diff', [])[:10])
+                print(f"[{r['wall']}|c={r.get('combat')}] chg "
+                      f"{NAMES.get(e['sid'], e['sid'])}@0x{e['addr']:X}  {diffs}")
+            elif e.get('ev') == 'gone':
+                print(f"[{r['wall']}] gone "
+                      f"{NAMES.get(e['sid'], e['sid'])}@0x{e['addr']:X} "
+                      f"（{e.get('first')}→{e.get('last')}）")
+    print(f"---- trk 变化事件 {n_chg} 个 ----")
     if not cb:
         return 1
     now = k32.GetTickCount()
