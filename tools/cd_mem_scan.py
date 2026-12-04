@@ -117,7 +117,7 @@ def scan_pool(strict_serial):
 
 def scan_grep():
     """目标 spellId 原始命中 + 邻域 u32 上下文 → [hit,...]"""
-    ids = np.array(sorted(TARGETS.keys()), dtype='<u4')
+    ids = np.array(SCAN_IDS, dtype='<u4')
     out = []
     for base, off, _n, data in _regions_pass():
         usable = (len(data) // 4) * 4
@@ -135,7 +135,7 @@ def scan_grep():
 def scan_both():
     """单趟合并：pool + grep 共用同一份 RPM 数据（watch 主路径，I/O 减半）。"""
     now = ar.k32.GetTickCount()
-    ids = np.array(sorted(TARGETS.keys()), dtype='<u4')
+    ids = np.array(SCAN_IDS, dtype='<u4')
     pool, hits = [], []
     for base, off, _n, data in _regions_pass():
         usable = (len(data) // 4) * 4
@@ -213,11 +213,14 @@ def _save(tag, obj):
 
 TRACK_SIDS = {1309633, 19278, 15286, 10945, 19303, 17313, 589}
 WIN_SRC = {1309633, 19278, 15286, 10945, 19303, 17313, 589, 586, 869}
+# ★v3 提速：盾 id=17 是小整数噪声（4344 命中里占 3843），扫描 ids 剔除它，
+# per-hit ctx 提取的 Python 循环立减 ~90%（02:3x 掉帧事故主因之一）。
+SCAN_IDS = [s for s in TARGETS if s != 17]
 
 
 def _scan_windowed(hits, regions, pad_mb=8, cap_windows=24):
     """窗口化 grep：已知命中地址 ±pad_mb 合并窗口（快拍用，I/O 约为全堆 1/3）。"""
-    ids = np.array(sorted(TARGETS.keys()), dtype='<u4')
+    ids = np.array(SCAN_IDS, dtype='<u4')
     addrs = sorted({g['addr'] for g in hits if g['sid'] in WIN_SRC})
     if not addrs:
         return []
@@ -262,6 +265,7 @@ def watch(seconds):
     last_full_hits = []
     npass = 0
     hb_last = 0.0
+    tail_until = 0.0
     print(f'[watch2] {seconds}s 启动 pid={ar.PID}（Ctrl-C 停）', flush=True)
     with open(OUT_JSONL, 'a', encoding='utf-8') as f:
         while time.time() - t0 < seconds:
@@ -272,16 +276,24 @@ def watch(seconds):
                 time.sleep(3)
                 continue
             tick32 = ar.k32.GetTickCount()
-            do_full = (npass == 1) or (npass % 10 == 0)
-            if do_full or not last_full_hits:
+            # ★v3 占空比：OOC 待机只轮询 tracked（≈零负载）；战斗中+30s 尾窗
+            # 才窗口快扫；全扫只在 OOC 保鲜（20 拍一次）。02:3x 掉帧事故后定案。
+            now_c = combat_flag()
+            if now_c:
+                tail_until = time.time() + 30.0
+            active = now_c or time.time() < tail_until
+            do_full = (not last_full_hits) or (npass % 20 == 0 and not active)
+            if do_full:
                 pool, grep = scan_both()
                 last_full_hits = grep
                 regions = ar.regions_all(private_only=True)
                 mode = 'full'
-            else:
+            elif active or npass % 12 == 0:
                 grep = _scan_windowed(last_full_hits, regions)
                 pool = []
                 mode = 'win'
+            else:
+                grep, pool, mode = [], [], 'idle'
             pnew = [r for r in pool if r['addr'] not in prev_pool][:POOL_CAP]
             gone_addrs = prev_pool.keys() - {r['addr'] for r in pool}
             pgone = [prev_pool[a] for a in list(gone_addrs)[:POOL_CAP]]
@@ -289,7 +301,6 @@ def watch(seconds):
                     if (g['addr'], g['sid']) not in prev_grep][:POOL_CAP]
             gone_keys = prev_grep.keys() - {(g['addr'], g['sid']) for g in grep}
             ggone = [{'sid': k[1], 'addr': k[0]} for k in list(gone_keys)[:POOL_CAP]]
-            now_c = combat_flag()
             wall = time.strftime('%H:%M:%S')
             # 自动跟踪：rotation sid 新命中 → 抓 addr-40 起 24 u32 快照
             for g in gnew:
