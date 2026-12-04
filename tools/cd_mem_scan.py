@@ -211,21 +211,77 @@ def _save(tag, obj):
     return p
 
 
+TRACK_SIDS = {1309633, 19278, 15286, 10945, 19303, 17313, 589}
+WIN_SRC = {1309633, 19278, 15286, 10945, 19303, 17313, 589, 586, 869}
+
+
+def _scan_windowed(hits, regions, pad_mb=8, cap_windows=24):
+    """窗口化 grep：已知命中地址 ±pad_mb 合并窗口（快拍用，I/O 约为全堆 1/3）。"""
+    ids = np.array(sorted(TARGETS.keys()), dtype='<u4')
+    addrs = sorted({g['addr'] for g in hits if g['sid'] in WIN_SRC})
+    if not addrs:
+        return []
+    pad = pad_mb * 1024 * 1024
+    wins = []
+    for a in addrs:
+        lo, hi = a - pad, a + pad
+        if wins and lo <= wins[-1][1]:
+            wins[-1] = (wins[-1][0], max(wins[-1][1], hi))
+        else:
+            wins.append((lo, hi))
+    out = []
+    for wlo, whi in wins[:cap_windows]:
+        for base, size in regions:
+            if base > whi or base + size < wlo:
+                continue
+            lo, hi = max(wlo, base), min(whi, base + size)
+            if hi <= lo:
+                continue
+            data = ar.rd(lo, hi - lo)
+            if not data:
+                continue
+            usable = (len(data) // 4) * 4
+            if usable < 4:
+                continue
+            a = np.frombuffer(data[:usable], dtype='<u4')
+            for i in np.nonzero(np.isin(a, ids))[0]:
+                va = lo + int(i) * 4
+                l2, h2 = max(0, int(i) - CTX), min(len(a), int(i) + CTX + 1)
+                out.append({'addr': va, 'sid': int(a[i]),
+                            'ctx': a[l2:h2].astype(np.int64).tolist()})
+    return out
+
+
 def watch(seconds):
-    """差分观察：池记录 + grep 命中，出现/消失落 jsonl。战斗中跑是主用法。"""
+    """v2 差分观察：窗口快扫 + 每10拍全扫保鲜 + rotation sid 候选字段级自动跟踪。"""
     t0 = time.time()
-    prev_pool = {}    # addr -> rec
-    prev_grep = {}    # (addr, sid) -> ctx-tuple
+    prev_pool = {}
+    prev_grep = {}
+    tracked = {}        # addr -> {sid, first, last, last_ctx}
+    regions = []
+    last_full_hits = []
+    npass = 0
     hb_last = 0.0
-    print(f'[watch] {seconds}s 差分观察启动 pid={ar.PID}（Ctrl-C 停）', flush=True)
+    print(f'[watch2] {seconds}s 启动 pid={ar.PID}（Ctrl-C 停）', flush=True)
     with open(OUT_JSONL, 'a', encoding='utf-8') as f:
         while time.time() - t0 < seconds:
             t1 = time.time()
+            npass += 1
             ok, _sw = ar.ensure_alive()
             if not ok:
                 time.sleep(3)
                 continue
-            pool, grep = scan_both()
+            tick32 = ar.k32.GetTickCount()
+            do_full = (npass == 1) or (npass % 10 == 0)
+            if do_full or not last_full_hits:
+                pool, grep = scan_both()
+                last_full_hits = grep
+                regions = ar.regions_all(private_only=True)
+                mode = 'full'
+            else:
+                grep = _scan_windowed(last_full_hits, regions)
+                pool = []
+                mode = 'win'
             pnew = [r for r in pool if r['addr'] not in prev_pool][:POOL_CAP]
             gone_addrs = prev_pool.keys() - {r['addr'] for r in pool}
             pgone = [prev_pool[a] for a in list(gone_addrs)[:POOL_CAP]]
@@ -234,30 +290,66 @@ def watch(seconds):
             gone_keys = prev_grep.keys() - {(g['addr'], g['sid']) for g in grep}
             ggone = [{'sid': k[1], 'addr': k[0]} for k in list(gone_keys)[:POOL_CAP]]
             now_c = combat_flag()
-            hb = time.time() - hb_last > 30
-            if pnew or pgone or gnew or ggone or hb:
+            wall = time.strftime('%H:%M:%S')
+            # 自动跟踪：rotation sid 新命中 → 抓 addr-40 起 24 u32 快照
+            for g in gnew:
+                if g['sid'] not in TRACK_SIDS:
+                    continue
+                data = ar.rd(g['addr'] - 40, 96)
+                if len(data) < 96:
+                    continue
+                vals = np.frombuffer(data[:96], dtype='<u4').astype(np.int64).tolist()
+                tracked[g['addr']] = {'sid': g['sid'], 'first': wall,
+                                      'last': wall, 'last_ctx': tuple(vals)}
+            # 跟踪轮询：字段级差分（哪个字段倒数/施放置位 一目了然）
+            trk = []
+            for addr in list(tracked.keys()):
+                info = tracked[addr]
+                data = ar.rd(addr - 40, 96)
+                if len(data) < 96 or struct.unpack_from('<I', data, 40)[0] != info['sid']:
+                    trk.append({'addr': addr, 'sid': info['sid'], 'ev': 'gone',
+                                'first': info['first'], 'last': wall})
+                    del tracked[addr]
+                    continue
+                vals = np.frombuffer(data[:96], dtype='<u4').astype(np.int64).tolist()
+                if tuple(vals) != info['last_ctx']:
+                    diff = [{'i': j, 'old': info['last_ctx'][j], 'new': vals[j]}
+                            for j in range(24) if vals[j] != info['last_ctx'][j]]
+                    trk.append({'addr': addr, 'sid': info['sid'], 'ev': 'chg',
+                                'first': info['first'], 'wall': wall, 'diff': diff})
+                    info['last_ctx'] = tuple(vals)
+                info['last'] = wall
+            if trk:
+                f.write(json.dumps({'wall': wall, 'tick32': tick32, 'pid': ar.PID,
+                                    'combat': now_c, 'trk': trk},
+                                   ensure_ascii=False) + '\n')
+                f.flush()
+                for e in trk[:12]:
+                    print(f"    [trk] {TARGETS.get(e['sid'], e['sid'])}"
+                          f"@0x{e['addr']:X} {e['ev']}", flush=True)
+            if pnew or pgone or gnew or ggone or time.time() - hb_last > 30:
                 hb_last = time.time()
-                rec = {'wall': time.strftime('%H:%M:%S'),
+                rec = {'wall': wall, 'tick32': tick32, 'mode': mode,
                        'combat': now_c, 'pid': ar.PID,
                        'pool_n': len(pool), 'grep_n': len(grep),
                        'pool_new': pnew, 'pool_gone': pgone,
-                       'grep_new': gnew, 'grep_gone': ggone}
+                       'grep_new': gnew, 'grep_gone': ggone,
+                       'tracked': list(tracked.keys())}
                 f.write(json.dumps(rec, ensure_ascii=False) + '\n')
                 f.flush()
                 unk = [r for r in pnew if r['caster'] not in KNOWN_AURA_CASTERS]
-                print(f"[{rec['wall']}] combat={now_c} pool={len(pool)} "
-                      f"grep={len(grep)} | +pool={len(pnew)}(未知{len(unk)}) "
+                print(f"[{rec['wall']}][{mode}] combat={now_c} pool={len(pool)} "
+                      f"grep={len(grep)} trk={len(tracked)} | +pool={len(pnew)}(未知{len(unk)}) "
                       f"-pool={len(pgone)} +grep={len(gnew)} -grep={len(ggone)}",
                       flush=True)
-                now_t = ar.k32.GetTickCount()
                 for g in gnew[:20]:
-                    ticks, durs = classify_ctx(g['ctx'], now_t)
+                    ticks, durs = classify_ctx(g['ctx'], tick32)
                     print(f"    +grep {TARGETS.get(g['sid'], g['sid'])}"
                           f"@0x{g['addr']:X} tick={ticks} dur={durs}", flush=True)
             prev_pool = {r['addr']: r for r in pool}
             prev_grep = {(g['addr'], g['sid']): tuple(g['ctx']) for g in grep}
             time.sleep(max(0.5, 2.0 - (time.time() - t1)))
-    print('[watch] 结束', flush=True)
+    print('[watch2] 结束', flush=True)
 
 
 def main():
