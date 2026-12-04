@@ -20,6 +20,7 @@ import ctypes
 import json
 import os
 import statistics
+import struct
 import sys
 import time
 
@@ -233,6 +234,8 @@ def watch(seconds):
     epochs = [EPOCH_SEED]  # 最近 8 个 GetTime 零点（墙钟）
     baseline_done = False
     tail_until = 0.0
+    last_full = 0.0       # 上次冷扫（全堆）墙钟
+    COLD_COMBAT, COLD_IDLE = 90.0, 300.0   # 冷扫间隔：战斗 90s / 脱战 300s
     print(f'[dbl-watch] {seconds}s 启动 pid={ar.PID} '
           f'epoch_seed={EPOCH_SEED:.1f}', flush=True)
     while time.time() - t0 < seconds:
@@ -248,8 +251,10 @@ def watch(seconds):
         active = c or wall < tail_until
         epoch = statistics.median(epochs)
         gt_now = wall - epoch
-        do_scan = active or not baseline_done
-        if do_scan:
+        do_full = (not baseline_done) or (wall - last_full) >= (
+            COLD_COMBAT if active else COLD_IDLE)
+        if do_full:
+            # ── 冷 tier：全堆扫（每 90/300s 一次，占空比 ~13%）────────
             # 宽窗全扫（ds 格式：PBRotate 内部对，复制品≥2）
             hits_all = scan_dbl(gt_lo=0.0, gt_hi=max(gt_now + 60, 70000.0))
             from collections import Counter
@@ -276,13 +281,27 @@ def watch(seconds):
             se_targets = {round(d, 3) for d, _nm in DUR2SPELL}
             se_targets |= {round(d, 3) for d, _nm in load_map()}
             se_hits = scan_se(se_targets, 100.0, 70000.0)
-            # 未名 duration 刚施放侦测（窄窗，锚定纪元 ±30s）
-            se_fresh = scan_se(None, max(5.0, gt_now - 30), gt_now + 12)
-            for _a, _v in se_fresh.items():
-                se_hits.setdefault(_a, _v)
+            last_full = wall
         else:
-            hits = {a: known[a] for a in list(known)[:64]}   # OOC 待机：复读已知
-            se_hits = {a: se_known[a] for a in list(se_known)[:80]}
+            # ── 热 tier：已知地址 16B 直读（微秒级，零全堆 IO）────────
+            # 冷却帧原地更新（addr 跨夜稳定实证）→ 热读即得实时 left；
+            # 地址失效（GC/搬释放）→ 合法性检查剔除，等下轮冷扫补。
+            hits = {}
+            for a, (d0, _s0) in list(known.items()):
+                raw = ar.rd(a, 16)
+                if len(raw) != 16:
+                    continue
+                d2, s2 = struct.unpack('<2d', raw)
+                if 1.2 <= d2 <= 31.5 and 0.0 <= s2 <= 70000.0:
+                    hits[a] = (round(d2, 3), round(s2, 3))
+            se_hits = {}
+            for a, (d0, _e0) in list(se_known.items()):
+                raw = ar.rd(a, 16)
+                if len(raw) != 16:
+                    continue
+                v1, v2 = struct.unpack('<2d', raw)
+                if 1.2 <= (v2 - v1) <= 31.5 and 0.0 <= v1 <= 70000.0:
+                    se_hits[a] = (round(v2 - v1, 3), round(v2, 3))
         spells = {}
         unknown = []
         gcd = None
