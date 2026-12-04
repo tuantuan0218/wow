@@ -45,6 +45,7 @@ PAGE_NAME = {0x35: '页1·灭', 0x36: '页2·瘟疫', 0x37: '页3·拥抱',
              0x38: '页4·震爆', 0x39: '页5·星辰'}
 
 user32 = ctypes.WinDLL('user32')
+k32 = ctypes.WinDLL('kernel32')
 
 
 def tape_wow_pid():
@@ -62,6 +63,22 @@ def foreground_pid():
     pid = wt.DWORD(0)
     user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
     return pid.value
+
+
+def wow_cpu_ms(pid):
+    """Wow 进程累计 CPU 毫秒（kernel+user）；失败 None。"""
+    h = k32.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return None
+    ct, et, kt, ut = wt.FILETIME(), wt.FILETIME(), wt.FILETIME(), wt.FILETIME()
+    ok = k32.GetProcessTimes(h, ctypes.byref(ct), ctypes.byref(et),
+                             ctypes.byref(kt), ctypes.byref(ut))
+    k32.CloseHandle(h)
+    if not ok:
+        return None
+    ktms = ((kt.dwHighDateTime << 32) | kt.dwLowDateTime) / 10000.0
+    utms = ((ut.dwHighDateTime << 32) | ut.dwLowDateTime) / 10000.0
+    return ktms + utms
 
 
 def decide(spells):
@@ -84,8 +101,10 @@ def decide(spells):
 def main():
     last_vk = None
     last_starts = {}      # 名 -> start（帧活跃度检测用）
-    active_until = 0.0    # 帧活跃截止墙钟
-    print('[rotator] 待命（门：前台+cd_mem fresh+帧活跃；'
+    active_until = 0.0    # 战斗信号截止墙钟（CPU 或 帧活跃）
+    prev_cpu = None
+    prev_t = None
+    print('[rotator] 待命（门：前台+cd_mem fresh+战斗信号[CPU/帧活跃]；'
           f'急停=新建 {STOP}）；只翻页，R 用户自按', flush=True)
     while True:
         if os.path.exists(STOP):
@@ -94,8 +113,21 @@ def main():
         t = time.time()
         wow = tape_wow_pid()
         if not wow or foreground_pid() != wow:
+            prev_cpu = prev_t = None
             time.sleep(0.3)
             continue
+        # ★战斗信号：Wow CPU 占用（战斗 100-240% vs 脱战 <30%，与帧质量/
+        #   probe 解耦）——06:4x 教训：帧字典变薄时帧活跃信号失效
+        cpu = wow_cpu_ms(wow)
+        if cpu is not None and prev_cpu is not None and prev_t:
+            dt = t - prev_t
+            if dt >= 0.4:
+                pct = (cpu - prev_cpu) / 1000.0 / dt
+                if pct > 0.4:
+                    active_until = t + 8.0
+                prev_cpu, prev_t = cpu, t
+        elif cpu is not None:
+            prev_cpu, prev_t = cpu, t
         try:
             cm = json.load(open(CD_MEM, encoding='utf-8'))
         except Exception:
@@ -105,15 +137,15 @@ def main():
             time.sleep(0.3)
             continue
         spells = cm.get('spells') or {}
-        # 帧活跃度：任一帧 start 变化 = 有施放 = 战斗（probe 假阴性免疫）
+        # 帧活跃度（辅助信号）：任一帧 start 变化 = 有施放
         starts = {nm: e.get('start') for nm, e in spells.items()
                   if e.get('start') is not None}
         if starts != last_starts:
-            active_until = t + 90.0
+            active_until = max(active_until, t + 90.0)
             last_starts = starts
         if t > active_until:
             time.sleep(0.5)
-            continue                       # 90s 无施放痕迹 → 待命
+            continue                       # 无战斗信号 → 待命
         nm = decide(spells)
         if not nm:
             time.sleep(0.25)
