@@ -1,15 +1,18 @@
 # 当前长程任务：目标 DoT 真值通道收尾
 
-## ★★ 进行中：战斗中 CD 内存考古（2026-12-05 02:05）
-- **触发**：用户实测「战斗中CD判断技能还是没有落实」→ 999 是 Lua 三路全 SEC 的
-  诚实降级（#17/#18 定案），落实 = 内存直读（#23 只读授权，#24 end_tick 明文先例）。
-- **工具**：`tools/cd_mem_scan.py`（pool/grep/watch 三模式，watch=差分观察主用法，
-  jsonl=tools/cd_mem_watch.jsonl）。**watch 在跑**（~15s/拍，3600s 窗口）。
-- **基线已定**：pool=0（v12 池判据本 pid 无活记录，reader 已熔断靠 probe，产线不受影响）；
-  grep≈4290 全是静态法术缓存噪声；灭(1309633) 全堆零命中 = 冷却记录施放才出现。
-- **下一步**：①用户打一场放灭/震爆/星辰 ②差分抓冷却记录（新出现+tick/dur 邻域）
-  ③定布局 ④产线 cd_mem reader（热窗口 10Hz）⑤接 cd_watch 战斗中真值。
-- 若 watch 窗口过期重跑：`I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\cd_mem_scan.py watch 3600`
+## ★★ 进行中→已定案：战斗中 CD 真值（2026-12-05 03:05 ★已破解并产线化）
+- **定案**：Cooldown 帧 = f64 对 (duration, start)，start=GetTime 秒
+  （纪元=UI 加载 01:34:42，tape 对拍标定）。Secret 只封 Lua API 读不封
+  UI 冷却帧存储——#17/#18 三路 SEC 是 API 层掩码，内存真值不设防。
+- **产线在跑**：`cd_mem_dbl.py watch`（pwsh-296，战斗门控，OOC 近零负载）
+  → cd_mem.json → `cd_watch.py` 自动覆盖 灭/震爆/星辰 三键。
+  震爆 dur=8.172s 已学得；瘟疫 24.071/拥抱 30=账通道等价；灭=10(#17) 待实战确认；
+  星辰 duration 待首施放学习（落 unknown 桶，cd_mem.json 可查）。
+- **验收**：102 测试全绿（含 cd_mem 覆盖 2 专测）；cd_watch 实弹已显示
+  「内存冷却帧」src。
+- **剩余动作**：用户打一场放灭/星辰 → cd_watch 战斗中四键全真值 → 本项完结。
+- 诊断工具：cd_mem_scan.py（pool/grep/watch 差分）、cd_mem_analyze.py、
+  cd_mem_dbl.py once、_tape_cross.py（账↔内存对拍）。
 
 ## ★★ 新会话接续入口（2026-12-05 01:4x 已上线）
 按 AGENTS.md 协议恢复现场，依次读：

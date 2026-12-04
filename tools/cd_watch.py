@@ -65,6 +65,25 @@ def read_state():
         return None
 
 
+CD_MEM = os.path.join(HERE, 'cd_mem.json')
+
+
+def read_cd_mem(max_age=5.0):
+    """内存冷却帧产线（cd_mem_dbl watch 写入）——战斗中真值来源。
+
+    fresh 判定：文件 ts 距今 ≤ max_age。watcher 未跑/已死 → None →
+    全部回退旧通道（脱战 Lua 层照常，战斗中回 999 诚实降级）。
+    """
+    try:
+        with open(CD_MEM, encoding='utf-8') as f:
+            st = json.load(f)
+        if time.time() - st.get('ts', 0) > max_age:
+            return None
+        return st
+    except Exception:
+        return None
+
+
 def _spell_cd(gr, gname):
     """读 _G.<gname> 法术层 CD 串 → (状态, 秒数)。
 
@@ -237,6 +256,22 @@ def snapshot(gr_box):
             'key': '9', 'cd_left': star, 'ready': star == 0, 'src': star_src,
             'note': f'剩 {star}s' if star > 0 else '可放',
         }
+    # ── 内存冷却帧覆盖（2026-12-05 定案：Cooldown 帧 f64 对=战斗中真值）──
+    # Secret 只封 Lua API 读不封 UI 存储；cd_mem_dbl watch 直读内存。
+    # 只覆盖法术层三键（灭/震爆/星辰）；瘟疫/拥抱的账通道已等价真值。
+    cm = read_cd_mem()
+    if cm:
+        for name in ('灭', '震爆', '星辰碎片'):
+            ent = (cm.get('spells') or {}).get(name)
+            if not ent or ent.get('left') is None:
+                continue
+            left = ent['left']
+            out['skills'][name] = {
+                'key': KEYS[name]['key'], 'cd_left': round(left, 1),
+                'ready': left <= 0,
+                'src': f'内存冷却帧（dur={ent["dur"]}s）',
+                'note': f'剩 {round(left)}s' if left > 0 else '可放',
+            }
     return out
 
 

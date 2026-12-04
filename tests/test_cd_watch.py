@@ -65,6 +65,8 @@ def patch(monkeypatch):
         monkeypatch.setattr(cd_watch, 'read_state', lambda: st)
         monkeypatch.setattr(cd_watch, 'read_ledger',
                             lambda box: (dotsecs, nxt, harm))
+        # ★环境隔离：产线 cd_mem.json（内存冷却帧）不得泄漏进测试
+        monkeypatch.setattr(cd_watch, 'read_cd_mem', lambda max_age=5.0: None)
         return [_FakeGR(strings, numbers), 0]
     return _apply
 
@@ -280,6 +282,38 @@ def test_gcd_active_in_combat(patch):
     assert s['gcd'] == 'GCD 中'
     assert s['skills']['鞭子']['ready'] is False
 
+
+# ══ 内存冷却帧覆盖（2026-12-05 战斗中真值通道）════════════════════
+
+def test_cd_mem_override_combat_truth(patch, monkeypatch):
+    """fresh cd_mem → 灭/震爆/星辰 用内存真值；过期帧=可放；缺席键回退不崩。"""
+    box = patch(_state(combat=True, has_target=True, frd='0'))
+    monkeypatch.setattr(cd_watch, 'read_cd_mem', lambda max_age=5.0: {
+        'ts': time.time(), 'epoch': 1796405681.9, 'gt_now': 100.0,
+        'spells': {
+            '灭': {'dur': 10.02, 'start': 97.0, 'left': 7.0,
+                   'ready': False, 'addr': 1},
+            '震爆': {'dur': 8.17, 'start': 91.0, 'left': -0.8,
+                     'ready': True, 'addr': 2},
+        }, 'gcd': None, 'unknown': [], 'pairs': 3})
+    s = cd_watch.snapshot(box)
+    assert s['skills']['灭']['ready'] is False
+    assert s['skills']['灭']['cd_left'] == 7.0
+    assert '内存冷却帧' in s['skills']['灭']['src']
+    assert s['skills']['震爆']['ready'] is True        # 过期帧 = 可放（战斗中！）
+    # 星辰不在 cd_mem → 回退旧通道（unexported）不崩
+    assert s['skills']['星辰碎片']['ready'] is None
+    assert '未导出' in s['skills']['星辰碎片']['note']
+
+
+def test_cd_mem_stale_falls_back(patch, monkeypatch):
+    """cd_mem 缺席/过期 → None → 999 诚实降级路径不变。"""
+    box = patch(_state(combat=True, has_target=True, frd='0'),
+                strings={'PBMBCD': '999'})
+    monkeypatch.setattr(cd_watch, 'read_cd_mem', lambda max_age=5.0: None)
+    s = cd_watch.snapshot(box)
+    assert s['skills']['震爆']['ready'] is None
+    assert '机密' in s['skills']['震爆']['note']
 
 # ══ 账编码异常：不崩，其余通道照常 ═════════════════════════════════
 
