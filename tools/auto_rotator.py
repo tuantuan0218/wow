@@ -1,0 +1,135 @@
+# -*- coding: utf-8 -*-
+"""auto_rotator.py — 战斗中自动翻页（CD 真值驱动；R 由用户自己按）。
+
+用户口径（2026-12-05 06:2x）：战斗中检查冷却好的技能，自动翻页；
+R 用户自按。优先保证瘟疫和拥抱，剩下的根据冷却来判定。
+
+行为：
+  门（全过才动作）：probe fresh(≤3s) + combat + has_target + frd=='0'
+                   + 前台窗口=Wow
+  决策：只翻「已冷却好」（left≤0.4）的技能页
+        瘟疫 → 拥抱（最优先）→ 灭/震爆/星辰碎片 按 left 升序
+        全部在 CD → 待命不翻（防预翻页偷 R）
+  翻页去抖：目标页与上次相同 → 不重复按
+CD 源：cd_mem.json（内存冷却帧真值，锚定纪元）
+停止：tools/auto_rotator.stop 文件存在即退出
+注意：痛(键3)不在自动序列（用户口径不含痛，手动）。
+"""
+import ctypes
+import ctypes.wintypes as wt
+import json
+import os
+import sys
+import time
+
+import wininput
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CD_MEM = os.path.join(HERE, 'cd_mem.json')
+PROBE = os.path.join(HERE, 'buffprobe_state.json')
+TAPE = os.path.join(HERE, 'bp_tape.jsonl')
+STOP = os.path.join(HERE, 'auto_rotator.stop')
+
+# 技能 → 翻页键 VK（5-0 = 翻页宏页1-6）
+SPELLS = {
+    '瘟疫': 0x36,      # 页2
+    '拥抱': 0x37,      # 页3
+    '灭': 0x35,        # 页1
+    '震爆': 0x38,      # 页4
+    '星辰碎片': 0x39,  # 页5
+}
+PRIOR = ('瘟疫', '拥抱')
+PAGE_NAME = {0x35: '页1·灭', 0x36: '页2·瘟疫', 0x37: '页3·拥抱',
+             0x38: '页4·震爆', 0x39: '页5·星辰'}
+
+user32 = ctypes.WinDLL('user32')
+
+
+def tape_wow_pid():
+    try:
+        import collections
+        with open(TAPE, encoding='utf-8') as f:
+            last = collections.deque(f, 2)[-1]
+        return int(json.loads(last).get('wow_pid') or 0)
+    except Exception:
+        return 0
+
+
+def foreground_pid():
+    hwnd = user32.GetForegroundWindow()
+    pid = wt.DWORD(0)
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    return pid.value
+
+
+def decide(spells):
+    """纯决策 → 已冷却好的翻页目标（名 or None）。
+
+    优先瘟疫→拥抱 → 灭/震爆/星辰按 left 升序；全在 CD → None（待命）。
+    """
+    for nm in PRIOR:
+        e = spells.get(nm)
+        if e and e.get('left') is not None and e['left'] <= 0.4:
+            return nm
+    rest = sorted((e['left'], nm) for nm, e in spells.items()
+                  if nm in ('灭', '震爆', '星辰碎片')
+                  and e.get('left') is not None and e['left'] <= 0.4)
+    if rest:
+        return rest[0][1]
+    return None
+
+
+def main():
+    last_vk = None
+    print('[rotator] 待命（门：战斗+目标+非友善+前台；'
+          f'急停=新建 {STOP}）；只翻页，R 用户自按', flush=True)
+    while True:
+        if os.path.exists(STOP):
+            print('[rotator] stop 文件在 → 退出', flush=True)
+            return
+        t = time.time()
+        try:
+            st = json.load(open(PROBE, encoding='utf-8'))
+        except Exception:
+            time.sleep(0.3)
+            continue
+        if time.time() - st.get('wall_ts', 0) > 3:
+            time.sleep(0.3)
+            continue
+        if not (st.get('combat') and st.get('has_target')
+                and st.get('frd') == '0'):
+            time.sleep(0.3)
+            continue
+        wow = tape_wow_pid()
+        if not wow or foreground_pid() != wow:
+            time.sleep(0.3)
+            continue
+        try:
+            cm = json.load(open(CD_MEM, encoding='utf-8'))
+        except Exception:
+            time.sleep(0.3)
+            continue
+        if time.time() - cm.get('ts', 0) > 15:
+            time.sleep(0.3)
+            continue
+        spells = cm.get('spells') or {}
+        nm = decide(spells)
+        if not nm:
+            time.sleep(0.25)
+            continue
+        vk = SPELLS[nm]
+        if vk == last_vk:
+            time.sleep(0.25)
+            continue                     # 已在该页，不重复翻
+        wininput.press_vk(vk)
+        last_vk = vk
+        print(f'[flip] {PAGE_NAME[vk]} ← {nm} 可放', flush=True)
+        time.sleep(0.25)
+
+
+if __name__ == '__main__':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+    main()
