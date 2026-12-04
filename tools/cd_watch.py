@@ -68,11 +68,12 @@ def read_state():
 CD_MEM = os.path.join(HERE, 'cd_mem.json')
 
 
-def read_cd_mem(max_age=5.0):
+def read_cd_mem(max_age=30.0):
     """内存冷却帧产线（cd_mem_dbl watch 写入）——战斗中真值来源。
 
-    fresh 判定：文件 ts 距今 ≤ max_age。watcher 未跑/已死 → None →
-    全部回退旧通道（脱战 Lua 层照常，战斗中回 999 诚实降级）。
+    fresh 判定：文件 ts 距今 ≤ max_age（产线拍间隔 ~13s，战斗中 1s）。
+    watcher 未跑/已死 → None → 全部回退旧通道（脱战 Lua 层照常，战斗中回
+    999 诚实降级）。
     """
     try:
         with open(CD_MEM, encoding='utf-8') as f:

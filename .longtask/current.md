@@ -1,21 +1,22 @@
 # 当前长程任务：目标 DoT 真值通道收尾
 
-## ★★ 进行中→已定案：战斗中 CD 真值（2026-12-05 03:05 ★已破解并产线化）
-- **定案**：Cooldown 帧 = f64 对 (duration, start)，start=GetTime 秒
-  （纪元=UI 加载 01:34:42，tape 对拍标定）。Secret 只封 Lua API 读不封
-  UI 冷却帧存储——#17/#18 三路 SEC 是 API 层掩码，内存真值不设防。
-- **产线在跑**：`cd_mem_dbl.py watch`（pwsh-296，战斗门控，OOC 近零负载）
-  → cd_mem.json → `cd_watch.py` 自动覆盖 灭/震爆/星辰 三键。
-  震爆 dur=8.172s 已学得；瘟疫 24.071/拥抱 30=账通道等价；灭=10(#17) 待实战确认；
-  星辰 duration 待首施放学习（落 unknown 桶，cd_mem.json 可查）。
-- **验收**：102 测试全绿（含 cd_mem 覆盖 2 专测）；cd_watch 实弹已显示
-  「内存冷却帧」src。
-- **剩余动作**：用户实战放灭/星辰 → 看 watch 日志 learn 候选行（或 cd_mem.json
-  unknown 桶）拿到实测 duration → `python tools/cd_mem_dbl.py learn <名> <秒>`
-  录入（热生效）→ cd_watch 战斗中四键全真值 → 本项完结。
-  ★不是自动学习——需人工确认录入（advisor 03:07 纠正后已补 learn 机制）。
-- 诊断工具：cd_mem_scan.py（pool/grep/watch 差分）、cd_mem_analyze.py、
-  cd_mem_dbl.py once、_tape_cross.py（账↔内存对拍）。
+## ★★ 已完结：战斗中 CD 六键全真值（2026-12-05 05:29 ★收官）
+- **六键全通**：5灭(SE 27.97) 6瘟疫(账+SE 24.0) 7拥抱(账+SE 30.1) 8震爆(SE 8.0-8.5)
+  9星辰碎片(SE **30.012**，用户报30秒 Δ0.012) 0鞭子(GCD)。
+- **格式终案**：双格式并存——PBRotate 内部 (dur,start)【账回执链：瘟疫/拥抱/震爆】
+  + UI 按钮冷却帧 (start,end)【×1 位点：灭/星辰】。Secret 只封 Lua API 读，
+  不封任何内存存储。
+- **产线终态**：cd_mem_dbl watch（pwsh-594）= ds 宽扫 + SE 定向（numpy 内
+  duration 过滤，全纪元 v1∈[100,70000]）+ 窄窗发现网 + tape 账自动锚定
+  （瘟疫 ds 最新 start ↔ tape 回执墙钟；今晚全部「纪元跳变」= 表噪声误触发，
+  实际零 reload）→ cd_mem.json → cd_watch 覆盖灭/震爆/星辰（max_age 30）。
+- **验收**：cd_watch 实弹 «9 星辰碎片 剩 6s 内存冷却帧(30.012s)»（施放 24s 后
+  实时显示 6s）；105 测试全绿；学习表 震爆 8.172/灭 27.97/星辰碎片 30.0。
+- 维护：`learn <名> <秒>`（热生效）；日志 _cd_mem_dbl_watchD.log；
+  诊断：cd_mem_scan.py / cd_mem_analyze.py / _se_*.py / _tape_events.py。
+- 硬教训：①多纪元污染时算术锚全不可信，唯一硬锚=受控单施放的双快照差分
+  ②(0.0,X) 零表海洋需 floor≥5+命中硬顶 ③评估必须两段式（纪元裁定先于 left）
+  ④unknown 分格式截断（ds 在前会把 SE 候选挤出 cap）。
 
 ## ★★ 新会话接续入口（2026-12-05 01:4x 已上线）
 按 AGENTS.md 协议恢复现场，依次读：

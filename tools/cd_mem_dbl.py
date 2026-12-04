@@ -148,6 +148,35 @@ def combat_flag():
         return None
 
 
+def tape_last_plague_wall():
+    """tape 尾部最后一次瘟疫回执（seg1 跳升）的墙钟；无则 None。
+
+    ±0.5s 精度（tape 拍频 0.4s）——足够纪元锚定（epoch 误差 1s = left 误差 1s）。
+    """
+    try:
+        with open(os.path.join(HERE, 'bp_tape.jsonl'), encoding='utf-8') as f:
+            lines = f.readlines()[-300:]
+        prev = None
+        last = None
+        for line in lines:
+            try:
+                r = json.loads(line)
+            except Exception:
+                continue
+            ds = r.get('dotsecs') or ''
+            if len(ds) != 6:
+                continue
+            cur = int(ds[2:4])
+            if prev is not None and cur > prev and prev > 10:
+                last = r['wall_ts']
+            elif prev is None and cur >= 20:
+                last = r['wall_ts']
+            prev = cur
+        return last
+    except Exception:
+        return None
+
+
 def scan_dbl(gt_lo=GT_LO, gt_hi=GT_HI, dur_extra=None):
     """全私有堆 f64 对扫描（对齐 + 4B 错位）。返回去重后的 (addr,dur,start)。"""
     out = {}
@@ -221,17 +250,36 @@ def watch(seconds):
         gt_now = wall - epoch
         do_scan = active or not baseline_done
         if do_scan:
-            # 宽窗全扫（/reload 把 GetTime 归零，固定窗会漏新纪元的对——
-            # 03:1x 实战教训：/reload 后产线全瞎）。噪声三层剔：
-            # gt≥30（静态表 gt=0.0 ×600 簇）+ 复制品≥2（真计时器按渲染位点复制）
+            # 宽窗全扫（ds 格式：PBRotate 内部对，复制品≥2）
             hits_all = scan_dbl(gt_lo=0.0, gt_hi=max(gt_now + 60, 70000.0))
             from collections import Counter
             rep = Counter((v[0], v[1]) for v in hits_all.values())
             hits = {a: v for a, v in hits_all.items()
                     if v[1] >= 5 and rep[(v[0], v[1])] >= 2}
-            # SE 格式单趟宽网（(start,end) 全 diff，分类在评估段做）：
-            # 04:4x 教训——se_fresh 独立全堆扫使单拍 19-28s，施放新鲜窗全错过
-            se_hits = scan_se(None, max(0.0, gt_now - 400), gt_now + 60)
+            # ★纪元自动锚定：瘟疫 ds 对（duration 指纹，无需纪元）的最新
+            #   start ↔ tape 最后一次瘟疫回执墙钟 → epoch = 墙钟 - start。
+            #   今晚教训：表噪声「共识跳变」全是误触发——真实纪元从未变过，
+            #   锚定只认「账回执 ↔ 同一次施放的内存对」这个硬对应。
+            plague = [v[1] for v in hits_all.values()
+                      if 23.7 <= v[0] <= 24.6]
+            if plague:
+                newest = max(plague)
+                tw = tape_last_plague_wall()
+                if tw:
+                    e_new = tw - newest
+                    if abs(e_new - epoch) > 5:
+                        epochs.append(e_new)
+                        epochs = epochs[-8:]
+                        epoch = statistics.median(epochs)
+                        gt_now = wall - epoch
+            # SE 定向扫（duration 过滤在 numpy 内，内循环≈0，全纪元覆盖）
+            se_targets = {round(d, 3) for d, _nm in DUR2SPELL}
+            se_targets |= {round(d, 3) for d, _nm in load_map()}
+            se_hits = scan_se(se_targets, 100.0, 70000.0)
+            # 未名 duration 刚施放侦测（窄窗，锚定纪元 ±30s）
+            se_fresh = scan_se(None, max(5.0, gt_now - 30), gt_now + 12)
+            for _a, _v in se_fresh.items():
+                se_hits.setdefault(_a, _v)
         else:
             hits = {a: known[a] for a in list(known)[:64]}   # OOC 待机：复读已知
             se_hits = {a: se_known[a] for a in list(se_known)[:80]}
@@ -282,6 +330,7 @@ def watch(seconds):
         epoch = statistics.median(epochs)
         gt_now = wall - epoch
         # ── 段2：评估（用裁定后的 gt_now 算 left/门/学习候选）──────────
+        hug_ds_start = None       # 本拍内拥抱 ds 帧的施放时刻（SE 影子归 还用）
         for fmt, addr, dur, anchor, is_new in stash:
             if fmt == 'ds':
                 left = round(anchor + dur - gt_now, 1)
@@ -292,9 +341,13 @@ def watch(seconds):
             if left > dur + 3:                       # 未来 start 噪声
                 continue
             nm = spell_for(dur)
+            if nm == '星辰碎片' and fmt == 'ds':
+                continue   # ★星辰只写 SE 帧——ds 对里 ~30s 的是拥抱，防误标
             ent = {'dur': dur, 'start': round(cast_t, 3), 'left': left,
                    'ready': (left <= 0), 'addr': addr, 'fmt': fmt,
                    'seen': round(wall, 1)}
+            if nm == '拥抱' and fmt == 'ds':
+                hug_ds_start = cast_t                # 供 SE 星辰/拥抱 影子归属
             if nm == 'GCD':
                 if -0.5 <= left <= 1.6 and (
                         gcd is None or left > (gcd.get('left') or -99)):
@@ -304,6 +357,10 @@ def watch(seconds):
                     spells[nm] = ent
             else:
                 # ★发现通道不受纪元毒化：新观测即入桶（left 在坏纪元下无意义）
+                if nm is None and fmt == 'se' and hug_ds_start is not None \
+                        and 29.0 <= dur <= 31.0 \
+                        and abs(cast_t - hug_ds_start) <= 2.5:
+                    continue        # 拥抱的按钮帧影子（~30s）归还拥抱
                 unknown.append(ent)
                 if is_new and fmt == 'se':
                     key = (round(dur, 2), round(cast_t, 1))
@@ -316,11 +373,12 @@ def watch(seconds):
             known = {a: v for a, v in known.items() if v[1] >= gt_now - 600}
         if gt_now is not None and len(se_known) > 256:
             se_known = {a: v for a, v in se_known.items() if v[1] >= gt_now - 600}
+        u_se = [e for e in unknown if e.get('fmt') == 'se'][:16]
+        u_ds = [e for e in unknown if e.get('fmt') != 'se'][:8]
         write_state({'ts': wall, 'pid': ar.PID, 'combat': c,
                      'epoch': epoch, 'gt_now': round(gt_now, 2),
                      'spells': spells, 'gcd': gcd,
-                     'unknown': sorted(unknown,
-                                       key=lambda e: -(e.get('seen') or 0))[:24],
+                     'unknown': u_se + u_ds,
                      'pairs': len(hits)})
         if active or not baseline_done:
             print(f"[{time.strftime('%H:%M:%S')}] combat={c} pairs={len(hits)} "
