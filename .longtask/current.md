@@ -1,5 +1,42 @@
 # 当前长程任务：目标 DoT 真值通道收尾
 
+## ★★ 状态：已停机（2026-12-05 06:5x，用户：今天到这里 关闭所有后台 明天继续推进）
+- **停机序列（全净）**：①rotator/cd_mem_dbl 辅助杀 ②watchdog 34192 杀（防拉起）
+  ③tap：旧 Wow(3748) 已死随进程消失，state 文件删除（勿 disarm 野地址——12-04 纪律）
+  ④reader 3688/keeper 16188/probe 15456/tape 17724 杀 ⑤Wow 先体面后强制（期间
+  3748→29196 换代一次，29196 亦杀）⑥清零校验：Wow=0、本项目 python=0 ✓
+- **计算集群（J:\p=np cube/sat×21）未动**——非本项目，用户未点名；要停另说。
+- Battle.net 客户端保留（票据载体）。
+
+### 明日接续（照此执行）
+1. 开 Wow：`I:\Python314\python.exe D:\tdsh\wow\tools\relaunch_game.py`
+   （票据在 Battle.net 客户端里，停机未动它；若停登录层=票据过期，战网点一次启动）
+2. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\auto_recover.py 30`
+   （watchdog 最后起：拉 reader/keeper/probe + arm tap + 周期复验）
+3. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\cd_mem_dbl.py watch 21600`
+   （CD 真值产线，二层轻架构 CPU~1%，tape 账自动锚定纪元）
+4. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\auto_rotator.py`
+   （自动翻页：优先瘟疫→拥抱→按 left 升序；R 用户自按；急停=建 auto_rotator.stop）
+5. 验收：`cd_watch.py` 六键战斗中全真值；实战 rotator 翻页手感
+6. bp_tape.py 可选（证据链，不跑不影响 rotator——tape 锚定会退化到种子纪元，
+   首次瘟疫施放后自动重锚）
+
+### 今日成品（提交至 946c9e4 + b802c0c + 3938da5 + 0f0bc6a + d130cb1）
+| 项 | 内容 |
+|---|---|
+| 六键战斗中全真值 | 灭 27.97(学习表) 瘟疫 24.0 拥抱 30.1 震爆 8.0-8.5 星辰 30.012 鞭子 GCD |
+| 双格式定案 | PBRotate 内部 (dur,start)【账链】+ UI 按钮帧 (start,end)【×1 位点】 |
+| tape 账自动锚定 | 瘟疫 ds 最新 start ↔ tape 回执墙钟；今晚全部「纪元跳变」=表噪声误触发（实际零 reload） |
+| 二层轻架构 | 热层=已知地址 16B 直读（1 拍/秒，CPU 1%）+ 冷层全扫 90/300s；duration 指纹门 |
+| auto_rotator | 自动翻页（R 用户自按），帧活跃+CPU 双战斗信号，急停文件 |
+
+### 硬教训（新增）
+1. 多纪元污染时算术锚全不可信——唯一硬锚=受控单施放双快照差分。
+2. 评估必须两段式（纪元裁定先于 left 计算），否则施放撞跳变时候选被吞。
+3. unknown 分格式截断（ds 在前把 SE 候选挤出 cap）。
+4. probe 假阴性（战斗中报不在战斗）——rotator 门已解耦（CPU+帧活跃）。
+5. 常驻全堆扫=帧率杀手；热直读+冷扫二层是唯一正确形态。
+
 ## ★★ 已完结：战斗中 CD 六键全真值（2026-12-05 05:29 ★收官）
 - **六键全通**：5灭(SE 27.97) 6瘟疫(账+SE 24.0) 7拥抱(账+SE 30.1) 8震爆(SE 8.0-8.5)
   9星辰碎片(SE **30.012**，用户报30秒 Δ0.012) 0鞭子(GCD)。
