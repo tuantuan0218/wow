@@ -11,24 +11,38 @@
 ### 明日接续（照此执行）
 1. 开 Wow：`I:\Python314\python.exe D:\tdsh\wow\tools\relaunch_game.py`
    （票据在 Battle.net 客户端里，停机未动它；若停登录层=票据过期，战网点一次启动）
+   ★12-06 已核实：Battle.net 客户端在跑（pid 8188/14560/33616 等），
+   `HKCU\...\Battle.net\UnifiedAuth\A77D2495` 票据 blob 非空 → 免密码登录前提具备
 2. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\auto_recover.py 30`
    （watchdog 最后起：拉 reader/keeper/probe + arm tap + 周期复验）
 3. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\cd_mem_dbl.py watch 21600`
-   （CD 真值产线，二层轻架构 CPU~1%，tape 账自动锚定纪元）
+   （CD 真值产线。★12-06 新增两道闸：fmt 门（ds+~30s=拥抱 / se+~30s=星辰）
+     和 judge_epoch_jump 纪元闸；日志多 drop= 与「纪元噪声已拦」）
 4. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\auto_rotator.py`
-   （自动翻页：优先瘟疫→拥抱→按 left 升序；R 用户自按；急停=建 auto_rotator.stop）
-5. 验收：`cd_watch.py` 六键战斗中全真值；实战 rotator 翻页手感
-6. bp_tape.py 可选（证据链，不跑不影响 rotator——tape 锚定会退化到种子纪元，
-   首次瘟疫施放后自动重锚）
+   （自动翻页：**事件驱动**——只在 CD 转好瞬间翻；进战斗首拍只 seed 不翻。
+     战斗态主信号=Wow CPU>40% 单核；帧活跃辅助窗已降 12s）
+5. 验收（盯四个数，别盯旧口径）：
+   · `cd_watch.py` 战斗中六键全真值，**拥抱有值**（不是只剩灭/瘟疫/震爆/星辰）
+   · 产线日志 `drop=` 不持续增长（涨 = 纪元被污染）
+   · 出现「纪元噪声已拦」是闸门在工作（好事）；异常只有两种：gt 持续缩水、
+     drop 不停涨。**重启后首轮若 med 与种子差 >3000 会以「GetTime 归零/重启式
+     跳变」采纳一次，属预期，勿当事故。**
+   · rotator 只在「刚转好」那一下翻一次，同技能不来回刷屏
+   ★已知降级（advisor 06:5x 指出，勿回头改 rotator）：rotator 看的是
+     cd_mem.json，而冷扫 90/300s 期间 hits 来自上一轮 known；进战斗头 1-2
+     分钟可能静默漏 1-2 个翻页事件。若实弹发现「头两分钟不翻页」→ 查这里。
+6. bp_tape.py 可选（证据链；tape 同时是纪元闸的复核锚，建议一起跑）
 
 ### 今日成品（提交至 946c9e4 + b802c0c + 3938da5 + 0f0bc6a + d130cb1）
 | 项 | 内容 |
 |---|---|
 | 六键战斗中全真值 | 灭 27.97(学习表) 瘟疫 24.0 拥抱 30.1 震爆 8.0-8.5 星辰 30.012 鞭子 GCD |
 | 双格式定案 | PBRotate 内部 (dur,start)【账链】+ UI 按钮帧 (start,end)【×1 位点】 |
-| tape 账自动锚定 | 瘟疫 ds 最新 start ↔ tape 回执墙钟；今晚全部「纪元跳变」=表噪声误触发（实际零 reload） |
+| tape 账自动锚定 | 瘟疫 ds 最新 start ↔ tape 回执墙钟；12-06 起**必须过
+judge_epoch_jump 闸**（tape 复核 / >3000s 大跳变），纯共识不再作为采纳依据 |
 | 二层轻架构 | 热层=已知地址 16B 直读（1 拍/秒，CPU 1%）+ 冷层全扫 90/300s；duration 指纹门 |
-| auto_rotator | 自动翻页（R 用户自按），帧活跃+CPU 双战斗信号，急停文件 |
+| auto_rotator | **事件驱动**翻页（CD 转好瞬间；进战斗首拍只 seed），R 用户自按；
+战斗主信号=Wow CPU，帧活跃辅助窗 12s；急停文件 |
 
 ### 硬教训（新增）
 1. 多纪元污染时算术锚全不可信——唯一硬锚=受控单施放双快照差分。
@@ -36,6 +50,23 @@
 3. unknown 分格式截断（ds 在前把 SE 候选挤出 cap）。
 4. probe 假阴性（战斗中报不在战斗）——rotator 门已解耦（CPU+帧活跃）。
 5. 常驻全堆扫=帧率杀手；热直读+冷扫二层是唯一正确形态。
+
+### ★硬教训（2026-12-06 复盘，三个已在 12-05 生产中出现但未察觉的缺陷）
+1. **事件语义的判定顺序**：`pick_event` 必须用**上一拍**的 prev_left 判、
+   判完再写；先写后判 → was==now → 事件永不成立 → rotator 永远不翻页。
+   另：inactive→active 第一拍只能 seed，否则脱战残留值撞上早已转好的
+   left 会放一发假翻页（12-05 未提交版本两个坑都在）。
+2. **duration 同窗歧义靠格式消歧**：拥抱 ds 对 30.0~30.1 与星辰 se 帧
+   30.012 同窗；05:02 `learn 星辰碎片 30.0` 后，ds 帧被判成星辰再被
+   调用端 continue 丢弃 → 拥抱真值整批消失（watchB-H 拥抱计数全 0，
+   rotator 只翻震爆/瘟疫正是此果）。定案：**ds 格式 + ~30s = 拥抱，
+   se 格式 + ~30s = 星辰碎片**（spell_for(dur, fmt)）。
+3. **纪元跳变采纳必须有闸**：watchH 14 次「纪元跳变采纳」，每次 +90~300s
+   （冷扫周期驱动），采纳后 gt_now 一路缩水 → 真帧 left>dur+3 被丢、
+   known 被短 gt 清窗 → 关机产物 `cd_mem.json` = `spells={}` `pairs=0`。
+   现闸门 judge_epoch_jump：只认「tape 瘟疫回执复核」或「>3000s 大跳变
+   （/reload GetTime 归零 / 重启）」，小幅连续漂移一律判噪声丢弃；
+   另加 gt_latch（gt_now 只升不降）防假纪元清窗。
 
 ## ★★ 已完结：战斗中 CD 六键全真值（2026-12-05 05:29 ★收官）
 - **六键全通**：5灭(SE 27.97) 6瘟疫(账+SE 24.0) 7拥抱(账+SE 30.1) 8震爆(SE 8.0-8.5)

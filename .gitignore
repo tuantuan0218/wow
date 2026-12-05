@@ -87,6 +87,7 @@ gadgets_*.json
 flash_tap_hot.json
 
 tools/bp_tape.jsonl
+tools/bp_tape.jsonl.*
 TrinityCore-3.3.5/
 WoWUnit.cs
 

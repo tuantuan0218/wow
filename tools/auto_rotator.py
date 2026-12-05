@@ -1,19 +1,15 @@
 # -*- coding: utf-8 -*-
-"""auto_rotator.py — 战斗中自动翻页（CD 真值驱动；R 由用户自己按）。
+"""auto_rotator.py — 战斗中自动翻页（CD 转好瞬间事件驱动；R 由用户自己按）。
 
-用户口径（2026-12-05 06:2x）：战斗中检查冷却好的技能，自动翻页；
-R 用户自按。优先保证瘟疫和拥抱，剩下的根据冷却来判定。
+用户口径（2026-12-05 06:2x）：优先保证瘟疫和拥抱，剩下的根据冷却来判定。
 
-行为：
-  门（全过才动作）：前台窗口=Wow + cd_mem fresh(≤15s)
-                   + 帧活跃（90s 内有施放痕迹=某帧 start 变化）
-  ★06:40 教训：probe 假阴性（combat=False 而用户明明在打）锁死翻页——
-    probe 不再作为门，战斗由「冷却帧活跃度」推断（帧更新=施法=战斗）。
-  决策：只翻「已冷却好」（left≤0.4）的技能页
-        瘟疫 → 拥抱（最优先）→ 灭/震爆/星辰碎片 按 left 升序
-        全部在 CD → 待命不翻（防预翻页偷 R）
-  翻页去抖：目标页与上次相同 → 不重复按
-CD 源：cd_mem.json（内存冷却帧真值，锚定纪元）
+★核心语义（06:5x 定案，根治来回翻页刷屏）：
+  只在「CD 刚转好」的瞬间翻页（left 从 >0.4 跨到 ≤0.4 = 事件）。
+  「持续可放」（left 早已 ≤0）不是事件——翻了也没信息量。
+  用户施放 → left 跳回 ~dur → 下次过期 → 下一次事件 → 完美循环。
+
+门：前台=Wow + cd_mem fresh(≤15s) + 战斗信号（Wow CPU >40% 单核 或 帧变化）
+决策：转好事件按优先级（瘟疫/拥抱=0，灭/震爆/星辰=1，同批按 left 升序）
 停止：tools/auto_rotator.stop 文件存在即退出
 注意：痛(键3)不在自动序列（用户口径不含痛，手动）。
 """
@@ -81,31 +77,66 @@ def wow_cpu_ms(pid):
     return ktms + utms
 
 
-def decide(spells):
-    """纯决策 → 已冷却好的翻页目标（名 or None）。
+def seed_prev(spells, prev_left):
+    """只灌注 prev_left，不做事件检测（进战斗第一拍 / 换窗回来用）。"""
+    for nm, e in spells.items():
+        if nm in SPELLS and e.get('left') is not None:
+            prev_left[nm] = e['left']
 
-    优先瘟疫→拥抱 → 灭/震爆/星辰按 left 升序；全在 CD → None（待命）。
+
+def step(spells, prev_left, active, was_active):
+    """一拍决策 → (翻页目标 or None, was_active 新值)。
+
+    ★两条顺序铁律（2026-12-06 实锤，此前版本双双踩坑）：
+      1) 先用**旧** prev_left 判事件、判完再更新——反过来写 was==now，
+         事件恒不成立，翻页永不触发。
+      2) inactive→active 的第一拍只 seed 不判——否则脱战期残留的
+         prev_left（如灭=5）撞上早已转好的 left=0 会放一发假翻页。
     """
-    for nm in PRIOR:
-        e = spells.get(nm)
-        if e and e.get('left') is not None and e['left'] <= 0.4:
-            return nm
-    rest = sorted((e['left'], nm) for nm, e in spells.items()
-                  if nm in ('灭', '震爆', '星辰碎片')
-                  and e.get('left') is not None and e['left'] <= 0.4)
-    if rest:
-        return rest[0][1]
-    return None
+    if not active:
+        return None, False
+    if not was_active:
+        seed_prev(spells, prev_left)
+        return None, True
+    target = pick_event(spells, prev_left)      # ← 旧 prev_left
+    seed_prev(spells, prev_left)                # ← 判完才更新
+    return target, True
+
+
+def pick_event(spells, prev_left):
+    """→ 转好事件（名 or None）：left 从 >0.4 跨到 ≤0.4 的那一下。
+
+    同批多事件排序：优先级（瘟疫/拥抱=0，其余=1）→ PRIOR 声明顺序
+    → left 升序。★不能只按名字排：'拥抱' 的码位小于 '瘟疫'，会让拥抱
+    偷到瘟疫的前排（已踩过）。
+    调用约定：prev_left 必须是上一拍的值（见 step）。
+    """
+    rank = {nm: i for i, nm in enumerate(PRIOR)}
+    events = []
+    for nm, e in spells.items():
+        if nm not in SPELLS or e.get('left') is None:
+            continue
+        now_rdy = e['left'] <= 0.4
+        was = prev_left.get(nm)
+        if was is not None and was > 0.4 and now_rdy:
+            pri = 0 if nm in PRIOR else 1
+            events.append((pri, rank.get(nm, 99), max(0.0, e['left']), nm))
+    if not events:
+        return None
+    events.sort()
+    return events[0][3]
 
 
 def main():
+    prev_left = {}        # 名 -> 上次看到的 left（只在帧在场时更新）
     last_vk = None
-    last_starts = {}      # 名 -> start（帧活跃度检测用）
-    active_until = 0.0    # 战斗信号截止墙钟（CPU 或 帧活跃）
     prev_cpu = None
     prev_t = None
-    print('[rotator] 待命（门：前台+cd_mem fresh+战斗信号[CPU/帧活跃]；'
-          f'急停=新建 {STOP}）；只翻页，R 用户自按', flush=True)
+    active_until = 0.0
+    last_starts = {}
+    was_active = False    # 上一拍是否在活跃态（inactive→active 首拍只 seed）
+    print('[rotator] 事件驱动待命（CD 转好瞬间翻页；R 用户自按；'
+          f'急停=新建 {STOP}）', flush=True)
     while True:
         if os.path.exists(STOP):
             print('[rotator] stop 文件在 → 退出', flush=True)
@@ -114,10 +145,10 @@ def main():
         wow = tape_wow_pid()
         if not wow or foreground_pid() != wow:
             prev_cpu = prev_t = None
+            was_active = False          # 换窗期间 prev_left 已陈旧
             time.sleep(0.3)
             continue
-        # ★战斗信号：Wow CPU 占用（战斗 100-240% vs 脱战 <30%，与帧质量/
-        #   probe 解耦）——06:4x 教训：帧字典变薄时帧活跃信号失效
+        # 战斗信号：Wow CPU（战斗 100-240% vs 脱战 <30% 单核）
         cpu = wow_cpu_ms(wow)
         if cpu is not None and prev_cpu is not None and prev_t:
             dt = t - prev_t
@@ -134,29 +165,30 @@ def main():
             time.sleep(0.3)
             continue
         if time.time() - cm.get('ts', 0) > 15:
+            was_active = False
             time.sleep(0.3)
             continue
         spells = cm.get('spells') or {}
-        # 帧活跃度（辅助信号）：任一帧 start 变化 = 有施放
+        # 帧活跃（辅助信号）：任一帧 start 变化 = 有施放
+        # ★窗口从 90s 降到 12s：旧值在城里补 buff/打木桩也会刷活跃 →
+        #   脱战也在活跃态 → 会抢用户的 R（翻页）。战斗态主信号仍是 CPU。
         starts = {nm: e.get('start') for nm, e in spells.items()
                   if e.get('start') is not None}
         if starts != last_starts:
-            active_until = max(active_until, t + 90.0)
+            active_until = max(active_until, t + 12.0)
             last_starts = starts
-        if t > active_until:
-            time.sleep(0.5)
-            continue                       # 无战斗信号 → 待命
-        nm = decide(spells)
+        nm, was_active = step(spells, prev_left, t <= active_until,
+                              was_active)
         if not nm:
-            time.sleep(0.25)
+            time.sleep(0.5 if t > active_until else 0.25)
             continue
         vk = SPELLS[nm]
-        if vk == last_vk:
-            time.sleep(0.25)
-            continue                     # 已在该页，不重复翻
+        # ★事件消费：翻页后把 prev_left 压到 ≤0.4，防同事件重复翻
+        #   （step 已用旧值判过，这里只防「同一次转好」被下一拍再消费一次）
+        prev_left[nm] = min(prev_left.get(nm, 0.0), 0.0)
         wininput.press_vk(vk)
         last_vk = vk
-        print(f'[flip] {PAGE_NAME[vk]} ← {nm} 可放', flush=True)
+        print(f'[flip] {PAGE_NAME[vk]} ← {nm} CD 转好', flush=True)
         time.sleep(0.25)
 
 

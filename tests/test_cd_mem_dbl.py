@@ -50,3 +50,24 @@ def test_spell_for_override_wins(monkeypatch, tmp_path):
     assert cd_mem_dbl.spell_for(15.31) == '星辰碎片'
     assert cd_mem_dbl.spell_for(10.35) == '灭'       # 覆盖内置 (10.0, '灭')
     assert cd_mem_dbl.spell_for(24.071) == '瘟疫'    # 未覆盖 → 内置
+
+
+def test_embrace_not_stolen_by_star(monkeypatch, tmp_path):
+    """★回归（真实事故）：学习表星辰碎片=30.0 不得吃掉拥抱的 ds 帧。
+
+    05:02 录入星辰 30.0 后，拥抱（ds 格式 30.0~30.1）被判成星辰再被
+    调用端 continue 丢弃 → 拥抱真值整批消失（watchB-H 拥抱计数全 0）。
+    """
+    mp = tmp_path / 'map.json'
+    mp.write_text(json.dumps({'星辰碎片': 30.0}, ensure_ascii=False),
+                  encoding='utf-8')
+    monkeypatch.setattr(cd_mem_dbl, 'MAP_FILE', str(mp))
+    cd_mem_dbl._map_cache['mtime'] = None
+    # ds = PBRotate 内部账对 → 必是拥抱
+    assert cd_mem_dbl.spell_for(30.0, 'ds') == '拥抱'
+    assert cd_mem_dbl.spell_for(30.1, 'ds') == '拥抱'
+    # se = UI 按钮冷却帧 → 星辰
+    assert cd_mem_dbl.spell_for(30.012, 'se') == '星辰碎片'
+    assert cd_mem_dbl.spell_for(30.0, 'se') == '星辰碎片'
+    # 无 fmt（旧调用）仍按学习表（向后兼容）
+    assert cd_mem_dbl.spell_for(30.0) == '星辰碎片'

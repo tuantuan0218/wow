@@ -128,7 +128,19 @@ def scan_se(durs, gt_lo, gt_hi):
     return out
 
 
-def spell_for(dur):
+def spell_for(dur, fmt=None):
+    """duration → 技能名。fmt 用于消除 ±30s 同窗歧义。
+
+    ★2026-12-06 定案（拥抱曾整批消失的真实根因）：
+      拥抱（PBRotate 内部账对，ds 格式）= 30.0~30.1s
+      星辰碎片（UI 按钮冷却帧，se 格式）= 30.012s
+      学习表录入「星辰碎片 30.0」后，单看 duration 两者不可分 → 学习表
+      胜出 → ds 帧被判成星辰 → 调用端 `continue` 丢弃 → 拥抱从此无真值
+      （日志实证：05:02 学习后 watchB-H 的拥抱计数全为 0）。
+      故：格式即证据——ds+~30s = 拥抱，se+~30s = 星辰碎片。
+    """
+    if fmt == 'ds' and 29.0 <= dur <= 31.4:
+        return '拥抱'                      # 账对格式，拥抱优先于星辰
     for d, nm in load_map():              # 学习表优先（可覆盖内置预设）
         if abs(dur - d) <= 0.35:
             return nm
@@ -223,6 +235,45 @@ def write_state(obj):
         pass
 
 
+def newest_plague_start(known_map):
+    """当前已知 ds 对里最新一份瘟疫 start（duration 指纹 23.7~24.6，免纪元）。"""
+    ps = [v[1] for v in known_map.values() if 23.7 <= v[0] <= 24.6]
+    return max(ps) if ps else None
+
+
+def judge_epoch_jump(med, cur, agree, tape_anchor=None, plague_newest=None,
+                    wall=None, gt_floor=30.0):
+    """纪元跳变闸门 → (verdict, detail)；verdict ∈ {'adopt','track','noise'}。
+
+    ★2026-12-06 定案（watchH 14 次假采纳事故）：旧代码只要「共识 ≥2 且
+      偏离 >90s」就整段采纳，结果冷扫每拍都把陈旧残留对算成「新施放」，
+      med 每次都比 cur 大 ~一个冷扫周期（实测 +90.3/+91.0/+156.4…），
+      采纳后 gt_now 被逐步压小（60→85 一路缩），真帧 left 超 dur+3 被丢、
+      known 又被短 gt 清窗 → 收官产物 cd_mem.json 成 spells={} pairs=0。
+
+    真纪元变更只有两种：
+      ① /reload → GetTime 归零（epoch 大幅跳，gt 同步变很小）
+      ② 重启游戏 → 新会话 epoch = 新墙钟 - 小 gt
+    两者都只能靠「跳变足够大（>3000s）」或「tape 瘟疫回执硬对应复核」
+    与噪声区分；小而持续的增量漂移 = 表噪声，一律拒绝。
+    """
+    if cur is None:
+        return 'adopt', '无基准，首标定'
+    jump = med - cur
+    if abs(jump) <= 60:
+        return 'track', f'微调 {jump:+.1f}s'
+    if tape_anchor is not None and plague_newest is not None and \
+            abs((tape_anchor - plague_newest) - med) <= 8.0:
+        return 'adopt', f'tape 瘟疫回执复核通过 {jump:+.1f}s'
+    if abs(jump) > 3000:
+        return 'adopt', f'GetTime 归零/重启式跳变 {jump:+.1f}s'
+    # ★gt 死区：采纳后 gt 逼近 0 = 纪元不可信（但真 reload/重启已被上面
+    #   大跳变分支放行，所以这里卡住的只可能是噪声）
+    if wall is not None and (wall - med) < gt_floor:
+        return 'noise', f'采纳后 gt={wall - med:.0f}s 不可信（{jump:+.1f}s）'
+    return 'noise', f'拒绝连续漂移 {jump:+.1f}s（无 tape 复核，共识 {agree}）'
+
+
 def watch(seconds):
     t0 = time.time()
     # 纪元种子：最后验证值（03:44:13 共识 59 采纳；其后 SE 簇 292-496 与战斗
@@ -233,6 +284,8 @@ def watch(seconds):
     printed_cand = set()  # 已打印过的学习候选（dur,start）去重
     epochs = [EPOCH_SEED]  # 最近 8 个 GetTime 零点（墙钟）
     baseline_done = False
+    gt_latch = 0.0        # gt_now 单调下界（防假纪元把真帧清窗/丢弃）
+    dropped = 0
     tail_until = 0.0
     last_full = 0.0       # 上次冷扫（全堆）墙钟
     COLD_COMBAT, COLD_IDLE = 90.0, 300.0   # 冷扫间隔：战斗 90s / 脱战 300s
@@ -344,14 +397,18 @@ def watch(seconds):
             med = statistics.median(cands)
             agree = sum(1 for x in cands if abs(x - med) <= 2)
             cur = statistics.median(epochs)
-            if agree >= 2 and abs(med - cur) > 90:
-                # ★≥2：SE 按钮冷却帧只有 ~2 副本（×1 位点×2 处），≥3 永远凑不齐
+            plague_newest = newest_plague_start(known)
+            verdict, detail = judge_epoch_jump(
+                med, cur, agree, tape_last_plague_wall(), plague_newest,
+                wall=wall)
+            if verdict == 'adopt' and agree >= 2:
                 epochs = [med]
-                print(f'[dbl-watch] 纪元跳变采纳 → {med:.1f}（共识 {agree}）',
-                      flush=True)
-            elif cur is not None and abs(med - cur) <= 90:
+                print(f'[dbl-watch] 纪元采纳 → {med:.1f}（{detail}）', flush=True)
+            elif verdict == 'track':
                 epochs.append(med)
                 epochs = epochs[-8:]
+            elif verdict == 'noise' and agree >= 2:
+                print(f'[dbl-watch] 纪元噪声已拦：{detail}', flush=True)
         epoch = statistics.median(epochs)
         gt_now = wall - epoch
         # ── 段2：评估（用裁定后的 gt_now 算 left/门/学习候选）──────────
@@ -364,10 +421,11 @@ def watch(seconds):
                 left = round(anchor - gt_now, 1)     # se: anchor=end
                 cast_t = round(anchor - dur, 3)
             if left > dur + 3:                       # 未来 start 噪声
+                dropped += 1
                 continue
-            nm = spell_for(dur)
+            nm = spell_for(dur, fmt)
             if nm == '星辰碎片' and fmt == 'ds':
-                continue   # ★星辰只写 SE 帧——ds 对里 ~30s 的是拥抱，防误标
+                continue   # 双保险：fmt 门已在 spell_for 内生效
             ent = {'dur': dur, 'start': round(cast_t, 3), 'left': left,
                    'ready': (left <= 0), 'addr': addr, 'fmt': fmt,
                    'seen': round(wall, 1)}
@@ -394,10 +452,11 @@ def watch(seconds):
                         print(f'[learn 候选·SE] dur={dur}s start={ent["start"]} '
                               f'← 刚施放；确认后 learn <技能名> {dur}', flush=True)
         baseline_done = True
-        if gt_now is not None and len(known) > 256:
-            known = {a: v for a, v in known.items() if v[1] >= gt_now - 600}
-        if gt_now is not None and len(se_known) > 256:
-            se_known = {a: v for a, v in se_known.items() if v[1] >= gt_now - 600}
+        gt_latch = max(gt_latch, gt_now)     # 只升不降：假纪元不得清窗
+        if len(known) > 256:
+            known = {a: v for a, v in known.items() if v[1] >= gt_latch - 600}
+        if len(se_known) > 256:
+            se_known = {a: v for a, v in se_known.items() if v[1] >= gt_latch - 600}
         u_se = [e for e in unknown if e.get('fmt') == 'se'][:16]
         u_ds = [e for e in unknown if e.get('fmt') != 'se'][:8]
         write_state({'ts': wall, 'pid': ar.PID, 'combat': c,
@@ -410,7 +469,7 @@ def watch(seconds):
                   f"gt={gt_now:.1f} "
                   f"spells={ {k: v.get('left') for k, v in spells.items()} } "
                   f"gcd={gcd.get('left') if gcd else None} "
-                  f"unknown={len(unknown)}", flush=True)
+                  f"unknown={len(unknown)} drop={dropped}", flush=True)
         time.sleep(max(0.5, (1.0 if active else 3.0) - (time.time() - t1)))
     print('[dbl-watch] 结束', flush=True)
 
