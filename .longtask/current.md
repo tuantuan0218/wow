@@ -139,7 +139,6 @@
 - 测试：`pytest tests` **128 passed**；`preflight` **7 项全绿**（三个缺陷修复已提交）
 - 已完成提交：`e806ce3`（冷却三缺陷）→ `facefed`（事故归档）→ `6cf06b8` → `8a092c7`
   → `4eff4a5` → `本次（331 终局更正）`→ `本条（游戏已停）`
-  → 本条（331 终局更正）
 - **登录态证据已归档**：`archive/shots/`（login_check.png 截图 + General/gx 日志拷贝）
 
 ### 下一步（唯一待办）
