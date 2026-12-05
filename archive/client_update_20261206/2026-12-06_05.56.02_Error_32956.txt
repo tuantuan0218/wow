@@ -1,0 +1,1331 @@
+﻿================================================================================
+World of Warcraft: Retail Build (build 71309)
+
+Exe:      D:\World of Warcraft\_forever_\Wow.exe
+Command:  "D:\World of Warcraft\_forever_\Wow.exe" -launcherlogin -uid wowf 
+Time:     Dec  6, 2026  5:56:02.165 AM
+--------------------------------------------------------------------------------
+
+==============================================================================
+Error: ERROR #134 (0x85100086) Fatal condition!
+Description: Invalid schema WOWSTATIC_12_1_7_71067 for Table StartupFiles
+ProcessID: 32956
+ThreadID: 31056
+------------------------------------------------------------------------------
+
+<Exception.IssueType> Exception
+<ExceptionType> Crash
+<Exception.Summary:>
+ERROR #134 (0x85100086) Fatal condition! Invalid schema WOWSTATIC_12_1_7_71067 for Table StartupFiles
+<:Exception.Summary>
+<Exception.Assertion:>
+DBG-ADDR<00007ff6ee70e073>("Wow.exe")
+DBG-ADDR<00007ff6ee70d6d5>("Wow.exe")
+DBG-ADDR<00007ff6ee70d5bd>("Wow.exe")
+DBG-ADDR<00007ff6ee450088>("Wow.exe")
+DBG-ADDR<00007ff6ee431ad7>("Wow.exe")
+DBG-ADDR<00007ff6ee487cf7>("Wow.exe")
+DBG-ADDR<00007ff6ee42039d>("Wow.exe")
+DBG-ADDR<00007ff6ee516f4a>("Wow.exe")
+<:Exception.Assertion>
+<Exception.HashBlock:>
+DBG-OPTIONS<NoImage NoAddress NoFileLine NoFuncOffset NoDbgAddr>
+ERROR #134
+DBG-ADDR<00007ff6ee70e073>("Wow.exe")
+DBG-ADDR<00007ff6ee70d6d5>("Wow.exe")
+DBG-ADDR<00007ff6ee70d5bd>("Wow.exe")
+DBG-ADDR<00007ff6ee450088>("Wow.exe")
+DBG-ADDR<00007ff6ee431ad7>("Wow.exe")
+DBG-ADDR<00007ff6ee487cf7>("Wow.exe")
+DBG-OPTIONS<>
+<:Exception.HashBlock>
+<EstimatedTrace> No
+<ErrorDescription> Invalid schema WOWSTATIC_12_1_7_71067 for Table StartupFiles
+<Jira.JiraProjectId> 11701
+<Jira.JiraProjectKey> WOW11
+<Exception.ProjectId> 10
+
+------------------------------------------------------------------------------
+<Version> 1.60.1.71309
+<Exception.BuildNumber> 71309
+<Exception.Branch> 1.60.1
+<Exception.WowProject> Camelot
+<Application> World of Warcraft
+<ApplicationType> Client
+
+<Config> Retail
+Type: WoW
+<Executable> Wow.exe
+<Wow.Platform> X64
+<Exception.Platform> Win 10 (x86 64-bit)
+Free Disk Space: 35.17 GB
+Exe Built: Dec  4 2026 10:38:05
+<InitFlags> 0000003F 000003FF 00000000
+App Up Time: 0 days, 0 hours, 0 minutes, 13 seconds
+System Up Time: 2 days, 21 hours, 8 minutes, 36 seconds
+Current Frame: 0
+Current Time: 0
+Current Tick: 0
+<SystemResumes> 0
+<CharLogins> 0
+Number of thread pool threads: 6/6/6 (High/Mid/Low)
+<LauncherName> 
+<Locale.Text> zhCN
+<Locale.Audio> zhCN
+<InputDeviceInterfaceStyle> MKB
+Session Time(hh:mm:ss): 00:00:00
+<SessionTime.Grouping> 00:00:00 - 00:14:59
+Time in World(hh:mm:ss): 00:00:00
+<TimeInWorld.Grouping> 00:00:00 - 00:00:00
+Total Time in World(hh:mm:ss): 00:00:00
+<TotalTimeInWorld.Grouping> 00:00:00 - 00:00:00
+<UsingBlizzardErrorOverrideUrl> Yes
+<CNBuild> Yes
+<Addons.HasAny.Loading> No
+<Addons.HasAny.Loaded> No
+<UIReloads> 0
+<LuaErrors> 0
+<BGDLEnabled> Yes
+<SoundSystem.Restarts> 0
+<LoadingScreen.Enabled> No
+<CombatLogEntry.Current> CombatLogEntry::PushEvent(casterGuidType, targetGuidType): 0, 0
+Number of successful WoWConnections: 0
+Battle Tag: n/a
+Last Known Player: 0000000000000000, (0, 0, 0, 0)
+Selected Player: 0000000000000000
+
+CVar Settings: 
+<CVar.textureFilteringMode> 0
+<CVar.showPhotosensitivityWarning> 0
+<CVar.maxFPSBk> 8
+<CVar.RAIDgroundEffectDist> 200
+<CVar.CACHE-WQST-QuestObjectiveHotfixCount> 0
+<CVar.graphicsEnvironmentDetail> 9
+<CVar.RAIDshadowBlendCascades> 1
+<CVar.Sound_EnableMusic> 0
+<CVar.GxApi> d3d12
+<CVar.shadowMode> 2
+<CVar.raidGraphicsLightMode> 2
+<CVar.Sound_MasterVolume> 1
+<CVar.raidGraphicsTextureResolution> 2
+<CVar.groundEffectDist> 320
+<CVar.graphicsComputeEffects> 0
+<CVar.volumeFogLevel> 0
+<CVar.ffxAntiAliasingMode> 0
+<CVar.plunderstormRealm> 0
+<CVar.RAIDpbrLiquidDetail> 1
+<CVar.shadowBlendCascades> 1
+<CVar.terrainLodDist> 200
+<CVar.playIntroMovie> 1
+<CVar.raidGraphicsProjectedTextures> 1
+<CVar.CACHE-WQST-QuestObjectiveXEffectRecordCount> 160
+<CVar.raidGraphicsOutlineMode> 2
+<CVar.seenAlliedRaceUnlocks> 1
+<CVar.RAIDreflectionMode> 2
+<CVar.CACHE-WQST-QuestV2RecordCount> 7778
+<CVar.reflectionMode> 0
+<CVar.Sound_EnableAmbience> 0
+<CVar.hasSelectedExperiencePreset> 1
+<CVar.graphicsDepthEffects> 1
+<CVar.Sound_EnableSFX> 0
+<CVar.lodObjectCullSize> 14
+<CVar.checkAddonVersion> 0
+<CVar.GxMaxFrameLatency> 2
+<CVar.RAIDparticleDensity> 80
+<CVar.gameTip> 11
+<CVar.spellClutter> 1
+<CVar.RAIDgroundEffectDensity> 48
+<CVar.portal> CN
+<CVar.ClientSettings_HIGH_MEM_FEATURES_BY_API_MASK> 16001,0x0,0x0,0x1ff
+<CVar.raidGraphicsEnvironmentDetail> 6
+<CVar.graphicsPBRLiquidDetail> 0
+<CVar.graphicsQuality> 9
+<CVar.RAIDshadowNumCascades> 3
+<CVar.agentUID> wowf
+<CVar.OutlineEngineMode> 2
+<CVar.RAIDrippleDetail> 1
+<CVar.Sound_AmbienceVolume> 0
+<CVar.RAIDTerrainLodDiv> 512
+<CVar.CACHE-WQST-QuestObjectiveXEffectHotfixCount> 0
+<CVar.raidGraphicsSSAO> 3
+<CVar.raidGraphicsGroundClutter> 6
+<CVar.Sound_EnableErrorSpeech> 0
+<CVar.graphicsProjectedTextures> 1
+<CVar.RAIDsunShafts> 2
+<CVar.engineSurvey> 8
+<CVar.currentGameMode> 14
+<CVar.hideFastLoginLoadingScreen> 0
+<CVar.RAIDhorizonClip> 7000
+<CVar.RAIDgiQuality> 3
+<CVar.CACHE-WGOB-GameObjectsRecordCount> 19046
+<CVar.CACHE-WQST-QuestObjectiveRecordCount> 8945
+<CVar.GxWindowedResolution> 2518x1324
+<CVar.Sound_MusicVolume> 0
+<CVar.showScreenNarrationDialog> 0
+<CVar.spellVisualDensityFilterSetting> 1
+<CVar.raidGraphicsDepthEffects> 3
+<CVar.maxFPS> 65
+<CVar.ClientSettings_RGB10A2_API> 16001,0x0,0x0,0x1ff
+<CVar.horizonStart> 400
+<CVar.Sound_EnableReverb> 0
+<CVar.graphicsParticleDensity> 4
+<CVar.RAIDlodObjectMinSize> 0
+<CVar.entityLodDist> 5
+<CVar.raidGraphicsSpellDensity> 1
+<CVar.rippleDetail> 0
+<CVar.graphicsLightMode> 0
+<CVar.RAIDshadowSoft> 1
+<CVar.lodObjectFadeScale> 150
+<CVar.entityShadowFadeScale> 10
+<CVar.audioLocale> zhCN
+<CVar.physicsLevel> 2
+<CVar.RAIDgraphicsQuality> 6
+<CVar.horizonClip> 3000
+<CVar.RAIDshadowMode> 3
+<CVar.graphicsViewDistance> 0
+<CVar.RAIDlodObjectCullSize> 18
+<CVar.raidGraphicsPBRLiquidDetail> 1
+<CVar.raidGraphicsViewDistance> 6
+<CVar.RAIDweatherDensity> 3
+<CVar.CACHE-WGOB-GameObjectsHotfixCount> 0
+<CVar.shadowTextureSize> 768
+<CVar.graphicsTextureResolution> 2
+<CVar.CACHE-WQST-QuestV2HotfixCount> 1
+<CVar.Sound_MaxCacheSizeInBytes> 67108864
+<CVar.projectedTextures> 1
+<CVar.RAIDfarclip> 7000
+<CVar.wmoLodDist> 250
+<CVar.RAIDshadowTextureSize> 2048
+<CVar.TerrainLodDiv> 384
+<CVar.RAIDentityShadowFadeScale> 25
+<CVar.weatherDensity> 3
+<CVar.Sound_OutputDriverName> System Default
+<CVar.RAIDWaterDetail> 2
+<CVar.graphicsGroundClutter> 9
+<CVar.farclip> 3000
+<CVar.doodadLodScale> 150
+<CVar.textLocale> zhCN
+<CVar.RAIDrefraction> 2
+<CVar.graphicsLiquidDetail> 0
+<CVar.Sound_EnablePingSounds> 0
+<CVar.raidGraphicsComputeEffects> 3
+<CVar.graphicsShadowQuality> 1
+<CVar.GxMaximize> 0
+<CVar.RenderScale> 1
+<CVar.ClientSettings_WORK_OPTIMS_BY_API_MASK> 16001,0xe,0x0,0x1ff
+<CVar.GxAdapter> NVIDIA GeForce RTX 2070 [1]
+<CVar.RAIDwmoLodDist> 400
+<CVar.graphicsOutlineMode> 2
+<CVar.accessibilityScreenNarrationEnabled> 0
+<CVar.pingCategoryTutorialShown> 1
+<CVar.useMaxFPSBk> 0
+<CVar.Sound_NumChannels> 20
+<CVar.raidGraphicsShadowQuality> 4
+<CVar.RAIDprojectedTextures> 1
+<CVar.shadowNumCascades> 3
+<CVar.groundEffectDensity> 48
+<CVar.RAIDSSAO> 3
+<CVar.ResampleQuality> 0
+<CVar.engineSurveyPatch> 16001
+<CVar.raidGraphicsParticleDensity> 3
+<CVar.RAIDhorizonStart> 1900
+<CVar.perksActivitiesPendingCompletion> v21
+<CVar.graphicsSSAO> 0
+<CVar.lastAddonVersion> 16001
+<CVar.graphicsSpellDensity> 0
+<CVar.RAIDOutlineEngineMode> 2
+<CVar.cameraFov> 90
+<CVar.RenderFormat> 1
+<CVar.hwDetect> 0
+<CVar.videoOptionsVersion> 54
+<CVar.RAIDterrainLodDist> 500
+<CVar.raidGraphicsLiquidDetail> 2
+<CVar.vsync> 0
+
+----------------------------------------
+Installation settings:
+----------------------------------------
+UID:  wowf
+Expansion Level: 0
+PTR: 0
+Beta: 0
+ProductCode: 'WoW'
+
+----------------------------------------
+               GxInfo
+----------------------------------------
+No GX Device Created
+<GxRestarts> 0
+<GxFailedFrameStartRestarts> 0
+<GxDeviceLostCount> 0
+<RTShadows> 0
+<BlocklistedDriverWarningShown> No
+
+----------------------------------------
+Streaming diagnostics (Errors):
+----------------------------------------
+----------------------------------------
+
+Streaming Errors Count: 0
+<Streaming.Errors> No
+
+----------------------------------------
+Streaming diagnostics (Info):
+----------------------------------------
+Adding server node 0. Server 'blzdist-wow.necdn.leihuo.netease.com' | Address '39.134.147.115'
+Adding server node 1. Server 'blzdist-wow.necdn.leihuo.netease.com' | Address '39.136.60.235'
+Adding server node 2. Server 'blzdist-wow.necdn.leihuo.netease.com' | Address '39.136.60.236'
+Adding server node 3. Server 'blzdist-wow.necdn.leihuo.netease.com' | Address '39.136.30.106'
+Adding server node 4. Server 'blzdist-wow.necdn.leihuo.netease.com' | Address '39.134.147.113'
+DNS resolution completed in 28ms.
+Downloading config with key 3ca57fe7319a297346440e4d2a03a0cd. Existing file is missing or invalid.
+Scanning for KMT sequence numbers.
+----------------------------------------
+
+Locally overridden files
+    -22 : D:\World of Warcraft\_forever_\Cache\URLTextures\4.png
+     -2 : D:\World of Warcraft\_forever_\2026-11-23 00.12.47 exception-failed - 6108.txt
+   -116 : D:\World of Warcraft\_forever_\Fonts\615960.slugo
+    -14 : D:\World of Warcraft\_forever_\Cache\TitleIcons\a72103e6c80f871d614d79237c6796fc75802d3ff8cb2bc687ed3285570b90af.png
+   -121 : D:\World of Warcraft\_forever_\Fonts\615974.slug
+    -23 : D:\World of Warcraft\_forever_\Cache\URLTextures\5.png
+    -24 : D:\World of Warcraft\_forever_\Cache\URLTextures\6.png
+    -21 : D:\World of Warcraft\_forever_\Cache\URLTextures\3.png
+   -120 : D:\World of Warcraft\_forever_\Fonts\615971.slug
+    -17 : D:\World of Warcraft\_forever_\Cache\TitleIcons\TitleIconsIndex.json
+   -115 : D:\World of Warcraft\_forever_\Fonts\615960.slug
+    -11 : D:\World of Warcraft\_forever_\Cache\TitleIcons\31286255cc05f4509c87e09cde02df40e78b870873f3e3354b90a2dd28e15cb0.png
+    -19 : D:\World of Warcraft\_forever_\Cache\URLTextures\1.png
+    -25 : D:\World of Warcraft\_forever_\Cache\URLTextures\lockfile.lock
+    -12 : D:\World of Warcraft\_forever_\Cache\TitleIcons\6362ed5e723d65a69c79519951fead8e3a408d2fa11dc673acc8a28b4190a1af.png
+    -15 : D:\World of Warcraft\_forever_\Cache\TitleIcons\be2c0ac361624a41bf18d00fbf4e61c206e9482983150f06b4e557976b0c3fe1.png
+     -4 : D:\World of Warcraft\_forever_\Cache\Avatar\Group\74.jpg
+    -13 : D:\World of Warcraft\_forever_\Cache\TitleIcons\68fcd2137fc4834b92f318dc51c161e2211c454f6c8dafc03e9406ec4b9113c3.png
+     -9 : D:\World of Warcraft\_forever_\Cache\TitleIcons\268465f985233f504c8101f946ece79c8d3e518913aabdc09ff94f5aca429b71.png
+    -16 : D:\World of Warcraft\_forever_\Cache\TitleIcons\c58f2d994a6ee537901c5b6e68f575273d4ef82f7318407f7e7b8d1964dbbf5f.png
+    -10 : D:\World of Warcraft\_forever_\Cache\TitleIcons\2c99bebf1d13951211ae80d735a64ffe0b66f676d81561e46ea27187843ee043.png
+     -8 : D:\World of Warcraft\_forever_\Cache\TitleIcons\25b2afa8a57a757e4df933979bd8c5da996e3efb576b3ea942210f12f1e403c0.png
+   -118 : D:\World of Warcraft\_forever_\Fonts\615968.slug
+    -20 : D:\World of Warcraft\_forever_\Cache\URLTextures\2.png
+   -119 : D:\World of Warcraft\_forever_\Fonts\615970.slug
+   -117 : D:\World of Warcraft\_forever_\Fonts\615965.slug
+     -3 : D:\World of Warcraft\_forever_\Cache\Avatar\Group\1.jpg
+    -18 : D:\World of Warcraft\_forever_\Cache\URLTextures\0.png
+     -7 : D:\World of Warcraft\_forever_\Cache\TitleIcons\09dbf2bd4f836f95123e02392657828a56eb20d6258ce79070eebfb4dbdd510b.png
+     -1 : D:\World of Warcraft\_forever_\.flavor.info
+   -122 : D:\World of Warcraft\_forever_\Fonts\615974.slugo
+     -6 : D:\World of Warcraft\_forever_\Cache\Avatar\Group\Index.json
+     -5 : D:\World of Warcraft\_forever_\Cache\Avatar\Group\CacheInfo.json
+----------------------------------------
+
+-----------------------------------------
+DBG-DATA<
+
+>
+----------------------------------------
+
+
+00007ff6f5dcf500 - 3150528
+
+
+----------------------------------------
+Info stack for thread with exception (31056)
+waEventType: 43
+----------------------------------------
+
+----------------------------------------
+Recent Allocation Failures
+------------------------------------------------------------------------------
+
+----------------------------------------
+Registers
+----------------------------------------
+
+RAX=00007FFE05BA4A00  RCX=0000001435BCA7B0  RDX=0000000000000020  RBX=0000000000000001
+RSP=0000001435BCB5B0  RBP=0000000000000010  RSI=00007FF6F4363720  RDI=0000014152C42B90
+R8 =0000000000000070  R9 =0000000000000080  R10=9FEF238C467483E9  R11=00007FF6F23A84AF
+R12=0000000000000026  R13=0FFFFFFFFFFFFFF0  R14=00007FF6F354C190  R15=0000014152C42B98
+RIP=00007FF6EE70E073  CSR=00001FA0          FLG=00000206
+CS =0033      DS =002B      ES =002B      SS =002B      FS =0053      GS =002B
+
+XMM0 =00000000000000000000000000000000  XMM1 =00000000000000000000000000000000
+XMM2 =1BCC00001BC400001BBC00001BB40000  XMM3 =1C0C00001C0400001BFC00001BF40000
+XMM4 =1C4C00001C4400001C3C00001C340000  XMM5 =00001DB000001DAF00001C9300001C91
+XMM6 =00000000000000000000000001000001  XMM7 =00000000000000000000000000000000
+XMM8 =00000000000000000000000000000000  XMM9 =00000000000000000000000000000000
+XMM10=00000000000000000000000000000000  XMM11=00000000000000000000000000000000
+XMM12=00000000000000000000000000000000  XMM13=00000000000000000000000000000000
+XMM14=00000000000000000000000000000000  XMM15=00000000000000000000000000000000
+CSR=00001FA0  MSK=0000FFFF
+
+----------------------------------------
+Stack Trace (Manual)
+----------------------------------------
+
+--- Thread ID: 31056 [Current Thread] ---
+DBG-ADDR<00007ff6ee70e073>("Wow.exe")
+DBG-ADDR<00007ff6ee70d6d5>("Wow.exe")
+DBG-ADDR<00007ff6ee70d5bd>("Wow.exe")
+DBG-ADDR<00007ff6ee450088>("Wow.exe")
+DBG-ADDR<00007ff6ee431ad7>("Wow.exe")
+DBG-ADDR<00007ff6ee487cf7>("Wow.exe")
+DBG-ADDR<00007ff6ee42039d>("Wow.exe")
+DBG-ADDR<00007ff6ee516f4a>("Wow.exe")
+DBG-ADDR<00007ff6f21a063e>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 10776 ---
+DBG-ADDR<00007ffe05f910e4>("ntdll.dll")
+DBG-ADDR<00007ffe05f3d407>("ntdll.dll")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 34352 ---
+DBG-ADDR<00007ffe05f910e4>("ntdll.dll")
+DBG-ADDR<00007ffe05f3d407>("ntdll.dll")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 37876 ---
+DBG-ADDR<00007ffe05f910e4>("ntdll.dll")
+DBG-ADDR<00007ffe05f3d407>("ntdll.dll")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 28220 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f55621>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee89>("KERNELBASE.dll")
+DBG-ADDR<00007ffdd1a2da88>("tsf-oime-core.dll")
+DBG-ADDR<00007ffdd1a2a6ec>("tsf-oime-core.dll")
+DBG-ADDR<00007ffdd1a2a5ac>("tsf-oime-core.dll")
+DBG-ADDR<00007ffdd19c6cb3>("tsf-oime-core.dll")
+DBG-ADDR<00007ffdd19d3255>("tsf-oime-core.dll")
+DBG-ADDR<00007ffdd19d2c59>("tsf-oime-core.dll")
+DBG-ADDR<00007ffdd1ad2747>("tsf-oime-core.dll")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 5700 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f55621>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee89>("KERNELBASE.dll")
+DBG-ADDR<00007ffdd1a2da88>("tsf-oime-core.dll")
+DBG-ADDR<00007ffdd1a2a73c>("tsf-oime-core.dll")
+DBG-ADDR<00007ffdd1a2a5eb>("tsf-oime-core.dll")
+DBG-ADDR<00007ffdd19efe1a>("tsf-oime-core.dll")
+DBG-ADDR<00007ffdd19d3255>("tsf-oime-core.dll")
+DBG-ADDR<00007ffdd19d2c59>("tsf-oime-core.dll")
+DBG-ADDR<00007ffdd1ad2747>("tsf-oime-core.dll")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 35328 ---
+DBG-ADDR<00007ffe05f8e1a4>("ntdll.dll")
+DBG-ADDR<00007ffe03bc0d10>("KERNELBASE.dll")
+DBG-ADDR<00007ffe055d0c86>("combase.dll")
+DBG-ADDR<00007ffe055d0b00>("combase.dll")
+DBG-ADDR<00007ffe055d0910>("combase.dll")
+DBG-ADDR<00007ffe055d0899>("combase.dll")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 23840 ---
+DBG-ADDR<00007ffe05f910e4>("ntdll.dll")
+DBG-ADDR<00007ffe05f3d407>("ntdll.dll")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 37524 ---
+DBG-ADDR<00007ffe05f910e4>("ntdll.dll")
+DBG-ADDR<00007ffe05f3d407>("ntdll.dll")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 15984 ---
+DBG-ADDR<00007ffe05f8dcd4>("ntdll.dll")
+DBG-ADDR<00007ffe03bb62de>("KERNELBASE.dll")
+DBG-ADDR<00007ffdf8187655>("COMCTL32.dll")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 5112 ---
+DBG-ADDR<00007ffe05f8d774>("ntdll.dll")
+DBG-ADDR<00007ffe02cb10ab>("mswsock.dll")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 11184, Name: WowConnWork 0 ---
+DBG-ADDR<00007ffe05f8d6d4>("ntdll.dll")
+DBG-ADDR<00007ffe03b8b6ae>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f048dc61>("Wow.exe")
+DBG-ADDR<00007ff6f048d5ec>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 20232, Name: WowConnMain ---
+DBG-ADDR<00007ffe05f8d6d4>("ntdll.dll")
+DBG-ADDR<00007ffe02cb8c5c>("mswsock.dll")
+DBG-ADDR<00007ffe02cc003e>("mswsock.dll")
+DBG-ADDR<00007ffe05c616f7>("WS2_32.dll")
+DBG-ADDR<00007ff6f048bf08>("Wow.exe")
+DBG-ADDR<00007ff6f048d61d>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 34312, Name: NetThread 0 ---
+DBG-ADDR<00007ffe05f8d6d4>("ntdll.dll")
+DBG-ADDR<00007ffe03b8b6ae>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14bca3b>("Wow.exe")
+DBG-ADDR<00007ff6f14bc158>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 36604, Name: bs Network ---
+DBG-ADDR<00007ffe05f8d6d4>("ntdll.dll")
+DBG-ADDR<00007ffe02cb8c5c>("mswsock.dll")
+DBG-ADDR<00007ffe02cc003e>("mswsock.dll")
+DBG-ADDR<00007ffe05c616f7>("WS2_32.dll")
+DBG-ADDR<00007ff6f14bb341>("Wow.exe")
+DBG-ADDR<00007ff6f14bc17d>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 21660, Name: bs Resolver ---
+DBG-ADDR<00007ffe05f8d6d4>("ntdll.dll")
+DBG-ADDR<00007ffe03b8b6ae>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14bd65f>("Wow.exe")
+DBG-ADDR<00007ff6f14bd57d>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 29364, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 23848, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 37460, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 21456, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 20888, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 17468, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 31900, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 14160, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 12324, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 22176, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 34516, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 37792, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 35556, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 25676, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 24904, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 16108, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 29908, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 34376, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 21448, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 22116, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 27424, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 26280, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 10664, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 8356, Name: cxplat_worker ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f14c26d0>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 34088, Name: ThreadPool Low 0 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 32908, Name: ThreadPool Low 1 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 7744, Name: ThreadPool Low 2 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 28388, Name: ThreadPool Low 3 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 2504, Name: ThreadPool Low 4 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 33076, Name: ThreadPool Low 5 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 1196, Name: ThreadPool Mid 0 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 18732, Name: ThreadPool Mid 1 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 24764, Name: ThreadPool Mid 2 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 8172, Name: ThreadPool Mid 3 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 21440, Name: ThreadPool Mid 4 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 7384, Name: ThreadPool Mid 5 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 37056, Name: ThreadPool High 0 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 23376, Name: ThreadPool High 1 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 35132, Name: ThreadPool High 2 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 28384, Name: ThreadPool High 3 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 1128, Name: ThreadPool High 4 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 35168, Name: ThreadPool High 5 ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f54d9d>("ntdll.dll")
+DBG-ADDR<00007ffe05f54c52>("ntdll.dll")
+DBG-ADDR<00007ffe05f54963>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee3f>("KERNELBASE.dll")
+DBG-ADDR<00007ff6ee51c1fa>("Wow.exe")
+DBG-ADDR<00007ff6f1d07295>("Wow.exe")
+DBG-ADDR<00007ff6f1d07773>("Wow.exe")
+DBG-ADDR<00007ff6ee47cd5b>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 24052, Name: WowDownloadDispatcher 1 ---
+DBG-ADDR<00007ffe05f8d6d4>("ntdll.dll")
+DBG-ADDR<00007ffe02cb8c5c>("mswsock.dll")
+DBG-ADDR<00007ffe02cc003e>("mswsock.dll")
+DBG-ADDR<00007ffe05c616f7>("WS2_32.dll")
+DBG-ADDR<00007ff6f22799b4>("Wow.exe")
+DBG-ADDR<00007ff6f226aaba>("Wow.exe")
+DBG-ADDR<00007ff6f226ade9>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 30088, Name: AIO Thread ---
+DBG-ADDR<00007ffe05f90484>("ntdll.dll")
+DBG-ADDR<00007ffe03c983a4>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f1ae6382>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 27404, Name: TACT Task Thread ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f55621>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee89>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f1a4a829>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 24856, Name: TACT Task Thread ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f55621>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee89>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f1a4a829>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+--- Thread ID: 24168, Name: TACT Curl Downloader Thread ---
+DBG-ADDR<00007ffe05f91084>("ntdll.dll")
+DBG-ADDR<00007ffe05f55621>("ntdll.dll")
+DBG-ADDR<00007ffe03bdee89>("KERNELBASE.dll")
+DBG-ADDR<00007ff6f1a7914e>("Wow.exe")
+DBG-ADDR<00007ff6ee51a191>("Wow.exe")
+DBG-ADDR<00007ff6f21c0cb8>("Wow.exe")
+DBG-ADDR<00007ffe05b97374>("KERNEL32.DLL")
+DBG-ADDR<00007ffe05f3cc91>("ntdll.dll")
+
+----------------------------------------
+Loaded Modules
+----------------------------------------
+
+<Exception.DebugModules:>
+DBG-MODULE<00007ff6ee140000 088EB000 "Wow.exe" "Wow-China.pdb" 0 {5d346004-5a16-47c5-bb1490c4ebd63dff} 1 1796410019>
+DBG-MODULE<00007ffda9900000 0001E000 "MSACM32.dll" "msacm32.pdb" 0 {d6ef6ec2-2ee5-13d3-9904a73c6579ff56} 1 2129323861>
+DBG-MODULE<00007ffdd1470000 001ED000 "dbghelp.dll" "dbghelp.pdb" 0 {3938bc66-7b44-3ac6-b567a005fa02bf7d} 1 4157504169>
+DBG-MODULE<00007ffdd1660000 00338000 "doubaoime-rpc-new.dll" "doubaoime-rpc-new.pdb" 0 {dae5b86a-eebc-469c-9264baf0a2a1554c} 2 1791546812>
+DBG-MODULE<00007ffdd19a0000 00227000 "tsf-oime-core.dll" "tsf-oime-core.pdb" 0 {27072276-fe96-431f-992f4cc4833fcb65} 8 1791547130>
+DBG-MODULE<00007ffdd55b0000 0000D000 "atlthunk.dll" "atlthunk.pdb" 0 {4e9b31ba-614c-4509-f9063cbedc7da16a} 1 2969072785>
+DBG-MODULE<00007ffdd5e50000 00026000 "winmmbase.dll" "WINMMBASE.pdb" 0 {6362ba6a-afe3-0572-60465e01af1bae91} 1 2953835666>
+DBG-MODULE<00007ffddc3d0000 00034000 "dbgcore.DLL" "dbgcore.pdb" 0 {f9d910e7-e85e-e485-26a79384367f872c} 1 3169675796>
+DBG-MODULE<00007ffddfdd0000 000EE000 "tsf-oime.dll" "tsf-oime.pdb" 0 {5a1dde70-36ea-415a-8608c6c137602478} 1 1788844001>
+DBG-MODULE<00007ffddff90000 00015000 "mskeyprotect.dll" "mskeyprotect.pdb" 0 {4f3db77c-c1bb-9f48-5f5310222d9250c0} 1 3166671533>
+DBG-MODULE<00007ffde01c0000 00026000 "ncryptsslp.dll" "ncryptsslp.pdb" 0 {f60a65ad-4a67-8d90-c2a187d305e0223a} 1 1175280820>
+DBG-MODULE<00007ffde06f0000 00045000 "icm32.dll" "icm32.pdb" 0 {2a4a9e7d-9e24-ef29-21b55d851255327b} 1 574577621>
+DBG-MODULE<00007ffde0790000 00095000 "DUser.dll" "DUser.pdb" 0 {c63fddc9-ac0e-6ab2-8f1d2e0c5eee99c1} 1 222694269>
+DBG-MODULE<00007ffdeb320000 000F9000 "textinputframework.dll" "TextInputFramework.pdb" 0 {54bbdd61-d18a-78ec-dcc75f0b211a0d34} 1 3019885309>
+DBG-MODULE<00007ffded9b0000 0000C000 "secur32.dll" "secur32.pdb" 0 {9a9de8af-1605-46e7-1c548720e68480ea} 1 375452782>
+DBG-MODULE<00007ffdf3590000 00080000 "fwpuclnt.dll" "fwpuclnt.pdb" 0 {35e10ae9-6ca6-c56f-bf180029f5ea1cc7} 1 1837964080>
+DBG-MODULE<00007ffdf36d0000 00027000 "WINMM.dll" "winmm.pdb" 0 {8d40e7a5-2f1c-62df-7f80732b0cd76ad8} 1 3573091665>
+DBG-MODULE<00007ffdf40a0000 000AC000 "TextShaping.dll" "TextShaping.pdb" 0 {260b9e79-83f0-9b5e-b89ffc677e694b5f} 1 3719025828>
+DBG-MODULE<00007ffdf7ed0000 00066000 "Oleacc.dll" "oleacc.pdb" 0 {2ee2a81c-3901-592b-3d06d7af2f31a212} 1 4130496952>
+DBG-MODULE<00007ffdf8010000 0029B000 "COMCTL32.dll" "comctl32.pdb" 0 {02de0de9-58c2-ca9b-d02398df79cda2cb} 1 2862720680>
+DBG-MODULE<00007ffdfb3e0000 0000A000 "VERSION.dll" "version.pdb" 0 {7cf22ba8-f86c-4c20-b463d4c0f40c4528} 1 4222592428>
+DBG-MODULE<00007ffdfc870000 00011000 "ColorAdapterClient.dll" "ColorAdapterClient.pdb" 0 {28bd09aa-cb01-73c0-78cb8a2943961d1c} 1 3379326563>
+DBG-MODULE<00007ffdfc890000 000AE000 "mscms.dll" "mscms.pdb" 0 {aae67a09-e2de-354e-9c051aa918ac6d8f} 1 657366539>
+DBG-MODULE<00007ffdfd460000 0010A000 "WINHTTP.dll" "winhttp.pdb" 0 {ca686425-4e2d-45e6-91ba6fde768006e4} 1 3167996649>
+DBG-MODULE<00007ffdfdc30000 00017000 "dhcpcsvc6.DLL" "dhcpcsvc6.pdb" 0 {bafb965b-d36b-29f8-30df0aa061d70029} 1 526470112>
+DBG-MODULE<00007ffdfdce0000 0001E000 "dhcpcsvc.DLL" "dhcpcsvc.pdb" 0 {5da60967-d766-222b-0f184d6ca98d8c81} 1 2289792221>
+DBG-MODULE<00007ffdfe750000 00157000 "wintypes.dll" "WinTypes.pdb" 0 {5620f2af-f08a-b8b7-c9834bb72d3f0ef7} 1 3380996020>
+DBG-MODULE<00007ffdff050000 0035B000 "CoreUIComponents.dll" "CoreUIComponents.pdb" 0 {ebb65f7c-d1b1-9225-cd47b85a7977fb0f} 1 240915949>
+DBG-MODULE<00007ffdff4b0000 000F2000 "CoreMessaging.dll" "CoreMessaging.pdb" 0 {0885e595-aef0-174f-59ab540d259fe9a5} 1 2507860431>
+DBG-MODULE<00007ffdff940000 00014000 "WTSAPI32.dll" "wtsapi32.pdb" 0 {46130ad6-5faf-de50-11322ebdcf80a4b8} 1 1255114429>
+DBG-MODULE<00007ffdffdf0000 001B6000 "windowscodecs.dll" "WindowsCodecs.pdb" 0 {927b3a8a-5c55-bcff-615fb568dacb7c14} 1 1512256461>
+DBG-MODULE<00007ffe00040000 0009E000 "uxtheme.dll" "UxTheme.pdb" 0 {7799b38b-b189-69a9-314f3e77045c0d99} 1 3697381598>
+DBG-MODULE<00007ffe004c0000 0002E000 "dwmapi.dll" "dwmapi.pdb" 0 {87e208db-ecf2-ee56-a2131fb16d66c369} 1 441157352>
+DBG-MODULE<00007ffe01320000 007A6000 "windows.storage.dll" "Windows.Storage.pdb" 0 {d7b3b714-bf39-efaa-71e813c1dca2b97d} 1 2412973925>
+DBG-MODULE<00007ffe01d90000 00012000 "kernel.appcore.dll" "Kernel.Appcore.pdb" 0 {ff889849-5a82-a376-24b4a1fdf19e2a5d} 1 1990571354>
+DBG-MODULE<00007ffe02470000 0009A000 "schannel.DLL" "schannel.pdb" 0 {1b1c64af-9acb-3b6c-fe9b6b8f06444981} 1 665150360>
+DBG-MODULE<00007ffe027b0000 00033000 "ntmarta.dll" "ntmarta.pdb" 0 {ea2cf37b-62c3-5e0e-474e90c86b62abf3} 1 4265087599>
+DBG-MODULE<00007ffe02940000 0003B000 "IPHLPAPI.DLL" "iphlpapi.pdb" 0 {a4fba977-f998-ae39-64d66d07b5137dd0} 1 2839987204>
+DBG-MODULE<00007ffe02990000 000CB000 "DNSAPI.dll" "dnsapi.pdb" 0 {dac987e3-4bb2-82c9-40d6c1c9b70565d6} 1 25748694>
+DBG-MODULE<00007ffe02cb0000 0006A000 "mswsock.dll" "mswsock.pdb" 0 {9b5d6419-3297-9b8f-64e2086379cbdbd8} 1 2624211531>
+DBG-MODULE<00007ffe02f80000 0002B000 "Wldp.dll" "WLDP.pdb" 0 {2145a8c2-0ee3-361d-b838919f93fe2280} 1 4253344230>
+DBG-MODULE<00007ffe02fb0000 0003B000 "NTASN1.dll" "ntasn1.pdb" 0 {33f26aad-9623-ffca-8326dc8d678525ef} 1 3123099714>
+DBG-MODULE<00007ffe02ff0000 00027000 "ncrypt.dll" "ncrypt.pdb" 0 {47518f3e-9ec3-0520-7ffd6ca1d26c87d9} 1 3998071907>
+DBG-MODULE<00007ffe03110000 00012000 "MSASN1.dll" "msasn1.pdb" 0 {98f62b5c-b15d-cdd0-403fd9accc840c48} 1 542995476>
+DBG-MODULE<00007ffe03400000 0002E000 "USERENV.dll" "userenv.pdb" 0 {536991fe-f40c-1260-606eb0595e104475} 1 1800799979>
+DBG-MODULE<00007ffe03430000 00032000 "SSPICLI.DLL" "sspicli.pdb" 0 {dcc49f93-2963-3f74-0d21967020a02781} 1 1151156676>
+DBG-MODULE<00007ffe03490000 00024000 "profapi.dll" "profapi.pdb" 0 {41aea2de-41f9-7ce9-7db21c30d1af97be} 1 930239144>
+DBG-MODULE<00007ffe03560000 0011A000 "gdi32full.dll" "gdi32full.pdb" 0 {4c993402-3fc7-dfb8-065ab2b1480ccc13} 1 3383161880>
+DBG-MODULE<00007ffe03680000 0004E000 "cfgmgr32.dll" "cfgmgr32.pdb" 0 {6ff91d10-04ef-0d79-d6c794a8a9fc5f95} 1 517898589>
+DBG-MODULE<00007ffe036d0000 00022000 "win32u.dll" "win32u.pdb" 0 {48a53a63-8b50-adfa-4c1794ae2056430f} 1 3760910660>
+DBG-MODULE<00007ffe03700000 00082000 "bcryptPrimitives.dll" "bcryptprimitives.pdb" 0 {90251812-8447-0d29-7546974ad8e6867a} 1 3309379821>
+DBG-MODULE<00007ffe03790000 00027000 "bcrypt.dll" "bcrypt.pdb" 0 {f96511d6-6b4b-db38-d03083796c35348d} 1 2220160889>
+DBG-MODULE<00007ffe037c0000 0015D000 "CRYPT32.dll" "crypt32.pdb" 0 {f0dc6897-f47d-dd22-a3b6a832185920b3} 1 1407027447>
+DBG-MODULE<00007ffe03920000 0009D000 "msvcp_win.dll" "msvcp_win.pdb" 0 {05c9daa5-0c56-25a8-a54295b732954b3f} 1 958749903>
+DBG-MODULE<00007ffe03a70000 00100000 "ucrtbase.dll" "ucrtbase.pdb" 0 {152b3c4f-5e1c-e0fe-6bc36e9f0f2b10e6} 1 735529151>
+DBG-MODULE<00007ffe03b70000 002F7000 "KERNELBASE.dll" "kernelbase.pdb" 0 {bb11a313-545d-3314-b73e1220f0d2f71a} 1 3668366963>
+DBG-MODULE<00007ffe03e70000 00073000 "WINTRUST.dll" "wintrust.pdb" 0 {6075ef53-b039-52ce-35bea8b1b6708f32} 1 3496974433>
+DBG-MODULE<00007ffe03ef0000 00008000 "NSI.dll" "nsi.pdb" 0 {cb87a968-7ba1-6b3e-ce4bb9937bcf8e25} 1 1877205568>
+DBG-MODULE<00007ffe04190000 00771000 "SHELL32.dll" "shell32.pdb" 0 {a192bf21-ec86-9d2c-ab600e31d39a3b50} 1 2187790232>
+DBG-MODULE<00007ffe04990000 00470000 "SETUPAPI.dll" "setupapi.pdb" 0 {986d3a79-c4c5-37f6-cb446f4880a9443d} 1 1214232368>
+DBG-MODULE<00007ffe04e00000 00126000 "RPCRT4.dll" "rpcrt4.pdb" 0 {c3b2920b-4f96-cd1e-5319d516e511ef84} 1 961676557>
+DBG-MODULE<00007ffe04f30000 000D6000 "OLEAUT32.dll" "oleaut32.pdb" 0 {82e9ce9d-94c2-2142-57f164fbe42a5386} 1 446957161>
+DBG-MODULE<00007ffe05010000 0019D000 "USER32.dll" "user32.pdb" 0 {86dbaa70-7d21-05e1-f66a1fa903155194} 1 3441097917>
+DBG-MODULE<00007ffe051e0000 000B1000 "ADVAPI32.dll" "advapi32.pdb" 0 {930be141-4d87-c651-0918d260187c73ce} 1 4166620877>
+DBG-MODULE<00007ffe05300000 0009E000 "msvcrt.dll" "msvcrt.pdb" 0 {8b2b6de1-a92e-0b58-393d58eaad2f3b48} 1 1926962198>
+DBG-MODULE<00007ffe054a0000 0005B000 "SHLWAPI.dll" "shlwapi.pdb" 0 {62c13d0e-2ca2-9b8d-4008829ed33d248a} 1 4184714261>
+DBG-MODULE<00007ffe05500000 00353000 "combase.dll" "combase.pdb" 0 {2512f441-f9c6-359b-6c3f1e527b0143d4} 1 2578520179>
+DBG-MODULE<00007ffe05860000 00116000 "msctf.dll" "msctf.pdb" 0 {9ba52128-6777-5661-cbb243215ca87990} 1 2092649775>
+DBG-MODULE<00007ffe05980000 0002B000 "GDI32.dll" "gdi32.pdb" 0 {b1b36eed-1f78-e369-b1162b0b28cf38c5} 1 2413768611>
+DBG-MODULE<00007ffe059b0000 0009F000 "sechost.dll" "sechost.pdb" 0 {766491c4-ffc6-6c2e-71fc2c9db41fed9f} 1 2117042745>
+DBG-MODULE<00007ffe05a50000 0012B000 "ole32.dll" "ole32.pdb" 0 {ec50d49a-bd40-2114-3339840a6a79e8ab} 1 3027539004>
+DBG-MODULE<00007ffe05b80000 000C2000 "KERNEL32.DLL" "kernel32.pdb" 0 {e60143c7-e09e-2752-8f0de830b5244aa3} 1 1829440885>
+DBG-MODULE<00007ffe05c50000 0006B000 "WS2_32.dll" "ws2_32.pdb" 0 {c4af2923-bb87-0634-6f027c3a7631e89f} 1 2047685052>
+DBG-MODULE<00007ffe05cc0000 0002F000 "IMM32.DLL" "imm32.pdb" 0 {b8715f28-af2d-fe55-49bfebd75d06a216} 1 770155462>
+DBG-MODULE<00007ffe05cf0000 000AD000 "Shcore.dll" "shcore.pdb" 0 {ce3bddf7-3207-062c-6f94dc92866baad7} 1 3935605997>
+DBG-MODULE<00007ffe05e00000 000A9000 "clbcatq.dll" "CLBCatQ.pdb" 0 {99bc9508-417e-f9fc-9a540b16f80b77f1} 1 97696835>
+DBG-MODULE<00007ffe05ef0000 001F9000 "ntdll.dll" "ntdll.pdb" 0 {de6d8dea-f14b-c385-e14d71f138cf8ad7} 1 3129057917>
+<:Exception.DebugModules>
+
+----------------------------------------
+System Info
+----------------------------------------
+
+<CPU Vendor> GenuineIntel
+<CPU Update Revision> 0x107
+<BaseBoardManufacturer> Colorful Technology And Development Co.,LTD
+<BaseBoardProduct> H610M-E M.2
+<BaseBoardVersion> V20
+<BiosMajorRelease> 5
+<BiosMinorRelease> 27
+<BIOSReleaseDate> 11/24/2022
+<BIOSVendor> American Megatrends International, LLC.
+<BIOSVersion> 5.27
+
+<AppDriveType> Solid State
+<AppDriveBusProtocol> NVMe
+<AppDriveLogicalSectorSize> 512
+<AppDrivePhysicalSectorSize> 4096
+
+------------------------------------------------------------------------------
+Percent memory used:    60
+Total physical memory:  68552581120 (63.84G)
+Free physical memory:   27209838592 (25.34G)
+Total Page file:        77142515712 (71.84G)
+Free Page file:         27853352960 (25.94G)
+Total virtual memory:   140737488224256 (128.00T)
+Free virtual memory:    140731856416768 (127.99T)
+<Memory.HighLoad> No
+<Memory.LowPageFile> No
+--------------------------------------------------------------------------------
+Working Set Size:       800354304 (763.28M)
+Peak Working Set Size:  891981824 (850.66M)
+Pagefile Usage:         768200704 (732.61M)
+Peak Pagefile Usage:    858308608 (818.55M)
+Page Fault Count:       351260
+Quota Paged Pool Usage:           956832 (934.41K)
+Quota Peak Paged Pool Usage:      973384 (950.57K)
+Quota Non-Paged Pool Usage:       57424 (56.08K)
+Quota Peak Non-Paged Pool Usage:  58032 (56.67K)
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+Module [Wow.exe                       ] (136.92M)
+Module [MSACM32.dll                   ] (120.00K)
+Module [dbghelp.dll                   ] (1.93M)
+Module [doubaoime-rpc-new.dll         ] (3.22M)
+Module [tsf-oime-core.dll             ] (2.15M)
+Module [atlthunk.dll                  ] (52.00K)
+Module [winmmbase.dll                 ] (152.00K)
+Module [dbgcore.DLL                   ] (208.00K)
+Module [tsf-oime.dll                  ] (952.00K)
+Module [mskeyprotect.dll              ] (84.00K)
+Module [ncryptsslp.dll                ] (152.00K)
+Module [icm32.dll                     ] (276.00K)
+Module [DUser.dll                     ] (596.00K)
+Module [textinputframework.dll        ] (996.00K)
+Module [secur32.dll                   ] (48.00K)
+Module [fwpuclnt.dll                  ] (512.00K)
+Module [WINMM.dll                     ] (156.00K)
+Module [TextShaping.dll               ] (688.00K)
+Module [Oleacc.dll                    ] (408.00K)
+Module [COMCTL32.dll                  ] (2.61M)
+Module [VERSION.dll                   ] (40.00K)
+Module [ColorAdapterClient.dll        ] (68.00K)
+Module [mscms.dll                     ] (696.00K)
+Module [WINHTTP.dll                   ] (1.04M)
+Module [dhcpcsvc6.DLL                 ] (92.00K)
+Module [dhcpcsvc.DLL                  ] (120.00K)
+Module [wintypes.dll                  ] (1.34M)
+Module [CoreUIComponents.dll          ] (3.36M)
+Module [CoreMessaging.dll             ] (968.00K)
+Module [WTSAPI32.dll                  ] (80.00K)
+Module [windowscodecs.dll             ] (1.71M)
+Module [uxtheme.dll                   ] (632.00K)
+Module [dwmapi.dll                    ] (184.00K)
+Module [windows.storage.dll           ] (7.65M)
+Module [kernel.appcore.dll            ] (72.00K)
+Module [schannel.DLL                  ] (616.00K)
+Module [ntmarta.dll                   ] (204.00K)
+Module [IPHLPAPI.DLL                  ] (236.00K)
+Module [DNSAPI.dll                    ] (812.00K)
+Module [mswsock.dll                   ] (424.00K)
+Module [Wldp.dll                      ] (172.00K)
+Module [NTASN1.dll                    ] (236.00K)
+Module [ncrypt.dll                    ] (156.00K)
+Module [MSASN1.dll                    ] (72.00K)
+Module [USERENV.dll                   ] (184.00K)
+Module [SSPICLI.DLL                   ] (200.00K)
+Module [profapi.dll                   ] (144.00K)
+Module [gdi32full.dll                 ] (1.10M)
+Module [cfgmgr32.dll                  ] (312.00K)
+Module [win32u.dll                    ] (136.00K)
+Module [bcryptPrimitives.dll          ] (520.00K)
+Module [bcrypt.dll                    ] (156.00K)
+Module [CRYPT32.dll                   ] (1.36M)
+Module [msvcp_win.dll                 ] (628.00K)
+Module [ucrtbase.dll                  ] (1.00M)
+Module [KERNELBASE.dll                ] (2.96M)
+Module [WINTRUST.dll                  ] (460.00K)
+Module [NSI.dll                       ] (32.00K)
+Module [SHELL32.dll                   ] (7.44M)
+Module [SETUPAPI.dll                  ] (4.44M)
+Module [RPCRT4.dll                    ] (1.15M)
+Module [OLEAUT32.dll                  ] (856.00K)
+Module [USER32.dll                    ] (1.61M)
+Module [ADVAPI32.dll                  ] (708.00K)
+Module [msvcrt.dll                    ] (632.00K)
+Module [SHLWAPI.dll                   ] (364.00K)
+Module [combase.dll                   ] (3.32M)
+Module [msctf.dll                     ] (1.09M)
+Module [GDI32.dll                     ] (172.00K)
+Module [sechost.dll                   ] (636.00K)
+Module [ole32.dll                     ] (1.17M)
+Module [KERNEL32.DLL                  ] (776.00K)
+Module [WS2_32.dll                    ] (428.00K)
+Module [IMM32.DLL                     ] (188.00K)
+Module [Shcore.dll                    ] (692.00K)
+Module [clbcatq.dll                   ] (676.00K)
+Module [ntdll.dll                     ] (1.97M)
+Loaded Module Total: 210.24M
+Debug Tracking Total: 0.00B
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+    Compatibility Info
+--------------------------------------------------------------------------------
+
+<HasCompatibilitySettings> No
+<Set.VirusScanners> 火绒安全软件
+<ActiveVirusScanner> 火绒安全软件
+
+--------------------------------------------------------------------------------
+    Module Usage
+--------------------------------------------------------------------------------
+
+Unloaded Module: 00007ffdfdc10000 00017000 "OnDemandConnRouteHelper.dll"
+Unloaded Module: 00007ffdfd280000 00036000 "xmllite.dll"
+<HookModuleFound> No
+Last Guard Dispatch Func[0]: 0x00007ffe03bc07c0
+Last Guard Dispatch Func[1]: 0x00007ffe03bc07c0
+Last Guard Dispatch Func[2]: 0x00007ffe03bc07c0
+Last Guard Dispatch Func[3]: 0x00007ffe03bc07c0
+Last Guard Dispatch Func[4]: 0x00007ff6ee51a160
+Last Guard Dispatch Func[5]: 0x00007ffe03bb6380
+Last Guard Dispatch Func[6]: 0x00007ffe03bb6380
+Last Guard Dispatch Func[7]: 0x00007ffe03bc07c0
+Last Guard Dispatch Func[8]: 0x00007ff6ee412f30
+Last Guard Dispatch Func[9]: 0x00007ff6ee400000
+Last Guard Dispatch Func[10]: 0x00007ff6ee361a50
+Last Guard Dispatch Func[11]: 0x00007ff6ee3619f0
+Last Guard Dispatch Func[12]: 0x00007ff6ee41db30
+Last Guard Dispatch Func[13]: 0x00007ff6ee41a230
+Last Guard Dispatch Func[14]: 0x00007ff6ee41a040
+Last Guard Dispatch Func[15]: 0x00007ff6ee51a160
+
+--------------------------------------------------------------------------------
+    Memory Dump
+--------------------------------------------------------------------------------
+
+Code: 32 bytes starting at (RIP = 00007ff6ee70e073 - 10)
+
+00007ff6ee70e063: 20 45 33 C0  33 D2 B9 86  00 10 85 E8  5D EC A6 03   E3.3.......]...
+* = addr          **                                                  *               
+00007ff6ee70e073: E9 3D 01 00  00 41 8B 41  64 8B 8F 9C  00 00 00 3B  .=...A.Ad......;
+
+
+Stack: 1024 bytes starting at (RSP = 0000001435bcb5b0 - 20)
+
+0000001435bcb590: 90 2B C4 52  41 01 00 00  20 37 36 F4  F6 7F 00 00  .+.RA... 76.....
+0000001435bcb5a0: 01 00 00 00  00 00 00 00  73 E0 70 EE  F6 7F 00 00  ........s.p.....
+* = addr          **                                                  *               
+0000001435bcb5b0: 9A D6 70 EE  F6 7F 00 00  00 00 00 00  00 00 00 00  ..p.............
+0000001435bcb5c0: 6B 11 18 F2  F6 7F 00 00  20 D2 53 F3  F6 7F 00 00  k....... .S.....
+0000001435bcb5d0: 98 2B C4 52  41 01 00 00  90 C1 54 F3  F6 7F 00 00  .+.RA.....T.....
+0000001435bcb5e0: 26 00 00 00  00 00 00 00  6B 11 18 F2  F6 7F 00 00  &.......k.......
+0000001435bcb5f0: E0 D2 53 F3  F6 7F 00 00  C0 D2 53 F3  F6 7F 00 00  ..S.......S.....
+0000001435bcb600: A8 D2 53 F3  F6 7F 00 00  88 D2 53 F3  F6 7F 00 00  ..S.......S.....
+0000001435bcb610: 00 00 00 00  00 00 00 00  40 54 C4 52  41 01 00 00  ........@T.RA...
+0000001435bcb620: 20 37 36 F4  F6 7F 00 00  D5 D6 70 EE  F6 7F 00 00   76.......p.....
+0000001435bcb630: 20 37 36 F4  F6 7F 00 00  01 00 00 00  00 00 00 00   76.............
+0000001435bcb640: 30 B7 BC 35  14 00 00 00  01 00 00 00  00 00 00 00  0..5............
+0000001435bcb650: 01 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb660: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb670: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb680: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb690: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb6a0: 00 00 00 00  00 00 00 00  F0 BF BC 35  14 00 00 00  ...........5....
+0000001435bcb6b0: 00 12 0A 00  00 00 00 00  80 00 00 00  57 6F 77 57  ............WowW
+0000001435bcb6c0: 69 6E 64 6F  77 73 45 78  63 65 70 74  69 6F 6E 48  indowsExceptionH
+0000001435bcb6d0: 61 6E 64 6C  65 72 2D 43  68 69 6E 61  2E 64 6C 6C  andler-China.dll
+0000001435bcb6e0: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb6f0: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb700: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb710: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb720: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb730: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb740: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb750: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb760: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb770: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb780: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb790: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb7a0: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb7b0: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb7c0: F0 BF BC 35  14 00 00 00  00 12 0A 00  00 00 00 00  ...5............
+0000001435bcb7d0: 80 00 00 00  57 6F 77 57  69 6E 64 6F  77 73 45 78  ....WowWindowsEx
+0000001435bcb7e0: 63 65 70 74  69 6F 6E 48  61 6E 64 6C  65 72 2E 64  ceptionHandler.d
+0000001435bcb7f0: 6C 6C 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ll..............
+0000001435bcb800: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb810: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb820: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb830: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb840: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb850: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb860: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb870: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb880: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb890: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb8a0: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb8b0: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb8c0: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb8d0: 00 00 00 00  00 00 00 00  F0 BF BC 35  14 00 00 00  ...........5....
+0000001435bcb8e0: 00 00 00 00  00 00 00 00  80 00 00 00  54 65 73 74  ............Test
+0000001435bcb8f0: 53 75 69 74  65 2E 6C 6F  67 00 00 00  00 00 00 00  Suite.log.......
+0000001435bcb900: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb910: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb920: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb930: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb940: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb950: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb960: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb970: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb980: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb990: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+0000001435bcb9a0: 00 00 00 00  00 00 00 00  00 00 00 00  00 00 00 00  ................
+
+List of running Wow.exe processes
+
+Process: D:\World of Warcraft\_forever_\Wow.exe; pid: 32956
+
+List of running Agent.exe processes
+
+Process: C:\ProgramData\Battle.net\Agent\Agent.9886\Agent.exe; pid: 20688
+

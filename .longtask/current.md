@@ -1,5 +1,76 @@
 # 当前长程任务：目标 DoT 真值通道收尾
 
+## ★★★ 状态：**客户端半更新事故，游戏暂时无法启动**（2026-12-06 06:2x 停机；用户：明天再弄）
+
+### 事故一句话
+`Wow.exe` 在 **12-05 09:06:59** 被换成了 **1.60.1.71309**，但数据容器没跟着换，
+启动即 **ERROR #134 `Invalid schema WOWSTATIC_12_1_7_71067 for Table StartupFiles`**。
+12-05 06:5x 我们停机时 exe 还是 **71139**（当时崩溃日志自己写着 build 71139），
+所以这是停机后、我们不在场时发生的自动更新半途而废。
+
+### 已确认的现场证据
+| 项 | 值 |
+|---|---|
+| Wow.exe | 1.60.1.**71309**，mtime 12-05 09:06:59 |
+| Wow.exe.bak | 1.60.1.**70707**（11-02 的旧备份，不能用） |
+| wow_loader.dll | mtime 12-05 09:06:52（与 71309 exe 同批） |
+| .build.info 激活 | Build Key `666c7832…` = **71309**（config 已就位） |
+| CDN 当前发布 | **71319**（config `b4ffa2b8…` 内 `build-name = WOW-71319patch12.1.7_Retail`） |
+| 崩溃错误文件 | `_forever_\Errors\2026-12-06_05.49.30 / 05.56.02 / 06.02.47` 三份，同为 #134 |
+| 票据 | Battle.net 客户端保留在跑（UnifiedAuth\A77D2495 = 262B 非空）|  
+| 登录层实测 | 06:17:53 `Glue login started` → 06:17:54 `complete login` → 停在 `waiting for realm list` 后自行 Shutdown（=票据过了登录但拿不到分区）|
+
+### 今天已做过的尝试（全部记下，别重复踩）
+1. **手工补 CDN config**（`Data\config\3c\a5\3ca57fe…`）：Tact.log 仍报
+   `Existing file is missing or invalid` → 网易边缘给的是明文而客户端要 BLTE 封装，**此路不通**（MD5 已验证内容自洽，不是下载错）。试验后已删。
+2. **CDN 散文件探测**：`/tpr/wow/config/<k>` 可 GET；`/tpr/wow/data/<ckey>` 一律 404——
+   但 `/tpr/wow/data/<ekey>.index` **能取**（例：`7f8df49c…index` 531508B 与本地同大小）。
+   结论：CDN 数据层走 archive，散 `/data/` 404 是正常行为，**不是断链**。
+3. **ckey 解析扫描**（新工具 `tools/_ckey_search.py`，已落盘）：1509 个本地 index、310MB。
+   结果：71309/71319/71139 的 **root 与 encoding-1 全部 MISSING**；只有 encoding-2 在
+   `7f8df49c…index` 各命中 1 处。→ 三条版本的 root/encoding 都**不在本地**，无法凭空重建任何一版。
+4. **清 overlay 残进程后重跑战网更新**：bdko 依赖从 `failure updating dependency bdko`
+   → 通过；wowf 走到 `tactBuildUpdateAsync` 并在 06:11:10 `OP_UPDATE for 'wowf' completed`。
+   副作用：**重写了 6 个 data 容器**（.000/.006/.013/.025/.028/.048，总量 −0.4GB）+ 全部 idx 重建。
+5. **更新后启动**：ERROR #134 **不再出现**（进程爬到 2.05GB、CPU 70s，无新 Errors 文件），
+   但最终掉到 0.81GB 后退出，日志显示**卡在 `waiting for realm list`** = 登录层/分区列表失败，
+   不是数据层崩溃。**这是新状态，明天从这里继续。**
+
+### 明天的两条路（要用户拍板，二选一）
+**A. 让战网把 71319 真正下完**（推荐先试）
+- 现在 `.build.info` 激活的是 71309、CDN 只发 71319 → 战网需真下若干 GB。
+- 前置已打通：bdko 依赖已通、overlay 残进程已清。
+- 代价：`build_anchors.json` 只有 70959/71139 → **71309/71319 全无锚点**，
+  `check_build` 门禁必拒，tap/施法链全得**重新派生锚点**（见 flash_tap.py 头部流程）。
+- 未知：私服服务端是否接受 71319。
+
+**B. 回滚到 71139**（保住产线锚点，但成本高且不保证成）
+- 本地有 71139 build config（`Data\config\7a\16\7a16decda…`，build-name 已核）。
+- 但 root/encoding 本地与 CDN 都取不到（见尝试 3），且无任何 71139 exe 副本
+  （已做有界搜索：回收站/下载/文档/D:\ 三层均无，只有现行 71309 与 .bak=70707）。
+- 需手写 BLTE 解码 + 从 archive Range 拉 → 数小时，不保证成。
+
+### 已归档的现场（勿删）
+`D:\tdsh\wow\archive\client_update_20261206\`
+：`.build.info`、`.flavor.info`、四份 build config（4f/66/7a/b4）、
+`2026-12-06_05.56.02_Error_32956.txt`、`Tact.log`、`General.log`。
+**这四份 config 是全盘唯一副本**（战网再次更新可能覆盖），别清。
+
+### 停机状态（本轮，全净）
+- Wow=0、本项目 python=0、BlizzardError=0、overlay.runtime=0 ✓
+- **Battle.net 客户端保留**（pid 15868 等，票据载体 A77D2495=262B）
+- 计算集群（J:\p=np cube/sat/hole，10 进程）未动 —— 非本项目
+- 测试：`pytest tests` **128 passed**；`preflight` **7 项全绿**（本轮三个缺陷修复已提交 e806ce3）
+
+### 遗留小 bug（不影响，别花时间）
+`tools/relaunch_game.py` 的 `enum_windows` 回调未设 `user32.argtypes`，
+HWND > 2^31 时 ctypes 抛 OverflowError（被吞，EnumWindows 可能提前终止）。
+Intel 弹窗这次已成功关掉，但哪天 relaunch 卡在登录层找不到弹窗，先查这里。
+
+---
+
+# 历史：目标 DoT 真值通道收尾（已收官）
+
 ## ★★ 状态：已停机（2026-12-05 06:5x，用户：今天到这里 关闭所有后台 明天继续推进）
 - **停机序列（全净）**：①rotator/cd_mem_dbl 辅助杀 ②watchdog 34192 杀（防拉起）
   ③tap：旧 Wow(3748) 已死随进程消失，state 文件删除（勿 disarm 野地址——12-04 纪律）
