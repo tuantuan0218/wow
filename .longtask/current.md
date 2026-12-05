@@ -19,8 +19,8 @@
 | .build.info 激活 | Build Key `666c7832…` = **71309**（config 已就位） |
 | CDN 当前发布 | **71319**（config `b4ffa2b8…` 内 `build-name = WOW-71319patch12.1.7_Retail`） |
 | 崩溃错误文件 | `_forever_\Errors\2026-12-06_05.49.30 / 05.56.02 / 06.02.47` 三份，同为 #134 |
-| 票据 | Battle.net 客户端保留在跑（UnifiedAuth\A77D2495 = 262B 非空）|  
-| 登录层实测 | 06:17:53 `Glue login started` → 06:17:54 `complete login` → 停在 `waiting for realm list` 后自行 Shutdown（=票据过了登录但拿不到分区）|
+| 票据 | Battle.net 客户端保留在跑（UnifiedAuth 当前值名 **646E32E1** = 262B 非空；旧的 A77D2495 已被本次更新后的登录刷掉——票据会随登录改名，**不要用固定值名判断票据死活**）|
+| 认证实测 | 06:17:51 Glues → AccountLogin；06:17:54 `Battle.net logon completed ERROR_OK numGameAccounts=8`；06:17:55.757 subregion list received；06:17:56.308 **realm list ready**；06:17:56.724 **Realm connection connected** 95-5-1；06:17:58.557 **`Authentication response received result="2147483979"`（=0x8000016B = 十进制 331）** → Realm authentication completed (331) → disconnected |
 
 ### 今天已做过的尝试（全部记下，别重复踩）
 1. **手工补 CDN config**（`Data\config\3c\a5\3ca57fe…`）：Tact.log 仍报
@@ -35,16 +35,20 @@
    → 通过；wowf 走到 `tactBuildUpdateAsync` 并在 06:11:10 `OP_UPDATE for 'wowf' completed`。
    副作用：**重写了 6 个 data 容器**（.000/.006/.013/.025/.028/.048，总量 −0.4GB）+ 全部 idx 重建。
 5. **更新后启动**：ERROR #134 **不再出现**，进程爬到 2.05GB（无新 Errors 文件、无 dump）——
-   **客户端数据层已修好**。但最终停在：
+   **客户端数据层已修好**。登录链路完整走通到 realm，但最终被拒：
    ```
    06:17:54  Battle.net logon completed           ERROR_OK  numGameAccounts=8
-   06:17:56  realmEntry versionBuild = 70399      ← 服务端自报要求 70399
-   06:17:56  Realm connection connected           95-5-1
-   06:17:58  Authentication response received    result=2147483979 (0x8000016B = 331)
-   06:17:58  Realm authentication completed      result=" (331)"
+   06:17:55  subregion list received              ERROR_OK
+   06:17:56  realm list ready                      ERROR_OK
+   06:17:56  realmEntry versionBuild = 70399       ← 服务端自报要求版本
+   06:17:56  Realm connection connected            95-5-1
+   06:17:58  Authentication response received     result=2147483979 (0x8000016B = 331)
+   06:17:58  Realm authentication completed       result=" (331)"
    06:17:58  Realm connection disconnected        95-5-1
    ```
    → **服务端拒绝了 71309 客户端的 realm 认证（错码 331）**。
+   ★关键修正：**不是 realm list 拿不到**（那是早前的误判）——realm list 早已 ready，
+   realm 也连上了，卡在最后一步的 realm 认证。
    注意区分：这是**服务端版本校验拒绝**，不是本地崩溃、不是票据问题、不是数据损坏。
 
 ### ★真正的阻塞点（一句话）
@@ -52,9 +56,15 @@
 而 12-05 我们用的 71139 是可以进的。所以阻塞完全在**版本号对齐**上，是用户/服务端方才能拍板的事。
 
 ### 明天的三条路（要用户选）
+★**第一件事：对着错码 331 查证**（不是去修 realm list，那条已通）。
+可做：找 12-05 之前成功会话的 General.log 对比该行 result 值（成功应该是 0），
+或查服务端/私服启动器的版本声明——确认到底是「版本门禁」还是「账号/授权问题」。
+高度怀疑版本门禁：服务端 realm entry 自报 `versionBuild=70399`，而 12-05 用 71139 能进。
+
 **A. 确认服务端是否已支持 71309+**（问 GM / 看私服公告 / 看群）
-- 若服务端已升级到接受 71309/71319 → 本地只需把战网更新跑完（bdko 已通，
-  只差等它把 GB 级数据下完），然后**重新派生 build_anchors**（71309/71319 现在都无条目）。
+- 现状：**71309 已被服务端认证拒绝（331）**，71139 在 12-05 是能进的。
+- 若服务端已升级到接受 71309/71319 → 本地只需把战网更新跑完（bdko 已通），
+  然后**重新派生 build_anchors**（71309/71319 现在都无条目）。
 - 若服务端仍要 70399/71139 → 走 B。
 
 **B. 找回 71139（或服务端要的版本）的完整客户端**
@@ -79,11 +89,15 @@
 `2026-12-06_05.56.02_Error_32956.txt`、`Tact.log`、`General.log`。
 **这四份 config 是全盘唯一副本**（战网再次更新可能覆盖），别清。
 
-### 停机状态（本轮，全净）
-- Wow=0、本项目 python=0、BlizzardError=0、overlay.runtime=0 ✓
-- **Battle.net 客户端保留**（pid 15868 等，票据载体 A77D2495=262B）
+### 停机状态（本轮，已逐项重验）
+- Wow=0 ✓、本项目 python=0 ✓、`Data\config\3c` 手工注入已删 ✓
+- `battlenet.overlay.runtime` / `BlizzardError` 当前均为 0 ✓（注：它们是 Battle.net
+  客户端的子进程，客户端在跑时可能随时被拉起——残留出现属正常，不算事故）
+- **Battle.net 客户端保留**（10 进程：Agent + Battle.net 系列，票据载体）
+- 票据：`UnifiedAuth` 当前值名 **646E32E1**，262 字节非空 ✓（旧 A77D2495 已随登录换名）
 - 计算集群（J:\p=np cube/sat/hole，10 进程）未动 —— 非本项目
-- 测试：`pytest tests` **128 passed**；`preflight` **7 项全绿**（本轮三个缺陷修复已提交 e806ce3）
+- 测试：`pytest tests` **128 passed**；`preflight` **7 项全绿**（三个缺陷修复已提交）
+- 已完成提交：`e806ce3`（冷却三缺陷）→ `facefed`（事故归档）→ `6cf06b8`（事故定位更正）
 
 ### 遗留小 bug（不影响，别花时间）
 `tools/relaunch_game.py` 的 `enum_windows` 回调未设 `user32.argtypes`，
@@ -102,11 +116,22 @@ Intel 弹窗这次已成功关掉，但哪天 relaunch 卡在登录层找不到�
 - **计算集群（J:\p=np cube/sat×21）未动**——非本项目，用户未点名；要停另说。
 - Battle.net 客户端保留（票据载体）。
 
-### 明日接续（照此执行）
+### 明日接续（★先读本文件顶部事故章节：游戏现在进不去，四步产线暂无用）
+
+**前置（第一件事，不做这步后面全白跑）**：
+版本对齐——本地已修好（#134 已消失），但服务端 realm 认证拒 71309（错码 **331**）。
+需用户拍板 A/B/C（见上方事故章节）：A 确认服务端是否已支持 71309+；
+B 找回服务端要的版本完整客户端；C 查私服启动器/wow_loader.dll 的版本声明。
+**确认游戏能进世界（不再 331）之后**，才执行下面四步。
+
 1. 开 Wow：`I:\Python314\python.exe D:\tdsh\wow\tools\relaunch_game.py`
-   （票据在 Battle.net 客户端里，停机未动它；若停登录层=票据过期，战网点一次启动）
-   ★12-06 已核实：Battle.net 客户端在跑（pid 8188/14560/33616 等），
-   `HKCU\...\Battle.net\UnifiedAuth\A77D2495` 票据 blob 非空 → 免密码登录前提具备
+   （★今日卡点**不是**票据：Battle.net logon ERROR_OK、8 个游戏账号都拿到了，
+   是 realm 认证被服务端 331 拒。所以「战网点一次启动」不会解决问题，别白费。）
+   ★票据判活：`HKCU\...\Battle.net\UnifiedAuth` 有值且长度非 0 即可。
+   值名**会轮换**（今次从 A77D2495 变 646E32E1，均 262B）——
+   **切勿按固定值名查**，否则会误判“票据丢失”。
+   ★启动后第一步先跑 `check_build.py` 确认实际 build（build_anchors 只有 70959/71139，
+   71309/71319 均无条目，门禁会拒）。
 2. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\auto_recover.py 30`
    （watchdog 最后起：拉 reader/keeper/probe + arm tap + 周期复验）
 3. `I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\cd_mem_dbl.py watch 21600`
