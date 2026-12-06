@@ -242,7 +242,7 @@ def main():
         last_target = target
         last_flip_t = time.time()
         _tl = spells.get(target, {}).get('left')
-        _tl = _tl if _tl is not None else '未知(引导)'
+        _tl = _tl if _tl is not None else (chr(20828)+chr(24213)) if target == FALLBACK else '未知(引导)'
         _age = int(time.time() - cm.get('ts', 0))
         _y = ""
         print(f"[flip {time.strftime('%H:%M:%S')}] → {PAGE_NAME[vk]}（{target} 可放 left={_tl} ts龄={_age}s combat={cm.get('combat')}）{_y}", flush=True)
