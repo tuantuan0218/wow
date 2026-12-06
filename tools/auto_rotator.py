@@ -208,12 +208,23 @@ def main():
         #   动作条恒 = 优先级最高的就绪技能页；翻页仅发生在
         #   ①更高优先级技能 CD 到期（不就绪→就绪跨沿）
         #   ②当前页技能被施放（left>0.4，立即翻下一就绪页）
+        # ★2026-12-07 v4：破自举死锁（reload 后 None→不可达→没施放→没时间戳→
+        #   永远 998）。left=None = 未知 → 给页引导施放以便记账（排后就绪者；
+        #   语义是「引导」不是「可放」）；left>0.4 = 在 CD，跳过。
         target = None
+        unknown = None
         for nm in PRIOR_ORDER:
             e = spells.get(nm)
-            if e and e.get('left') is not None and e['left'] <= 0.4:
+            left = e.get('left') if e else None
+            if left is None:
+                if unknown is None:
+                    unknown = nm
+                continue
+            if left <= 0.4:
                 target = nm
                 break
+        if target is None and unknown is not None:
+            target = unknown   # 无就绪者 → 引导首个未知技能施放（破死锁）
         if target is None:
             target = FALLBACK   # ★全冷却 → 鞭子页（键 0，用户定案）
         if target == last_target:
@@ -233,6 +244,7 @@ def main():
         last_target = target
         last_flip_t = time.time()
         _tl = spells.get(target, {}).get('left')
+        _tl = _tl if _tl is not None else '未知(引导)'
         _age = int(time.time() - cm.get('ts', 0))
         _y = ""
         print(f"[flip {time.strftime('%H:%M:%S')}] → {PAGE_NAME[vk]}（{target} 可放 left={_tl} ts龄={_age}s combat={cm.get('combat')}）{_y}", flush=True)
