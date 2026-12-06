@@ -7,12 +7,18 @@ import subprocess, sys, os, time, shutil
 
 TS = time.strftime('%Y%m%d-%H%M%S')
 BK = r'D:\tdsh\wow\.longtask\backups'
+# ★LOGS 与 START 的 outp 严格对应（错映射=备份假安全感）
 LOGS = {
-    'cd_channel':   r'D:\tdsh\wow\tools\_prod_logs\cd_channel.log',
-    'auto_rotator': r'D:\tdsh\wow\tools\_prod_logs\auto_rotator.log',
-    'bp_tape':      r'D:\tdsh\wow\tools\bp_tape.jsonl',
-    'buffprobe':    r'D:\tdsh\wow\tools\buffprobe_live.log',
-    'keeper':       r'D:\tdsh\wow\tools\_prod_logs\keeper.log',
+    'cd_channel':   [r'D:\tdsh\wow\tools\_prod_logs\cd_channel.log',
+                     r'D:\tdsh\wow\tools\_prod_logs\cd_channel.err.log'],
+    'auto_rotator': [r'D:\tdsh\wow\tools\_prod_logs\auto_rotator.log',
+                     r'D:\tdsh\wow\tools\_prod_logs\auto_rotator.err.log'],
+    'bp_tape':      [r'D:\tdsh\wow\tools\_prod_logs\bp_tape.log',
+                     r'D:\tdsh\wow\tools\_prod_logs\bp_tape.err.log'],
+    'buffprobe':    [r'D:\tdsh\wow\tools\_prod_logs\probe.log',
+                     r'D:\tdsh\wow\tools\_prod_logs\probe.err.log'],
+    'keeper':       [r'D:\tdsh\wow\tools\_prod_logs\keeper.log',
+                     r'D:\tdsh\wow\tools\_prod_logs\keeper.err.log'],
 }
 START = {
     'cd_channel':   (['-X', 'utf8', '-u', r'D:\tdsh\wow\tools\cd_channel.py'],
@@ -36,11 +42,11 @@ if not targets:
 
 # ① 备份（铁律第一步，永不省略）
 for t in targets:
-    lp = LOGS.get(t)
-    if lp and os.path.exists(lp):
-        dst = os.path.join(BK, os.path.basename(lp) + f'.bak-{TS}')
-        shutil.copy2(lp, dst)
-        print(f'[backup] {os.path.basename(lp)} → {os.path.basename(dst)}')
+    for lp in LOGS.get(t, []):
+        if os.path.exists(lp):
+            dst = os.path.join(BK, os.path.basename(lp) + f'.bak-{TS}')
+            shutil.copy2(lp, dst)
+            print(f'[backup] {os.path.basename(lp)} → {os.path.basename(dst)}')
 
 # ② Stop
 for t in targets:
