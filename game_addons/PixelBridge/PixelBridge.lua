@@ -76,6 +76,8 @@ local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 _G.PBVER = "castts-4"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
+_G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
+_G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）                   -- ★插桩：成功记录的施放次数
 _G.PBCASTDBG = "-"               -- ★插桩：最近一次 cast 的 id/name 可读性样本
 -- ★时长用 PBRotate/学习表权威值：震爆 cd=0（PBRotate L287：本服无真 CD，只有 GCD）
@@ -2100,6 +2102,12 @@ f:SetScript("OnEvent", function(_, ev, ...)
       --   现代签名 = unit, targetName, castGUID, spellID；旧式无 targetName。
       pcall(function()
         local unit, _tn, _cg, sid = arg(1), arg(2), arg(3), arg(4)
+        -- ★2026-12-07 参数位兜底：本客户端实证 USCS 3 参 (unit, castGUID,
+        --   spellID)（PBRotate.lua:140），sid 落在 arg(3)；4 参签名时 arg(4)。
+        if type(sid) ~= "number" then
+          sid = arg(3)
+          if type(sid) ~= "number" then sid = arg(2) end
+        end
         if unit ~= "player" then return end
         _G.PBUSCSN = (_G.PBUSCSN or 0) + 1
         if type(sid) == "number" then
