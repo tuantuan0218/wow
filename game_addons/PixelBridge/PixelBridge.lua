@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-19"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-20"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -1824,6 +1824,19 @@ local CELLS = {
       -- ★2026-12-04：逐拍 _G 导出（挂在既有渲染 fn 里，零新增 API 调用，
       -- 不会冻结在单次赋值——v13 冻结事故的同款失败形态已避开）。
       -- 消费方 tools/cd_watch.py 读它监控灭的 CD；本服灭 = 1309595。
+      -- ★2026-12-07 Cooldown 框架真值测试（castts-20）：按钮转圈是核心渲染的真值，
+      --   框架内部数据可能绕开法术层遮罩。GetCooldownTimes() → duration, remainingTime。
+      pcall(function()
+        local f = _G["ActionButton7Cooldown"]   -- 槽 7 = 灭（SLOTDUMP 实证）
+        if f == nil then
+          _G.PBCT = "noframe"
+        elseif f.GetCooldownTimes == nil then
+          _G.PBCT = "noapi"
+        else
+          local dur, rem = f:GetCooldownTimes()
+          _G.PBCT = "dur=" .. tostring(dur) .. ",rem=" .. tostring(rem)
+        end
+      end)
       -- ★2026-12-07 槽位层重测（castts-18）：直读三键所在槽的 GetActionCooldown。
       --   11-19 的"槽层 du=0"结论是 71139 时代的，71309 已变天（机密遮罩都在变），
       --   必须重测。若此处吐真值 → 外推法（PB_CASTTS）整台退役，CD 走真值直读。
