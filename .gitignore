@@ -1,31 +1,23 @@
 # 运行日志（启动剪枝/轮转产物，随时重建）
 pb_log*.jsonl*
-
 # Python 缓存
 __pycache__/
 *.pyc
 .pytest_cache/
-
 # 运行日志与残留锁
 *.log
 auto.lock
-
 # 视觉路由运行产物
 .dsh-vision-router/
-
 # CASC 提取临时区（当前为空）
 casc_extract/
-
 # 二进制工具（解壳产物，不入户）
 *.exe
-
 # 系统垃圾
 Thumbs.db
 desktop.ini
-
 # 验证工具的抓帧输出（一次性）
 _verify_*.png
-
 pain_template.npz
 _check_*.py
 _find_*.py
@@ -35,36 +27,29 @@ _validate_*.py
 _watch_*.py
 _hpbar_val.txt
 _bottom.png
-
 # 一次性诊断产物（下划线前缀即临时，2026-11-18 定案）
 _*.png
 _*.py
 _*.txt
-
 # 归档区豁免（2026-12-02：archive 内的一次性探针要入库防丢失，
 # 与根目录的"临时"规则区分——已归档 = 有档案价值）
 !archive/**/_*.py
 !archive/**/_*.png
 !archive/**/_*.txt
-
 # 诊断临时件（2026-11-19：5.7MB bmp 曾误入库）
 tmp_*
 *.tmp
 *.bmp
-
 !archive/probes/_h3_live.log
-
 # 外部参考/待消化区（2026-11-23 考古定案：不入库，上游可重取）
 deps/
 _incoming/
 archive/_incoming_rxp/
 CLAUDE.md
-
 # 运行时数据交接文件（reader→keeper，秒级重建）
 tools/aura_data*.json
 tools/last_pool.json*
 tools/keymux.json
-
 # ★2026-12-02 运行时产物治理（三分类报告档0-5）：pid 文件是活链
 # （auto_recover 按它拉起进程），只忽略不删；canary.pid 已确认孤儿。
 tools/*.pid
@@ -80,22 +65,18 @@ tools/_watch_v021.json
 tools/_tmp_sv*.lua
 tools/_pain_str_snaps/
 tools/.pain_mem_base.json
-
 # flash_tap 运行时产物
 flash_tap_state.json
 gadgets_*.json
 flash_tap_hot.json
-
 tools/bp_tape.jsonl
 tools/bp_tape.jsonl.*
 TrinityCore-3.3.5/
 WoWUnit.cs
-
 cd_mem*.json
 cd_mem_dbl_2*.json
 cd_mem_era_*.json
 cd_mem_se_*.json
 cd_mem_small_*.json
 cd_mem_watch.jsonl
-
- tools/l2_fast_71309_cands.npz
+tools/l2_fast_71309_cands.npz
