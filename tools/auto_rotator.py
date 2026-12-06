@@ -209,7 +209,7 @@ def main():
         if target is None:
             target = FALLBACK   # ★全冷却 → 鞭子页（键 0，用户定案 2026-12-07）
         if target is None or target == last_target:
-            time.sleep(0.25)
+            time.sleep(0.1)
             continue
         if time.time() - last_flip_t < 0.2:   # ★2026-12-07 用户定案：1.5→0.5s（翻页即时化，仍防同拍重复）
             time.sleep(0.2)

@@ -67,7 +67,7 @@ def main():
     last_out = {}
     last_change = time.time()
     last_refresh = 0.0
-    print('[cd_channel] 成品串 provider 启动（0.5s/拍；停=新建 cd_channel.stop）', flush=True)
+    print('[cd_channel] 成品串 provider 启动（0.25s/拍；停=新建 cd_channel.stop）', flush=True)
     while True:
         if os.path.exists(STOP):
             print('[cd_channel] stop 文件在 → 退出', flush=True)
