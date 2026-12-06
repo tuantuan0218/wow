@@ -686,3 +686,7 @@ gt 17267-17275 样本被连续施法污染，「DoT tick 维持战斗」未验�
 ## ★版本勘误（2026-12-07 06:1x）
 - 插件当前实跑版本 = **castts-16**（补丁 19：PBSWDHIT 灭命中判定 + UNIT_SPELLCAST_FAILED 入 PBLOG，随 castts-16 上线并经 Select-String 部署验证）。此前汇总表误写 castts-15+FAILED 插桩（错位组合），以本条为准。
 - 判定器读数口径：PBVER=castts-16 / PBCASTN / PBCASTDBG / PBCLUEVT / PBUSCSN / PBSWDHIT / PBLOG（施放历史环）。
+
+## ★勘误（2026-12-07 06:5x）：灭无血量门（用户实测纠正）
+- 旧 v11 记录的「灭走血量/35% 斩杀线」在本服不成立——用户实测 CD 好了随时可放。
+- 后续所有灭的判据只看 CD，不看目标血量。
