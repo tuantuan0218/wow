@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-24"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-25"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -93,6 +93,43 @@ local PB_CD_DUR = {
 --   GetCooldownTimes 返回 (startTime_ms, duration_ms)，灭 18000/星 30000/爆 5500
 --   与用户实测分毫不差）。FindSpellActionButtons(sid) → 按钮名 → _G[name..Cooldown]。
 --   返回 rem_ms（剩余毫秒，>1500 才算真 CD；≤1500 = GCD/就绪）；不可用 → nil。
+-- ★2026-12-07 真值通道终版（castts-25）：按动作条槽位号找框架，直读其冷却框。
+--   枚举证实框架层有真值（MultiBarRightButton7 曾实测 14250→183ms 倒数）。
+--   槽位坐标（SLOTDUMP）：7=灭(动态页) 179=灭(静态兜底) 19=瘟疫 31=拥抱 43=震爆 55=星辰
+local PB_SLOT_NAME = {"ActionButton", "MultiBarBottomLeftButton",
+                      "MultiBarBottomRightButton", "MultiBarLeftButton",
+                      "MultiBarRightButton", "MultiBar5Button",
+                      "MultiBar6Button", "MultiBar7Button"}
+local function pb_frame_rem_by_slot(slotId)
+  if type(slotId) ~= "number" then return nil end
+  for _, base in ipairs(PB_SLOT_NAME) do
+    for i = 1, 12 do
+      local btn = _G[base .. i]
+      if type(btn) == "table" then
+        local act = btn.action
+        if type(act) ~= "number" then
+          local okA, a2 = pcall(function() return btn:GetAttribute("action") end)
+          if okA and type(a2) == "number" then act = a2 end
+        end
+        if act == slotId then
+          local f = _G[base .. i .. "Cooldown"]
+          if f == nil and type(btn.Cooldown) == "table" then f = btn.Cooldown end
+          if type(f) == "table" and type(f.GetCooldownTimes) == "function" then
+            local okT, st, du = pcall(f.GetCooldownTimes, f)
+            if okT and type(st) == "number" and type(du) == "number" then
+              if du <= 1500 then return 0 end
+              local rem = st + du - GetTime() * 1000.0
+              if rem < 0 then rem = 0 end
+              return math.floor(rem)
+            end
+          end
+        end
+      end
+    end
+  end
+  return nil
+end
+
 local function pb_frame_rem_ms(sid)
   if type(sid) ~= "number" then return nil end
   if type(C_ActionBar) ~= "table"
@@ -1868,6 +1905,13 @@ local CELLS = {
         _G.PBRT_SWD  = tostring(pb_frame_rem_ms(MUX_SWD_SPELL) or "-")
         _G.PBRT_STAR = tostring(pb_frame_rem_ms(starSid) or "-")
         _G.PBRT_MB   = tostring(pb_frame_rem_ms(10945) or "-")
+        -- ★castts-25：按槽位直读五键真值（"1234"=ms；"-"=不可读；"0"=就绪/GCD）
+        local function s2(v) return v == nil and "-" or tostring(v) end
+        _G.PBRS_SWD     = s2(pb_frame_rem_by_slot(7) or pb_frame_rem_by_slot(179))
+        _G.PBRS_PLAGUE  = s2(pb_frame_rem_by_slot(19))
+        _G.PBRS_EMBRACE = s2(pb_frame_rem_by_slot(31))
+        _G.PBRS_MB      = s2(pb_frame_rem_by_slot(43))
+        _G.PBRS_STAR    = s2(pb_frame_rem_by_slot(55))
         -- 诊断：FindSpellActionButtons 是否可用
         local fb = "noapi"
         if type(C_ActionBar) == "table"
