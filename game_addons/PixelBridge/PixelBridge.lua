@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-11"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-12"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -83,10 +83,10 @@ _G.PBCASTDBG = "-"               -- ★插桩：最近一次 cast 的 id/name �
 -- ★时长用 PBRotate/学习表权威值：震爆 cd=0（PBRotate L287：本服无真 CD，只有 GCD）
 --   → 不进自算集；灭 28.007（12-05 学习表）；星辰 30.012（12-05 实测 Δ0.012）
 local PB_CD_DUR = {
-  ["暗言术：灭"] = 28.0,
+  ["暗言术：灭"] = 18.0,   -- ★2026-12-07 用户报实值（旧 28 是 12-05 学习值，服务器已改）
   ["星辰碎片"] = 30.0,   -- ★2026-12-07 定案：12-05 学习表权威值 30.012（用户确认实测）；
                          --   24 是倒数中段首见值被误当时长——"CD 没走完就翻页"的根因
-  ["心灵震爆"] = 8.0,    -- ★2026-12-07 补丁9：本服无静态 CD，纯施放回执自算
+  ["心灵震爆"] = 5.5,    -- ★2026-12-07 用户报实值（旧 8 猜值；显示为整数秒 006→000）
 }
 local function pb_cast_left_str(name, sid)
   local dur = PB_CD_DUR[name] or 0
