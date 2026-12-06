@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-12"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-13"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -86,7 +86,8 @@ local PB_CD_DUR = {
   ["暗言术：灭"] = 18.0,   -- ★2026-12-07 用户报实值（旧 28 是 12-05 学习值，服务器已改）
   ["星辰碎片"] = 30.0,   -- ★2026-12-07 定案：12-05 学习表权威值 30.012（用户确认实测）；
                          --   24 是倒数中段首见值被误当时长——"CD 没走完就翻页"的根因
-  ["心灵震爆"] = 5.5,    -- ★2026-12-07 用户报实值（旧 8 猜值；显示为整数秒 006→000）
+  -- ★2026-12-07 定案：心灵震爆无 CD 移除（用户实测可连放 + PBRotate L287 cd=0
+  --   + 法术层恒 000 三证；此前 5.5s 是施放时间戳幻影，与游戏行为打架）
 }
 local function pb_cast_left_str(name, sid)
   local dur = PB_CD_DUR[name] or 0
@@ -1846,23 +1847,9 @@ local CELLS = {
         _G.PBGCD = string.format("%03d", math.floor(g + 0.999))
       end)
       local mbv = pb_mb_cd()
-      local cl3 = pb_cast_left_str("心灵震爆")
-      if cl3 ~= nil then mbv = cl3 end
-      -- ★2026-12-07 补丁9：消费 P.mbCastT（patch3 漏项——数据源通了没人算）。
-      --   MB 本服无静态 CD（PBRotate L287 cd=0），CD 完全由施放时间戳定义（8s）。
-      pcall(function()
-        if P.mbCastT then
-          -- ★2026-12-07 修复：到期后必须落 000（就绪），绝不回退法术层——
-          --   战斗中法术层是 998 遮罩，回退=心爆打完第一发后整场不再就绪。
-          local l = 8.0 - (GetTime() - P.mbCastT)
-          if l <= 0 then
-            mbv = "000"
-          else
-            mbv = string.format("%03d", math.floor(l + 0.999))
-          end
-        end
-      end)
-      _G.PBMBCD = mbv   -- ★12-07：战斗免疫覆盖同上
+      -- ★2026-12-07 定案：心爆无 CD（三证），PBMBCD 回归法术层原值
+      --   （000=就绪/战斗中 998=遮罩）；mbCastT 记录保留作诊断，不再消费。
+      _G.PBMBCD = mbv
       return v
     end },
   { slot = 12, id = "TGTHASH",   label = "名哈希", bg = {120,  60, 180},
