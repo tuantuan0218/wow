@@ -107,7 +107,10 @@ def main():
                              'src': 'PBRDotSecs[4:6]', 'seen': time.time()}
             spells['痛'] = {'left': pain, 'ready': (pain == 0),
                             'src': 'PBRDotSecs[0:2]', 'seen': time.time()}
+            gcd_raw = gr.read_string('PBGCD')
+            gcd = int(gcd_raw) if gcd_raw and str(gcd_raw).isdigit() and len(str(gcd_raw)) == 3 else None
             out = {'ts': time.time(), 'pid': pid, 'combat': probe_combat(),
+                   'gcd': gcd,
                    'spells': spells, 'raw': raws,
                    'raw_dotsecs': gr.read_string('PBRDotSecs')}
             # 只在有变化时打印（防刷屏）

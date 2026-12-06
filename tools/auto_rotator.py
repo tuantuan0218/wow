@@ -200,6 +200,12 @@ def main():
         # ★★2026-12-07 状态驱动翻页（用户定案：读到谁冷却好了就翻到谁那页）。
         #   每拍按优先级找首个就绪技能；目标页 = 当前页 → 不动；否则翻。
         #   节奏限制 0.2s（2026-12-07 用户两连砍 1.5→0.5→0.2；防同拍重复即可）。
+        # ★2026-12-07 GCD 门：GCD 中不翻页——等它结束的那一拍翻，
+        #   页面落地时正好可按 R（用户定案：翻页必须可施放，不空按）
+        gcd = cm.get('gcd')
+        if gcd is not None and gcd > 0:
+            time.sleep(0.1)
+            continue
         target = None
         for nm in PRIOR_ORDER:
             e = spells.get(nm)
