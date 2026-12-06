@@ -228,7 +228,9 @@ def main():
         wininput.press_vk(vk)
         last_target = target
         last_flip_t = time.time()
-        print(f"[flip {time.strftime('%H:%M:%S')}] → {PAGE_NAME[vk]}（{target} 可放）", flush=True)
+        _tl = spells[target].get('left')
+        _age = int(time.time() - cm.get('ts', 0))
+        print(f"[flip {time.strftime('%H:%M:%S')}] → {PAGE_NAME[vk]}（{target} 可放 left={_tl} ts龄={_age}s combat={cm.get('combat')}）", flush=True)
         time.sleep(0.2)
 
 
