@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-25"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-26"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -1907,7 +1907,8 @@ local CELLS = {
         _G.PBRT_MB   = tostring(pb_frame_rem_ms(10945) or "-")
         -- ★castts-25：按槽位直读五键真值（"1234"=ms；"-"=不可读；"0"=就绪/GCD）
         local function s2(v) return v == nil and "-" or tostring(v) end
-        _G.PBRS_SWD     = s2(pb_frame_rem_by_slot(7) or pb_frame_rem_by_slot(179))
+        _G.PBRS_SWD     = s2(pb_frame_rem_by_slot(179))   -- 静态槽优先
+        _G.PBRS_SWD7    = s2(pb_frame_rem_by_slot(7))      -- 动态槽（当前页 pos7，对照用）
         _G.PBRS_PLAGUE  = s2(pb_frame_rem_by_slot(19))
         _G.PBRS_EMBRACE = s2(pb_frame_rem_by_slot(31))
         _G.PBRS_MB      = s2(pb_frame_rem_by_slot(43))
@@ -1922,7 +1923,7 @@ local CELLS = {
         _G.PBRTDBG = "swdbtns=" .. fb
         -- 定向枚举：SLOTDUMP 坐标钉死（星辰=MBL7、心爆=MBR7、灭=AB7 动态页）
         --   + 全条扫描兜底，2s 节流缓存（不逐帧扫，防 FPS 卡顿）
-        if PB_FRAME_T == nil or GetTime() - PB_FRAME_T > 2.0 then
+        if PB_FRAME_T == nil or GetTime() - PB_FRAME_T > 1.0 then
           PB_FRAME_T = GetTime()
           local BASES = {"ActionButton", "MultiBarBottomLeftButton",
                          "MultiBarBottomRightButton", "MultiBarLeftButton",
