@@ -115,9 +115,11 @@ def main():
                    'raw_dotsecs': gr.read_string('PBRDotSecs')}
             # 只在有变化时打印（防刷屏）
             sig = {k: v['left'] for k, v in spells.items()}
-            if sig != last_out:
-                print(f"[cd_channel {time.strftime('%H:%M:%S')}] {sig}  raw={raws}", flush=True)
+            _cb = out.get('combat')
+            if sig != last_out or _cb != last_out.get('_combat'):
+                print(f"[cd_channel {time.strftime('%H:%M:%S')}] combat={_cb} {sig}  raw={raws}", flush=True)
                 last_out = sig
+                last_out['_combat'] = _cb
                 last_change = time.time()
             # ★2026-12-07 /reload 自愈：Lua 环境重建 → L 换址 → 旧缓存读到垃圾。
             #   60s 无变化则重探 L（相同则 no-op，代价≈0）；每次 /reload 后自动恢复。

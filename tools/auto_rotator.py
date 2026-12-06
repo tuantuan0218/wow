@@ -193,7 +193,13 @@ def main():
         # ★战斗起始沿：重置当前页记忆（上一场停在哪页与本场无关）
         if in_combat and not was_in_combat:
             last_target = None
+            combat_since = time.time()   # ★战斗起始沿：驻留 1.5s 等账本稳定
         was_in_combat = in_combat
+        # ★脱战重置窗口防护：进战斗头 1.5s 内 oocVerify 清账/probe 滞后会造成
+        #   假就绪（DoT 页空翻）——驻留观察，不做翻页决策。
+        if in_combat and time.time() - combat_since < 1.5:
+            time.sleep(0.1)
+            continue
         spells = cm.get('spells') or {}
         if not in_combat:
             time.sleep(0.3)
