@@ -64,7 +64,8 @@ def main():
         os.remove(STOP)
     gr = None
     pid = 0
-    last_out = {}
+    last_sig = None
+    last_cb = None
     last_change = time.time()
     last_refresh = 0.0
     print('[cd_channel] 成品串 provider 启动（0.25s/拍；停=新建 cd_channel.stop）', flush=True)
@@ -116,10 +117,10 @@ def main():
             # 只在有变化时打印（防刷屏）
             sig = {k: v['left'] for k, v in spells.items()}
             _cb = out.get('combat')
-            if sig != last_out or _cb != last_out.get('_combat'):
+            if sig != last_sig or _cb != last_cb:
                 print(f"[cd_channel {time.strftime('%H:%M:%S')}] combat={_cb} {sig}  raw={raws}", flush=True)
-                last_out = sig
-                last_out['_combat'] = _cb
+                last_sig = sig
+                last_cb = _cb
                 last_change = time.time()
             # ★2026-12-07 /reload 自愈：Lua 环境重建 → L 换址 → 旧缓存读到垃圾。
             #   60s 无变化则重探 L（相同则 no-op，代价≈0）；每次 /reload 后自动恢复。
