@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-21"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-23"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -112,6 +112,9 @@ local function pb_frame_rem_ms(sid)
   if rem < 0 then rem = 0 end
   return math.floor(rem)
 end
+
+local PB_FRAME_T = nil        -- ★框架枚举节流锚（2s）
+local PB_FRAME_CACHE = ""    -- ★框架枚举缓存
 
 local function pb_cast_left_str(name, sid)
   local dur = PB_CD_DUR[name] or 0
@@ -1848,11 +1851,47 @@ local CELLS = {
       -- ★2026-12-04：逐拍 _G 导出（挂在既有渲染 fn 里，零新增 API 调用，
       -- 不会冻结在单次赋值——v13 冻结事故的同款失败形态已避开）。
       -- 消费方 tools/cd_watch.py 读它监控灭的 CD；本服灭 = 1309595。
-      -- ★2026-12-07 真值导出（castts-21）：每技能按钮冷却框实读 ms
+      -- ★2026-12-07 真值导出（castts-21/23）：每技能直读 + 定向枚举（2s 节流）
       pcall(function()
         _G.PBRT_SWD  = tostring(pb_frame_rem_ms(MUX_SWD_SPELL) or "-")
         _G.PBRT_STAR = tostring(pb_frame_rem_ms(starSid) or "-")
         _G.PBRT_MB   = tostring(pb_frame_rem_ms(10945) or "-")
+        -- 诊断：FindSpellActionButtons 是否可用
+        local fb = "noapi"
+        if type(C_ActionBar) == "table"
+            and type(C_ActionBar.FindSpellActionButtons) == "function" then
+          local okB, btns = pcall(C_ActionBar.FindSpellActionButtons, 1309635)
+          fb = okB and (type(btns) == "table" and tostring(#btns) or tostring(btns)) or "throw"
+        end
+        _G.PBRTDBG = "swdbtns=" .. fb
+        -- 定向枚举：SLOTDUMP 坐标钉死（星辰=MBL7、心爆=MBR7、灭=AB7 动态页）
+        --   + 全条扫描兜底，2s 节流缓存（不逐帧扫，防 FPS 卡顿）
+        if PB_FRAME_T == nil or GetTime() - PB_FRAME_T > 2.0 then
+          PB_FRAME_T = GetTime()
+          local BASES = {"ActionButton", "MultiBarBottomLeftButton",
+                         "MultiBarBottomRightButton", "MultiBarLeftButton",
+                         "MultiBarRightButton", "MultiBar5Button",
+                         "MultiBar6Button", "MultiBar7Button"}
+          local parts = {}
+          local nowMs = GetTime() * 1000.0
+          for _, base in ipairs(BASES) do
+            for i = 1, 12 do
+              local f = _G[base .. i .. "Cooldown"]
+              if type(f) == "table" and type(f.GetCooldownTimes) == "function" then
+                local okT, st, du = pcall(f.GetCooldownTimes, f)
+                if okT and type(st) == "number" and type(du) == "number"
+                    and du > 1500 then
+                  local rem = st + du - nowMs
+                  if rem < 0 then rem = 0 end
+                  parts[#parts + 1] = string.sub(base, 1, 10) .. i .. ":"
+                                     .. math.floor(rem)
+                end
+              end
+            end
+          end
+          PB_FRAME_CACHE = table.concat(parts, "|")
+        end
+        _G.PBRT_ALL = PB_FRAME_CACHE
       end)
       -- ★2026-12-07 Cooldown 框架真值测试（castts-20）：按钮转圈是核心渲染的真值，
       --   框架内部数据可能绕开法术层遮罩。GetCooldownTimes() → duration, remainingTime。
