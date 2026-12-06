@@ -66,6 +66,8 @@ def main():
     pid = 0
     last_sig = None
     last_cb = None
+    cb_state = None        # 去抖后的战斗态（对外唯一真值）
+    cb_last_true = 0.0     # 最后一次 combat=True 的墙钟（战斗尾迹锚）
     last_change = time.time()
     last_refresh = 0.0
     print('[cd_channel] 成品串 provider 启动（0.25s/拍；停=新建 cd_channel.stop）', flush=True)
@@ -110,7 +112,29 @@ def main():
                             'src': 'PBRDotSecs[0:2]', 'seen': time.time()}
             gcd_raw = gr.read_string('PBGCD')
             gcd = int(gcd_raw) if gcd_raw and str(gcd_raw).isdigit() and len(str(gcd_raw)) == 3 else None
-            out = {'ts': time.time(), 'pid': pid, 'combat': probe_combat(),
+            # ★2026-12-07 战斗尾迹 5s + stale 保持：
+            #   combat 来源 = UnitAffectingCombat("player")（BuffProbe L75）——
+            #   切目标后 2s 没施法没挨打，玩家战斗标志【合法掉落】（实测
+            #   05:55:44-46 闪 False 2s 而 SWD 仍在倒数），不是读毛刺。
+            #   规则：True 立即接受并记尾迹锚；False 需距最后 True ≥5s 才接受
+            #   （战斗尾迹，覆盖毛刺与合法掉落）；None(stale)→保持上次值。
+            cb_raw = probe_combat()
+            if cb_raw is None:
+                cb = cb_state
+            elif cb_raw:
+                cb_state = True
+                cb_last_true = time.time()
+                cb = True
+            else:
+                if cb_state is None:
+                    cb_state = False
+                    cb = False
+                elif time.time() - cb_last_true > 5.0:
+                    cb_state = False
+                    cb = False
+                else:
+                    cb = True   # 尾迹保持
+            out = {'ts': time.time(), 'pid': pid, 'combat': cb,
                    'gcd': gcd,
                    'spells': spells, 'raw': raws,
                    'raw_dotsecs': gr.read_string('PBRDotSecs')}
