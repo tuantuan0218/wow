@@ -214,8 +214,15 @@ def main():
         if target is None or target == last_target:
             time.sleep(0.1)
             continue
-        if time.time() - last_flip_t < 0.2:   # ★2026-12-07 用户定案：1.5→0.5s（翻页即时化，仍防同拍重复）
-            time.sleep(0.2)
+        # ★2026-12-07 驻留门：新页至少停 1.0s 再允许翻走，除非本页技能已被
+        #   施放（left>0.4 = CD 已启动 = 用户响应过了）。防「按 R 瞬间页面
+        #   翻走，第二下 R 落在冷却中的技能上」（用户实测：换目标后仍打在
+        #   冷却中的技能）。
+        cur_e = spells.get(last_target) if last_target else None
+        cur_casted = (cur_e is not None and cur_e.get('left') is not None
+                      and cur_e['left'] > 0.4)
+        if time.time() - last_flip_t < 1.0 and not cur_casted:
+            time.sleep(0.1)
             continue
         vk = SPELLS[target]
         wininput.press_vk(vk)
