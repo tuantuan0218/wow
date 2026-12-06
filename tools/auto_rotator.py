@@ -125,6 +125,13 @@ def pick_event(spells, prev_left):
             events.append((pri, rank.get(nm, 99), max(0.0, e['left']), nm))
     if not events:
         return None
+    if len(events) >= 2:
+        # ★2026-12-07 同拍多事件 = 脱战批量归零特征（真实过期因施放时刻
+        #   不同应错拍）：整拍弃判防「战斗结束凭空翻一页」。代价：真实同拍
+        #   双过期极罕见时丢一次翻页，可接受（有 DoTimer 面板兜底）。
+        print(f"[rotator {time.strftime('%H:%M:%S')}] 同拍{len(events)}个跨零，"
+              f"判为脱战重置，弃判：{[e[3] for e in events]}", flush=True)
+        return None
     events.sort()
     return events[0][3]
 
