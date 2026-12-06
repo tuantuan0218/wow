@@ -97,3 +97,5 @@ cd_mem_era_*.json
 cd_mem_se_*.json
 cd_mem_small_*.json
 cd_mem_watch.jsonl
+
+ tools/l2_fast_71309_cands.npz
