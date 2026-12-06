@@ -230,12 +230,10 @@ def main():
         if target == last_target:
             time.sleep(0.25)
             continue
-        # ★驻留门：新页至少停 1.5s，除非本页技能已被施放（left>0.4）。
-        #   防双击 R 时第二下落在刚翻走后的页面。
-        cur_e = spells.get(last_target) if last_target else None
-        cur_casted = (cur_e is not None and cur_e.get('left') is not None
-                      and cur_e['left'] > 0.4)
-        if time.time() - last_flip_t < 1.5 and not cur_casted:
+        # ★2026-12-07 驻留门 v2：翻页间隔强制 ≥1.0s（无条件，取消施放旁路）。
+        #   旁路曾致同秒连翻 5 次（05:33:10-12：灰→鞭→瘫→鞭——快刷时 DoT 账本
+        #   清账/重挂与施放事件密集触发）。1s 一翻保证每页可读可按。
+        if time.time() - last_flip_t < 1.0:
             time.sleep(0.1)
             continue
         vk = SPELLS[target]
