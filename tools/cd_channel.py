@@ -65,6 +65,8 @@ def main():
     gr = None
     pid = 0
     last_out = {}
+    last_change = time.time()
+    last_refresh = 0.0
     print('[cd_channel] 成品串 provider 启动（0.5s/拍；停=新建 cd_channel.stop）', flush=True)
     while True:
         if os.path.exists(STOP):
@@ -113,6 +115,14 @@ def main():
             if sig != last_out:
                 print(f"[cd_channel {time.strftime('%H:%M:%S')}] {sig}  raw={raws}", flush=True)
                 last_out = sig
+                last_change = time.time()
+            # ★2026-12-07 /reload 自愈：Lua 环境重建 → L 换址 → 旧缓存读到垃圾。
+            #   60s 无变化则重探 L（相同则 no-op，代价≈0）；每次 /reload 后自动恢复。
+            if time.time() - last_change > 60 and time.time() - last_refresh > 30:
+                last_refresh = time.time()
+                if not gr.refresh():
+                    print('[cd_channel] refresh 失败 → 重建句柄', flush=True)
+                    gr = None
             tmp = OUT + '.tmp'
             with open(tmp, 'w', encoding='utf-8') as f:
                 json.dump(out, f, ensure_ascii=False)
