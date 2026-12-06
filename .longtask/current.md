@@ -682,3 +682,7 @@ gt 17267-17275 样本被连续施法污染，「DoT tick 维持战斗」未验�
 - 用法：python tools\deploy_prod.py cd_channel auto_rotator ...（支持 cd_channel/auto_rotator/bp_tape/buffprobe/keeper）
 - 内建铁律四步：①备份日志→.longtask\backups\（时间戳）②Stop ③Start ④验活
 - 今晚四次重启截断日志的永久解；以后重启产线一律走它。
+
+## ★版本勘误（2026-12-07 06:1x）
+- 插件当前实跑版本 = **castts-16**（补丁 19：PBSWDHIT 灭命中判定 + UNIT_SPELLCAST_FAILED 入 PBLOG，随 castts-16 上线并经 Select-String 部署验证）。此前汇总表误写 castts-15+FAILED 插桩（错位组合），以本条为准。
+- 判定器读数口径：PBVER=castts-16 / PBCASTN / PBCASTDBG / PBCLUEVT / PBUSCSN / PBSWDHIT / PBLOG（施放历史环）。
