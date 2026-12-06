@@ -1,4 +1,68 @@
-# 当前长程任务：目标 DoT 真值通道收尾
+# 当前长程任务：71309 适配 + DoT/CD 真值通道运转
+
+## ★★★ 状态：331 已解除（用户已充值），全栈在 71309 上运转（2026-12-06 23:3x）
+
+### 今日战果（2026-12-06 20:0x-23:3x）
+1. **331 阻塞解除**：用户在登录界面点 [添加游戏时间] 充值 → 免重启直接登录进世界
+   （126fps 实测截图 archive/shots/after_recharge_2018.png）。旧 exe 71309 可用，
+   无需回滚/锚点重派生争议——服务端已接受 71309。
+2. **帧数问题两连修**：①求解农场 12 进程（3 python + 9 cadical）NtSuspendProcess
+   挂起（可逆！**用户收工时要提醒恢复**）②Wow 优先级 High（重启失效，relaunch 未加自动提级——待办）。
+3. **71309 锚点派生（大半）**：
+   · PE 级：usage_rva=0x55c64e8（活体验证）、castspellbyid_real=0x2ab2a50（pdata 函数起始）、
+     lea=0x2ab2f1b、text 0x1000-0x42ce78c（derive_anchors_71139.py build 无关直接可用）
+   · GT 走查（_gt_walk_71309.py，pbread 通道）：wrapper=0x694e20（与 CastSpellByName/
+     UseAction 共用调度器）、runscript_cf=0x12c11c0、strlen_cf=0x4220360、strfind_cf=0x4220c70
+   · **L 锚（find_l2 快速版）**：main_vm=0x80417f8 / login_vm=0x60a55f8
+     （_find_l2_fast.py 向量化：mainthread 交叉 g+0xd0==L + .data 裸扫；g=L+0xE8 同构）
+   · pbread._ANCHOR_RVAS 已更新（0x80417f8 优先）→ probe/tape/cd_channel 三端全通
+   · **缺**：gadget_scan_rva/slot1_rva（冷槽群初扫 11 对 FF25 无一 ret0 桩——口径要换，待办）
+   · build_anchors.json 已加 71309 部分条目；check_build=exit 4（只读放行，禁 arm）fail-closed ✓
+4. **纪元闸假采纳根治**（cd_mem_dbl）：judge_epoch_jump 加 probe_anchor——probe fresh 时
+   任何 adopt 必须 |med−probe_epoch|≤5；gt 死区前移；主循环每拍 probe 真值自愈 epochs。
+   （当天实证拦下 +15057s 毒候选）
+5. **★CD 真值通道换代：cd_channel.py 取代 cd_mem_dbl 堆扫描**：
+   · 发现：插件全家桶在 71309 活着（GT 枚举实证：PBRotateDB/PBRDotSecs/PB*CD/CDVSTATE）
+   · 解码（_cdv_sample 1409 拍实弹）：PBSWDCD=灭、PBSTARCD=星辰、PBMBCD=震爆（3 位剩余秒，
+     000=可放、998=≥998s 封顶、999=机密；边沿 001→000 落地实证）；PBRDotSecs 6 位=
+     痛(589)|瘟疫(2944)|拥抱(15286) 各 2 位剩余秒（PBRotate.lua:842 权威段序）
+   · cd_channel.py 0.5s/拍 pbread 直读 → cd_mem.json（spells.left 形状兼容）→ rotator 零改动
+   · 堆扫描/冷扫/纪元/rep≥2 整链退役——FPS 卡顿源消失、纪元问题连根消失
+6. **补 buff keeper 实战成功**：71309 上 PostMessage 补 buff 路径通（probe seen 六 buff 在身）。
+
+### 当前在跑（23:3x）
+| 组件 | 说明 |
+|---|---|
+| probe (buffprobe_live) | BPState v12 真值，L=主 VM |
+| bp_tape | 恢复写帧 |
+| cd_channel | ★新：成品串 CD provider，0.5s/拍 → cd_mem.json |
+| auto_rotator | 事件驱动翻页（吃 cd_channel 的 cd_mem.json） |
+| buff_keeper | 自动补 buff（前台限定） |
+
+### 下一步（具体行动）
+1. **真实验收**：用户进战斗放六键 → cd_channel left 跳满值倒数 → 归零瞬间 rotator 翻页。
+   （此前那场战斗扫描侧全冻结是 cd_mem_dbl 旧启发式问题，已整链退役，重新验收）
+2. gadget/slot1 冷槽重扫（换口径：全量 FF25→任意可写段再交集；或活体 .text 扫描）→
+   补齐 build_anchors 6 键 → check_build exit 0 → tap 才能重新 arm。
+3. relaunch_game.py 补 Wow 优先级 High（重启失效问题）。
+4. rotator 1s 粒度说明：PB*CD 是整秒，翻页最多滞后 ~1s（可接受，别再宣称 0.1s）。
+5. **用户收工时**：恢复求解农场 12 进程（NtResumeProcess，存档见本文件）。
+
+### 验收方法
+- cd_mem.json ts 新鲜（≤2s）、spells 六键 left 实时
+- rotator 日志出现真实 [flip]（进战斗 CD 归零瞬间）
+- keeper 日志补 buff 成功且 probe seen 在身
+- pytest tests / preflight 全绿（改动后跑）
+
+### 遗留坑（勿重踩）
+- bp_tape.jsonl 重启时会抄一条旧 buffprobe_state.json 的假帧（fresh 门待加：wall_ts 距今>60s 不写）
+- CDVSTATE 是静态状态串不是活 CD 信道（已除名）
+- PBRNextSpellID v11-gcd 语义可能已变（OOC 读到 589 非零）——rotator/keeper 用它做门前先验
+- cd_watch.py 还在读旧 cd_mem 字段（dur/start/addr）——下次跑前要适配 cd_channel 形状
+
+---
+
+# 历史：目标 DoT 真值通道收尾（已收官）# 当前长程任务：目标 DoT 真值通道收尾
 
 ## ★★★ 状态：**客户端已修好，卡在账号无游戏时间（WOW51900331）**（2026-12-06 06:3x）
 
@@ -543,3 +607,4 @@ gt 17267-17275 样本被连续施法污染，「DoT tick 维持战斗」未验�
 - ✅ preflight 全绿（增量 61-65 连续通过）；tests 7 项通过；
 - ✅ v11 生效验收：BPState v11|…|atk=1|enm=1 实战帧落盘（gt 17267-17274）；
 - 提交仅含相关工具与任务记录。
+
