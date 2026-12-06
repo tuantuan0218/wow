@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-14"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-15"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -1853,7 +1853,9 @@ local CELLS = {
       --   到期锁 000（不回退战斗遮罩 998）；mbCastT 未记录时回退法术层。
       pcall(function()
         if P.mbCastT then
-          local l = 5.5 - (GetTime() - P.mbCastT)
+          -- ★时长单一真值源：读 PB_CD_DUR（改表即生效，杜绝 8/5.5 双真值精神分裂）
+          local DUR = PB_CD_DUR["心灵震爆"] or 5.5
+          local l = DUR - (GetTime() - P.mbCastT)
           if l <= 0 then
             mbv = "000"
           else
