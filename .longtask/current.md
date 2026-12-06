@@ -46,7 +46,7 @@
    补齐 build_anchors 6 键 → check_build exit 0 → tap 才能重新 arm。
 3. relaunch_game.py 补 Wow 优先级 High（重启失效问题）。
 4. rotator 1s 粒度说明：PB*CD 是整秒，翻页最多滞后 ~1s（可接受，别再宣称 0.1s）。
-5. **用户收工时**：恢复求解农场 12 进程（NtResumeProcess，存档见本文件）。
+5. ~~用户收工时恢复求解农场~~ ——★2026-12-06 23:5x 用户定案：算力不跑了，农场 7 个（第二批 worker×4 + beatloop×3）已全部 kill 清空；复查零残留。详见事件补记。
 
 ### 验收方法
 - cd_mem.json ts 新鲜（≤2s）、spells 六键 left 实时
@@ -618,4 +618,5 @@ gt 17267-17275 样本被连续施法污染，「DoT tick 维持战斗」未验�
   supervisor：beatloop 15344/26636/17536（12-05 已定性无效空转；不挂起会无休止给挂起 worker 拉替身）
   ↑三个 beatloop 是防复发的关键。用户要用 J 盘算力时恢复第二批+beatloop×3（NtResumeProcess）。★23:5x 复查：挂起后 5+ 分钟零新增，beatloop 父 shell 均退出；launcher pwsh 27948 仍活着（观察项）。※12-05 曾 kill 过 beatloop 仍会再生——彻底清除需用户拍板。
 - 产线五件套复核存活：probe 14644 / tape 32036 / keeper 28896 / rotator 17364 / cd_channel 7860 ✓
+
 
