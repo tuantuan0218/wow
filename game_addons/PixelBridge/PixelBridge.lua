@@ -77,12 +77,13 @@ local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 --   → 不进自算集；灭 28.007（12-05 学习表）；星辰 30.012（12-05 实测 Δ0.012）
 local PB_CD_DUR = {
   ["暗言术：灭"] = 28.0,
-  ["星辰碎片"] = 30.0,
+  ["星辰碎片"] = 24.0,   -- 2026-12-06/07 实测（旧 30.012 疑随服务器更新变化）
 }
-local function pb_cast_left_str(name)
-  local ts = PB_CASTTS[name]
-  if ts == nil then return nil end
+local function pb_cast_left_str(name, sid)
   local dur = PB_CD_DUR[name] or 0
+  local ts = PB_CASTTS[name]
+  if ts == nil and sid ~= nil then ts = PB_CASTTS[sid] end
+  if ts == nil then return nil end
   local left = dur - (GetTime() - ts)
   if left <= 0 then return "000" end
   return string.format("%03d", math.floor(left + 0.999))
@@ -1376,7 +1377,8 @@ local function pb_onCLU()
   if pg ~= nil and dg ~= nil and e == "SPELL_CAST_SUCCESS" then
     local okS, selfHit = pcall(function() return sg == pg end)
     if okS and selfHit then
-      -- ★2026-12-07：按名记全部自施法时间戳（战斗免疫 CD 数据源）
+      -- ★2026-12-07：双键记自施法时间戳（spellId 主键=明文实证；名字辅键）
+      PB_CASTTS[a] = GetTime()
       local okN, nmC = pcall(function() return tostring(b) end)
       if okN and nmC then PB_CASTTS[nmC] = GetTime() end
       local okB, mb = pcall(function() return MB_SET[a] end)
@@ -1800,14 +1802,14 @@ local CELLS = {
       -- 消费方 tools/cd_watch.py 读它监控灭的 CD；本服灭 = 1309595。
       local v = pb_swd_cd()
       -- ★2026-12-07：战斗免疫覆盖（有施放时间戳时自算值优先于机密遮罩 998）
-      local cl = pb_cast_left_str("暗言术：灭")
+      local cl = pb_cast_left_str("暗言术：灭", MUX_SWD_SPELL)
       if cl ~= nil then v = cl end
       _G.PBSWDCD = v
       -- ★2026-12-04 同款逐拍导出：星辰碎片（键 9）CD + 解析到的 spellID 观测值。
       -- 零新增格位，13 格布局不动。PBSTARID 供 cd_watch 显示解析身份
       --（名字解析可能命中不同 rank，与 SLOTDUMP 槽位实证 19303 对账用）。
       local star = pb_star_cd()
-      local cl2 = pb_cast_left_str("星辰碎片")
+      local cl2 = pb_cast_left_str("星辰碎片", starSid)
       if cl2 ~= nil then star = cl2 end
       _G.PBSTARCD = star
       _G.PBSTARID = starSid
