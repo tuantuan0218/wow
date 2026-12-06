@@ -2048,7 +2048,8 @@ local f = CreateFrame("Frame")
 local _pend = { "ADDON_LOADED", "PLAYER_LOGIN", "COMBAT_LOG_EVENT_UNFILTERED",
   "UNIT_AURA", "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW",
   "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
-  "PLAYER_TARGET_CHANGED", "UNIT_DIED" }
+  "PLAYER_TARGET_CHANGED", "UNIT_DIED",
+  "UNIT_SPELLCAST_SUCCEEDED" }   -- ★2026-12-07 兜底：不走战斗日志的施放事件
 local function reg_try()
   for i = #_pend, 1, -1 do
     if pcall(f.RegisterEvent, f, _pend[i]) then
@@ -2090,7 +2091,26 @@ f:SetScript("OnEvent", function(_, ev, ...)
             .. " 格锚点 @ 屏幕左上角。")
       print("|cff00ff00[PixelBridge v2]|r 标签字体 = " .. tostring(LAB_FONT))
     elseif ev == "COMBAT_LOG_EVENT_UNFILTERED" then
+      _G.PBCLUEVT = (_G.PBCLUEVT or 0) + 1   -- ★插桩：CLEU 触发计数
       pcall(pb_onCLU)
+    elseif ev == "UNIT_SPELLCAST_SUCCEEDED" then
+      -- ★2026-12-07 兜底通道：unit/player 施放回执（不走 CLEU，脱战可测）。
+      --   现代签名 = unit, targetName, castGUID, spellID；旧式无 targetName。
+      pcall(function()
+        local unit, _tn, _cg, sid = arg(1), arg(2), arg(3), arg(4)
+        if unit ~= "player" then return end
+        _G.PBUSCSN = (_G.PBUSCSN or 0) + 1
+        if type(sid) == "number" then
+          PB_CASTTS[sid] = GetTime()
+          local okI, info = pcall(C_Spell.GetSpellInfo, sid)
+          local nm = nil
+          if okI and type(info) == "table" then nm = info.name
+          elseif okI and type(info) == "string" then nm = info end
+          if type(nm) == "string" then PB_CASTTS[nm] = GetTime() end
+        end
+        _G.PBCASTN = (_G.PBCASTN or 0) + 1
+        _G.PBCASTDBG = "uscs id=" .. tostring(sid)
+      end)
     elseif ev == "UNIT_AURA" then
       pcall(pb_onAura, unpack and unpack(args) or nil)
     elseif ev == "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW" then
