@@ -33,10 +33,14 @@ SPELLS = {
     '瘟疫': 0x36,      # 页2
     '拥抱': 0x37,      # 页3
     '灭': 0x35,        # 页1
-    '震爆': 0x38,      # 页4
     '星辰碎片': 0x39,  # 页5
+    '震爆': 0x38,      # 页4（本服无真 CD，恒就绪 → 沉底作兜底页）
 }
 PRIOR = ('瘟疫', '拥抱')
+# ★2026-12-07 状态驱动优先级序：瘟疫/拥抱（用户口径优先）> 灭 > 星辰 > 震爆。
+#   震爆无真 CD（PBRotate L287 实证 cd=0）恒就绪，放最后当兜底页，
+#   避免它抢走星辰的展示机会。
+PRIOR_ORDER = ('瘟疫', '拥抱', '灭', '星辰碎片', '震爆')
 PAGE_NAME = {0x35: '页1·灭', 0x36: '页2·瘟疫', 0x37: '页3·拥抱',
              0x38: '页4·震爆', 0x39: '页5·星辰'}
 
@@ -137,15 +141,19 @@ def pick_event(spells, prev_left):
 
 
 def main():
-    prev_left = {}        # 名 -> 上次看到的 left（只在帧在场时更新）
+    # ★2026-12-07 状态驱动：这些旧事件检测状态不再参与决策（函数保留备查）
+    prev_left = {}
     last_vk = None
     prev_cpu = None
     prev_t = None
     active_until = 0.0
     last_starts = {}
-    was_active = False    # 上一拍是否在活跃态（inactive→active 首拍只 seed）
-    print('[rotator] 事件驱动待命（CD 转好瞬间翻页；R 用户自按；'
-          f'急停=新建 {STOP}）', flush=True)
+    was_active = False
+    last_target = None    # 当前页对应的技能（翻页后记忆）
+    last_flip_t = 0.0     # 上次翻页墙钟（1.5s 节奏限制）
+    was_in_combat = False
+    print('[rotator] 状态驱动待命（读到谁就绪翻到谁那页；优先级 瘟疫>拥抱>灭>星辰>震爆；'
+          f'R 用户自按；急停=新建 {STOP}）', flush=True)
     while True:
         if os.path.exists(STOP):
             print('[rotator] stop 文件在 → 退出', flush=True)
@@ -177,31 +185,37 @@ def main():
             was_active = False
             time.sleep(0.3)
             continue
-        # ★2026-12-07 战斗门（probe 真值）：脱战瞬间 DoT 批量归零（15→0）
-        #   会被判成「转好」发假 flip——非战斗态只 seed 不翻。
+        # ★2026-12-07 战斗门（probe 真值）：脱战不翻。
         in_combat = bool(cm.get('combat'))
+        # ★战斗起始沿：重置当前页记忆（上一场停在哪页与本场无关）
+        if in_combat and not was_in_combat:
+            last_target = None
+        was_in_combat = in_combat
         spells = cm.get('spells') or {}
-        # 帧活跃（辅助信号）：任一帧 start 变化 = 有施放
-        # ★窗口从 90s 降到 12s：旧值在城里补 buff/打木桩也会刷活跃 →
-        #   脱战也在活跃态 → 会抢用户的 R（翻页）。战斗态主信号仍是 CPU。
-        starts = {nm: e.get('start') for nm, e in spells.items()
-                  if e.get('start') is not None}
-        if starts != last_starts:
-            active_until = max(active_until, t + 12.0)
-            last_starts = starts
-        nm, was_active = step(spells, prev_left, t <= active_until,
-                              was_active)
-        if not nm or not in_combat:
-            time.sleep(0.5 if t > active_until else 0.25)
+        if not in_combat:
+            time.sleep(0.3)
             continue
-        vk = SPELLS[nm]
-        # ★事件消费：翻页后把 prev_left 压到 ≤0.4，防同事件重复翻
-        #   （step 已用旧值判过，这里只防「同一次转好」被下一拍再消费一次）
-        prev_left[nm] = min(prev_left.get(nm, 0.0), 0.0)
+        # ★★2026-12-07 状态驱动翻页（用户定案：读到谁冷却好了就翻到谁那页）。
+        #   每拍按优先级找首个就绪技能；目标页 = 当前页 → 不动；否则翻。
+        #   节奏限制 1.5s（≈GCD，落点正好预装下一页）。
+        target = None
+        for nm in PRIOR_ORDER:
+            e = spells.get(nm)
+            if e and e.get('left') is not None and e['left'] <= 0.4:
+                target = nm
+                break
+        if target is None or target == last_target:
+            time.sleep(0.25)
+            continue
+        if time.time() - last_flip_t < 1.5:
+            time.sleep(0.2)
+            continue
+        vk = SPELLS[target]
         wininput.press_vk(vk)
-        last_vk = vk
-        print(f"[flip {time.strftime('%H:%M:%S')}] {PAGE_NAME[vk]} ← {nm} CD 转好", flush=True)
-        time.sleep(0.25)
+        last_target = target
+        last_flip_t = time.time()
+        print(f"[flip {time.strftime('%H:%M:%S')}] → {PAGE_NAME[vk]}（{target} 可放）", flush=True)
+        time.sleep(0.2)
 
 
 if __name__ == '__main__':
