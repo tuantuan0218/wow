@@ -1378,7 +1378,8 @@ local function pb_onCLU()
     local okS, selfHit = pcall(function() return sg == pg end)
     if okS and selfHit then
       -- ★2026-12-07：双键记自施法时间戳（spellId 主键=明文实证；名字辅键）
-      PB_CASTTS[a] = GetTime()
+      -- pcall 包裹：a 若机密/nil 不能打断后续 mbCastT（头部铁律，v9.9d 事故形态）
+      pcall(function() PB_CASTTS[a] = GetTime() end)
       local okN, nmC = pcall(function() return tostring(b) end)
       if okN and nmC then PB_CASTTS[nmC] = GetTime() end
       local okB, mb = pcall(function() return MB_SET[a] end)
