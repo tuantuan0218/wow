@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-23"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-24"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -101,8 +101,20 @@ local function pb_frame_rem_ms(sid)
   end
   local okB, btns = pcall(C_ActionBar.FindSpellActionButtons, sid)
   if not okB or type(btns) ~= "table" or #btns == 0 then return nil end
-  local nm = tostring(btns[1])
-  local f = _G[nm .. "Cooldown"]
+  -- ★2026-12-07（castts-24）：返回的是按钮对象（非名字串）——
+  --   双路取冷却框：GetName()..Cooldown 拼名 / 直接取子框架
+  local btn = btns[1]
+  local f = nil
+  if type(btn) == "table" then
+    if type(btn.GetName) == "function" then
+      f = _G[tostring(btn:GetName()) .. "Cooldown"]
+    end
+    if f == nil and type(btn.Cooldown) == "table" then
+      f = btn.Cooldown
+    end
+  elseif type(btn) == "string" then
+    f = _G[btn .. "Cooldown"]
+  end
   if f == nil or type(f.GetCooldownTimes) ~= "function" then return nil end
   local okT, st, du = pcall(f.GetCooldownTimes, f)
   if not okT or type(st) ~= "number" or type(du) ~= "number" then return nil end
