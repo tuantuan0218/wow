@@ -21,6 +21,40 @@ PROBE = os.path.join(HERE, 'buffprobe_state.json')
 
 CD_STRS = {'灭': 'PBSWDCD', '星辰碎片': 'PBSTARCD', '震爆': 'PBMBCD'}
 
+# ★2026-12-07 真值锚：当前页 pos7 槽位 → 技能（SLOTDUMP 实证）。
+#   PBCT v2（castts-28）导出 "slot=N;st=..;dur=..;rem=.."，翻到哪页报谁；
+#   槽位+剩余同串原子导出，不会跨 tick 错位记错人。
+SLOT_TO_SPELL = {7: '灭', 19: '瘟疫', 31: '拥抱', 43: '震爆', 55: '星辰碎片'}
+
+
+def parse_pbct(raw):
+    """PBCT v2（castts-28）"slot=N;st=..;dur=..;rem=.." → (slot, rem_ms) / None。
+    旧格式 "dur=X,rem=Y"（无槽位）→ (None, rem)。不可解析 → None。"""
+    if not raw:
+        return None
+    if 'slot=' in raw:
+        d = {}
+        for kv in raw.split(';'):
+            if '=' in kv:
+                k, v = kv.split('=', 1)
+                try:
+                    d[k] = float(v)
+                except ValueError:
+                    return None
+        if 'rem' not in d:
+            return None
+        return int(d.get('slot', 0)), int(d['rem'])
+    # 旧格式兼容（castts-27 及以前）：第二值当 rem（只做 veto 语义，不进真值锚）
+    if raw.startswith('dur='):
+        try:
+            parts = raw.replace('dur=', '').replace('rem=', '').split(',')
+            _du, _rem = float(parts[0]), float(parts[1])
+            if _du > 0 and _rem > 0:
+                return None, int(_rem)
+        except Exception:
+            return None
+    return None
+
 
 def parse_cd3(v):
     """3 位 CD 串 → left 秒 / None（不可判）。
@@ -66,6 +100,7 @@ def main():
     pid = 0
     last_sig = None
     last_cb = None
+    truth = {}          # ★真值锚 {技能: {rem_ms, ts}}——当前页帧真值记账
     cb_state = None        # 去抖后的战斗态（对外唯一真值）
     cb_last_true = 0.0     # 最后一次 combat=True 的墙钟（战斗尾迹锚）
     last_change = time.time()
@@ -111,17 +146,16 @@ def main():
             spells['痛'] = {'left': pain, 'ready': (pain == 0),
                             'src': 'PBRDotSecs[0:2]', 'seen': time.time()}
             # ★2026-12-07 帧真值：ActionButton7Cooldown 直读（当前页 pos7 的
-            #   真实剩余 ms，战斗中不遮罩）。rem>1600=在 CD；≤1600=可放(GCD内)。
+            #   真实剩余 ms，战斗中不遮罩）。PBCT v2：slot+rem 同串原子导出。
             _fr = None
             pbct = gr.read_string('PBCT')
-            if pbct and pbct.startswith('dur='):
-                try:
-                    parts = pbct.replace('dur=', '').replace('rem=', '').split(',')
-                    _du = float(parts[0]); _rem = float(parts[1])
-                    if _du > 0 and _rem > 0:
-                        _fr = int(_rem)
-                except Exception:
-                    _fr = None
+            _pbct_slot = None
+            _pbct = parse_pbct(pbct)
+            if _pbct is not None:
+                _pbct_slot, _fr = _pbct
+            # ★真值锚记账：当前页帧真值 → 对应技能（rem>0 才记；rem=0 无持锚价值）
+            if _pbct_slot in SLOT_TO_SPELL and _fr is not None and _fr > 0:
+                truth[SLOT_TO_SPELL[_pbct_slot]] = {'rem_ms': _fr, 'ts': time.time()}
             gcd_raw = gr.read_string('PBGCD')
             gcd = int(gcd_raw) if gcd_raw and str(gcd_raw).isdigit() and len(str(gcd_raw)) == 3 else None
             # ★2026-12-07 战斗尾迹 5s + stale 保持：
@@ -147,14 +181,29 @@ def main():
                 else:
                     cb = True   # 尾迹保持
             out = {'ts': time.time(), 'pid': pid, 'combat': cb,
-                   'gcd': gcd, 'frame': _fr,
+                   'gcd': gcd, 'frame': _fr, 'pbct': pbct,
                    'spells': spells, 'raw': raws,
                    'raw_dotsecs': gr.read_string('PBRDotSecs')}
+            # ★2026-12-07 真值锚合并：活锚（推算仍在 CD）优先于账本 left——
+            #   账本假 0（目标切换/旧时间戳/ID 热换）被真值否决；锚自然过期
+            #   （推算已到 0）后回退账本。真值是用户口径（"只看游戏真值"）。
+            for _nm, _anch in truth.items():
+                e = spells.get(_nm)
+                if not e:
+                    continue
+                _left_tr = _anch['rem_ms'] / 1000.0 - (time.time() - _anch['ts'])
+                e['truth_rem_ms'] = _anch['rem_ms']
+                e['truth_age'] = round(time.time() - _anch['ts'], 2)
+                if _left_tr > 0.4:
+                    if (e.get('left') or 0) < _left_tr:
+                        e['left'] = round(_left_tr, 1)
+                        e['src'] = e.get('src', '') + '+truth'
             # 只在有变化时打印（防刷屏）
             sig = {k: v['left'] for k, v in spells.items()}
             _cb = out.get('combat')
             if sig != last_sig or _cb != last_cb:
-                print(f"[cd_channel {time.strftime('%H:%M:%S')}] combat={_cb} {sig}  raw={raws}", flush=True)
+                _raws = dict(raws); _raws['PBCT'] = pbct   # ★castts-28：公式口径自证（递减 or 恒 0）
+                print(f"[cd_channel {time.strftime('%H:%M:%S')}] combat={_cb} {sig}  raw={_raws}", flush=True)
                 last_sig = sig
                 last_cb = _cb
                 last_change = time.time()

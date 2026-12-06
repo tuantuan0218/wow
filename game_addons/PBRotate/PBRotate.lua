@@ -177,6 +177,14 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
           local dur = ResolveDotDuration(spellID, sp)
           dotState.dots[sp.ids[1]] = { exp = GetTime() + dur, duration = dur }
         end
+        -- ★2026-12-07 v14：玩家全局 CD 账（cdUntil）。导出段源改走这里——
+        --   目标死亡/切换清空 dotState 时，CD 账不受牵连（07:31 战斗实证：
+        --   怪死瞬间 PBRDotSecs 假就绪 → rotator 翻冷却页 → 按 R 无反应）。
+        --   CD 是玩家全局属性，与目标无关。上账主通道本来是 CLEU，但
+        --   CLEU 战斗中死（PBCLUEVT=0），SUCCEEDED 是唯一活路。
+        if sp.cd and sp.cd > 0 then
+          sp.cdUntil = GetTime() + sp.cd
+        end
         return
       end
     end
@@ -220,6 +228,10 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
     if ResolveDotDuration then
       local dur = ResolveDotDuration(sp.ids[1], sp)
       dotState.dots[sp.ids[1]] = { exp = GetTime() + dur, duration = dur }
+    end
+    -- ★2026-12-07 v14：归因路径同样上 CD 账（与主路径同款，目标无关）
+    if sp.cd and sp.cd > 0 then
+      sp.cdUntil = GetTime() + sp.cd
     end
   end
 end
@@ -830,7 +842,12 @@ local function tickFunc()
     local nowD = GetTime()
     local dts = dotState and dotState.dots or {}
     local parts = {}
-    for _, base in ipairs({ 589, 2944, 15286 }) do
+    -- ★2026-12-07 v14：瘟疫/拥抱段改玩家全局 CD 账（cdUntil，SUCCEEDED 上账），
+    --   痛段保留 dotState（在位语义，痛无 CD）。
+    --   根因（07:31 战斗实证）：旧取值走 dotState（按目标记账）——目标死亡/
+    --   切换瞬间换空账 → PBRDotSecs 假就绪 → rotator 翻到冷却中的技能页
+    --   → 按 R 无反应（"还是卡"根因）。CD 与目标无关，不该跟账走。
+    local function dotLeft(base)
       local rec = dts[base]
       local left = 0
       if rec and (rec.exp or 0) > nowD then
@@ -839,8 +856,17 @@ local function tickFunc()
         if left > 99 then left = 99 end
         if left < 0 then left = 0 end
       end
-      parts[#parts + 1] = string.format("%02d", left)
+      return left
     end
+    local function cdLeft(sp)
+      local left = (sp.cdUntil or 0) - nowD
+      if left < 0 then left = 0 end
+      if left > 99 then left = 99 end
+      return math.floor(left)
+    end
+    parts[#parts + 1] = string.format("%02d", dotLeft(589))      -- 痛（在位）
+    parts[#parts + 1] = string.format("%02d", cdLeft(DOTS[2]))   -- 瘟疫（CD 账）
+    parts[#parts + 1] = string.format("%02d", cdLeft(DOTS[3]))   -- 拥抱（CD 账）
     -- v13 已回滚（2026-11-19 实证：灭段接入后 PBRDotSecs 冻结恒 888，
     -- 拥抱 8s 跨越战斗/脱战静止 20 分钟 —— spellCdLeft 对 1309595 的
     -- 调用进了关键路径即冻结 tickFunc 导出块）。灭 CD 改由 PixelBridge
@@ -1005,16 +1031,9 @@ local function VerifyDotsOutOfCombat()
       if nm ~= nil then painMem[nm] = nil end
     end)
   end
-  -- 瘟疫/拥抱：base 不在 → 清回执自记 CD（cdUntil - cd = 回执时刻，同守卫）
-  for i = 2, 3 do
-    local sp = DOTS[i]
-    local setAt = (sp.cdUntil or 0) - (sp.cd or 0)
-    if not present[sp.ids[1]] and (sp.cdUntil or 0) > 0
-        and now - setAt >= OOC_RECENT_CAST then
-      sp.cdUntil = 0
-      cleared[#cleared + 1] = sp.label
-    end
-  end
+  -- 瘟疫/拥抱：cdUntil 已是玩家全局 CD 账（v14 起为导出源），目标身上在不在
+  --   都不动它——被驱散 ≠ CD 重置，清了就是假就绪。oocVerify 只对 dotState
+  --   在位账做校正（下方），CD 账到期自然归零。
   -- v10：脱战对账同步到 dotState —— 缺的 base 从状态机删掉（下一拍决策即补）。
   -- 回执时刻 = exp - duration，同 OOC_RECENT_CAST 守卫（最后一发在飞行中不误清）。
   local dotCleared = 0
@@ -1615,6 +1634,6 @@ end
   -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
   -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
   -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
-  _G.PBRBuild = "v11-gcd"
+  _G.PBRBuild = "v14-cdledger"
   _G.PBRLoadAt = GetTime()
   print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")

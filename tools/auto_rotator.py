@@ -152,7 +152,6 @@ def main():
     last_starts = {}
     was_active = False
     last_target = None    # 当前页对应的技能（翻页后记忆）
-    frame_veto = {}       # ★帧否决缓存 {技能: 到期墙钟}——TTL 内跳过防振荡
     last_flip_t = 0.0     # 上次翻页墙钟（0.2s 节奏限制）
     was_in_combat = False
     # v3：deferred/STALE_DWELL 废弃（让位在全就绪态下=循环轮播，用户无法按）
@@ -234,32 +233,9 @@ def main():
             target = unknown   # 无就绪者 → 引导首个未知技能施放（破死锁）
         if target is None:
             target = FALLBACK   # ★全冷却 → 鞭子页（键 0，用户定案）
-        # ★2026-12-07 帧真值权威判据 v2：否决记录 TTL 缓存，选择器跳过——
-        #   否则翻走后下一拍选择器又把同一技能选回来（A↔B 每秒振荡，07:05 实证）。
-        _frame = cm.get('frame')
-        if (target == last_target and _frame is not None and _frame > 1600
-                and last_target is not None):
-            e2 = spells.get(last_target)
-            if e2 and e2.get('left') is not None and e2['left'] <= 0.4:
-                frame_veto[last_target] = time.time() + 4.0
-                target = None
-        # 清理过期 veto
-        _now = time.time()
-        for _k in list(frame_veto):
-            if frame_veto[_k] < _now:
-                del frame_veto[_k]
-        # 只在否决发生时才重选（否则 v4 引导页被无条件清除）
-        if target is None or target in frame_veto:
-            target = None
-            for nm in PRIOR_ORDER:
-                if nm in frame_veto:
-                    continue
-                e = spells.get(nm)
-                if e and e.get('left') is not None and e['left'] <= 0.4:
-                    target = nm
-                    break
-            if target is None:
-                target = FALLBACK
+        # ★2026-12-07 真值锚接管：帧否决 TTL v2 整块退役——cd_channel 现在把
+        #   当前页帧真值记成锚并合并进 left（活锚优先于账本），假就绪在选择器
+        #   入口就被拦住，不再需要"翻过去才发现冷却→4s 后文翻回来"的振荡式自放。
         if target == last_target:
             time.sleep(0.25)
             continue

@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-27"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-28"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -90,8 +90,12 @@ local PB_CD_DUR = {
                          --   当时把"系统没判心爆 CD"误读成了"游戏无 CD"）
 }
 -- ★2026-12-07 真值通道（castts-21）：按钮冷却框直读（战斗中不遮罩！实测
---   GetCooldownTimes 返回 (startTime_ms, duration_ms)，灭 18000/星 30000/爆 5500
---   与用户实测分毫不差）。FindSpellActionButtons(sid) → 按钮名 → _G[name..Cooldown]。
+--   GetCooldownTimes 返回 (startTime_ms, duration_ms)。★口径定案（castts-20
+--   _pbct_watch.log 硬证据）：首返≈45.1e6=uptime 毫秒域=startTime；次返=时长
+--   （1500=GCD/24000=瘟疫/30000=星辰/5500=震爆），不是剩余！剩余必须 Lua 侧算
+--   st+du-GetTime()*1000。当年"duration, remainingTime"注释字段标反，
+--   cd_channel 旧 parse 把 duration 当 rem 均源于此，勿再相信旧注释。
+--   FindSpellActionButtons(sid) → 按钮名 → _G[name..Cooldown]。
 --   返回 rem_ms（剩余毫秒，>1500 才算真 CD；≤1500 = GCD/就绪）；不可用 → nil。
 -- ★2026-12-07 按名直读（castts-27）：castts-20 的 PBCT 探针实证
 --   _G["ActionButton7Cooldown"]:GetCooldownTimes() 返回真值（18000/5500ms）。
@@ -185,8 +189,15 @@ local PB_FRAME_CACHE = ""    -- ★框架枚举缓存
 
 local function pb_cast_left_str(name, sid)
   local dur = PB_CD_DUR[name] or 0
+  -- ★castts-28：取 name/sid 两键中史新的时间戳。旧逻辑 name 键优先——
+  --   战斗中 GetSpellInfo 名字解析被机密化时只有 sid 键在更新，name 键
+  --   停留在旧时间戳 → 30s 后恒报 "000" 假就绪（07:31 战斗实证
+  --   PBSTARCD 000 + PBSTARID 不存在的病根）。
   local ts = PB_CASTTS[name]
-  if ts == nil and sid ~= nil then ts = PB_CASTTS[sid] end
+  if sid ~= nil then
+    local ts2 = PB_CASTTS[sid]
+    if ts2 ~= nil and (ts == nil or ts2 > ts) then ts = ts2 end
+  end
   if ts == nil then return nil end
   local left = dur - (GetTime() - ts)
   if left <= 0 then return "000" end
@@ -1970,16 +1981,32 @@ local CELLS = {
         _G.PBRT_ALL = PB_FRAME_CACHE
       end)
       -- ★2026-12-07 Cooldown 框架真值测试（castts-20）：按钮转圈是核心渲染的真值，
-      --   框架内部数据可能绕开法术层遮罩。GetCooldownTimes() → duration, remainingTime。
+      --   框架内部数据可能绕开法术层遮罩。GetCooldownTimes() 返回 (startTime_ms,
+      --   duration_ms)（口径定案见 :93 注释；当年标 duration,remainingTime 是错的）。
       pcall(function()
-        local f = _G["ActionButton7Cooldown"]   -- 槽 7 = 灭（SLOTDUMP 实证）
+        local f = _G["ActionButton7Cooldown"]   -- 当前页 pos7（翻到哪页报谁）
         if f == nil then
           _G.PBCT = "noframe"
         elseif f.GetCooldownTimes == nil then
           _G.PBCT = "noapi"
         else
-          local dur, rem = f:GetCooldownTimes()
-          _G.PBCT = "dur=" .. tostring(dur) .. ",rem=" .. tostring(rem)
+          -- ★castts-28：槽位+剩余 同串原子导出（cd_channel 真值锚用，防跨 tick
+          --   错位把 A 页的 rem 记到 B 技能头上投毒真值表）。
+          --   GetCooldownTimes 返回 (startTime, duration)（ms 域，pb_frame_rem_by_name
+          --   同款公式）；剩余必须 Lua 侧算好（st+du-GetTime()*1000）。
+          --   槽位从 ActionButton7.action 读（当前页 pos7 的动作槽号：
+          --   7=灭 19=瘟疫 31=拥抱 43=震爆 55=星辰，SLOTDUMP 实证）。
+          local btn = _G["ActionButton7"]
+          local slot = (btn and type(btn.action) == "number") and btn.action or 0
+          local st, du = f:GetCooldownTimes()
+          local rem = 0
+          if type(st) == "number" and type(du) == "number" and du > 1500 then
+            rem = st + du - GetTime() * 1000.0
+            if rem < 0 then rem = 0 end
+          end
+          _G.PBCT = "slot=" .. tostring(slot)
+            .. ";st=" .. tostring(st) .. ";dur=" .. tostring(du)
+            .. ";rem=" .. tostring(math.floor(rem))
         end
       end)
       -- ★2026-12-07 槽位层重测（castts-18）：直读三键所在槽的 GetActionCooldown。
