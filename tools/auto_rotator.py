@@ -233,6 +233,31 @@ def main():
             target = unknown   # 无就绪者 → 引导首个未知技能施放（破死锁）
         if target is None:
             target = FALLBACK   # ★全冷却 → 鞭子页（键 0，用户定案）
+        # ★2026-12-07 帧真值权威判据：当前页技能的帧 rem>1600 = 实际在 CD
+        #   （外推漂移时以帧为准）——此时不是有效目标，重选下一就绪技能。
+        _frame = cm.get('frame')
+        if (target == last_target and _frame is not None and _frame > 1600
+                and last_target is not None):
+            e2 = spells.get(last_target)
+            if e2 and e2.get('left') is not None and e2['left'] <= 0.4:
+                # 外推说就绪但帧说在 CD → 外推漂移，排除当前页重选
+                _picked = False
+                for nm2 in PRIOR_ORDER:
+                    if nm2 == last_target:
+                        continue
+                    e3 = spells.get(nm2)
+                    if e3 and e3.get('left') is not None and e3['left'] <= 0.4:
+                        target = nm2
+                        _picked = True
+                        break
+                if _picked:
+                    vk = SPELLS[target]
+                    wininput.press_vk(vk)
+                    last_target = target
+                    last_flip_t = time.time()
+                    print(f"[flip {time.strftime('%H:%M:%S')}] → {PAGE_NAME[vk]}（{target} 帧纠正）", flush=True)
+                    time.sleep(0.2)
+                    continue
         if target == last_target:
             time.sleep(0.25)
             continue
