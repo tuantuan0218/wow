@@ -608,3 +608,13 @@ gt 17267-17275 样本被连续施法污染，「DoT tick 维持战斗」未验�
 - ✅ v11 生效验收：BPState v11|…|atk=1|enm=1 实战帧落盘（gt 17267-17274）；
 - 提交仅含相关工具与任务记录。
 
+
+## ★事件补记（2026-12-06 23:5x：游戏冻结一次，已自愈）
+- 战斗后 Wow 冻结（Not Responding，WS 5→8GB），挂起新冒出的农场进程后 20s 内自愈（Responding=True，无 dump 无新 Errors——非客户端崩溃）。
+- 因果未证实（24 线程仅被占 4 核，机制上不该饿死游戏；只有一次先后相关），复发再查。
+- **挂起清单（NtSuspendProcess，可 NtResumeProcess 恢复）**：
+  第一批 worker：python 19504/22020/22204 + cadical 15976/17828/20660/20760/21440/21448/21460/21480/21500
+  第二批 worker：python 26552(hinted165)/30068(forcing27690b) + cadical 21424/25660
+  supervisor：beatloop 15344/26636/17536（12-05 已定性无效空转；不挂起会无休止给挂起 worker 拉替身）
+  ↑三个 beatloop 是防复发的关键。用户要用 J 盘算力时全部 NtResumeProcess 恢复。
+- 产线五件套复核存活：probe 14644 / tape 32036 / keeper 28896 / rotator 17364 / cd_channel 7860 ✓
