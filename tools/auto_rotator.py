@@ -155,7 +155,7 @@ def main():
     last_flip_t = 0.0     # 上次翻页墙钟（0.2s 节奏限制）
     was_in_combat = False
     # v3：deferred/STALE_DWELL 废弃（让位在全就绪态下=循环轮播，用户无法按）
-    print('[rotator] 状态驱动待命（读到谁就绪翻到谁那页；优先级 瘟疫>拥抱>灭>震爆>星辰，全冷却兜底鞭子页；'
+    print('[rotator] 状态驱动待命（读到谁就绪翻到谁那页；优先级 瘟疫>拥抱>灭>星辰，全冷却兜底鞭子页（心爆/痛=纯手动）；'
           f'R 用户自按；急停=新建 {STOP}）', flush=True)
     while True:
         if os.path.exists(STOP):
