@@ -73,8 +73,10 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-3"            -- ★插桩：非 nil = 本补丁已加载
-_G.PBCASTN = 0                   -- ★插桩：成功记录的施放次数
+_G.PBVER = "castts-4"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBCASTN = 0
+_G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
+_G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）                   -- ★插桩：成功记录的施放次数
 _G.PBCASTDBG = "-"               -- ★插桩：最近一次 cast 的 id/name 可读性样本
 -- ★时长用 PBRotate/学习表权威值：震爆 cd=0（PBRotate L287：本服无真 CD，只有 GCD）
 --   → 不进自算集；灭 28.007（12-05 学习表）；星辰 30.012（12-05 实测 Δ0.012）
