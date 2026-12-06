@@ -89,8 +89,11 @@ def main():
                     time.sleep(2)
                     continue
             spells = {}
+            raws = {}
             for nm, key in CD_STRS.items():
-                left = parse_cd3(gr.read_string(key))
+                raw = gr.read_string(key)
+                raws[nm] = raw
+                left = parse_cd3(raw)
                 spells[nm] = {'left': left,
                               'ready': (left is not None and left == 0),
                               'src': key,
@@ -103,11 +106,12 @@ def main():
             spells['痛'] = {'left': pain, 'ready': (pain == 0),
                             'src': 'PBRDotSecs[0:2]', 'seen': time.time()}
             out = {'ts': time.time(), 'pid': pid, 'combat': probe_combat(),
-                   'spells': spells}
+                   'spells': spells, 'raw': raws,
+                   'raw_dotsecs': gr.read_string('PBRDotSecs')}
             # 只在有变化时打印（防刷屏）
             sig = {k: v['left'] for k, v in spells.items()}
             if sig != last_out:
-                print(f"[cd_channel] {sig}", flush=True)
+                print(f"[cd_channel {time.strftime('%H:%M:%S')}] {sig}  raw={raws}", flush=True)
                 last_out = sig
             tmp = OUT + '.tmp'
             with open(tmp, 'w', encoding='utf-8') as f:
