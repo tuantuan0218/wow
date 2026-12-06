@@ -152,7 +152,7 @@ def main():
     last_starts = {}
     was_active = False
     last_target = None    # 当前页对应的技能（翻页后记忆）
-    last_flip_t = 0.0     # 上次翻页墙钟（0.5s 节奏限制）
+    last_flip_t = 0.0     # 上次翻页墙钟（0.2s 节奏限制）
     was_in_combat = False
     print('[rotator] 状态驱动待命（读到谁就绪翻到谁那页；优先级 瘟疫>拥抱>灭>震爆>星辰，全冷却兜底鞭子页；'
           f'R 用户自按；急停=新建 {STOP}）', flush=True)
@@ -199,7 +199,7 @@ def main():
             continue
         # ★★2026-12-07 状态驱动翻页（用户定案：读到谁冷却好了就翻到谁那页）。
         #   每拍按优先级找首个就绪技能；目标页 = 当前页 → 不动；否则翻。
-        #   节奏限制 0.5s（2026-12-07 用户定案；再低会翻得比 GCD 还快，页面在按键前跳走）。
+        #   节奏限制 0.2s（2026-12-07 用户两连砍 1.5→0.5→0.2；防同拍重复即可）。
         target = None
         for nm in PRIOR_ORDER:
             e = spells.get(nm)
@@ -211,7 +211,7 @@ def main():
         if target is None or target == last_target:
             time.sleep(0.25)
             continue
-        if time.time() - last_flip_t < 0.5:   # ★2026-12-07 用户定案：1.5→0.5s（翻页即时化，仍防同拍重复）
+        if time.time() - last_flip_t < 0.2:   # ★2026-12-07 用户定案：1.5→0.5s（翻页即时化，仍防同拍重复）
             time.sleep(0.2)
             continue
         vk = SPELLS[target]
