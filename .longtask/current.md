@@ -620,3 +620,16 @@ gt 17267-17275 样本被连续施法污染，「DoT tick 维持战斗」未验�
 - 产线五件套复核存活：probe 14644 / tape 32036 / keeper 28896 / rotator 17364 / cd_channel 7860 ✓
 
 
+
+## ★★★ 2026-12-07 02:2x：CD 通道 71309 适配完成（战斗免疫 CD 实弹通过）
+- **根因链（四层叠加，逐层击破）**：
+  ① 客户端 71309 把 GetSpellCooldown 战斗中机密遮罩（恒 998）——12-05 六键方案的地基（战斗中直读 API）被拆；
+  ② 灭 spellID 再换代 1309633→1309635（SLOTDUMP 实证；星辰 19303→19304）；
+  ③ 本客户端 CLEU 整个被屏蔽（PBCLUEVT=0 实锤；历史注释「logn 恒 0」佐证）——战斗日志类钩子全灭；
+  ④ ★流程根因：改了 repo 源码 game_addons\ 却从未部署到游戏在线目录 Interface\AddOns\（live 副本停在 12-04）——前几轮「改了没用」的真实原因。今后改插件必须两步：改 repo + Copy 到在线目录（备份先行）。
+- **终案机制（PixelBridge castts-4）**：CLEU 已死 → 用 UNIT_SPELLCAST_SUCCEEDED（unit=player，
+  3 参签名 arg3=spellID，PBRotate.lua:140 同款）记施放时间戳（spellId+名字双键，全 pcall）→
+  CD = 已知时长 − 流逝时间（灭 28.007 / 星辰 24 待校 / 震爆无真 CD 不参与）→ SWDCD cell 逐拍覆盖 _G.PB*CD。
+- **实弹验收**：PBCASTN=7、PBCASTDBG=uscs id=5019、PBSWDCD 015→012 真实倒数（战斗+脱战都活）。
+- 插件部署状态：repo 与 live 已同步（BuffProbe/CDVProbe 的 12-04 诊断增强也一并补部署）。
+- 待办：星辰时长 24 vs 旧 30.012 待校准（观测首值 24）；rotator 端到端翻页节奏待一场完整战斗验收。
