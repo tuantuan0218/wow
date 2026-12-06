@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-20"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-21"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -89,6 +89,30 @@ local PB_CD_DUR = {
   ["心灵震爆"] = 5.5,    -- ★2026-12-07 用户二次确认实值 5.5（推翻"无 CD"误判——
                          --   当时把"系统没判心爆 CD"误读成了"游戏无 CD"）
 }
+-- ★2026-12-07 真值通道（castts-21）：按钮冷却框直读（战斗中不遮罩！实测
+--   GetCooldownTimes 返回 (startTime_ms, duration_ms)，灭 18000/星 30000/爆 5500
+--   与用户实测分毫不差）。FindSpellActionButtons(sid) → 按钮名 → _G[name..Cooldown]。
+--   返回 rem_ms（剩余毫秒，>1500 才算真 CD；≤1500 = GCD/就绪）；不可用 → nil。
+local function pb_frame_rem_ms(sid)
+  if type(sid) ~= "number" then return nil end
+  if type(C_ActionBar) ~= "table"
+      or type(C_ActionBar.FindSpellActionButtons) ~= "function" then
+    return nil
+  end
+  local okB, btns = pcall(C_ActionBar.FindSpellActionButtons, sid)
+  if not okB or type(btns) ~= "table" or #btns == 0 then return nil end
+  local nm = tostring(btns[1])
+  local f = _G[nm .. "Cooldown"]
+  if f == nil or type(f.GetCooldownTimes) ~= "function" then return nil end
+  local okT, st, du = pcall(f.GetCooldownTimes, f)
+  if not okT or type(st) ~= "number" or type(du) ~= "number" then return nil end
+  if du <= 1500 then return 0 end          -- GCD/就绪
+  local nowMs = GetTime() * 1000.0
+  local rem = st + du - nowMs
+  if rem < 0 then rem = 0 end
+  return math.floor(rem)
+end
+
 local function pb_cast_left_str(name, sid)
   local dur = PB_CD_DUR[name] or 0
   local ts = PB_CASTTS[name]
@@ -1824,6 +1848,12 @@ local CELLS = {
       -- ★2026-12-04：逐拍 _G 导出（挂在既有渲染 fn 里，零新增 API 调用，
       -- 不会冻结在单次赋值——v13 冻结事故的同款失败形态已避开）。
       -- 消费方 tools/cd_watch.py 读它监控灭的 CD；本服灭 = 1309595。
+      -- ★2026-12-07 真值导出（castts-21）：每技能按钮冷却框实读 ms
+      pcall(function()
+        _G.PBRT_SWD  = tostring(pb_frame_rem_ms(MUX_SWD_SPELL) or "-")
+        _G.PBRT_STAR = tostring(pb_frame_rem_ms(starSid) or "-")
+        _G.PBRT_MB   = tostring(pb_frame_rem_ms(10945) or "-")
+      end)
       -- ★2026-12-07 Cooldown 框架真值测试（castts-20）：按钮转圈是核心渲染的真值，
       --   框架内部数据可能绕开法术层遮罩。GetCooldownTimes() → duration, remainingTime。
       pcall(function()
