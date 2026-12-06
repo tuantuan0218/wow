@@ -154,9 +154,7 @@ def main():
     last_target = None    # 当前页对应的技能（翻页后记忆）
     last_flip_t = 0.0     # 上次翻页墙钟（0.2s 节奏限制）
     was_in_combat = False
-    deferred = set()      # ★让位集：驻留超时无响应的页，让位给下一位；
-                          #   离开就绪态自动解除（防振荡的唯一闸）
-    STALE_DWELL = 4.0     # 当前页就绪但 4s 无施放 → 让位（≥鞭子引导 3s）
+    # v3：deferred/STALE_DWELL 废弃（让位在全就绪态下=循环轮播，用户无法按）
     print('[rotator] 状态驱动待命（读到谁就绪翻到谁那页；优先级 瘟疫>拥抱>灭>震爆>星辰，全冷却兜底鞭子页；'
           f'R 用户自按；急停=新建 {STOP}）', flush=True)
     while True:
@@ -195,7 +193,6 @@ def main():
         # ★战斗起始沿：重置当前页记忆（上一场停在哪页与本场无关）
         if in_combat and not was_in_combat:
             last_target = None
-            deferred.clear()   # 新一场重新给机会
         was_in_combat = in_combat
         spells = cm.get('spells') or {}
         if not in_combat:
@@ -207,35 +204,27 @@ def main():
         # ★2026-12-07 用户定案：GCD 门删除，改预装模式——技能一出手立刻翻到
         #   下一技能的页，GCD 期间页面已就位，GCD 结束按 R 零延迟。
         #   （_G.PBGCD 仍由插件导出备用，rotator 不再消费）
-        # ★2026-12-07 v2：ready 集 + deferred 滞回。
-        #   病因：星辰法术层战斗中恒"假可放"(000)（PBLOG 实证该场未施放星辰），
-        #   target==last_target 短路 → 永卡星辰页。
-        ready = set()
+        # ★2026-12-07 v3：稳定优先级页（v2 让位在全就绪态下=循环轮播，废弃）。
+        #   动作条恒 = 优先级最高的就绪技能页；翻页仅发生在
+        #   ①更高优先级技能 CD 到期（不就绪→就绪跨沿）
+        #   ②当前页技能被施放（left>0.4，立即翻下一就绪页）
+        target = None
         for nm in PRIOR_ORDER:
             e = spells.get(nm)
             if e and e.get('left') is not None and e['left'] <= 0.4:
-                ready.add(nm)
-        # 滞回闸：离开就绪态（被施放/CD启动/读数消失）→ 自动解除让位
-        deferred &= ready
-        # 驻留超时让位：当前页就绪但 STALE_DWELL 内无施放 → 让位给下一位
-        yielded = None
-        if last_target in ready and time.time() - last_flip_t > STALE_DWELL:
-            deferred.add(last_target)
-            ready.discard(last_target)
-            yielded = last_target
-        candidates = [nm for nm in PRIOR_ORDER if nm in ready and nm not in deferred]
-        target = candidates[0] if candidates else FALLBACK
+                target = nm
+                break
+        if target is None:
+            target = FALLBACK   # ★全冷却 → 鞭子页（键 0，用户定案）
         if target == last_target:
             time.sleep(0.25)
             continue
-        # ★2026-12-07 驻留门：新页至少停 1.0s 再允许翻走，除非本页技能已被
-        #   施放（left>0.4 = CD 已启动 = 用户响应过了）。防「按 R 瞬间页面
-        #   翻走，第二下 R 落在冷却中的技能上」（用户实测：换目标后仍打在
-        #   冷却中的技能）。
+        # ★驻留门：新页至少停 1.5s，除非本页技能已被施放（left>0.4）。
+        #   防双击 R 时第二下落在刚翻走后的页面。
         cur_e = spells.get(last_target) if last_target else None
         cur_casted = (cur_e is not None and cur_e.get('left') is not None
                       and cur_e['left'] > 0.4)
-        if time.time() - last_flip_t < 1.0 and not cur_casted:
+        if time.time() - last_flip_t < 1.5 and not cur_casted:
             time.sleep(0.1)
             continue
         vk = SPELLS[target]
@@ -245,7 +234,7 @@ def main():
         last_flip_t = time.time()
         _tl = spells.get(target, {}).get('left')
         _age = int(time.time() - cm.get('ts', 0))
-        _y = f" 让位自{_prev}" if yielded else ""
+        _y = ""
         print(f"[flip {time.strftime('%H:%M:%S')}] → {PAGE_NAME[vk]}（{target} 可放 left={_tl} ts龄={_age}s combat={cm.get('combat')}）{_y}", flush=True)
         time.sleep(0.2)
 
