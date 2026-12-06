@@ -2110,16 +2110,35 @@ f:SetScript("OnEvent", function(_, ev, ...)
         end
         if unit ~= "player" then return end
         _G.PBUSCSN = (_G.PBUSCSN or 0) + 1
+        local nmShown = "nil"
         if type(sid) == "number" then
           PB_CASTTS[sid] = GetTime()
-          local okI, info = pcall(C_Spell.GetSpellInfo, sid)
+          -- ★名字解析：老核 GetSpellInfo 优先（1.60.1 老核大概率无 C_Spell）
           local nm = nil
-          if okI and type(info) == "table" then nm = info.name
-          elseif okI and type(info) == "string" then nm = info end
-          if type(nm) == "string" then PB_CASTTS[nm] = GetTime() end
+          if type(GetSpellInfo) == "function" then
+            local okN, n1 = pcall(GetSpellInfo, sid)
+            if okN and type(n1) == "string" then nm = n1 end
+          end
+          if nm == nil and type(C_Spell) == "table"
+              and type(C_Spell.GetSpellInfo) == "function" then
+            local okI, info = pcall(C_Spell.GetSpellInfo, sid)
+            if okI and type(info) == "table" then nm = info.name
+            elseif okI and type(info) == "string" then nm = info end
+          end
+          if type(nm) == "string" then
+            PB_CASTTS[nm] = GetTime()
+            nmShown = nm
+          end
+          -- ★MB 数据源修复：P.mbCastT 原 CLEU 路径已死（PBCLUEVT=0 实证），
+          --   USCS 是唯一活路。MB ids 全集（PBRotate L287：8092/8102/8103/
+          --   10945-10948；本服 SlotDump 实证 10945）。
+          if sid == 8092 or sid == 8102 or sid == 8103 or
+             (sid >= 10945 and sid <= 10948) then
+            P.mbCastT = GetTime()
+          end
         end
         _G.PBCASTN = (_G.PBCASTN or 0) + 1
-        _G.PBCASTDBG = "uscs id=" .. tostring(sid)
+        _G.PBCASTDBG = "uscs id=" .. tostring(sid) .. ",name=" .. nmShown
       end)
     elseif ev == "UNIT_AURA" then
       pcall(pb_onAura, unpack and unpack(args) or nil)
