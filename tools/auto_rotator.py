@@ -34,15 +34,17 @@ SPELLS = {
     '拥抱': 0x37,      # 页3
     '灭': 0x35,        # 页1
     '星辰碎片': 0x39,  # 页5
-    '震爆': 0x38,      # 页4（本服无真 CD，恒就绪 → 沉底作兜底页）
+    '震爆': 0x38,      # 页4（本服无真 CD，不参与自动翻页）
+    '鞭子': 0x30,      # 页6（★2026-12-07 全冷却兜底页，用户定案）
 }
 PRIOR = ('瘟疫', '拥抱')
-# ★2026-12-07 状态驱动优先级序：瘟疫/拥抱（用户口径优先）> 灭 > 星辰 > 震爆。
-#   震爆无真 CD（PBRotate L287 实证 cd=0）恒就绪，放最后当兜底页，
-#   避免它抢走星辰的展示机会。
-PRIOR_ORDER = ('瘟疫', '拥抱', '灭', '星辰碎片', '震爆')
+# ★2026-12-07 状态驱动优先级序：瘟疫/拥抱（用户口径优先）> 灭 > 星辰。
+#   全部进冷却 → 兜底翻鞭子页（键 0，用户定案）。
+#   震爆无真 CD（PBRotate L287 实证 cd=0）恒就绪，剔除出自动序列。
+PRIOR_ORDER = ('瘟疫', '拥抱', '灭', '星辰碎片')
+FALLBACK = '鞭子'
 PAGE_NAME = {0x35: '页1·灭', 0x36: '页2·瘟疫', 0x37: '页3·拥抱',
-             0x38: '页4·震爆', 0x39: '页5·星辰'}
+             0x38: '页4·震爆', 0x39: '页5·星辰', 0x30: '页6·鞭子'}
 
 user32 = ctypes.WinDLL('user32')
 k32 = ctypes.WinDLL('kernel32')
@@ -204,6 +206,8 @@ def main():
             if e and e.get('left') is not None and e['left'] <= 0.4:
                 target = nm
                 break
+        if target is None:
+            target = FALLBACK   # ★全冷却 → 鞭子页（键 0，用户定案 2026-12-07）
         if target is None or target == last_target:
             time.sleep(0.25)
             continue
