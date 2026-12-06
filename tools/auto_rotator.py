@@ -154,7 +154,7 @@ def main():
     last_target = None    # 当前页对应的技能（翻页后记忆）
     last_flip_t = 0.0     # 上次翻页墙钟（1.5s 节奏限制）
     was_in_combat = False
-    print('[rotator] 状态驱动待命（读到谁就绪翻到谁那页；优先级 瘟疫>拥抱>灭>星辰>震爆；'
+    print('[rotator] 状态驱动待命（读到谁就绪翻到谁那页；优先级 瘟疫>拥抱>灭>震爆>星辰，全冷却兜底鞭子页；'
           f'R 用户自按；急停=新建 {STOP}）', flush=True)
     while True:
         if os.path.exists(STOP):
@@ -211,7 +211,7 @@ def main():
         if target is None or target == last_target:
             time.sleep(0.25)
             continue
-        if time.time() - last_flip_t < 1.5:
+        if time.time() - last_flip_t < 0.5:   # ★2026-12-07 用户定案：1.5→0.5s（翻页即时化，仍防同拍重复）
             time.sleep(0.2)
             continue
         vk = SPELLS[target]
