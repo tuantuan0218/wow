@@ -1,4 +1,4 @@
-# 当前长程任务：71309 适配 + DoT/CD 真值通道运转
+﻿# 当前长程任务：71309 适配 + DoT/CD 真值通道运转
 
 ## ★★★ 状态：331 已解除（用户已充值），全栈在 71309 上运转（2026-12-06 23:3x）
 
@@ -613,8 +613,9 @@ gt 17267-17275 样本被连续施法污染，「DoT tick 维持战斗」未验�
 - 战斗后 Wow 冻结（Not Responding，WS 5→8GB），挂起新冒出的农场进程后 20s 内自愈（Responding=True，无 dump 无新 Errors——非客户端崩溃）。
 - 因果未证实（24 线程仅被占 4 核，机制上不该饿死游戏；只有一次先后相关），复发再查。
 - **挂起清单（NtSuspendProcess，可 NtResumeProcess 恢复）**：
-  第一批 worker：python 19504/22020/22204 + cadical 15976/17828/20660/20760/21440/21448/21460/21480/21500
-  第二批 worker：python 26552(hinted165)/30068(forcing27690b) + cadical 21424/25660
+  第一批 worker：python 19504/22020/22204 + cadical 15976/17828/20660/20760/21440/21448/21460/21480/21500 ——★已死（被 beatloop 替换消亡，内存进度已丢；勿再列恢复清单）
+  第二批 worker（真挂起，可恢复）：python 26552(hinted165)/30068(forcing27690b) + cadical 21424/25660
   supervisor：beatloop 15344/26636/17536（12-05 已定性无效空转；不挂起会无休止给挂起 worker 拉替身）
-  ↑三个 beatloop 是防复发的关键。用户要用 J 盘算力时全部 NtResumeProcess 恢复。
+  ↑三个 beatloop 是防复发的关键。用户要用 J 盘算力时恢复第二批+beatloop×3（NtResumeProcess）。★23:5x 复查：挂起后 5+ 分钟零新增，beatloop 父 shell 均退出；launcher pwsh 27948 仍活着（观察项）。※12-05 曾 kill 过 beatloop 仍会再生——彻底清除需用户拍板。
 - 产线五件套复核存活：probe 14644 / tape 32036 / keeper 28896 / rotator 17364 / cd_channel 7860 ✓
+
