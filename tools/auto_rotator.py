@@ -243,7 +243,7 @@ def main():
         _prev = last_target
         last_target = target
         last_flip_t = time.time()
-        _tl = spells[target].get('left')
+        _tl = spells.get(target, {}).get('left')
         _age = int(time.time() - cm.get('ts', 0))
         _y = f" 让位自{_prev}" if yielded else ""
         print(f"[flip {time.strftime('%H:%M:%S')}] → {PAGE_NAME[vk]}（{target} 可放 left={_tl} ts龄={_age}s combat={cm.get('combat')}）{_y}", flush=True)
