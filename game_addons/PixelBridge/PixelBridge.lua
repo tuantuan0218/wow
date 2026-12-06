@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-8"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-9"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2167,6 +2167,12 @@ f:SetScript("OnEvent", function(_, ev, ...)
         end
         _G.PBCASTN = (_G.PBCASTN or 0) + 1
         _G.PBCASTDBG = "uscs id=" .. tostring(sid) .. ",name=" .. nmShown
+        -- ★2026-12-07 施放历史环（最近 10 次）：last-only 抓不全 rank 变体 id
+        _G.PBLOG = tostring(_G.PBLOG or "")
+        _G.PBLOG = _G.PBLOG .. "|" .. tostring(sid) .. ":" .. nmShown
+        if #_G.PBLOG > 300 then
+          _G.PBLOG = string.sub(_G.PBLOG, -300)
+        end
       end)
     elseif ev == "UNIT_AURA" then
       pcall(pb_onAura, unpack and unpack(args) or nil)
