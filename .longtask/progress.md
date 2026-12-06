@@ -524,3 +524,10 @@
 ## 04:1x-04:2x 实战闭环摘要（本日增量 61-86）
 - v12 敌对门生效（frd 两态实战验证）；tape/probe 常驻且换代自愈（缓存清空+整轮重建）。
 - dot_autopress.py 实战首验：04:14:26 战斗中+非友善+账无痛 → 按 5 → 痛上账 23s，判据正常拦住不重复按。
+
+## 2026-12-07 07:5x CD真值根因修复（还是卡）— commit 6dabfcf
+- 四根因四修法：瘟疫/拥抱CD账改玩家全局cdUntil；星辰假000取name/sid最新；PBCT v2槽位+剩余同串；真值锚合并+删TTL veto
+- GetCooldownTimes口径定案(start,duration)，剩余Lua侧算 st+du-GetTime()*1000（_pbct_watch.log 硬证据）
+- 验证：py单元测试过/preflight绿/Lua语法过/已部署游戏目录（备份tools/_bak/）；实弹待 /reload 后下场战斗
+- 产线：cd_channel=21788 rotator=29036；坑：deploy_prod.py PowerShell自匹配自杀（勿用，taskkill//PID替代）；Git Bash 调 send_cmd 需 MSYS_NO_PATHCONV=1
+- 详录：.longtask/cd_truth_fix_20261207.md + Obsidian 02-Projects/wow-CD真值根因修复-20261207.md

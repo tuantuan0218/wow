@@ -1,5 +1,18 @@
 ﻿# 当前长程任务：71309 适配 + DoT/CD 真值通道运转
 
+## ★★★ 2026-12-07 07:5x 新增：CD真值根因定案+修复（"还是卡"）
+详见 .longtask/cd_truth_fix_20261207.md（commit 6dabfcf）。
+四根因四修法：①瘟疫/拥抱CD账改玩家全局cdUntil（目标死亡/切换不再假就绪）
+②星辰假000=name键陈旧（取name/sid最新）③PBCT v2槽位+剩余同串原子导出
+④cd_channel真值锚合并+rotator删4s TTL veto。GetCooldownTimes口径定案
+(start,duration)，剩余Lua侧算 st+du-GetTime()*1000。
+**产线已上新**（cd_channel=21788、rotator=29036，兼容旧PBCT格式）；
+**游戏内插件待 /reload**（仍是 castts-27/v11-gcd）。验收标准见交接文档：
+下一场战斗 raw.PBCT 递减 + 瘟疫/拥抱无假就绪 + 无R空按。
+未爆弹：①send_cmd 发键时用户在欧易看盘，需用户自查窗口残留字符，
+以后键盘注入前必须判前台==Wow ②deploy_prod.py PowerShell 自匹配自杀
+（exit 127），本次用 taskkill//PID+Start-Process 绕过，待修。
+
 ## ★★★ 状态：331 已解除（用户已充值），全栈在 71309 上运转（2026-12-06 23:3x）
 
 ### 今日战果（2026-12-06 20:0x-23:3x）
