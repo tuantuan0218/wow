@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-15"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-16"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2082,7 +2082,8 @@ local _pend = { "ADDON_LOADED", "PLAYER_LOGIN", "COMBAT_LOG_EVENT_UNFILTERED",
   "UNIT_AURA", "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW",
   "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
   "PLAYER_TARGET_CHANGED", "UNIT_DIED",
-  "UNIT_SPELLCAST_SUCCEEDED" }   -- ★2026-12-07 兜底：不走战斗日志的施放事件
+  "UNIT_SPELLCAST_SUCCEEDED",   -- ★2026-12-07 兜底：不走战斗日志的施放事件
+  "UNIT_SPELLCAST_FAILED" }     -- ★插桩：施放失败（灭 HP 门判定用）
 local function reg_try()
   for i = #_pend, 1, -1 do
     if pcall(f.RegisterEvent, f, _pend[i]) then
@@ -2126,6 +2127,26 @@ f:SetScript("OnEvent", function(_, ev, ...)
     elseif ev == "COMBAT_LOG_EVENT_UNFILTERED" then
       _G.PBCLUEVT = (_G.PBCLUEVT or 0) + 1   -- ★插桩：CLEU 触发计数
       pcall(pb_onCLU)
+    elseif ev == "UNIT_SPELLCAST_FAILED" then
+      -- ★插桩：施放失败入历史环（灭 HP 门判定——满血按灭会 FAIL）
+      pcall(function()
+        local unit, _tn, _cg, sid = arg(1), arg(2), arg(3), arg(4)
+        if type(sid) ~= "number" then
+          sid = arg(3)
+          if type(sid) ~= "number" then sid = arg(2) end
+        end
+        if unit ~= "player" then return end
+        local nmF = "nil"
+        if type(GetSpellInfo) == "function" then
+          local okN, n1 = pcall(GetSpellInfo, sid)
+          if okN and type(n1) == "string" then nmF = n1 end
+        end
+        _G.PBLOG = tostring(_G.PBLOG or "") .. "|FAIL:" .. tostring(sid) .. ":" .. nmF
+        if #_G.PBLOG > 300 then
+          local cut = string.find(_G.PBLOG, "|", 2, true)
+          if cut then _G.PBLOG = string.sub(_G.PBLOG, cut) end
+        end
+      end)
     elseif ev == "UNIT_SPELLCAST_SUCCEEDED" then
       -- ★2026-12-07 兜底通道：unit/player 施放回执（不走 CLEU，脱战可测）。
       --   现代签名 = unit, targetName, castGUID, spellID；旧式无 targetName。
@@ -2169,6 +2190,10 @@ f:SetScript("OnEvent", function(_, ev, ...)
         end
         _G.PBCASTN = (_G.PBCASTN or 0) + 1
         _G.PBCASTDBG = "uscs id=" .. tostring(sid) .. ",name=" .. nmShown
+        -- ★插桩：灭命中判定（sid/id 集 or 名字）
+        if sid == 1309635 or sid == 1309633 or nmShown == "暗言术：灭" then
+          _G.PBSWDHIT = GetTime()
+        end
         -- ★2026-12-07 施放历史环（最近 10 次）：last-only 抓不全 rank 变体 id
         _G.PBLOG = tostring(_G.PBLOG or "")
         _G.PBLOG = _G.PBLOG .. "|" .. tostring(sid) .. ":" .. nmShown
