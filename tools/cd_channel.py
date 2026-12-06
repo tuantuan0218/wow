@@ -23,11 +23,15 @@ CD_STRS = {'灭': 'PBSWDCD', '星辰碎片': 'PBSTARCD', '震爆': 'PBMBCD'}
 
 
 def parse_cd3(v):
-    """3 位 CD 串 → left 秒 / None（不可判）。"""
+    """3 位 CD 串 → left 秒 / None（不可判）。
+    ★2026-12-07：998 从「当 left」改为 None——实测它是封顶哨兵（PixelBridge
+    `if sec > 998 then sec = 998 end`），战斗中 998↔000 抖动会让 rotator 把
+    998→000 当「CD 刚转好」疯狂假翻页（用户实测：技能早冷却好了还在按）。
+    真 CD 倒数永不超 31s，998 必非真实剩余——归入不可判，与 999 同类。"""
     if v is None:
         return None
     v = str(v)
-    if v in ('999', '--', '-'):
+    if v in ('999', '998', '--', '-'):
         return None
     if v.isdigit() and len(v) == 3:
         return int(v)

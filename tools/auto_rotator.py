@@ -118,7 +118,9 @@ def pick_event(spells, prev_left):
             continue
         now_rdy = e['left'] <= 0.4
         was = prev_left.get(nm)
-        if was is not None and was > 0.4 and now_rdy:
+        # ★2026-12-07 加上限闸：只在「从真 CD 倒数（≤40s）跨到 0」时才算
+        #   转好事件。was 巨大（如哨兵残留 998/陈旧值）→ 非真实倒数，不翻。
+        if was is not None and 0.4 < was <= 40.0 and now_rdy:
             pri = 0 if nm in PRIOR else 1
             events.append((pri, rank.get(nm, 99), max(0.0, e['left']), nm))
     if not events:
