@@ -66,7 +66,27 @@ end
 -- 旧 ID 实证存档：archive/probes/PBCD_FINDINGS.md（11-19 combatlog 1309595）。
 -- TGTHASH 编码（6 位数字）：目标名哈希（byte×31 累积 mod 1e6，明文名才
 --   算得动；机密名 → "--"）。000000 = 无目标。仅日志/识别，不入控制流。
-local MUX_SWD_SPELL = 1309633    -- 灭（12-04 SlotDump 实证换 ID；旧 1309595 已失效）
+local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 1309633→1309635
+                                 --（旧 ID 被服务端复用→GetSpellCooldown 恒 998）
+
+-- ★2026-12-07 战斗免疫 CD：SPELL_CAST_SUCCESS 打时间戳自算（mbCastT 同款扩展）。
+--   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
+--   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
+local PB_CASTTS = {}             -- spellName -> last cast GetTime()
+-- ★时长用 PBRotate/学习表权威值：震爆 cd=0（PBRotate L287：本服无真 CD，只有 GCD）
+--   → 不进自算集；灭 28.007（12-05 学习表）；星辰 30.012（12-05 实测 Δ0.012）
+local PB_CD_DUR = {
+  ["暗言术：灭"] = 28.0,
+  ["星辰碎片"] = 30.0,
+}
+local function pb_cast_left_str(name)
+  local ts = PB_CASTTS[name]
+  if ts == nil then return nil end
+  local dur = PB_CD_DUR[name] or 0
+  local left = dur - (GetTime() - ts)
+  if left <= 0 then return "000" end
+  return string.format("%03d", math.floor(left + 0.999))
+end    -- 灭（12-04 SlotDump 实证换 ID；旧 1309595 已失效）
 local muxSlot = 0                -- CDMUX 游标（1-120）
 local muxOut = "000000"
 
@@ -1356,6 +1376,9 @@ local function pb_onCLU()
   if pg ~= nil and dg ~= nil and e == "SPELL_CAST_SUCCESS" then
     local okS, selfHit = pcall(function() return sg == pg end)
     if okS and selfHit then
+      -- ★2026-12-07：按名记全部自施法时间戳（战斗免疫 CD 数据源）
+      local okN, nmC = pcall(function() return tostring(b) end)
+      if okN and nmC then PB_CASTTS[nmC] = GetTime() end
       local okB, mb = pcall(function() return MB_SET[a] end)
       if okB and mb then P.mbCastT = GetTime() end
     end
@@ -1776,14 +1799,22 @@ local CELLS = {
       -- 不会冻结在单次赋值——v13 冻结事故的同款失败形态已避开）。
       -- 消费方 tools/cd_watch.py 读它监控灭的 CD；本服灭 = 1309595。
       local v = pb_swd_cd()
+      -- ★2026-12-07：战斗免疫覆盖（有施放时间戳时自算值优先于机密遮罩 998）
+      local cl = pb_cast_left_str("暗言术：灭")
+      if cl ~= nil then v = cl end
       _G.PBSWDCD = v
       -- ★2026-12-04 同款逐拍导出：星辰碎片（键 9）CD + 解析到的 spellID 观测值。
       -- 零新增格位，13 格布局不动。PBSTARID 供 cd_watch 显示解析身份
       --（名字解析可能命中不同 rank，与 SLOTDUMP 槽位实证 19303 对账用）。
       local star = pb_star_cd()
+      local cl2 = pb_cast_left_str("星辰碎片")
+      if cl2 ~= nil then star = cl2 end
       _G.PBSTARCD = star
       _G.PBSTARID = starSid
-      _G.PBMBCD = pb_mb_cd()   -- 震爆（10945）CD，同一通用法术层通道
+      local mbv = pb_mb_cd()
+      local cl3 = pb_cast_left_str("心灵震爆")
+      if cl3 ~= nil then mbv = cl3 end
+      _G.PBMBCD = mbv   -- ★12-07：战斗免疫覆盖同上
       return v
     end },
   { slot = 12, id = "TGTHASH",   label = "名哈希", bg = {120,  60, 180},
