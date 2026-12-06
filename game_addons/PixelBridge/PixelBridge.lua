@@ -113,9 +113,6 @@ local function pb_frame_rem_ms(sid)
   return math.floor(rem)
 end
 
-local PB_FRAME_T = nil        -- ★框架枚举节流锚（2s）
-local PB_FRAME_CACHE =     -- ★框架枚举缓存
-
 local function pb_cast_left_str(name, sid)
   local dur = PB_CD_DUR[name] or 0
   local ts = PB_CASTTS[name]
