@@ -110,6 +110,18 @@ def main():
                              'src': 'PBRDotSecs[4:6]', 'seen': time.time()}
             spells['痛'] = {'left': pain, 'ready': (pain == 0),
                             'src': 'PBRDotSecs[0:2]', 'seen': time.time()}
+            # ★2026-12-07 帧真值：ActionButton7Cooldown 直读（当前页 pos7 的
+            #   真实剩余 ms，战斗中不遮罩）。rem>1600=在 CD；≤1600=可放(GCD内)。
+            _fr = None
+            pbct = gr.read_string('PBCT')
+            if pbct and pbct.startswith('dur='):
+                try:
+                    parts = pbct.replace('dur=', '').replace('rem=', '').split(',')
+                    _du = float(parts[0]); _rem = float(parts[1])
+                    if _du > 0 and _rem > 0:
+                        _fr = int(_rem)
+                except Exception:
+                    _fr = None
             gcd_raw = gr.read_string('PBGCD')
             gcd = int(gcd_raw) if gcd_raw and str(gcd_raw).isdigit() and len(str(gcd_raw)) == 3 else None
             # ★2026-12-07 战斗尾迹 5s + stale 保持：
@@ -135,7 +147,7 @@ def main():
                 else:
                     cb = True   # 尾迹保持
             out = {'ts': time.time(), 'pid': pid, 'combat': cb,
-                   'gcd': gcd,
+                   'gcd': gcd, 'frame': _fr,
                    'spells': spells, 'raw': raws,
                    'raw_dotsecs': gr.read_string('PBRDotSecs')}
             # 只在有变化时打印（防刷屏）
