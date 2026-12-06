@@ -677,3 +677,8 @@ gt 17267-17275 样本被连续施法污染，「DoT tick 维持战斗」未验�
   今晚三次重启截断抹掉证据窗口（05:3x rotator flip 窗口、05:47 cd_channel 复现窗口）。
 - cd_channel 现状：last_sig/last_cb 分离去重已上线（138f1b2），combat 沿独立入账（0.25s 分辨率）。
 - 用户复现窗口若丢失 → 诚实告知重跑，不装没事。
+
+## ★工具：deploy_prod.py（2026-12-07 产线重启模板）
+- 用法：python tools\deploy_prod.py cd_channel auto_rotator ...（支持 cd_channel/auto_rotator/bp_tape/buffprobe/keeper）
+- 内建铁律四步：①备份日志→.longtask\backups\（时间戳）②Stop ③Start ④验活
+- 今晚四次重启截断日志的永久解；以后重启产线一律走它。
