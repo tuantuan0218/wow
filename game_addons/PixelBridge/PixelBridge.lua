@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-16"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-18"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -1824,6 +1824,54 @@ local CELLS = {
       -- ★2026-12-04：逐拍 _G 导出（挂在既有渲染 fn 里，零新增 API 调用，
       -- 不会冻结在单次赋值——v13 冻结事故的同款失败形态已避开）。
       -- 消费方 tools/cd_watch.py 读它监控灭的 CD；本服灭 = 1309595。
+      -- ★2026-12-07 槽位层重测（castts-18）：直读三键所在槽的 GetActionCooldown。
+      --   11-19 的"槽层 du=0"结论是 71139 时代的，71309 已变天（机密遮罩都在变），
+      --   必须重测。若此处吐真值 → 外推法（PB_CASTTS）整台退役，CD 走真值直读。
+      --   槽位：7=灭 6/43=震爆 55=星辰（SLOTDUMP 实证）。
+      pcall(function()
+        local function slot_cd_txt(slot)
+          if type(GetActionCooldown) ~= "function" then return "noapi" end
+          local ok, st, du = pcall(GetActionCooldown, slot)
+          if not ok then return "throw" end
+          if type(st) ~= "number" or type(du) ~= "number" then return "secret" end
+          if du <= 0 then return "rdy" end
+          local left = st + du - GetTime()
+          if left < 0 then left = 0 end
+          return string.format("%.1f", left)
+        end
+        _G.PBSLOT_SWD  = slot_cd_txt(7)    -- 灭
+        _G.PBSLOT_MB   = slot_cd_txt(6)    -- 震爆（动作条1）
+        _G.PBSLOT_STAR = slot_cd_txt(55)   -- 星辰碎片
+      end)
+      -- ★2026-12-07 OOC 重播种（castts-17）：/reload 清空 PB_CASTTS 后，
+      --   v4 会把还在跑 CD 的技能当"未知"翻引导页（按 R 落空）。
+      --   脱战时法术层是真值：CD 在跑 → 用 startTime 直接种回（GetTime 域零换算）；
+      --   ready → 删时间戳（进战斗走 v4 引导，此时引导必成功）。OOC 一拍消除全部假页。
+      pcall(function()
+        local okC, inC = pcall(UnitAffectingCombat, "player")
+        if okC and inC then return end
+        local ids = { {"暗言术：灭", MUX_SWD_SPELL},
+                      {"星辰碎片", starSid},
+                      {"心灵震爆", 10945} }
+        for _, kv in ipairs(ids) do
+          local nm2, sid2 = kv[1], kv[2]
+          if type(sid2) == "number" then
+            local okI, info = pcall(C_Spell.GetSpellCooldown, sid2)
+            if okI and type(info) == "table" then
+              local okS, st = pcall(function() return info.startTime end)
+              local okD, du = pcall(function() return info.duration end)
+              if okS and okD and type(st) == "number" and type(du) == "number"
+                 and du > 0 and st > 0 then
+                PB_CASTTS[sid2] = st
+                PB_CASTTS[nm2] = st
+              else
+                PB_CASTTS[sid2] = nil
+                PB_CASTTS[nm2] = nil
+              end
+            end
+          end
+        end
+      end)
       local v = pb_swd_cd()
       -- ★2026-12-07：战斗免疫覆盖（有施放时间戳时自算值优先于机密遮罩 998）
       local cl = pb_cast_left_str("暗言术：灭", MUX_SWD_SPELL)
