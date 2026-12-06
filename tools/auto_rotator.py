@@ -170,6 +170,9 @@ def main():
             was_active = False
             time.sleep(0.3)
             continue
+        # ★2026-12-07 战斗门（probe 真值）：脱战瞬间 DoT 批量归零（15→0）
+        #   会被判成「转好」发假 flip——非战斗态只 seed 不翻。
+        in_combat = bool(cm.get('combat'))
         spells = cm.get('spells') or {}
         # 帧活跃（辅助信号）：任一帧 start 变化 = 有施放
         # ★窗口从 90s 降到 12s：旧值在城里补 buff/打木桩也会刷活跃 →
@@ -181,7 +184,7 @@ def main():
             last_starts = starts
         nm, was_active = step(spells, prev_left, t <= active_until,
                               was_active)
-        if not nm:
+        if not nm or not in_combat:
             time.sleep(0.5 if t > active_until else 0.25)
             continue
         vk = SPELLS[nm]
@@ -190,7 +193,7 @@ def main():
         prev_left[nm] = min(prev_left.get(nm, 0.0), 0.0)
         wininput.press_vk(vk)
         last_vk = vk
-        print(f'[flip] {PAGE_NAME[vk]} ← {nm} CD 转好', flush=True)
+        print(f"[flip {time.strftime('%H:%M:%S')}] {PAGE_NAME[vk]} ← {nm} CD 转好", flush=True)
         time.sleep(0.25)
 
 
