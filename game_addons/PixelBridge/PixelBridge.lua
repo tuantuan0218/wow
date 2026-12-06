@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-18"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-19"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -1862,8 +1862,19 @@ local CELLS = {
               local okD, du = pcall(function() return info.duration end)
               if okS and okD and type(st) == "number" and type(du) == "number"
                  and du > 0 and st > 0 then
-                PB_CASTTS[sid2] = st
-                PB_CASTTS[nm2] = st
+                -- ★2026-12-07 单位归一（castts-19）：本服 startTime 是毫秒域
+                --   （铁证：pb_gcdleft 用 st+du-GetTime()*1000；拥抱实测
+                --   start=195479 对应 GetTime≈195.5s）。PB_CASTTS 是秒域。
+                local tsSec = st
+                if st > GetTime() * 2 then tsSec = st / 1000.0 end
+                -- ★窗口校验：种子必须落在 [now-dur-1, now] 内才算合法，
+                --   duration 一律用 PB_CD_DUR 权威值（不信 API 的 du，单位同样存疑）。
+                local dur = PB_CD_DUR[nm2]
+                if dur and tsSec <= GetTime() and tsSec >= GetTime() - dur - 1.0 then
+                  PB_CASTTS[sid2] = tsSec
+                  PB_CASTTS[nm2] = tsSec
+                end
+                -- 校验不过 → 跳过本拍不种（保守失败，不碰现有时间戳）
               else
                 PB_CASTTS[sid2] = nil
                 PB_CASTTS[nm2] = nil
