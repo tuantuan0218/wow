@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-7"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-8"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -1388,6 +1388,9 @@ local function pb_onCLU()
       -- ★2026-12-07：双键记自施法时间戳（spellId 主键=明文实证；名字辅键）
       -- pcall 包裹：a 若机密/nil 不能打断后续 mbCastT（头部铁律，v9.9d 事故形态）
       pcall(function() PB_CASTTS[a] = GetTime() end)
+      -- ★2026-12-07 GCD 实时：自施法即 1.5s 公共冷却（标准值；rotator 据此等
+      --   GCD 结束才翻页——页面落地时正好可按 R，不再撞 GCD 空按）
+      P.gcdUntil = GetTime() + 1.5
       local okN, nmC = pcall(function() return tostring(b) end)
       if okN and nmC then PB_CASTTS[nmC] = GetTime() end
       -- ★插桩：id/name 可读性实测（别再引注释当结论）
@@ -1832,6 +1835,15 @@ local CELLS = {
       if cl2 ~= nil then star = cl2 end
       _G.PBSTARCD = star
       _G.PBSTARID = starSid
+      -- ★GCD 剩余导出（rotator 翻页门；无 gcdUntil = 0 就绪）
+      pcall(function()
+        local g = 0
+        if P.gcdUntil then
+          g = P.gcdUntil - GetTime()
+          if g < 0 then g = 0 end
+        end
+        _G.PBGCD = string.format("%03d", math.floor(g + 0.999))
+      end)
       local mbv = pb_mb_cd()
       local cl3 = pb_cast_left_str("心灵震爆")
       if cl3 ~= nil then mbv = cl3 end
