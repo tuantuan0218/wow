@@ -1,0 +1,56 @@
+{
+ "strlen": {
+  "table": "l_gt",
+  "va": "0x2ab7df3e968",
+  "tt": 6,
+  "cf": "0x7ff717a50360",
+  "cf_rva": "0x4220360",
+  "pdata": "0x4220360-0x422039f",
+  "is_func_start": true
+ },
+ "strfind": {
+  "table": "l_gt",
+  "va": "0x2ab7df3e850",
+  "tt": 6,
+  "cf": "0x7ff717a50c70",
+  "cf_rva": "0x4220c70",
+  "pdata": "0x4220c70-0x4220c98",
+  "is_func_start": true
+ },
+ "CastSpellByID": {
+  "table": "l_gt",
+  "va": "0x2ab3e07dfd0",
+  "tt": 6,
+  "cf": "0x7ff713ec4e20",
+  "cf_rva": "0x694e20",
+  "pdata": "0x694e20-0x695156",
+  "is_func_start": true
+ },
+ "RunScript": {
+  "table": "l_gt",
+  "va": "0x2ab3df6b6a0",
+  "tt": 6,
+  "cf": "0x7ff714af11c0",
+  "cf_rva": "0x12c11c0",
+  "pdata": "0x12c11c0-0x12c1861",
+  "is_func_start": true
+ },
+ "CastSpellByName": {
+  "table": "l_gt",
+  "va": "0x2ab3e07df50",
+  "tt": 6,
+  "cf": "0x7ff713ec4e20",
+  "cf_rva": "0x694e20",
+  "pdata": "0x694e20-0x695156",
+  "is_func_start": true
+ },
+ "UseAction": {
+  "table": "l_gt",
+  "va": "0x2ab3e07e050",
+  "tt": 6,
+  "cf": "0x7ff713ec4e20",
+  "cf_rva": "0x694e20",
+  "pdata": "0x694e20-0x695156",
+  "is_func_start": true
+ }
+}

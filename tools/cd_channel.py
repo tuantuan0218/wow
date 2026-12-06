@@ -1,0 +1,121 @@
+# -*- coding: utf-8 -*-
+# cd_channel.py — CD 真值 provider（2026-12-06 71309 定案）
+# 数据源 = 插件成品串（pbread GT 直读，每拍微秒级）：
+#   PBSWDCD(灭) / PBSTARCD(星辰碎片) / PBMBCD(震爆)：3 位十进制剩余秒
+#     000=可放  999=机密不可判  "--"/"-"=未解析  NNN=剩余秒（998=封顶）
+#     边沿实证（_cdv_sample 2026-12-06）：001→000 落地并停留，事件不吞。
+#   PBRDotSecs：6 位 = 痛(589)|瘟疫(2944)|拥抱(15286) 各 2 位剩余秒
+#     （PBRotate.lua:842 权威段序，回执账纯减法；插件禁用时全局为 nil）
+# 输出 = tools/cd_mem.json（spells 形状兼容 auto_rotator：只依赖 left）。
+# ★取代 cd_mem_dbl：堆扫描/冷扫/纪元/rep≥2 整链退役——FPS 卡顿源消失，
+#   纪元问题连根消失（不再需要 GetTime 换算，left 就是插件算好的剩余秒）。
+import sys, os, json, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+from pbread import GlobalReader
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, 'cd_mem.json')
+STOP = os.path.join(HERE, 'cd_channel.stop')
+PROBE = os.path.join(HERE, 'buffprobe_state.json')
+
+CD_STRS = {'灭': 'PBSWDCD', '星辰碎片': 'PBSTARCD', '震爆': 'PBMBCD'}
+
+
+def parse_cd3(v):
+    """3 位 CD 串 → left 秒 / None（不可判）。"""
+    if v is None:
+        return None
+    v = str(v)
+    if v in ('999', '--', '-'):
+        return None
+    if v.isdigit() and len(v) == 3:
+        return int(v)
+    return None
+
+
+def parse_dotsecs(v):
+    """PBRDotSecs 6 位 → (痛, 瘟疫, 拥抱) left 秒 / None。"""
+    if v is None:
+        return None, None, None
+    v = str(v)
+    if not (v.isdigit() and len(v) == 6):
+        return None, None, None
+    return int(v[0:2]), int(v[2:4]), int(v[4:6])
+
+
+def probe_combat():
+    try:
+        with open(PROBE, encoding='utf-8') as f:
+            st = json.load(f)
+        if time.time() - st.get('wall_ts', 0) > 5:
+            return None
+        return bool(st.get('combat'))
+    except Exception:
+        return None
+
+
+def main():
+    if os.path.exists(STOP):
+        os.remove(STOP)
+    gr = None
+    pid = 0
+    last_out = {}
+    print('[cd_channel] 成品串 provider 启动（0.5s/拍；停=新建 cd_channel.stop）', flush=True)
+    while True:
+        if os.path.exists(STOP):
+            print('[cd_channel] stop 文件在 → 退出', flush=True)
+            return
+        try:
+            if gr is None:
+                from bp_tape import wow_pid as _find_wow_pid
+                pid = _find_wow_pid()
+                if not pid:
+                    _fails = getattr(main, '_fails', 0) + 1
+                    main._fails = _fails
+                    if _fails % 5 == 1:
+                        print('[cd_channel] find wow fail ×' + str(_fails), flush=True)
+                    time.sleep(2)
+                    continue
+                main._fails = 0
+                gr = GlobalReader(pid)
+                print(f'[cd_channel] attach pid={pid} L={gr.L:#x}' if gr.L else f'[cd_channel] attach pid={pid} L=None', flush=True)
+                if not gr.L:
+                    gr = None
+                    time.sleep(2)
+                    continue
+            spells = {}
+            for nm, key in CD_STRS.items():
+                left = parse_cd3(gr.read_string(key))
+                spells[nm] = {'left': left,
+                              'ready': (left is not None and left == 0),
+                              'src': key,
+                              'seen': time.time()}
+            pain, plague, embrace = parse_dotsecs(gr.read_string('PBRDotSecs'))
+            spells['瘟疫'] = {'left': plague, 'ready': (plague == 0),
+                             'src': 'PBRDotSecs[2:4]', 'seen': time.time()}
+            spells['拥抱'] = {'left': embrace, 'ready': (embrace == 0),
+                             'src': 'PBRDotSecs[4:6]', 'seen': time.time()}
+            spells['痛'] = {'left': pain, 'ready': (pain == 0),
+                            'src': 'PBRDotSecs[0:2]', 'seen': time.time()}
+            out = {'ts': time.time(), 'pid': pid, 'combat': probe_combat(),
+                   'spells': spells}
+            # 只在有变化时打印（防刷屏）
+            sig = {k: v['left'] for k, v in spells.items()}
+            if sig != last_out:
+                print(f"[cd_channel] {sig}", flush=True)
+                last_out = sig
+            tmp = OUT + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
+                json.dump(out, f, ensure_ascii=False)
+            os.replace(tmp, OUT)
+        except Exception as e:
+            print(f'[cd_channel] 读取异常 → 重建句柄: {e}', flush=True)
+            gr = None
+            time.sleep(2)
+            continue
+        time.sleep(0.5)
+
+
+if __name__ == '__main__':
+    main()

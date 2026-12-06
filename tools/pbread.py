@@ -59,9 +59,10 @@ TT = {0: 'nil', 1: 'bool', 2: 'lightud', 3: 'number', 4: 'string',
 NODE_STRIDE = 56
 
 # 三张全局表的探测顺序（与 wowtap_precheck.Proc.tables 一致）
-# L 锚槽：0x7ff1878 = 1.60.1.71139 实测（find_l2 mainthread，2026-11-26）；
-# 后三个是 70959 的旧锚（71139 读 0，保留作回滚兼容）
-_ANCHOR_RVAS = (0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8)
+# L 锚槽：0x60a55f8 / 0x80417f8 = 1.60.1.71309 实测（_find_l2_fast mainthread 交叉
+# + .data 裸扫，2026-12-06 pid 22400 在世界；g=L+0xE8 邻近分配同构）；
+# 0x7ff1878 = 1.60.1.71139 实测；后三个是 70959 旧锚（保留作回滚兼容）
+_ANCHOR_RVAS = (0x80417f8, 0x60a55f8, 0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8)
 
 
 class GlobalReader(MemReader):

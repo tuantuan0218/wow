@@ -150,6 +150,22 @@ def spell_for(dur, fmt=None):
     return None
 
 
+def probe_epoch():
+    """probe fresh → (wall_ts, epoch=wall_ts−gt)；插件侧 GetTime 真值，权威。
+    ★2026-12-06：两次假采纳（+147228/+13020s）都发生在无 tape 复核窗口，
+    probe 0.4s 一拍恒可用，优先级高于一切内存推算。"""
+    try:
+        with open(PROBE_STATE, encoding='utf-8') as f:
+            st = json.load(f)
+        w = st.get('wall_ts', 0)
+        g = st.get('gt')
+        if not w or g is None or time.time() - w > PROBE_FRESH:
+            return None
+        return (float(w), float(w) - float(g))
+    except Exception:
+        return None
+
+
 def combat_flag():
     try:
         with open(PROBE_STATE, encoding='utf-8') as f:
@@ -242,7 +258,7 @@ def newest_plague_start(known_map):
 
 
 def judge_epoch_jump(med, cur, agree, tape_anchor=None, plague_newest=None,
-                    wall=None, gt_floor=30.0):
+                    wall=None, gt_floor=30.0, probe_anchor=None):
     """纪元跳变闸门 → (verdict, detail)；verdict ∈ {'adopt','track','noise'}。
 
     ★2026-12-06 定案（watchH 14 次假采纳事故）：旧代码只要「共识 ≥2 且
@@ -259,18 +275,26 @@ def judge_epoch_jump(med, cur, agree, tape_anchor=None, plague_newest=None,
     """
     if cur is None:
         return 'adopt', '无基准，首标定'
+    # ★gt 死区保险丝（2026-12-06 前移）：采纳后 gt 逼近 0 = 纪元不可信。
+    #   真正的 /reload/重启场景由 probe 纪元每拍自愈（probe 在时闸门被否决
+    #   也能恢复），probe 掉线时保守拒采——宁慢勿污。
+    if wall is not None and (wall - med) < gt_floor:
+        return 'noise', f'采纳后 gt={wall - med:.0f}s 不可信（死区拦截）'
     jump = med - cur
     if abs(jump) <= 60:
         return 'track', f'微调 {jump:+.1f}s'
     if tape_anchor is not None and plague_newest is not None and \
             abs((tape_anchor - plague_newest) - med) <= 8.0:
-        return 'adopt', f'tape 瘟疫回执复核通过 {jump:+.1f}s'
+        if probe_anchor is None or abs(med - probe_anchor) <= 5.0:
+            return 'adopt', f'tape 瘟疫回执复核通过 {jump:+.1f}s'
+        return 'noise', f'tape 复核过但与 probe 纪元矛盾 {med - probe_anchor:+.1f}s'
     if abs(jump) > 3000:
+        if probe_anchor is not None:
+            if abs(med - probe_anchor) <= 5.0:
+                return 'adopt', f'大跳变且 probe 同源佐证 {jump:+.1f}s'
+            return 'noise', (f'大跳变被 probe 纪元否决 '
+                             f'(med-probe {med - probe_anchor:+.1f}s)')
         return 'adopt', f'GetTime 归零/重启式跳变 {jump:+.1f}s'
-    # ★gt 死区：采纳后 gt 逼近 0 = 纪元不可信（但真 reload/重启已被上面
-    #   大跳变分支放行，所以这里卡住的只可能是噪声）
-    if wall is not None and (wall - med) < gt_floor:
-        return 'noise', f'采纳后 gt={wall - med:.0f}s 不可信（{jump:+.1f}s）'
     return 'noise', f'拒绝连续漂移 {jump:+.1f}s（无 tape 复核，共识 {agree}）'
 
 
@@ -278,7 +302,7 @@ def watch(seconds):
     t0 = time.time()
     # 纪元种子：最后验证值（03:44:13 共识 59 采纳；其后 SE 簇 292-496 与战斗
     # 时间线吻合——03:4x 的多次 /reload 使 01:34:42 原始种子失效）
-    EPOCH_SEED = 1796413389.8
+    EPOCH_SEED = 1796552600.4  # ★2026-12-06 改：71309 新会话，probe 真值实算（wall 1796564804.4 − gt 12204）；旧值 1796413389.8 是 12-05 会话种子
     known = {}            # addr -> (dur, start)
     se_known = {}         # addr -> (dur, end)   （(start,end) 格式帧）
     printed_cand = set()  # 已打印过的学习候选（dur,start）去重
@@ -299,6 +323,12 @@ def watch(seconds):
             continue
         c = combat_flag()
         wall = time.time()
+        # ★probe 纪元自愈（2026-12-06）：probe fresh 时无条件以插件侧 GetTime
+        #   真值校准 epochs——秒级修复任何历史污染，不依赖采纳门。
+        _pe = probe_epoch()
+        if _pe is not None and abs(_pe[1] - statistics.median(epochs)) > 0.5:
+            epochs.append(_pe[1])
+            epochs = epochs[-8:]
         if c:
             tail_until = wall + 30.0
         active = c or wall < tail_until
@@ -400,7 +430,8 @@ def watch(seconds):
             plague_newest = newest_plague_start(known)
             verdict, detail = judge_epoch_jump(
                 med, cur, agree, tape_last_plague_wall(), plague_newest,
-                wall=wall)
+                wall=wall,
+                probe_anchor=(_pe[1] if _pe is not None else None))
             if verdict == 'adopt' and agree >= 2:
                 epochs = [med]
                 print(f'[dbl-watch] 纪元采纳 → {med:.1f}（{detail}）', flush=True)
