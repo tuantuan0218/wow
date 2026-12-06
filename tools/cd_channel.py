@@ -126,7 +126,15 @@ def main():
             tmp = OUT + '.tmp'
             with open(tmp, 'w', encoding='utf-8') as f:
                 json.dump(out, f, ensure_ascii=False)
-            os.replace(tmp, OUT)
+            # ★2026-12-07 重试：rotator/诊断并发读时 os.replace 可能 WinError 5
+            for _try in range(5):
+                try:
+                    os.replace(tmp, OUT)
+                    break
+                except PermissionError:
+                    time.sleep(0.1)
+            else:
+                os.remove(tmp)  # 放弃本拍写入，下拍重试（不丢数据，cd_mem 旧一拍而已）
         except Exception as e:
             print(f'[cd_channel] 读取异常 → 重建句柄: {e}', flush=True)
             gr = None
