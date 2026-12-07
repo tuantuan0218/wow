@@ -95,7 +95,8 @@ out = subprocess.run(['powershell', '-NoProfile', '-Command',
                       f"Where-Object {{ $_.ProcessId -ne {SELF_PID} }} | "
                       "ForEach-Object { $_.CommandLine }"],
                      capture_output=True, text=True,
-                     creationflags=0x08000000).stdout
+                     encoding='utf-8', errors='replace',   # ★2026-12-08：默认GBK遇UTF-8输出炸成None
+                     creationflags=0x08000000).stdout or '' 
 for t in targets:
     print(f'[verify] {t}:', 'ALIVE' if t in out else 'DEAD!')
 

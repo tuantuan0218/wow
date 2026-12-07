@@ -392,14 +392,7 @@ def main():
                 log(f'  [OK] 星辰碎片 账已建立（剩 {star_left:.0f}s）')
                 blind_wait[STAR_PRESS_ID] = 5.0   # 建账成功 → 退避复位
                 del pending[sid]
-            elif (sid == STAR_PRESS_ID and star_left is None
-                  and rcpt is None):
-                # ★星辰盲按被拒（左仍 None=账没建立）：退避翻倍封顶 30
-                blind_wait[STAR_PRESS_ID] = min(
-                    blind_cap[STAR_PRESS_ID],
-                    blind_wait[STAR_PRESS_ID] * 2)
-                log(f'  [·] 星辰盲按未落地（疑 CD 中）→ 退避 '
-                    f'{blind_wait[STAR_PRESS_ID]:.0f}s')
+
             elif (sid == 8092 and mbcast is not None
                   and isinstance(rcpt, tuple) and rcpt[0] == 'm'
                   and mbcast > rcpt[1]):
@@ -451,6 +444,22 @@ def main():
                             mb_fail_streak[0] = 0
                             log(f'  [!!] 心爆连续 {MB_STALL_AFTER} 次无回执 → '
                                 f'暂停点名 {MB_STALL_SEC:.0f}s（降频防盲重试刷屏）')
+                elif sid == STAR_PRESS_ID:
+                    # ★星辰无回执处理（原静默 del）：GCD 豁免 → 盲按翻倍
+                    #   （封顶30）→ 可读失败打 [?]。
+                    _other3 = [time.time() - t4 for s4, t4 in last_press.items()
+                               if s4 != STAR_PRESS_ID and t4]
+                    _gcd3 = bool(_other3) and min(_other3) < 1.6
+                    if _gcd3:
+                        log('  [·] 星辰核对窗撞上其它技能 GCD → 不计失败')
+                    elif rcpt is None and star_left is None:
+                        blind_wait[STAR_PRESS_ID] = min(
+                            blind_cap[STAR_PRESS_ID],
+                            blind_wait[STAR_PRESS_ID] * 2)
+                        log(f'  [·] 星辰盲按被拒 → 退避 '
+                            f'{blind_wait[STAR_PRESS_ID]:.0f}s')
+                    else:
+                        log('  [?] 星辰碎片 按 9 后无回执（星辰可能真在 CD）')
                 elif sid == SWD_PRESS_ID:
                     # ★灭无回执（镜像 mb_stall）：读通道不可用/GCD 吞键豁免，
                     #   真无回执计数，2 次 → 停盲按引导 8s（06:18 卡点根治）。
@@ -461,15 +470,16 @@ def main():
                             and isinstance(rcpt, tuple) and rcpt[0] == 'w' \
                             and swd_left >= rcpt[1] + 5:
                         log(f'  [OK] 暗言术：灭 回执（剩 {swd_left:.0f}s）')
-                    elif swd_left is None:
-                        log('  [·] 灭账通道不可读（PBSWDCD None）→ 不计失败')
                     elif _gcd2:
                         log('  [·] 灭核对窗撞上其它技能 GCD → 不计失败')
                     elif rcpt is None:
-                        # ★盲按被拒（「还没有准备好」）：退避翻倍，封顶灭18
+                        # ★盲按被拒（「还没有准备好」，swd_left 必为 None）：
+                        #   退避翻倍，封顶灭18
                         blind_wait[SWD_PRESS_ID] = min(
                             blind_cap[SWD_PRESS_ID],
                             blind_wait[SWD_PRESS_ID] * 2)
+                        log(f'  [·] 灭盲按被拒 → 退避 '
+                            f'{blind_wait[SWD_PRESS_ID]:.0f}s')
                     else:
                         swd_fail_streak[0] += 1
                         log(f'  [?] 暗言术：灭 按 [ 后无回执'
