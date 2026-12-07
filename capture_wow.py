@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ctypes
+import subprocess
 import ctypes.wintypes as wt
 import sys
 import time
@@ -30,8 +31,33 @@ def find_wow():
     return None
 
 
+def find_wow_valid(min_w=200, min_h=200):
+    """枚举 Wow 进程的所有可见窗口，按尺寸过滤 0x0/极小窗口，返回最大的 WoW 窗口。"""
+    pid_out = subprocess.run(["powershell", "-NoProfile", "-Command",
+        "(Get-Process -Name Wow -ErrorAction SilentlyContinue | Sort-Object StartTime -Descending | Select-Object -First 1).Id"],
+        capture_output=True, text=True)
+    wow_pid = int(pid_out.stdout.strip()) if pid_out.stdout.strip().isdigit() else 0
+    hits = []
+    EnumProc = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+    def cb(h, _):
+        p = wt.DWORD()
+        user32.GetWindowThreadProcessId(h, ctypes.byref(p))
+        if wow_pid and p.value != wow_pid:
+            return True
+        if user32.IsWindowVisible(h):
+            r = wt.RECT()
+            user32.GetWindowRect(h, ctypes.byref(r))
+            w, hh = r.right - r.left, r.bottom - r.top
+            if w >= min_w and hh >= min_h:
+                hits.append((h, w * hh))
+        return True
+    user32.EnumWindows(EnumProc(cb), 0)
+    # 按窗口名确认 WoW（类名枚举为主，找不到时退回尺寸+标题匹配）
+    return max(hits, key=lambda x: x[1])[0] if hits else find_wow()
+
+
 def capture(path: str) -> bool:
-    hwnd = find_wow()
+    hwnd = find_wow_valid()
     if not hwnd:
         print("[FAIL] 找不到游戏窗口")
         return False

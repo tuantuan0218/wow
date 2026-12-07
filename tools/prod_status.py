@@ -1,0 +1,189 @@
+# -*- coding: utf-8 -*-
+"""prod_status.py — 产线一体检：进程存活 / 无新错误 / 状态产物新鲜（可重复、可进 git）。
+
+为什么存在（2026-12-07）：deploy_prod 的 [verify] 只是 PowerShell 命令行子串匹配，
+而 deploy_prod 自己的命令行里就带目标名（自匹配假阳性）——秒退也会报 ALIVE。
+产线验收要硬证据，不能靠人眼翻日志。
+
+判定口径（分「硬红」与「提示」）：
+  硬红（exit 1）
+    · DEAD      = 找不到命令行含该脚本名的 python 进程（排除本进程）
+    · ERR       = xxx.err.log 非空 **且** mtime 不早于主日志（起前遗留旧内容不算）
+    · 产物不新鲜 = 该组件负责的状态产物龄 > STALE_STATE
+  提示（不算红）
+    · CPU 增量：3~5s 窗口只有 ~15.6ms 时钟粒度，低负载循环会读到 0
+      （实测 cd_channel/keeper/aura_reader 大量 0）→ 只作参考列，不判死
+
+状态产物归属（谁写谁负责）：
+  buffprobe_state.json ← buffprobe    bp_tape.jsonl  ← bp_tape
+  cd_mem.json          ← cd_channel   aura_data.json ← reader
+  keeper / auto_rotator / dot_autopress 不落状态文件 → 只判存活+无错（日志静默属正常）
+
+用法：
+    python -X utf8 tools/prod_status.py            # 全表，exit 0=绿
+    python -X utf8 tools/prod_status.py keeper     # 只看指定组件
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+
+try:
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+except Exception:
+    pass
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LOGS = os.path.join(HERE, '_prod_logs')
+STALE_STATE = 5.0     # 状态产物龄上限（秒）
+STALE_LOG = 300.0     # 日志静默提示线（秒）——静默产线长期不写属正常
+SELF = os.getpid()
+
+# 组件 → (脚本名, 日志前缀, 负责的状态产物, 产物新鲜判据字段)
+PROCS = {
+    'buffprobe':     ('buffprobe_live.py', 'probe',          'buffprobe_state.json', 'wall_ts'),
+    'bp_tape':       ('bp_tape.py',        'bp_tape',        'bp_tape.jsonl',        None),
+    'cd_channel':    ('cd_channel.py',     'cd_channel',     'cd_mem.json',          'ts'),
+    'auto_rotator':  ('auto_rotator.py',   'auto_rotator',   None,                   None),
+    'keeper':        ('buff_keeper.py',    'keeper',         None,                   None),
+    'reader':        ('aura_reader_v12.py', 'reader',        'aura_data.json',       'ts'),
+    'dot_autopress': ('dot_autopress.py',  'dot_autopress',  None,                   None),
+}
+
+
+def enum_pys():
+    """→ {pid: 命令行}（只 python*）。
+
+    ★先按 Name 过滤（输出 ~1MB → 几 KB）；编码显式 UTF8，解歪则退回 GBK。
+    ★分隔符用 '|'：PowerShell 单引号串里 `` `t `` 是字面反引号+t，不是 TAB。
+    """
+    import subprocess
+
+    ps = ('[Console]::OutputEncoding=[Text.Encoding]::UTF8; '
+          "Get-CimInstance Win32_Process -Filter \"Name like 'python%'\" | "
+          "ForEach-Object { '{0}|{1}' -f $_.ProcessId, $_.CommandLine }")
+    try:
+        r = subprocess.run(['powershell', '-NoProfile', '-Command', ps],
+                           capture_output=True, timeout=90)
+        raw = r.stdout or b''
+        out = raw.decode('utf-8', 'replace')
+        if '\ufffd' in out:
+            out = raw.decode('gbk', 'replace')
+    except Exception:
+        return {}
+
+    res = {}
+    for line in out.splitlines():
+        if '|' not in line:
+            continue
+        pid_s, cl = line.split('|', 1)
+        pid_s, cl = pid_s.strip(), (cl or '').strip()
+        if not pid_s.isdigit() or 'python' not in cl.lower():
+            continue
+        pid = int(pid_s)
+        if pid != SELF:
+            res[pid] = cl
+    return res
+
+
+def _cpu_times(pids):
+    """{pid: 内核+用户 CPU 累计秒}（权限不足/进程已死直接缺项）。"""
+    import ctypes
+    import ctypes.wintypes as wt
+
+    k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    k32.OpenProcess.restype = ctypes.c_void_p
+    out = {}
+    for pid in pids:
+        h = k32.OpenProcess(0x0400, False, pid)      # PROCESS_QUERY_INFORMATION
+        if not h:
+            continue
+        try:
+            c, e, kt, ut = (wt.FILETIME() for _ in range(4))
+            if k32.GetProcessTimes(ctypes.c_void_p(h), ctypes.byref(c), ctypes.byref(e),
+                                   ctypes.byref(kt), ctypes.byref(ut)):
+                def _s(ft):
+                    return ((ft.dwHighDateTime << 32) | ft.dwLowDateTime) / 1e7
+                out[pid] = _s(kt) + _s(ut)
+        finally:
+            k32.CloseHandle(h)
+    return out
+
+
+def _age(path, key=None):
+    """文件龄（秒）；有 key 时读 json 取该时间字段。读不到 → None。"""
+    try:
+        if key:
+            with open(path, encoding='utf-8') as f:
+                return time.time() - float(json.load(f).get(key) or 0)
+        return time.time() - os.path.getmtime(path)
+    except Exception:
+        return None
+
+
+def main():
+    want = [a for a in sys.argv[1:] if a in PROCS] or list(PROCS)
+    pys = enum_pys()
+
+    rows = []
+    for comp in want:
+        script, pfx, art, key = PROCS[comp]
+        hits = [pid for pid, cl in pys.items() if script in cl]
+        logp = os.path.join(LOGS, pfx + '.log')
+        errp = os.path.join(LOGS, pfx + '.err.log')
+        lage = _age(logp)
+        esz = os.path.getsize(errp) if os.path.exists(errp) else 0
+        eage = _age(errp)
+        new_err = bool(esz and eage is not None and lage is not None and eage <= lage + 1)
+        aage = _age(os.path.join(HERE, art), key) if art else None
+        rows.append({'comp': comp, 'pids': hits, 'lage': lage, 'esz': esz,
+                     'new_err': new_err, 'art': art, 'aage': aage})
+
+    first = _cpu_times([p for r in rows for p in r['pids']])
+    time.sleep(3.0)
+    second = _cpu_times([p for r in rows for p in r['pids']])
+    for r in rows:
+        r['cpu'] = sum(max(0.0, second[p] - first.get(p, second[p]))
+                       for p in r['pids'] if p in second)
+
+    bad = 0
+    print(f'{"组件":<15}{"进程":<6}{"CPU/3s":>8}{"日志龄":>8}{"err":>6}  产物龄   判定')
+    for r in rows:
+        flags = []
+        if not r['pids']:
+            flags.append('DEAD')
+        if r['new_err']:
+            flags.append(f'新错误 {r["esz"]}B')
+        if r['art']:
+            if r['aage'] is None or r['aage'] > STALE_STATE:
+                flags.append(f'{r["art"]} 不新鲜')
+        if flags:
+            bad += 1
+        notes = []
+        # ★CPU 增量在轻量轮询进程上天然失真（0.25s/拍、0.05s/拍的空闲循环 3s 内可低于
+        #   一个调度 tick）→ CPU 永远不是红项；CPU 读 0 但产物新鲜 = 活着的静默循环，备注即可。
+        if r['pids'] and r['cpu'] < 0.005 and r['art'] and r['aage'] is not None \
+                and r['aage'] <= STALE_STATE:
+            notes.append('CPU 低但产物新鲜（静默循环，正常）')
+        if r['lage'] is None:
+            notes.append('无日志')
+        elif r['lage'] > STALE_LOG:
+            notes.append(f'日志静默 {r["lage"] / 60:.1f}min（不刷日志属正常）')
+        verdict = ' | '.join(flags) if flags else 'ok'
+        if notes:
+            verdict += ' · ' + '；'.join(notes)
+        print(f'{r["comp"]:<15}{"ALIVE" if r["pids"] else "DEAD":<6}'
+              f'{(f"{r[chr(99) + chr(112) + chr(117)]:.2f}s" if r["pids"] else "-"):>8}'
+              f'{(f"{r[chr(108) + chr(97) + chr(103) + chr(101)]:.0f}s" if r["lage"] is not None else "-"):>8}'
+              f'{str(r["esz"]) + "B":>6}'
+              f'{("  " + str(round(r["aage"], 1)) + "s") if r["aage"] is not None else "       -":<9}'
+              f'  {verdict}  {",".join(str(p) for p in r["pids"])}')
+
+    print('\nSTATUS:', 'PASS（全绿）' if bad == 0 else f'FAIL（{bad} 项红）')
+    return 0 if bad == 0 else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

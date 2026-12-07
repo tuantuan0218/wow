@@ -93,6 +93,9 @@ def seed_prev(spells, prev_left):
 def step(spells, prev_left, active, was_active):
     """一拍决策 → (翻页目标 or None, was_active 新值)。
 
+    ★★★ 2026-12-07 已退役（与 pick_event 同一批）：主循环 v3 状态驱动后无调用点，
+    保留备查；新增逻辑勿写这里。
+
     ★两条顺序铁律（2026-12-06 实锤，此前版本双双踩坑）：
       1) 先用**旧** prev_left 判事件、判完再更新——反过来写 was==now，
          事件恒不成立，翻页永不触发。
@@ -112,23 +115,25 @@ def step(spells, prev_left, active, was_active):
 def pick_event(spells, prev_left):
     """→ 转好事件（名 or None）：left 从 >0.4 跨到 ≤0.4 的那一下。
 
-    同批多事件排序：优先级（瘟疫/拥抱=0，其余=1）→ PRIOR 声明顺序
-    → left 升序。★不能只按名字排：'拥抱' 的码位小于 '瘟疫'，会让拥抱
-    偷到瘟疫的前排（已踩过）。
+    ★★★ 2026-12-07 已退役：主循环改状态驱动（读到谁就绪翻到谁那页）后，
+    本函数与 step()/seed_prev() 全无调用点，仅保留备查（旧 v2 事件语义的参考实现）。
+    新增判据请改主循环选择器，别在这里加——否则又是一份「与真机无关的第二套逻辑」。
+
+    保留语义：
+      · 上限闸：只在「从真 CD 倒数（≤40s）跨到 0」时才算事件（998 哨兵残留不翻）。
+      · 同拍 ≥2 个跨零 = 脱战批量归零特征 → 整拍弃判（防战斗结束凭空翻页）。
+        因此「同批多事件优先级排序」已不可能生效，相关 rank/pri 只剩历史意义；
+        单事件时排序恒为唯一元素，PRIOR 不再影响结果。
     调用约定：prev_left 必须是上一拍的值（见 step）。
     """
-    rank = {nm: i for i, nm in enumerate(PRIOR)}
     events = []
     for nm, e in spells.items():
         if nm not in SPELLS or e.get('left') is None:
             continue
         now_rdy = e['left'] <= 0.4
         was = prev_left.get(nm)
-        # ★2026-12-07 加上限闸：只在「从真 CD 倒数（≤40s）跨到 0」时才算
-        #   转好事件。was 巨大（如哨兵残留 998/陈旧值）→ 非真实倒数，不翻。
         if was is not None and 0.4 < was <= 40.0 and now_rdy:
-            pri = 0 if nm in PRIOR else 1
-            events.append((pri, rank.get(nm, 99), max(0.0, e['left']), nm))
+            events.append((max(0.0, e['left']), nm))
     if not events:
         return None
     if len(events) >= 2:
@@ -136,10 +141,9 @@ def pick_event(spells, prev_left):
         #   不同应错拍）：整拍弃判防「战斗结束凭空翻一页」。代价：真实同拍
         #   双过期极罕见时丢一次翻页，可接受（有 DoTimer 面板兜底）。
         print(f"[rotator {time.strftime('%H:%M:%S')}] 同拍{len(events)}个跨零，"
-              f"判为脱战重置，弃判：{[e[3] for e in events]}", flush=True)
+              f"判为脱战重置，弃判：{[e[1] for e in events]}", flush=True)
         return None
-    events.sort()
-    return events[0][3]
+    return events[0][1]
 
 
 def main():

@@ -8,13 +8,16 @@
 WoW 71309 客户端上自动循环产线稳定运转：CD 真值（混合双层）→ rotator 状态驱动翻页 →
 用户零空按；补 buff 并行；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-07 08:0x：全停机，用户令「存档+关游戏」）
-- **代码终态已部署**：PBRotate v14-cdledger + PixelBridge castts-28（commit 6dabfcf）已进游戏目录
-  `Interface\AddOns\`，**下次开游戏自然生效，无需 /reload**。
-- **产线进程全停**：rotator 29036 / cd_channel 21788 / keeper 28896 / probe 14644 / tape 32036 /
-  _uncensor_pin 12356 / gamemode_guard 14188 / Wow 17572 已杀，复查 wow 项目进程 0 残留。
-- pi 基础设施（litellm/uvicorn/canary_writer）非本项目产物，保留未动。
-- 331 已解除（用户已充值），71309 全栈可用。
+## 当前状态（2026-12-07 22:4x：产线已拉起，等用户战斗验收四条）
+- **游戏在世界上**：Wow pid=14184（用户 19:50 自启，22:32 经 _drive_login 盲驱进世界，
+  未重启游戏避免战网票据风险；General.log charselect → 截图实证进场）。
+- **产线全起**（deploy_prod 修自杀 bug 后一次拉起）：buffprobe=27600 bp_tape=24508
+  cd_channel=27112 auto_rotator=21920 keeper=27504 reader=18724 dot_autopress=13980。
+- **体检工具**：`tools/prod_status.py` 全绿（进程+err+状态产物新鲜；exit 0）。
+- keeper 已实弹补上 4 buff（心火/神圣/韧/暗影防护，22:33）；dot_autopress 在岗等战斗
+  （脱战静默正确）；PBCT v2 真值锚 `slot=7;dur=1304` 已在 cd_channel.log 出现。
+- deploy_prod.py 自杀 bug 已修（Stop 排除自身 PID + verify 排除自身 + --logs）；
+  12-07 遗留 pytest 红项已对齐（rotator 弃判语义，128 全绿）+ preflight 绿。
 
 ## 已确认完成（勿重做）
 - CD 真值根因定案+四修法（瘟疫/拥抱改玩家全局 cdUntil；星辰 name/sid 最新时间戳；PBCT v2
@@ -26,14 +29,14 @@ WoW 71309 客户端上自动循环产线稳定运转：CD 真值（混合双层�
   vault 交接同步、工作流 v2 对齐（本文件快照化 + 项目 AGENTS.md + verify 脚本）
 
 ## 当前阻塞点
-无技术阻塞。唯一等待：**用户开游戏**进行战斗验收（验收 4 条见下）。
+无技术阻塞。唯一等待：**用户进战斗**放六键 → 对照验收 4 条。
 
 ## 下一条具体行动
-1. 开 Wow：`I:\Python314\python.exe D:\tdsh\wow\tools\relaunch_game.py`（等 36s 自动登录）
-2. 拉产线：`I:\Python314\python.exe -X utf8 -u D:\tdsh\wow\tools\deploy_prod.py cd_channel auto_rotator`
-   （probe/tape/keeper 未起则一并；★deploy_prod 有 PowerShell 自匹配自杀 bug，见硬约束）
-3. 用户进战斗放六键 → 对照验收 4 条
-4. 全过 → 收官记录 + git commit；任一失败 → 按 `.longtask/cd_truth_fix_20261207.md` 排查并记录
+1. 用户进战斗放六键，盯 `tools/_prod_logs/cd_channel.log` + `prod_status.py`
+2. 对照下方验收 4 条：全过 → 收官记录 + git commit；
+   任一失败 → 按 `.longtask/cd_truth_fix_20261207.md` 排查并记录
+3. （验收后再做）rotator 主循环选择器拍纯函数 pick_target + 补单测
+   （step/pick_event/seed_prev 已退役备查；今日仅对齐了弃判语义）
 
 ## 验收方法（战斗中看 `tools/_prod_logs/cd_channel.log`）
 1. `raw.PBCT` 出现 `slot=N;st≈4.6e7;dur=NNNN;rem=NNNN` 且 rem 递减 → 真值锚活了
@@ -64,7 +67,9 @@ WoW 71309 客户端上自动循环产线稳定运转：CD 真值（混合双层�
 - 判据口径：灭只看 CD 无血量门；enm 不能当门（用 frd）；CDVSTATE 已除名（静态串非活信道）。
 
 ## 未爆弹（下场开机前过目）
-1. deploy_prod 自杀 bug（上）待修：PID 精确匹配或排除自身。
+1. ~~deploy_prod 自杀 bug~~ ✅已修（2026-12-07 22:3x）：Stop/verify 均排除自身 PID，新增 --logs 尾检。
 2. bp_tape 重启会抄一条旧 buffprobe_state.json 假帧（fresh 门待加：wall_ts>60s 不写）。
+   今日 22:32 重启时实测“写入失败 WinError 32”一次后自愈，未丢数据，仍待修。
 3. cd_watch.py 仍读旧 cd_mem 字段（dur/start/addr），跑前先适配 cd_channel 形状。
 4. rotator 1s 粒度：PB*CD 是整秒，翻页最多滞后 ~1s，属预期勿当 bug。
+5. （新）rotator 主循环选择器无单测（step/pick_event 已退役备查），验收后补 pick_target。

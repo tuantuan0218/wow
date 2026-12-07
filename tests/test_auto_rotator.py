@@ -37,23 +37,30 @@ def test_first_sight_not_event():
 
 
 def test_priority_plague_first():
-    """同批多事件：瘟疫/拥抱优先。"""
+    """★2026-12-07 语义对齐（退役遗留）：同拍 ≥2 个跨零 = 脱战批量归零特征 →
+    整拍弃判。旧用例期待「同批按瘟疫优先翻页」，那是 12-06 的语义，已被
+    12-07 弃判规则取代（代码先行、测试未跟上 → 曾报红）。
+    单事件场景的优先级由主循环选择器 PRIOR_ORDER 负责，见 test_select_*。
+    """
     assert A.pick_event({'瘟疫': E(0), '拥抱': E(0), '灭': E(0)},
-                        {'瘟疫': 9, '拥抱': 9, '灭': 9}) == '瘟疫'
+                        {'瘟疫': 9, '拥抱': 9, '灭': 9}) is None
 
 
 def test_priority_embrace_when_plague_not_event():
+    """只有拥抱一个跨零 → 就是事件（单事件不受弃判影响）。"""
     assert A.pick_event({'瘟疫': E(10), '拥抱': E(0)},
                         {'瘟疫': 10, '拥抱': 30}) == '拥抱'
 
 
-def test_rest_by_left_asc():
-    """其余按 left 升序（同批都刚转好）。"""
-    s = {'灭': E(0.1), '震爆': E(0.2), '星辰碎片': E(0.3)}
-    p = {'灭': 5, '震爆': 5, '星辰碎片': 5}
-    assert A.pick_event(s, p) == '灭'
-    s2 = {'灭': E(0.2), '震爆': E(0.1), '星辰碎片': E(0.3)}
-    assert A.pick_event(s2, p) == '震爆'
+def test_multi_event_discarded():
+    """★弃判规则本身的回归：任一同拍多事件组合 → None（不再比优先级/left）。"""
+    assert A.pick_event({'灭': E(0.1), '震爆': E(0.2)},
+                        {'灭': 5, '震爆': 5}) is None
+    assert A.pick_event({'灭': E(0.2), '星辰碎片': E(0.1)},
+                        {'灭': 5, '星辰碎片': 5}) is None
+    # 只有一个跨零时照常出事件（哪怕另一个也早就绪）
+    assert A.pick_event({'灭': E(0.1), '震爆': E(0.0)},
+                        {'灭': 5, '震爆': 0.0}) == '灭'
 
 
 def test_missing_entries_tolerated():

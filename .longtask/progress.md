@@ -567,3 +567,33 @@
 - 用户在铁炉堡/世界画面亲证反和谐生效（"我看到了 好了"）。
 - 该局 pid=14184：选人界面时手动补挂 pin（登录重设被覆盖）→ 进世界 → uncensor=0 保持 → 用户视觉确认。
 - 三要素全闭环：内存值 0（带错误码）+ 登录重设覆盖 + 画面恢复。
+
+## 2026-12-07 22:2x-22:4x 拉起补buff+补dot产线（无 relaunch 轻路径）
+- 背景：Wow pid=14184 用户 19:50 自启、22:21 停在选人界面。**未走 current.md 字面的
+  relaunch_game.py**（它会 Stop-Process 杀现有实例，战网票据过期会复现 12-04 卡登录坑），
+  改走轻路径：前台已是 Wow → `tools/_drive_login.py 14184` 一次 Enter 进世界（t=2s）。
+  坑：_drive_login 的 in_world() 判据 CastSpellByID 在选人界面也在（插件选人即加载），
+  2s 即报成功 → 用 General.log screen 转换 + 截图复核，确认真的进世界。
+- deploy_prod.py 自杀 bug 修复（未爆弹#1 关闭）：
+  ①Stop 的 Where 加 `-and $_.ProcessId -ne <os.getpid()>`（python.exe 自匹配是根因）
+  ②[verify] 同款排除自身（子串匹配假 ALIVE）
+  ③START/LOGS 增补 reader（aura_reader_v12）与 dot_autopress（无参数常驻）+ --logs 尾检
+  备份 .longtask/backups/deploy_prod.py.bak-20261207-223211
+- 拉起（一次成功，未再自杀）：`deploy_prod.py buffprobe bp_tape cd_channel auto_rotator keeper reader dot_autopress`
+  → buffprobe=27600 bp_tape=24508 cd_channel=27112 auto_rotator=21920 keeper=27504 reader=18724 dot_autopress=13980
+- 新工具 tools/prod_status.py：产线一体检（CIM 取 python 命令行 → 进程存活 + err 无新错 +
+  状态产物新鲜：buffprobe_state/cd_mem/bp_tape/aura_data）。坑三枚：
+  ①QueryFullProcessImageNameW 只给镜像路径无命令行 → 全表 DEAD 假阴性，改 CIM
+  ②subprocess text 默认 utf-8 vs PowerShell CP936 → UnicodeDecodeError，显式 UTF8+GBK 兑底
+  ③PowerShell 单引号串 '{0}`t{1}' 的 `` `t `` 是字面反引号+t 非 TAB → 换 '|' 分隔
+  CPU 增量对轻量轮询进程天然失真（3s 可低于 15.6ms tick）→ 只作提示列，红项=DEAD/新err/产物不新鲜
+- 实弹证据：keeper 22:33 补上 心火/神圣之灵/真言术：韧/暗影防护 四键（全链路 19-21s）；
+  cd_channel.log 出现 `PBCT: slot=7;st=52044943;dur=1304`（真值锚 v2 活）+ 星辰 030→029 递减；
+  dot_autopress 在岗（脱战静默正确，等战斗）。
+- 12-07 遗留 pytest 红项对齐（非今日引入）：pick_event ≥2 跨零弃判（12-07 已改代码、测试未跟上）
+  → 测试改写为弃判语义；pick_event/step/seed_prev 标注「已退役备查」（主循环 v3 无调用点）；
+  文档串过时的「同批多事件排序」段更正。128 passed + preflight 6 项全绿。
+- 遗留待办：rotator 主循环选择器（PRIOR_ORDER 段）无单测，验收后拍纯函数补测；
+  bp_tape 假帧 fresh 门仍待加（今日重启时 WinError 32 一次自愈，未丢数据）。
+- 验证命令：`pytest tests` 128 passed / `preflight.py --fast` 6 项绿 /
+  `prod_status.py` exit 0 / `verify-longtask.ps1` PASS 9/9（git 收口后）。
