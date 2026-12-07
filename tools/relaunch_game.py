@@ -56,7 +56,12 @@ subprocess.run(['powershell', '-NoProfile', '-Command',
                capture_output=True)
 time.sleep(2)
 
-# 3) launch
+# 4) 反和谐内存补丁环（新增，替代 Config.wtf 死路——国服客户端启动时强设 overrideArchive=1
+#    并在 1-2µs 内读走，必须内存盲写；偏移已活体验证）
+subprocess.Popen(['powershell', '-NoProfile', '-Command',
+    "Start-Process -FilePath 'I:\\Python314\\python.exe' -ArgumentList '-X','utf8','-u','D:\\tdsh\\wow\\tools\\uncensor_watch.py' -WorkingDirectory 'D:\\tdsh\\wow\\tools'"])
+
+# 5) launch
 subprocess.Popen(['powershell', '-NoProfile', '-Command',
     "Start-Process -FilePath 'D:\\World of Warcraft\\_forever_\\Wow.exe' -ArgumentList '-launcherlogin','-uid','wowf' -WorkingDirectory 'D:\\World of Warcraft\\_forever_'"])
 print('[+] launched', flush=True)
@@ -77,6 +82,9 @@ while time.time() - t0 < 360:
             pid_seen = p['Id']
             if p['WorkingSet64'] > 2_500_000_000:
                 print('[+] game loaded pid=%d' % pid_seen, flush=True)
+                subprocess.run(['powershell', '-NoProfile', '-Command',
+                    f"(Get-Process -Id {pid_seen}).PriorityClass='High'"], capture_output=True)
+                print('[+] priority High set', flush=True)
                 sys.exit(0)
     # dismiss dialogs of any Wow pid
     if pid_seen:
