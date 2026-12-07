@@ -74,7 +74,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
-_G.PBVER = "castts-34"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-35"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2144,21 +2144,24 @@ local CELLS = {
         if PB_PROBE_T == nil or GetTime() - PB_PROBE_T > 0.5 then
           PB_PROBE_T = GetTime()
           local out = {}
-          local okA, sA, dA = pcall(GetSpellCooldown, 10946)
-          out[#out+1] = "GSC=" .. tostring(okA) .. "," .. tostring(sA)
-            .. "," .. tostring(dA)
-          if type(C_Spell) == "table"
-              and type(C_Spell.GetSpellCooldown) == "function" then
-            local okB, rB = pcall(C_Spell.GetSpellCooldown, 10946)
-            if okB and type(rB) == "table" then
-              out[#out+1] = "CSC=" .. tostring(rB.startTime)
-                .. "," .. tostring(rB.duration)
-            else
-              out[#out+1] = "CSC=throw," .. tostring(rB)
-            end
+          -- ★castts-35：双 ID 并测（10946=心爆本服实证；灭现行=1309633，
+          --   1309595 已死 SlotDump v2 实证——advisor 指正采纳）。
+          local okA, sA, dA = pcall(C_Spell.GetSpellCooldown, 10946)
+          if okA and type(sA) == "table" then
+            out[#out+1] = "CSC_MB=" .. tostring(sA.startTime)
+              .. "," .. tostring(sA.duration)
           else
-            out[#out+1] = "CSC=noapi"
+            out[#out+1] = "CSC_MB=throw," .. tostring(sA)
           end
+          local okA2, sA2, dA2 = pcall(C_Spell.GetSpellCooldown, 1309633)
+          if okA2 and type(sA2) == "table" then
+            out[#out+1] = "CSC_SWD=" .. tostring(sA2.startTime)
+              .. "," .. tostring(sA2.duration)
+          else
+            out[#out+1] = "CSC_SWD=throw," .. tostring(sA2)
+          end
+          -- ★advisor#4：帧读数配 GetActionInfo 校验法术身份，防止按钮换绑
+          --   /页面漂移把 A 技能读成 B（PBCT 读成震爆即现成案例）。
           for _, _fp in ipairs({
             { "FRM_MB",   "MultiBar6Button4Cooldown" },
             { "FRM_STAR", "MultiBar6Button5Cooldown" },
@@ -2166,8 +2169,17 @@ local CELLS = {
             local f = _G[_fp[2]]
             if f and f.GetCooldownTimes then
               local okF, stF, duF = pcall(f.GetCooldownTimes, f)
-              out[#out+1] = _fp[1] .. "=" .. tostring(okF) .. ","
-                .. tostring(stF) .. "," .. tostring(duF)
+              local aid = "?"
+              pcall(function()
+                local actn = f.action
+                if type(actn) == "number" then
+                  local t1, t2 = GetActionInfo(actn)
+                  aid = tostring(actn) .. ":" .. tostring(t1)
+                    .. ":" .. tostring(t2)
+                end
+              end)
+              out[#out+1] = _fp[1] .. "=" .. tostring(stF) .. ","
+                .. tostring(duF) .. ",act=" .. aid
             else
               out[#out+1] = _fp[1] .. "=noframe"
             end

@@ -183,9 +183,16 @@ def main():
                     cb = True   # 尾迹保持
             # ★castts-31 诊断通道：心爆失败/客户端报错/OOC 真 CD/施法回执。
             #   变化即随 sig 打印（一场战斗即可拿到 MB 落空的具体拒绝原因）。
+            # ★castts-34 诊断键 nil 防卡：reload 瞬间读到 nil 会被 _cache 锁死
+            #   （05:30 实战 PROBE 全程 None、OOC 又正常实锤）。诊断键读到 None
+            #   → 清该键缓存重读一次（仅诊断键，高频 CD 键保持原语义）。
             _diag = {}
             for _dk in ('PBMBFAIL', 'PBUIERR', 'PBMBDUR', 'PBCDPROBE'):
-                _diag[_dk] = gr.read_string(_dk)
+                _v = gr.read_string(_dk)
+                if _v is None and gr._cache.get(_dk.encode('utf-8', 'replace')):
+                    del gr._cache[_dk.encode('utf-8', 'replace')]
+                    _v = gr.read_string(_dk)
+                _diag[_dk] = _v
             _mbcast = gr.read_number('PBRMBCAST')
             # ★2026-12-08 页漂移告警：R=ACTIONBUTTON7 只在页 1 才是灭
             #   （03:38 用户报「灭不好使」实锤：页漂到 4 → R=震爆）。页漂移与
