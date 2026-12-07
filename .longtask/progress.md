@@ -731,3 +731,17 @@
 - cd_channel 页漂移 WARN 已上线（slot≠7 提示，现降级为信息性）
 - 待办清零：无阻塞；观察项=MB learnedCd 收敛（初驽5.5，本场拒绝全为
   法力不足未触发学习）、星辰 GCD 门实战命中率
+
+## 2026-12-08 06:0x 终审判决：CD直读物理不存在（castts-35 探针铁证）
+- 用户历经 castts-34/35 两次 reload + 实战一场，探针全程记录：
+  * 灭 CD 运行中（回执倒数 009→001→016 实锤）：CSC_SWD=0,0、FRM_SWD=0,0 恒零
+  * GetSpellCooldown 旧 API = attempt to call a nil value（客户端被删）
+  * C_Spell.GetSpellCooldown 只吐 GCD(1.5s)，个人 CD 段被摘
+  * 冷却帧 GetCooldownTimes 同样只吐 GCD——服务器把个人 CD 从数据层删除
+- 结论：CD 时长数字在本机不存在，「直接读数值」物理不可能；回执事实链
+  （SUCCEEDED/FAILED+UIERR/GCD/DoT账）是该服唯一可行真值——已在产线运行
+- 时长常数校准为唯一开放项：学习器自动收集「被拒时刻→恢复施放」证据；
+  用户报「灭是5」与实测 18s 倒数行为矛盾（且该场玩家昏迷+死亡无干净样本），
+  灭显示时长暂维持 18s 待干净校准点
+- 本轮全部落盘：castts-31→35 五版探针/回执/学习机制，六键固定键布局，
+  rotator 只读退役，keeper frd门；pytest 130 绿/preflight 绿/verify 9/9
