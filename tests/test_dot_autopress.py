@@ -68,15 +68,44 @@ def test_wait_when_gcd_active():
 def test_star_pressed_when_ready_and_idle():
     """星辰就绪（PBSTARCD=0）+ nxt=0 持续超 GCD → 按 9（键 9=MAB6B5=星辰实锤）。"""
     skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
-                           nxt_zero_for=da.NINE_MIN_IDLE + 0.1, star_left=0)
+                           nxt_zero_for=da.NINE_MIN_IDLE + 0.1, star_left=0, swd_left=30)
     assert skill == da.STAR_PRESS_ID, why
     assert '按 9' in why
+
+
+def test_swd_priority_over_star():
+    """灭（键[，18s无血量门，用户定案）就绪时优先于星辰——PRIOR_ORDER 口径。"""
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=5.0, star_left=0, swd_left=0)
+    assert skill == da.SWD_PRESS_ID, why
+    assert '按 [' in why
+
+
+def test_swd_bootstrap_when_no_account():
+    """swd_left=None（/reload 未建账）→ 引导施法建账（按 [）。"""
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=5.0, star_left=0, swd_left=None)
+    assert skill == da.SWD_PRESS_ID, why
+
+
+def test_swd_on_cd_falls_to_star():
+    """灭在 CD（剩 10s）→ 轮到星辰。"""
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=5.0, star_left=0, swd_left=10)
+    assert skill == da.STAR_PRESS_ID, why
+
+
+def test_swd_priority_over_filler():
+    """灭/星辰都不可判（None）→ 灭引导仍优先于填充。"""
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=5.0, star_left=None, swd_left=None)
+    assert skill == da.SWD_PRESS_ID, why
 
 
 def test_star_priority_over_filler():
     """星辰就绪时优先于填充（旧版把星辰当填充乱放=用户投诉根源）。"""
     skill, _ = da.decide(base_state(), dotsecs='172321', nxt=0,
-                         nxt_zero_for=5.0, star_left=0)
+                         nxt_zero_for=5.0, star_left=0, swd_left=30)
     assert skill == da.STAR_PRESS_ID
 
 
@@ -85,7 +114,7 @@ def test_filler_key0_when_all_dots_up():
     star_left=None（/reload 后不可判）与 star_left=30（CD 中）都不该按 9。"""
     for sl in (None, 30):
         skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
-                               nxt_zero_for=da.NINE_MIN_IDLE + 0.1, star_left=sl)
+                               nxt_zero_for=da.NINE_MIN_IDLE + 0.1, star_left=sl, swd_left=30)
         assert skill == da.FILL_PRESS_ID, (sl, why)
         assert '按 0' in why
 
@@ -93,7 +122,7 @@ def test_filler_key0_when_all_dots_up():
 def test_no_filler_when_gcd_just_started():
     """nxt=0 只在 GCD 内闪烁（< 1.6s）→ 不按，避免每次自己按键后重按。"""
     skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
-                           nxt_zero_for=0.3, star_left=0)
+                           nxt_zero_for=0.3, star_left=0, swd_left=30)
     assert skill is None
     assert '等' in why
 
@@ -102,7 +131,8 @@ def test_no_filler_when_any_dot_missing():
     """三 DoT 必须全在位；任一段为 00 → 不按 0（让插件继续点名 DoT）。"""
     for ds in ('002321', '170021', '172300'):
         skill, why = da.decide(base_state(), dotsecs=ds, nxt=0,
-                               nxt_zero_for=5.0, star_left=None)
+                               nxt_zero_for=5.0, star_left=None,
+                               swd_left=10)
         assert skill is None, ds
 
 

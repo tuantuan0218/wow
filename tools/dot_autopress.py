@@ -66,6 +66,7 @@ WOW_CLASSES = ("waApplication Window", "GxWindowClass", "GxWindowClassD3d")
 VK = {
     "1": 0x31, "2": 0x32, "3": 0x33, "4": 0x34, "5": 0x35,
     "6": 0x36, "7": 0x37, "8": 0x38, "9": 0x39, "0": 0x30,
+    "[": 0xDB,   # ★2026-12-08 灭新家：MAB6B9（用户拖定，原 R 页依赖已废）
 }
 
 # 技能 → 键（increment 92：完全跟 PBRotate 决策；键位与 bindings-cache.wtf 一致）
@@ -85,9 +86,12 @@ SKILL_KEY = {
 #   伪 action id：decide() 内部触发（PBRotate 永不提名星辰），不经 nxt 路径。
 STAR_PRESS_ID = 9009   # 按 9 = 星辰碎片（就绪时优先于填充）
 FILL_PRESS_ID = 9000   # 按 0 = 鞭子填充（键 0，用户定案）
+SWD_PRESS_ID = 9001    # 按 [ = 暗言术：灭（MAB6B9；灭18 无血量门，用户定案）
 SKILL_KEY[STAR_PRESS_ID] = ("9", "星辰碎片", -2)   # seg=-2：回执=PBSTARCD 跳涨
 SKILL_KEY[FILL_PRESS_ID] = ("0", "填充技(键0)", -1)  # 通道无 CD 账，不做回执
+SKILL_KEY[SWD_PRESS_ID] = ("[", "暗言术：灭", -3)   # seg=-3：回执=PBSWDCD 跳涨
 STAR_READY_MAX = 2     # PBSTARCD ≤ 2s 视为就绪（整秒导出）
+SWD_READY_MAX = 2      # PBSWDCD ≤ 2s 视为就绪；None=/reload 未建账 → 引导施法建账
 MB_STALL_AFTER = 3     # 连续 N 次按 8 无 SUCCEEDED 回执 → 心爆暂停点名
 MB_STALL_SEC = 10.0    # 暂停时长（降频，不是永久封禁——用户要的是能放出来）
 
@@ -145,17 +149,18 @@ def read_state():
 
 
 def read_cd_globals(gr_box):
-    """复用 read_ledger 已建的 GlobalReader 顺带读 PBSTARCD / PBRMBCAST / PBGCD。
-    gr 未建（read_ledger 失败/游戏未找到）→ (None, None, None)，不自行建句柄
-    （避免双读者竞争）；读异常同样 (None, None, None)，消费方按不可判处理。
-    返回 (star_left 秒 or None, PBRMBCAST 计数 or None, PBGCD 秒 or None)。
+    """复用 read_ledger 已建的 GlobalReader 顺带读 PBSTARCD/PBRMBCAST/PBGCD/PBSWDCD。
+    gr 未建（read_ledger 失败/游戏未找到）→ 全 None，不自行建句柄
+    （避免双读者竞争）；读异常同样全 None，消费方按不可判处理。
+    返回 (star_left 秒 or None, PBRMBCAST 计数 or None, PBGCD 秒 or None,
+          swd_left 秒 or None)。
     ★PBSTARCD 复用 cd_channel.parse_cd3 语义：998/999/--/非 3 位 → None；
       PBRMBCAST：v16 插件 /reload 前恒 None，绝不当 0 计失败；
       PBGCD：GCD 剩余整秒（星9/填0 按压门——03:11:45 三连「还没有准备好」
       实锤：星辰就绪但按压落进 GCD 被吞，30s 大招白丢）。"""
     gr = gr_box[0]
     if gr is None:
-        return None, None, None
+        return None, None, None, None
     try:
         sc = gr.read_string('PBSTARCD')
         star = None
@@ -165,13 +170,18 @@ def read_cd_globals(gr_box):
         n = gr.read_number('PBRMBCAST')
         g = gr.read_string('PBGCD')
         gcd = int(g) if g and str(g).isdigit() and len(str(g)) == 3 else None
-        return star, (int(n) if isinstance(n, (int, float)) else None), gcd
+        wd = gr.read_string('PBSWDCD')
+        swd = None
+        if wd and str(wd).isdigit() and len(str(wd)) == 3 \
+                and str(wd) not in ('998', '999'):
+            swd = int(wd)
+        return star, (int(n) if isinstance(n, (int, float)) else None), gcd, swd
     except Exception:
-        return None, None, None
+        return None, None, None, None
 
 
 def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
-           star_left=None):
+           star_left=None, swd_left=None):
     """纯函数：→ (action 或 None, reason)。action = 技能ID（589/2944/15286/8092）
     或伪 id（9009=按9星辰 / 9000=按0填充）。
 
@@ -214,6 +224,12 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
         # ★规则C v2（2026-12-08）：星辰（键9）优先于填充（键0）。
         #   持续门不变：nxt==0 ≥ NINE_MIN_IDLE 排除 GCD 闪现。
         if nxt_zero_for >= NINE_MIN_IDLE:
+            if swd_left is None or swd_left <= SWD_READY_MAX:
+                # ★灭（2026-12-08 用户定案接入循环）：灭18 无血量门。
+                #   swd_left=None（/reload 未建账）→ 引导施法建账（与星?同款）。
+                return (SWD_PRESS_ID,
+                        f'灭就绪（{"未建账" if swd_left is None else f"剩 {swd_left:.0f}s"}）'
+                        f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 [')
             if star_left is not None and star_left <= STAR_READY_MAX:
                 return (STAR_PRESS_ID,
                         f'星辰就绪（剩 {star_left:.0f}s）+ 插件无技能可打'
@@ -275,7 +291,7 @@ def main():
             break
         st = read_state()
         dotsecs, nxt, _harm = read_ledger(gr_box)
-        star_left, mbcast, gcd_left = read_cd_globals(gr_box)
+        star_left, mbcast, gcd_left, swd_left = read_cd_globals(gr_box)
         now = time.time()
         # nxt 连续为 0 的时长（用于区分「GCD 中」与「真的无技能可打」）
         nx_now = int(nxt) if isinstance(nxt, (int, float)) else 0
@@ -290,9 +306,9 @@ def main():
         # ★星辰/填充 GCD 门：按压落进 GCD = 被客户端吞（03:11:45/03:14:35
         #   「还没有准备好」实锤，星辰 30s 大招白丢）。PBGCD>0 → 等下一拍。
         #   gcd_left=None（读不到）→ fail-open 照按（与 keeper 蓝门同语义）。
-        if skill in (STAR_PRESS_ID, FILL_PRESS_ID) \
+        if skill in (STAR_PRESS_ID, FILL_PRESS_ID, SWD_PRESS_ID) \
                 and isinstance(gcd_left, int) and gcd_left > 0:
-            skill, why = None, f'GCD 剩 {gcd_left}s，星辰/填充按压推迟→ 等'
+            skill, why = None, f'GCD 剩 {gcd_left}s，星辰/填充/灭按压推迟→ 等'
         # ★心爆降频：连续按 8 无回执 ≥ MB_STALL_AFTER → 暂停点名（可观测）
         if skill == 8092 and now < mb_stall_until[0]:
             why = f'心爆降频中（剩 {mb_stall_until[0]-now:.0f}s，连续无回执）→ 跳过'
@@ -329,6 +345,13 @@ def main():
                   and star_left >= rcpt[1] + 5):
                 # ★星辰回执：PBSTARCD 跳涨（施法前 ≤2s → 施法后 ≈30）
                 log(f'  [OK] 星辰碎片 回执（剩 {star_left:.0f}s）')
+                del pending[sid]
+            elif (sid == SWD_PRESS_ID and swd_left is not None
+                  and isinstance(rcpt, tuple) and rcpt[0] == 'w'
+                  and swd_left >= rcpt[1] + 5):
+                # ★灭回执：PBSWDCD 跳涨（施法前 ≤2s → 施法后 ≈18）
+                log(f'  [OK] 暗言术：灭 回执（剩 {swd_left:.0f}s）')
+                fail_streak[0] = 0
                 del pending[sid]
             elif (sid == 8092 and mbcast is not None
                   and isinstance(rcpt, tuple) and rcpt[0] == 'm'
@@ -399,6 +422,8 @@ def main():
                 rcpt = ('m', mbcast) if mbcast is not None else None
             elif skill == STAR_PRESS_ID:
                 rcpt = ('s', star_left) if star_left is not None else None
+            elif skill == SWD_PRESS_ID:
+                rcpt = ('w', swd_left) if swd_left is not None else None
             if a.dry:
                 log(f'  [DRY] 应当按 {key}（{name}）')
                 last_press[skill] = time.time()
