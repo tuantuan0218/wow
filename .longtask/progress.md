@@ -531,3 +531,8 @@
 - 验证：py单元测试过/preflight绿/Lua语法过/已部署游戏目录（备份tools/_bak/）；实弹待 /reload 后下场战斗
 - 产线：cd_channel=21788 rotator=29036；坑：deploy_prod.py PowerShell自匹配自杀（勿用，taskkill//PID替代）；Git Bash 调 send_cmd 需 MSYS_NO_PATHCONV=1
 - 详录：.longtask/cd_truth_fix_20261207.md + Obsidian 02-Projects/wow-CD真值根因修复-20261207.md
+
+## 2026-12-07 08:0x 停机（用户：存档+关游戏）
+- 存档时点：CD真值修复（6dabfcf）已部署游戏目录+产线上新，**插件新代码下次开游戏自然生效**（无需 /reload）
+- 停机序列：rotator 29036 → cd_channel 21788 → keeper 28896 → probe 14644 → tape 32036 → 流浪后台 _uncensor_pin 12356 / gamemode_guard 14188 → Wow.exe 17572（先优雅后 //F）
+- 保留：pi 基础设施（litellm/uvicorn/canary_writer）非本任务产物，不动

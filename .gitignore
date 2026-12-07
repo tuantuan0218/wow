@@ -6,7 +6,10 @@ __pycache__/
 .pytest_cache/
 # 运行日志与残留锁
 *.log
+*.err
 auto.lock
+# 停机旗标（存在即令产线进程退出，属运行时控制件）
+tools/*.stop
 # 视觉路由运行产物
 .dsh-vision-router/
 # CASC 提取临时区（当前为空）
