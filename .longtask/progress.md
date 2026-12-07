@@ -544,3 +544,21 @@
   新建 tools/verify-longtask.ps1（9 项 exit 0/1，运行时日志豁免）
 - 验证：pwsh -File tools\verify-longtask.ps1 → 期望 PASS (9/9)；pytest 未跑（纯文档/脚本轮，无代码改动）
 - vault：wow-CD真值根因修复-20261207.md 追加停机节+v2对齐节（独立仓库单独 commit）
+
+## 2026-12-07 反和谐专题（全天）
+- **Config.wtf 路线证死**：CN 客户端启动按区域强设 overrideArchive=1 且 1-2µs 内读走固定；
+  启动期重写还会剥行+清 +R 属性（attrib 实证）。deny-write ACL 会连读取一起挡（用户配置全掉，
+  已撤销；好配置备份 WTF/Config.wtf.good）。
+- **外部写通道反转**：lua_api_map.md:70 "ObCallbacks 剥外部写" 已过时——71309 客户端
+  OpenProcess/WPM/回读全通（tools/_wpm_canary.py，err=0，readback 吻合）。
+- **CNWoW_Patcher（adavak，85★）**：机制=进程启动后高频盲写 uncensor 字节 0 + SvcNormalize；
+  ini [forever] 段 sha256 与本机 Wow.exe 精确一致；但其客户端检测层本机失效（D 盘无注册表安装记录），
+  自实现替代。
+- **落地**：tools/pin.cs→pin.exe（csc 4.8 编译，C#5 语法，4 写线程 ~400k writes/s≈2.5µs/次，
+  15min 窗口，sig 0f94c3 校验，SvcNormalize 10ms）；tools/uncensor_watch.py（Python Toolhelp32
+  发现新 pid→spawn pin --any；命名互斥量单实例；pid 复用防护；pin 存活监视+respawn 带退避）。
+  relaunch_game.py 已接线（启动前挂 watcher，加载后优先级 High）。
+- **验证**：两局全流程：pin attach→395M/383M writes err=0→登录后 uncensor=00000000 保持
+  （pin 死后仍 0，无登录后重设）→ svc 对象 name=overrideArchive +0x120=0。
+- **待办**：视觉确认（用户看骷髅/坟头/血条）；若画面仍和谐则和谐另有机制（图标问号不受此法管）。
+- 会话注：15160/12468 等旧 pin/watch 进程已清；日志 _pin_cs.log/_watch.log 留档。
