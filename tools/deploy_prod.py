@@ -68,7 +68,8 @@ for t in targets:
          f"Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | "
          f"Where-Object {{ $_.CommandLine -match '{t}' -and $_.ProcessId -ne {SELF_PID} }} | "
          f"ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force }}"],
-        capture_output=True, text=True)
+        capture_output=True, text=True,
+        creationflags=0x08000000)  # CREATE_NO_WINDOW 不弹终端
     print(f'[stop] {t}')
 
 time.sleep(2)
@@ -89,7 +90,8 @@ out = subprocess.run(['powershell', '-NoProfile', '-Command',
                       "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | "
                       f"Where-Object {{ $_.ProcessId -ne {SELF_PID} }} | "
                       "ForEach-Object { $_.CommandLine }"],
-                     capture_output=True, text=True).stdout
+                     capture_output=True, text=True,
+                     creationflags=0x08000000).stdout
 for t in targets:
     print(f'[verify] {t}:', 'ALIVE' if t in out else 'DEAD!')
 

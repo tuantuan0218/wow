@@ -66,7 +66,8 @@ def enum_pys():
           "ForEach-Object { '{0}|{1}' -f $_.ProcessId, $_.CommandLine }")
     try:
         r = subprocess.run(['powershell', '-NoProfile', '-Command', ps],
-                           capture_output=True, timeout=90)
+                           capture_output=True, timeout=90,
+                           creationflags=0x08000000)  # CREATE_NO_WINDOW 不弹终端
         raw = r.stdout or b''
         out = raw.decode('utf-8', 'replace')
         if '\ufffd' in out:

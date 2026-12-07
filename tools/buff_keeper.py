@@ -409,7 +409,9 @@ def grid_dead_check(cache):
             [sys.executable, os.path.join(here, '..', 'pixelbridge.py'), 'once'],
             capture_output=True, text=True, timeout=20,
             encoding='utf-8', errors='replace',
-            cwd=os.path.join(here, '..'))
+            cwd=os.path.join(here, '..'),
+            creationflags=0x08000000)  # CREATE_NO_WINDOW：keeper 常驻后台，
+            # 不加这个每次死亡检测都给用户弹一个黑框（2026-12-08 用户投诉）
         line = [l for l in (r.stdout or '').splitlines() if l.startswith('{')]
         if not line:
             return None
