@@ -78,7 +78,9 @@ time.sleep(2)
 # ③ Start
 for t in targets:
     args, outp, errp = START[t]
-    subprocess.Popen([PY] + args, cwd=WD, creationflags=0x00000008,
+    # ★2026-12-08 用户令「不要弹终端」：DETACHED_PROCESS(0x8) 在部分链路仍会
+    #   闪控制台，改 CREATE_NO_WINDOW(0x08000000) + 输出重定向文件（双保险）。
+    subprocess.Popen([PY] + args, cwd=WD, creationflags=0x08000000,
                      stdout=open(outp, 'a'), stderr=open(errp, 'a'))
     print(f'[start] {t}')
 

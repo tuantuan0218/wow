@@ -59,7 +59,7 @@ time.sleep(2)
 # 4) 反和谐内存补丁环（新增，替代 Config.wtf 死路——国服客户端启动时强设 overrideArchive=1
 #    并在 1-2µs 内读走，必须内存盲写；偏移已活体验证）
 subprocess.Popen(['powershell', '-NoProfile', '-Command',
-    "Start-Process -FilePath 'I:\\Python314\\python.exe' -ArgumentList '-X','utf8','-u','D:\\tdsh\\wow\\tools\\uncensor_watch.py' -WorkingDirectory 'D:\\tdsh\\wow\\tools'"])
+    "Start-Process -FilePath 'I:\\Python314\\python.exe' -ArgumentList '-X','utf8','-u','D:\\tdsh\\wow\\tools\\uncensor_watch.py' -WorkingDirectory 'D:\\tdsh\\wow\\tools' -WindowStyle Hidden"])  # ★2026-12-08 不弹终端
 
 # 5) launch
 subprocess.Popen(['powershell', '-NoProfile', '-Command',
