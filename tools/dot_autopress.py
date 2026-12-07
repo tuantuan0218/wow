@@ -145,15 +145,17 @@ def read_state():
 
 
 def read_cd_globals(gr_box):
-    """复用 read_ledger 已建的 GlobalReader 顺带读 PBSTARCD / PBRMBCAST。
-    gr 未建（read_ledger 失败/游戏未找到）→ (None, None)，不自行建句柄
-    （避免双读者竞争）；读异常同样 (None, None)，消费方按不可判处理。
-    返回 (star_left 秒 or None, PBRMBCAST 计数 or None)。
+    """复用 read_ledger 已建的 GlobalReader 顺带读 PBSTARCD / PBRMBCAST / PBGCD。
+    gr 未建（read_ledger 失败/游戏未找到）→ (None, None, None)，不自行建句柄
+    （避免双读者竞争）；读异常同样 (None, None, None)，消费方按不可判处理。
+    返回 (star_left 秒 or None, PBRMBCAST 计数 or None, PBGCD 秒 or None)。
     ★PBSTARCD 复用 cd_channel.parse_cd3 语义：998/999/--/非 3 位 → None；
-      PBRMBCAST：v16 插件 /reload 前恒 None，绝不当 0 计失败。"""
+      PBRMBCAST：v16 插件 /reload 前恒 None，绝不当 0 计失败；
+      PBGCD：GCD 剩余整秒（星9/填0 按压门——03:11:45 三连「还没有准备好」
+      实锤：星辰就绪但按压落进 GCD 被吞，30s 大招白丢）。"""
     gr = gr_box[0]
     if gr is None:
-        return None, None
+        return None, None, None
     try:
         sc = gr.read_string('PBSTARCD')
         star = None
@@ -161,9 +163,11 @@ def read_cd_globals(gr_box):
                 and str(sc) not in ('998', '999'):
             star = int(sc)
         n = gr.read_number('PBRMBCAST')
-        return star, (int(n) if isinstance(n, (int, float)) else None)
+        g = gr.read_string('PBGCD')
+        gcd = int(g) if g and str(g).isdigit() and len(str(g)) == 3 else None
+        return star, (int(n) if isinstance(n, (int, float)) else None), gcd
     except Exception:
-        return None, None
+        return None, None, None
 
 
 def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
@@ -271,7 +275,7 @@ def main():
             break
         st = read_state()
         dotsecs, nxt, _harm = read_ledger(gr_box)
-        star_left, mbcast = read_cd_globals(gr_box)
+        star_left, mbcast, gcd_left = read_cd_globals(gr_box)
         now = time.time()
         # nxt 连续为 0 的时长（用于区分「GCD 中」与「真的无技能可打」）
         nx_now = int(nxt) if isinstance(nxt, (int, float)) else 0
@@ -283,6 +287,12 @@ def main():
 
         skill, why = decide(st, dotsecs, nxt, now=now, nxt_zero_for=zero_for,
                             star_left=star_left)
+        # ★星辰/填充 GCD 门：按压落进 GCD = 被客户端吞（03:11:45/03:14:35
+        #   「还没有准备好」实锤，星辰 30s 大招白丢）。PBGCD>0 → 等下一拍。
+        #   gcd_left=None（读不到）→ fail-open 照按（与 keeper 蓝门同语义）。
+        if skill in (STAR_PRESS_ID, FILL_PRESS_ID) \
+                and isinstance(gcd_left, int) and gcd_left > 0:
+            skill, why = None, f'GCD 剩 {gcd_left}s，星辰/填充按压推迟→ 等'
         # ★心爆降频：连续按 8 无回执 ≥ MB_STALL_AFTER → 暂停点名（可观测）
         if skill == 8092 and now < mb_stall_until[0]:
             why = f'心爆降频中（剩 {mb_stall_until[0]-now:.0f}s，连续无回执）→ 跳过'
