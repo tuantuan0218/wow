@@ -82,9 +82,9 @@ def test_swd_priority_over_star():
 
 
 def test_swd_bootstrap_when_no_account():
-    """swd_left=None（/reload 未建账）→ 引导施法建账（按 [）。"""
+    """swd_left=None 且星辰可读不在就绪 → 灭引导施法建账（按 [）。"""
     skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
-                           nxt_zero_for=5.0, star_left=0, swd_left=None)
+                           nxt_zero_for=5.0, star_left=30, swd_left=None)
     assert skill == da.SWD_PRESS_ID, why
 
 
@@ -110,13 +110,13 @@ def test_star_priority_over_filler():
 
 
 def test_filler_key0_when_all_dots_up():
-    """痛/瘟/拥 都在账 + nxt=0 持续超 GCD 且星辰未知/在 CD → 按 0 填充。
-    star_left=None（/reload 后不可判）与 star_left=30（CD 中）都不该按 9。"""
-    for sl in (None, 30):
-        skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
-                               nxt_zero_for=da.NINE_MIN_IDLE + 0.1, star_left=sl, swd_left=30)
-        assert skill == da.FILL_PRESS_ID, (sl, why)
-        assert '按 0' in why
+    """痛/瘟/拥 都在账 + nxt=0 持续超 GCD 且星辰在 CD → 按 0 填充。
+    star None 已归第④层建账盲按，由 test_star_bootstrap_when_no_account 覆盖。"""
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=da.NINE_MIN_IDLE + 0.1,
+                           star_left=30, swd_left=30)
+    assert skill == da.FILL_PRESS_ID, why
+    assert '按 0' in why
 
 
 def test_no_filler_when_gcd_just_started():
@@ -131,7 +131,7 @@ def test_no_filler_when_any_dot_missing():
     """三 DoT 必须全在位；任一段为 00 → 不按 0（让插件继续点名 DoT）。"""
     for ds in ('002321', '170021', '172300'):
         skill, why = da.decide(base_state(), dotsecs=ds, nxt=0,
-                               nxt_zero_for=5.0, star_left=None,
+                               nxt_zero_for=5.0, star_left=30,
                                swd_left=10)
         assert skill is None, ds
 
@@ -216,3 +216,16 @@ def test_key_map_matches_bindings():
     assert da.SKILL_KEY[da.FILL_PRESS_ID][0] == '0'
     for key in ('5', '6', '7', '8', '9', '0'):
         assert key in da.VK
+
+def test_star_readable_wins_over_swd_bootstrap():
+    """星辰可读就绪 + 灭未建账 → 星辰（可读信号优先于盲按引导，06:18 卡点回归）。"""
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=5.0, star_left=0, swd_left=None)
+    assert skill == da.STAR_PRESS_ID, why
+
+
+def test_star_bootstrap_when_no_account():
+    """星辰未建账（998遮罩→None）→ 建账盲按 9（死锁根治层）。"""
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=5.0, star_left=None, swd_left=10)
+    assert skill == da.STAR_PRESS_ID, why

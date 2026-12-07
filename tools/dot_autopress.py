@@ -181,7 +181,7 @@ def read_cd_globals(gr_box):
 
 
 def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
-           star_left=None, swd_left=None):
+           star_left=None, swd_left=None, swd_ok=True):
     """纯函数：→ (action 或 None, reason)。action = 技能ID（589/2944/15286/8092）
     或伪 id（9009=按9星辰 / 9000=按0填充）。
 
@@ -224,16 +224,29 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
         # ★规则C v2（2026-12-08）：星辰（键9）优先于填充（键0）。
         #   持续门不变：nxt==0 ≥ NINE_MIN_IDLE 排除 GCD 闪现。
         if nxt_zero_for >= NINE_MIN_IDLE:
-            if swd_left is None or swd_left <= SWD_READY_MAX:
-                # ★灭（2026-12-08 用户定案接入循环）：灭18 无血量门。
-                #   swd_left=None（/reload 未建账）→ 引导施法建账（与星?同款）。
+            # ★2026-12-08 v4：可读信号优先于盲按引导（06:18 实战卡点：
+            #   灭 None-bootstrap 死占名额，星辰可读就绪整场轮不到）。
+            #   顺序：灭可读就绪 → 星辰可读就绪 → 灭盲按引导(带闸) → 填充。
+            #   灭18 无血量门（用户定案）。
+            if swd_left is not None and swd_left <= SWD_READY_MAX:
                 return (SWD_PRESS_ID,
-                        f'灭就绪（{"未建账" if swd_left is None else f"剩 {swd_left:.0f}s"}）'
+                        f'灭就绪（剩 {swd_left:.0f}s）'
                         f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 [')
             if star_left is not None and star_left <= STAR_READY_MAX:
                 return (STAR_PRESS_ID,
                         f'星辰就绪（剩 {star_left:.0f}s）+ 插件无技能可打'
                         f' {nxt_zero_for:.1f}s → 按 9')
+            if swd_left is None and swd_ok:
+                return (SWD_PRESS_ID,
+                        f'灭未建账（/reload 后首按建账）'
+                        f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 [')
+            if star_left is None:
+                # ★星辰建账层（病根：PBSTARCD 被 998 遮罩时 star_left=None →
+                #   星辰分支永假 → 从未施放→账永不建立→死锁，06:14 后零提名实锤。
+                #   盲按一次，落点/落空都由建账确认与引导节流兜住。
+                return (STAR_PRESS_ID,
+                        f'星辰未建账（首按建账）'
+                        f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 9')
             if (trio[0] > 0 and trio[1] > 0 and trio[2] > 0):
                 return (FILL_PRESS_ID,
                         f'痛 {trio[0]}s / 瘟 {trio[1]}s / 拥 {trio[2]}s 都在位'
@@ -284,6 +297,14 @@ def main():
                                   #   谁也不覆盖谁；backoff 提示不再蹭 last_reason）
     mb_stall_until = [0.0]        # ★心爆降频截止：连续无回执 ≥ MB_STALL_AFTER 后暂停点名
     mb_fail_streak = [0]          # 连续按 8 无 SUCCEEDED 回执次数
+    swd_stall_until = [0.0]       # ★灭降频：连续无回执 → 暂停盲按引导
+    swd_fail_streak = [0]         # 连续按 [ 无回执次数
+    # ★盲按动态退避（用户令「那你就换呀」）：建账盲按被拒一次 → 间隔翻倍，
+    #   封顶=该技能 CD 常数（星辰30/灭18，用户定案）；建账成功复位 5s。
+    #   依据=「法术还没有准备好」拒绝事实（UIERR 1600 次的教训：5s 硬刷
+    #   在 30s CD 面前就是 6 连空按）。
+    blind_wait = {STAR_PRESS_ID: 5.0, SWD_PRESS_ID: 5.0}
+    blind_cap = {STAR_PRESS_ID: 30.0, SWD_PRESS_ID: 18.0}
     fg_logged = [False]           # 前台跳过提示去重（02:34:15-22 刷屏修复）
 
     while True:
@@ -302,7 +323,8 @@ def main():
         zero_for = (now - zero_since[0]) if zero_since[0] else 0.0
 
         skill, why = decide(st, dotsecs, nxt, now=now, nxt_zero_for=zero_for,
-                            star_left=star_left)
+                            star_left=star_left, swd_left=swd_left,
+                            swd_ok=now >= swd_stall_until[0])
         # ★星辰/填充 GCD 门：按压落进 GCD = 被客户端吞（03:11:45/03:14:35
         #   「还没有准备好」实锤，星辰 30s 大招白丢）。PBGCD>0 → 等下一拍。
         #   gcd_left=None（读不到）→ fail-open 照按（与 keeper 蓝门同语义）。
@@ -334,6 +356,8 @@ def main():
                 limit = VERIFY_SEC
             elif sid == STAR_PRESS_ID:
                 limit = 2.5
+            elif sid == SWD_PRESS_ID:
+                limit = 2.5
             else:
                 limit = MB_PENDING_SEC
             if seg >= 0 and trio and trio[seg] > 0:
@@ -359,7 +383,23 @@ def main():
                 #   记快照，账一旦出现（无论数值）= 施法落地 + 账已建，
                 #   不再重按刷屏、不再挡星辰的名额。
                 log(f'  [OK] 暗言术：灭 账已建立（剩 {swd_left:.0f}s）')
+                fail_streak[0] = 0
+                blind_wait[SWD_PRESS_ID] = 5.0   # 建账成功 → 退避复位
                 del pending[sid]
+            elif (sid == STAR_PRESS_ID and star_left is not None
+                  and rcpt is None):
+                # ★星辰建账确认（镜像灭）：按压时 998/None，账出现=落地+建账
+                log(f'  [OK] 星辰碎片 账已建立（剩 {star_left:.0f}s）')
+                blind_wait[STAR_PRESS_ID] = 5.0   # 建账成功 → 退避复位
+                del pending[sid]
+            elif (sid == STAR_PRESS_ID and star_left is None
+                  and rcpt is None):
+                # ★星辰盲按被拒（左仍 None=账没建立）：退避翻倍封顶 30
+                blind_wait[STAR_PRESS_ID] = min(
+                    blind_cap[STAR_PRESS_ID],
+                    blind_wait[STAR_PRESS_ID] * 2)
+                log(f'  [·] 星辰盲按未落地（疑 CD 中）→ 退避 '
+                    f'{blind_wait[STAR_PRESS_ID]:.0f}s')
             elif (sid == 8092 and mbcast is not None
                   and isinstance(rcpt, tuple) and rcpt[0] == 'm'
                   and mbcast > rcpt[1]):
@@ -411,9 +451,41 @@ def main():
                             mb_fail_streak[0] = 0
                             log(f'  [!!] 心爆连续 {MB_STALL_AFTER} 次无回执 → '
                                 f'暂停点名 {MB_STALL_SEC:.0f}s（降频防盲重试刷屏）')
+                elif sid == SWD_PRESS_ID:
+                    # ★灭无回执（镜像 mb_stall）：读通道不可用/GCD 吞键豁免，
+                    #   真无回执计数，2 次 → 停盲按引导 8s（06:18 卡点根治）。
+                    _other2 = [time.time() - t3 for s3, t3 in last_press.items()
+                               if s3 != SWD_PRESS_ID and t3]
+                    _gcd2 = bool(_other2) and min(_other2) < 1.6
+                    if swd_left is not None and rcpt is not None \
+                            and isinstance(rcpt, tuple) and rcpt[0] == 'w' \
+                            and swd_left >= rcpt[1] + 5:
+                        log(f'  [OK] 暗言术：灭 回执（剩 {swd_left:.0f}s）')
+                    elif swd_left is None:
+                        log('  [·] 灭账通道不可读（PBSWDCD None）→ 不计失败')
+                    elif _gcd2:
+                        log('  [·] 灭核对窗撞上其它技能 GCD → 不计失败')
+                    elif rcpt is None:
+                        # ★盲按被拒（「还没有准备好」）：退避翻倍，封顶灭18
+                        blind_wait[SWD_PRESS_ID] = min(
+                            blind_cap[SWD_PRESS_ID],
+                            blind_wait[SWD_PRESS_ID] * 2)
+                    else:
+                        swd_fail_streak[0] += 1
+                        log(f'  [?] 暗言术：灭 按 [ 后无回执'
+                            f'（连续 {swd_fail_streak[0]} 次）——'
+                            '详见 PBUIERR 诊断')
+                        if swd_fail_streak[0] >= MB_STALL_AFTER:
+                            swd_stall_until[0] = time.time() + MB_STALL_SEC
+                            swd_fail_streak[0] = 0
+                            log(f'  [!!] 灭连续 {MB_STALL_AFTER} 次无回执 → '
+                                f'暂停盲按引导 {MB_STALL_SEC:.0f}s（让位星辰/填充）')
                 del pending[sid]
 
-        if skill and time.time() - last_press.get(skill, -1e18) >= COOLDOWN \
+        _blind = (skill in (STAR_PRESS_ID, SWD_PRESS_ID)
+                  and (star_left if skill == STAR_PRESS_ID else swd_left) is None)
+        _cd_needed = blind_wait.get(skill, 5.0) if _blind else COOLDOWN
+        if skill and time.time() - last_press.get(skill, -1e18) >= _cd_needed \
                 and skill not in pending:      # 上账确认中不重按
             if time.time() < backoff_until[0]:
                 bs = int(backoff_until[0] - time.time())
