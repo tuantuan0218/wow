@@ -597,3 +597,11 @@
   bp_tape 假帧 fresh 门仍待加（今日重启时 WinError 32 一次自愈，未丢数据）。
 - 验证命令：`pytest tests` 128 passed / `preflight.py --fast` 6 项绿 /
   `prod_status.py` exit 0 / `verify-longtask.ps1` PASS 9/9（git 收口后）。
+
+## 2026-12-07 反和谐：收尾勘误与最终状态
+- 日志考古：22:19 出现的 pid=24316 不是游戏（14184 才是）——那是短暂进程（可能崩溃重启瞬间），
+  pin 对它 err=5(ACCESS_DENIED) 写不进是**正确的**（进程已死/句柄失效）。游戏本体 14184 从未失守。
+- 时间线闭环：21:21 pin1(444M writes) → 21:55 pin2(405M，覆盖 21:57 用户 relog) → 用户进世界亲证
+  反和谐生效 → 14184 uncensor=00000000 保持至今。
+- 待修（下次会话）：watcher 的 writes-delta==0 检测（pin 活着但写不进的新失效模式）；
+  手动 spawn 的 pin 不受 watcher 接管；capture_wow 选窗间歇 0x0（pid 过滤已加，powershell 取 pid 改 Toolhelp32 直取更稳）。
