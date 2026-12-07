@@ -605,3 +605,35 @@
   反和谐生效 → 14184 uncensor=00000000 保持至今。
 - 待修（下次会话）：watcher 的 writes-delta==0 检测（pin 活着但写不进的新失效模式）；
   手动 spawn 的 pin 不受 watcher 接管；capture_wow 选窗间歇 0x0（pid 过滤已加，powershell 取 pid 改 Toolhelp32 直取更稳）。
+
+## 2026-12-07 23:1x-12-08 00:0x CD判断两案根因修复（战斗实锤验收）
+- 用户报「567890 循环有问题、无法判断 CD」→ 日志逐条对表定位两案：
+- **第一案 成对跳满 CD**（PixelBridge castts-29，commit 492dd27）：OOC 重播种
+  （PixelBridge.lua:2035-2066）只判 `du>0 and st>0` 就把 API startTime 种进 PB_CASTTS，
+  但该 API 对无个人 CD 技能返 GCD（st=GCD起点,du=1.5s）→ 窗口校验用 PB_CD_DUR 必过
+  → 把「现在」当施法时刻 → left=满 CD。实锤 23:11:50-53：震爆'006'（有人施放开 GCD）
+  → :51 灭/星辰同时跳 '018'/'030' → :52 rotator 被骗翻鞭子页 → :53 API 归零走 else
+  抹除才纠正，用户按 R 落空。修：du 同 st 归一到秒（>100 视为 ms），要求
+  `duSec >= PB_CD_DUR-2`（灭≥16/星辰≥28/心爆≥3.5），GCD 1.5s 必拦；else 抹除保留
+  （23:11:53 那次抹除恰好是纠错）。
+- **第二案 心爆恒就绪连按**（PBRotate v15-cdreceipt，492dd27）：MB.cd=0 且 MB.ids
+  缺本服实证施法 id **10793**（PixelBridge:2437 同一发现）→ SUCCEEDED 分支永不命中
+  → cdUntil 永不上账 → decide 视心爆恒 ready → dot_autopress 每 2s 按 8（23:48/23:50
+  两轮 7-11 连发全落空）。修四件：MB.cd=5.5、ids+10793、SUCCEEDED 上 cdUntil、
+  decide 的 CD 判据加 cdUntil 闸（旧版只看战斗中恒 secret 的 C_Spell API，账才是活路）。
+- **验收**：reload 后读 PBVER='castts-29' PBRBuild='v15-cdreceipt'；按 8 间隔
+  reload 前 [2,1,2,2,2,2,2,2,2,2,2] → reload 后 [2,7]（≥5.5s CD 生效）；
+  23:55 战斗结束瞬间灭/星辰/拥抱平滑倒数，23:11:51 式成对跳满 CD 绝迹。
+- **dot_autopress 日志治理三连**（0f73e2e，均 23:52-00:00 实证）：
+  ①reason 去抖——「按 9」reason 含每拍变化的秒数 → sig=re.sub(r'[0-9.]+','N',why)
+  再比对，正文照打（11s 内 90 行 → 0）②退避提示独立整秒去抖（last_backoff_sec），
+  不再蹭 last_reason ③战斗结束假阳性：击杀瞬间 oocVerify 清账撞 3s 核对窗 → [?]
+  误计 fail_streak → 每场战斗结束白退避 20s；combat=False/非 BPState 时只清 pending
+  不计失败。pytest 26 passed + preflight 6 项绿 + prod_status 全绿。
+- **行为变化（待用户拍板）**：心爆修好后 5.5s CD 内 decide 返回 nil → 规则C
+  （三 DoT 在位 + nxt=0 持续 1.6s → 按 9 鞭子填充）从死代码变成每 ~2s 实际触发。
+  若嫌密可调 NINE_MIN_IDLE/加 NINE_COOLDOWN。
+- **遗留**：①71309 gadget_scan_rva/slot1_rva 未派生（build_anchors.json:87）→
+  flash_tap 写通道（arm/run/cast）全 disabled，/reload 只能手动或键盘注入；
+  ②PBCT 真值锚战斗中仍拿不到 rem>0（st=56808112 冻结值），锚通道是缺口非回归；
+  ③rotator 主循环选择器无单测。
