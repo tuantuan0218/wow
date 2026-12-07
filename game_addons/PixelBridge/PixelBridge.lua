@@ -73,7 +73,8 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-29"            -- ★插桩：非 nil = 本补丁已加载
+local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
+_G.PBVER = "castts-30"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2032,9 +2033,20 @@ local CELLS = {
       --   v4 会把还在跑 CD 的技能当"未知"翻引导页（按 R 落空）。
       --   脱战时法术层是真值：CD 在跑 → 用 startTime 直接种回（GetTime 域零换算）；
       --   ready → 删时间戳（进战斗走 v4 引导，此时引导必成功）。OOC 一拍消除全部假页。
+      -- ★castts-30 战斗尾迹 5s 门：战斗中旗标合法闪断 2s（换目标后没施法没挨打）
+      --   会让本块在战斗中执行 → else 分支把活时间戳抹掉 → 回到战斗后
+      --   pb_cast_left_str 返 nil → PBSWDCD/PBSTARCD 变 998 → rotator 当未知乱引导。
+      --   实锤：23:11:53 与 01:02 两场（倒数结束后 998 长达十几秒）。
+      --   修：进过战斗后 5s 内不重播不抹（与 cd_channel 5s 尾迹同口径）。
       pcall(function()
         local okC, inC = pcall(UnitAffectingCombat, "player")
-        if okC and inC then return end
+        if okC and inC then
+          PB_LAST_COMBAT = GetTime()   -- 尾迹锚：战斗中每拍刷新
+          return
+        end
+        if PB_LAST_COMBAT and GetTime() - PB_LAST_COMBAT < 5.0 then
+          return                        -- 刚脱战（或闪断）→ 缓 5s 再动账
+        end
         local ids = { {"暗言术：灭", MUX_SWD_SPELL},
                       {"星辰碎片", starSid},
                       {"心灵震爆", 10945} }
