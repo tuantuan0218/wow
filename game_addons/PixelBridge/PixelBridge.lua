@@ -2322,7 +2322,7 @@ cdTimer:SetScript("OnDragStop", function(self)
     PixelBridgeDB.cdTimerPos = { pt = pt,
       rf = rf:GetName() or "UIParent", rp = rp, xo = xo, yo = yo }
   end
-end
+end)
 -- 恢复函数：SavedVariables 在 ADDON_LOADED 才可读（文件执行期 DB 还是空表），
 -- 故由事件分支调用（2026-12-08 修：原文件执行期恢复永远读不到存档）。
 function cdTimer.RestorePos()
