@@ -187,7 +187,7 @@ def main():
             #   （05:30 实战 PROBE 全程 None、OOC 又正常实锤）。诊断键读到 None
             #   → 清该键缓存重读一次（仅诊断键，高频 CD 键保持原语义）。
             _diag = {}
-            for _dk in ('PBMBFAIL', 'PBUIERR', 'PBMBDUR', 'PBCDPROBE'):
+            for _dk in ('PBMBFAIL', 'PBUIERR', 'PBCDPROBE', 'PBAPINAMES', 'PBSLOTMAP'):
                 _v = gr.read_string(_dk)
                 if _v is None and gr._cache.get(_dk.encode('utf-8', 'replace')):
                     del gr._cache[_dk.encode('utf-8', 'replace')]
@@ -229,6 +229,7 @@ def main():
             sig['UIERR'] = _diag.get('PBUIERR')
             sig['MBCAST'] = _mbcast if isinstance(_mbcast, (int, float)) else None
             sig['PROBE'] = _diag.get('PBCDPROBE')
+            sig['SLOTMAP'] = _diag.get('PBSLOTMAP')
             _cb = out.get('combat')
             if sig != last_sig or _cb != last_cb:
                 _raws = dict(raws); _raws['PBCT'] = pbct   # ★castts-28：公式口径自证（递减 or 恒 0）

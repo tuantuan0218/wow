@@ -74,7 +74,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
-_G.PBVER = "castts-37"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-38"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2185,6 +2185,49 @@ local CELLS = {
             end
           end
           _G.PBCDPROBE = table.concat(out, "|")
+        end
+        -- ★castts-38：①C_Spell/C_ActionBar 名空间函数名枚举（找被留下的
+        --   未遮罩 API——"已经有人做到了"，通道必在此中之一）②全槽图：
+        --   槽1-120 GetActionInfo + 每个有法术的槽 GetActionCooldown 原始值
+        --   （旧 PBSLOT 用过时槽号，从未在正确槽位测过槽层 API）。
+        if PB_SLOTMAP_T == nil or GetTime() - PB_SLOTMAP_T > 3.0 then
+          PB_SLOTMAP_T = GetTime()
+          pcall(function()
+            local out2 = {}
+            if type(C_Spell) == "table" then
+              local names = {}
+              for k in pairs(C_Spell) do names[#names+1] = tostring(k) end
+              table.sort(names)
+              out2[#out2+1] = "CSpell:" .. table.concat(names, ",")
+            end
+            if type(C_ActionBar) == "table" then
+              local names = {}
+              for k in pairs(C_ActionBar) do names[#names+1] = tostring(k) end
+              table.sort(names)
+              out2[#out2+1] = "CActionBar:" .. table.concat(names, ",")
+            end
+            _G.PBAPINAMES = table.concat(out2, "\n")
+          end)
+          pcall(function()
+            local watch = {
+              ["1309633"]="SWD", ["10946"]="MB", ["19304"]="STAR",
+              ["19303"]="STAR2", ["589"]="PAIN", ["2944"]="PLAG", ["15286"]="EMB" }
+            local map, cds = {}, {}
+            for slot = 1, 120 do
+              local ok, atype, aid = pcall(GetActionInfo, slot)
+              if ok and atype == "spell" and aid then
+                map[#map+1] = slot .. "=" .. tostring(aid)
+                local k = watch[tostring(aid)]
+                if k then
+                  local okC, stC, duC = pcall(GetActionCooldown, slot)
+                  cds[#cds+1] = k .. "@" .. slot .. "="
+                    .. tostring(stC) .. "," .. tostring(duC)
+                end
+              end
+            end
+            _G.PBSLOTMAP = "MAP " .. table.concat(map, "|")
+              .. " CD " .. table.concat(cds, "|")
+          end)
         end
       end)
       return v
