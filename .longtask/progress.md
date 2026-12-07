@@ -536,3 +536,11 @@
 - 存档时点：CD真值修复（6dabfcf）已部署游戏目录+产线上新，**插件新代码下次开游戏自然生效**（无需 /reload）
 - 停机序列：rotator 29036 → cd_channel 21788 → keeper 28896 → probe 14644 → tape 32036 → 流浪后台 _uncensor_pin 12356 / gamemode_guard 14188 → Wow.exe 17572（先优雅后 //F）
 - 保留：pi 基础设施（litellm/uvicorn/canary_writer）非本任务产物，不动
+
+## 2026-12-07 18:1x 工作流 v2 对齐（advisor 指出 v1 遗留三缺口，复用 p=np v2 模板）
+- 缺口：①项目无 AGENTS.md ②current.md 715 行历史堆叠含已作废「331充值唯一待办」（陈旧指令地雷）③无 verify 脚本
+- 动作：v1 全文归档 .longtask/archive/current-20261207-1815-v1.md（619行）；current.md 压成 ≤120 行快照
+  （含已作废行动消毒：唯一待办/331充值/A-B-C 菜单只存于 archive）；新建项目级 AGENTS.md（恢复顺序/硬约束/验收）；
+  新建 tools/verify-longtask.ps1（9 项 exit 0/1，运行时日志豁免）
+- 验证：pwsh -File tools\verify-longtask.ps1 → 期望 PASS (9/9)；pytest 未跑（纯文档/脚本轮，无代码改动）
+- vault：wow-CD真值根因修复-20261207.md 追加停机节+v2对齐节（独立仓库单独 commit）
