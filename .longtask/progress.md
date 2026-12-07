@@ -661,3 +661,16 @@
   实测四产线进程当前无可见窗口
 - 待办：用户 /reload → PBVER=castts-31 + PBRBuild=v16-mbreceipt 确认 → 下场战斗验收
   4 条 → PBMBDUR 定案 5.5/6.0
+
+## 2026-12-08 03:0x 首场实战验证（castts-31/v16 已生效）
+- 用户 /reload 后实测：PBVER=castts-31 ✓ PBRBuild=v16-mbreceipt ✓
+- **拒绝原因定罪**：PBUIERR msg=「法术还没有准备好。」+ PBMBFAIL sid=10946
+  + mbcast 17 次成功 → 心爆空按=按压进了游戏但 CD 未到被客户端拒绝，
+  非"键没进游戏"。真 CD>5.5s 嫌疑上升（cdUntil+eps 到期后仍被拒）。
+- 新机制实战：[?] 无回执正确计数→重按→[OK] 回执；填充已按 0；无 2s 盲重试；
+  rotator 已无 [flip] 发键（只读 [obs] 模式横幅确认）
+- 缺口修复（commit 089f21e）：cd_channel reload 自愈 v2（PBVER 每拍比对，
+  战斗中 sig 恒变导致旧 60s 自愈永不触发 → diag 恒 None 实锤）；PBMBDUR
+  改遍历 MB 全 rank（施法 rank=10946 实证，旧读 10945 恒 None）→ castts-32
+- 待办：用户再 /reload（castts-32）→ 下场战斗结束 5s 内 PBMBDUR 捕获真 CD
+  → 据此调 MB.cd/cdEps（若 6.0+ 则同步 PBRotate 与 PB_CD_DUR）
