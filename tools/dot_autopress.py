@@ -41,6 +41,7 @@ import argparse
 import ctypes
 import ctypes.wintypes
 import json
+import re
 import os
 import sys
 import time
@@ -218,6 +219,8 @@ def main():
     zero_since = [None]           # nxt 连续为 0 的起点（规则C 持续门）
     fail_streak = [0]             # 连续「按了但账没上」次数
     backoff_until = [0.0]         # 退避截止墙钟
+    last_backoff_sec = [None]     # 退避提示整秒去抖（独立于决策行 reason 去抖，
+                                  #   谁也不覆盖谁；backoff 提示不再蹭 last_reason）
 
     while True:
         if a.watch > 0 and time.time() - t0 > a.watch:
@@ -234,9 +237,13 @@ def main():
         zero_for = (now - zero_since[0]) if zero_since[0] else 0.0
 
         skill, why = decide(st, dotsecs, nxt, now=now, nxt_zero_for=zero_for)
-        if why != last_reason:
+        # ★2026-12-07 防刷屏：reason 里的秒数（痛 Xs / 持续 N.N s）每拍都变，
+        #   直接比对会让「按 9」以 0.12s 一行的速度刷爆日志（23:52 实测
+        #   11s 内 90 行）。抹平数字后再比——正文（含数字）照常打印。
+        sig = re.sub(r'[0-9.]+', 'N', why or '')
+        if sig != last_reason:
             log(('  ✓ ' if skill else '  · ') + why)
-            last_reason = why
+            last_reason = sig
 
         # DoT 上账核对：按键后 VERIFY_SEC 内账应有值，否则打 [?]（可观测 miss）
         # ★seg<0 = 心爆（无账段）→ 跳过账核对，仅由 pending 做防重按卫
@@ -253,10 +260,18 @@ def main():
                 fail_streak[0] = 0        # 能上账 = 按键链路正常
                 del pending[sid]
             elif time.time() - pts > limit:
-                if seg >= 0:
+                # ★2026-12-07 战斗结束假阳性排除：击杀/脱战瞬间 oocVerify 清账，
+                #   按键后 3s 核对窗撞上清账 → 账恒缺 → [?] 计入 fail_streak →
+                #   每场战斗结束都白退避 20s（00:00:54 实测）。combat 已 False
+                #   或 state 不是 BPState（脱战/换场景）→ 只清 pending 不计账。
+                _stc = st or {}
+                _ooc = (not _stc.get('combat')) or _stc.get('src') != 'BPState'
+                if seg >= 0 and not _ooc:
                     fail_streak[0] += 1
                     log(f'  [?] {SKILL_KEY[sid][1]} 按后 {VERIFY_SEC:.0f}s 账仍缺'
                         f'（连续 {fail_streak[0]} 次）')
+                elif seg >= 0 and _ooc:
+                    log(f'  [·] {SKILL_KEY[sid][1]} 核对窗撞上脱战清账 → 不计失败')
                     if fail_streak[0] >= FAIL_BACKOFF_AFTER:
                         backoff_until[0] = time.time() + FAIL_BACKOFF_SEC
                         fail_streak[0] = 0
@@ -269,9 +284,10 @@ def main():
         if skill and time.time() - last_press.get(skill, -1e18) >= COOLDOWN \
                 and skill not in pending:      # 上账确认中不重按
             if time.time() < backoff_until[0]:
-                if last_reason != 'backoff':
-                    log(f'  [!!] 退避中（剩 {backoff_until[0] - time.time():.0f}s）→ 不按键')
-                    last_reason = 'backoff'
+                bs = int(backoff_until[0] - time.time())
+                if bs != last_backoff_sec[0]:
+                    log(f'  [!!] 退避中（剩 {bs}s）→ 不按键')
+                    last_backoff_sec[0] = bs
                 time.sleep(a.poll)
                 continue
             key, name, seg = SKILL_KEY[skill]
