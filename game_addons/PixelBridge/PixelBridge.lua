@@ -74,7 +74,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
-_G.PBVER = "castts-31"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-32"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2131,15 +2131,21 @@ local CELLS = {
       end)
       _G.PBMBCD = mbv
       -- ★castts-31：OOC 法术层 MB 真 CD 时长导出（定案 5.5 vs 6.0，勿猜——
-      --   02:0x 三场边界秒按压全落空，疑服务端真 CD > 5.5s）。战斗中法术层
-      --   被机密遮罩（恒 998），只在脱战时导出 duration；排除 GCD（du>2s）。
+      --   02:0x 三场边界秒按压全落空，03:0x 实战「法术还没有准备好」拒绝
+      --   在 cdUntil 到期后仍发生 → 真 CD > 5.5s 嫌疑）。战斗中法术层被
+      --   机密遮罩（恒 998），只在脱战时导出 duration；排除 GCD（du>2s）。
+      --   ★castts-32：施法 rank 实证 = 10946（PBMBFAIL sid 实锤），遍历全 rank
+      --   取正在跑 CD 的那个（旧版只读 10945 恒 None）。
       pcall(function()
         if not UnitAffectingCombat("player")
             and type(GetSpellCooldown) == "function" then
-          local okD, stD, duD = pcall(GetSpellCooldown, 10945)
-          if okD and type(stD) == "number" and type(duD) == "number"
-              and duD > 2 then
-            _G.PBMBDUR = string.format("%.1f", duD)
+          for _, _mid in ipairs({ 10945, 10946, 10947, 10948, 8092, 10793 }) do
+            local okD, stD, duD = pcall(GetSpellCooldown, _mid)
+            if okD and type(stD) == "number" and type(duD) == "number"
+                and duD > 2 then
+              _G.PBMBDUR = string.format("%.2f;id=%d", duD, _mid)
+              break
+            end
           end
         end
       end)

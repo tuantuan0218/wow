@@ -105,6 +105,7 @@ def main():
     cb_last_true = 0.0     # 最后一次 combat=True 的墙钟（战斗尾迹锚）
     last_change = time.time()
     last_refresh = 0.0
+    main._last_ver = None   # ★reload 自愈 v2：PBVER 比对基线
     print('[cd_channel] 成品串 provider 启动（0.25s/拍；停=新建 cd_channel.stop）', flush=True)
     while True:
         if os.path.exists(STOP):
@@ -218,6 +219,19 @@ def main():
                 last_sig = sig
                 last_cb = _cb
                 last_change = time.time()
+            # ★2026-12-08 reload 自愈 v2：旧逻辑只在 60s 无变化时 refresh，
+            #   但战斗中 sig 持续变化 → 永不触发 → /reload 后读的全是旧缓存
+            #   垃圾（03:05 实战：新插件已生效，diag 通道却恒 None）。改为每拍
+            #   读 PBVER 比对（字符串读代价≈0）：变了/读不到 → 重建句柄。
+            _ver = gr.read_string('PBVER')
+            if _ver != main._last_ver:
+                if main._last_ver is not None:
+                    print(f'[cd_channel] PBVER 变化 {main._last_ver} → {_ver}'
+                          ' → 重建句柄', flush=True)
+                main._last_ver = _ver
+                gr = None
+                time.sleep(1)
+                continue
             # ★2026-12-07 /reload 自愈：Lua 环境重建 → L 换址 → 旧缓存读到垃圾。
             #   60s 无变化则重探 L（相同则 no-op，代价≈0）；每次 /reload 后自动恢复。
             if time.time() - last_change > 60 and time.time() - last_refresh > 30:
