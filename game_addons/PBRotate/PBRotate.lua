@@ -83,6 +83,18 @@ local painProbeErr = "-" -- 探针帧建没建出来（诊断用）
 -- 沙箱纪律差异：DoTimer 在无沙箱服裸调 GetSpellInfo，本服全调用包 pcall，
 -- 语义不变（读不到就不记账）。
 local sentTargets, pendingCasts = {}, {}   -- DoTimer :1606/:1612 同款归因旁证账
+-- ★2026-12-08 v17：UI 错误独立监听（CD 学习的拒绝原因过滤器）。
+--   FAILED 的原因有「还没准备好/没有目标/法力不足」多种，只有「还没准备好」
+--   才是 CD 下界证据——没有目标/法力不足的 FAILED 会把学习值推上天。
+--   签名 (msg) 无 unit，与 castEvents 的 unit 前置过滤不兼容 → 单独一帧。
+local uiErrT, uiErrMsg = 0, nil
+local uiErrFrame = CreateFrame("Frame")
+pcall(function() uiErrFrame:RegisterEvent("UI_ERROR_MESSAGE") end)
+uiErrFrame:SetScript("OnEvent", function(_, ev, msg)
+  if type(msg) == "string" and msg ~= "" then
+    uiErrT, uiErrMsg = GetTime(), msg
+  end
+end)
 local function onCastEvent(event, unit, a, b, c)
   if unit ~= "player" then return end
   if event == "UNIT_SPELLCAST_SENT" then
@@ -136,6 +148,27 @@ local function onCastEvent(event, unit, a, b, c)
     -- 没挂上，账里本就没有它，行为不变；若 debuff 其实在身（更强法术
     -- 拒绝），账保住 → 不再烧蓝重按。
     -- FAILED 参数诊断日志保留（上方），供后续审计。
+    -- ★2026-12-08 v17：心爆 CD 学习——拒绝=下界证据。
+    --   只有伴随「还没有准备好」UI 错误（0.5s 内）的 FAILED 才算 CD 证据
+    --   （没有目标/法力不足也发 FAILED，会把 learnedCd 推上天）。
+    --   下界：拒绝发生在 cast+X 秒 → 真 CD > X → learnedCd = X+0.2。
+    if MB and b and type(b) == "number" then
+      local isMB = false
+      for _, mid in ipairs(MB.ids) do
+        if b == mid then isMB = true break end
+      end
+      if isMB and uiErrT > 0 and GetTime() - uiErrT < 0.5
+          and uiErrMsg and string.find(uiErrMsg, "准备好", 1, true) then
+        if MB.lastSucc then
+          local lb = GetTime() - MB.lastSucc
+          if lb > (MB.learnedCd or 5.5) then
+            MB.learnedCd = math.min(40, lb + 0.2)
+            _G.PBRMBCD_LEARN = string.format("%.1f", MB.learnedCd)
+          end
+        end
+        MB.rejSince = true
+      end
+    end
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
     onSpellcastSucceeded(unit, a, b)   -- 参数位：castGUID, spellID
     if a then                          -- DoTimer :1639-1640：消费完即清
@@ -202,8 +235,22 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
       -- ★2026-12-07 v15：心爆也上玩家全局 CD 回执账（cd=5.5）。
       --   旧代码只计数不上账 → decide 里心爆恒可放 → 每 GCD 点名 8092
       --   → dot_autopress 连按（23:14:05-11 实测 4 发全落空）。
+      -- ★2026-12-08 v17：自适应 CD 学习（第一性原理：不再假设时长）。
+      --   成功=上界证据：本次成功前有过「还没准备好」拒绝 → 真 CD ≤
+      --   本次与上次成功的间隔 → 收紧学习值；拒绝=下界（FAILED 分支）。
+      --   两向夹逼收敛到服务器真值；初驽 5.5，下限 2.0，上限 40。
+      local nowL = GetTime()
+      if MB.lastSucc and MB.rejSince then
+        local cand = nowL - MB.lastSucc
+        if cand < (MB.learnedCd or 5.5) then
+          MB.learnedCd = math.max(2.0, cand - 0.3)
+        end
+      end
+      MB.lastSucc = nowL
+      MB.rejSince = false
+      _G.PBRMBCD_LEARN = string.format("%.1f", MB.learnedCd or 5.5)
       if MB.cd and MB.cd > 0 then
-        MB.cdUntil = GetTime() + MB.cd
+        MB.cdUntil = nowL + (MB.learnedCd or MB.cd)
       end
       return
     end
@@ -311,7 +358,7 @@ DOTS = {
 --   → 每个 GCD 都点名 8092（本轮「567890 循环有问题」的第二案）。
 MB = { label = "心爆", name = "心灵震爆", ids = { 8092, 8102, 8103, 8104,
   8105, 8106, 10793, 10945, 10946, 10947, 10948 }, cd = 5.5, cdUntil = 0,
-  cdEps = 0.4 }
+  cdEps = 0.4, learnedCd = 5.5, lastSucc = nil, rejSince = false }
 -- ★id 表修正（2026-12-07）：加 10793 —— 本服实弹 PBCASTDBG 实证的施法 id
 --   （PixelBridge.lua:2437-2441 同一发现、同一注释）。缺它 = SUCCEEDED 回执
 --   永远不命中 → 上不了 cdUntil → 心爆永远“就绪”（本轮连按 4 发的主因）。
@@ -1667,6 +1714,6 @@ end
   -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
   -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
   -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
-  _G.PBRBuild = "v16-mbreceipt"
+  _G.PBRBuild = "v17-mblearn"
   _G.PBRLoadAt = GetTime()
   print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")

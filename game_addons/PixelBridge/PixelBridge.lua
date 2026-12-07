@@ -74,7 +74,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
-_G.PBVER = "castts-32"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-33"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2119,8 +2119,12 @@ local CELLS = {
       --   到期锁 000（不回退战斗遮罩 998）；mbCastT 未记录时回退法术层。
       pcall(function()
         if P.mbCastT then
-          -- ★时长单一真值源：读 PB_CD_DUR（改表即生效，杜绝 8/5.5 双真值精神分裂）
-          local DUR = PB_CD_DUR["心灵震爆"] or 5.5
+          -- ★时长单一真值源 v2（castts-33）：优先 PBRotate 在线学习值
+          --   （_G.PBRMBCD_LEARN，从成功/拒绝回执双向夹逼收敛的服务器真值），
+          --   本表只作 /reload 后首拍兑底——03:0x 实测 121 次施法最小间隔
+          --   4s，证明 5.5s 先验本身偏大，静态表永远错半拍。
+          local DUR = tonumber(_G.PBRMBCD_LEARN)
+                      or PB_CD_DUR["心灵震爆"] or 5.5
           local l = DUR - (GetTime() - P.mbCastT)
           if l <= 0 then
             mbv = "000"
@@ -2130,20 +2134,17 @@ local CELLS = {
         end
       end)
       _G.PBMBCD = mbv
-      -- ★castts-31：OOC 法术层 MB 真 CD 时长导出（定案 5.5 vs 6.0，勿猜——
-      --   02:0x 三场边界秒按压全落空，03:0x 实战「法术还没有准备好」拒绝
-      --   在 cdUntil 到期后仍发生 → 真 CD > 5.5s 嫌疑）。战斗中法术层被
-      --   机密遮罩（恒 998），只在脱战时导出 duration；排除 GCD（du>2s）。
-      --   ★castts-32：施法 rank 实证 = 10946（PBMBFAIL sid 实锤），遍历全 rank
-      --   取正在跑 CD 的那个（旧版只读 10945 恒 None）。
+      -- ★castts-33：OOC 法术层 GetSpellCooldown 原始透传（定案 CD 有无）。
+      --   03:0x 实测 121 次施法最小间隔 4s → 5.5s 先验存疑；du=0 = 本服无
+      --   个人 CD（回到「只有 GCD」原判），du>0 = 真有 CD、数值即真值。
+      --   旧版 du>2 过滤会把「无 CD」误判成「没读到」，这里原始导出不猜。
       pcall(function()
         if not UnitAffectingCombat("player")
             and type(GetSpellCooldown) == "function" then
-          for _, _mid in ipairs({ 10945, 10946, 10947, 10948, 8092, 10793 }) do
+          for _, _mid in ipairs({ 10946, 10945, 10947, 10948, 8092, 10793 }) do
             local okD, stD, duD = pcall(GetSpellCooldown, _mid)
-            if okD and type(stD) == "number" and type(duD) == "number"
-                and duD > 2 then
-              _G.PBMBDUR = string.format("%.2f;id=%d", duD, _mid)
+            if okD and type(stD) == "number" and type(duD) == "number" then
+              _G.PBMBDUR = string.format("id=%d;st=%.1f;du=%.2f", _mid, stD, duD)
               break
             end
           end

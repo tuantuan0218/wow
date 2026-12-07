@@ -187,6 +187,16 @@ def main():
             for _dk in ('PBMBFAIL', 'PBUIERR', 'PBMBDUR'):
                 _diag[_dk] = gr.read_string(_dk)
             _mbcast = gr.read_number('PBRMBCAST')
+            # ★2026-12-08 页漂移告警：R=ACTIONBUTTON7 只在页 1 才是灭
+            #   （03:38 用户报「灭不好使」实锤：页漂到 4 → R=震爆）。页漂移与
+            #   按键通道无关（键 5-0 已证非翻页键），只能提示用户手动翻回。
+            if isinstance(_pbct_slot, int) and _pbct_slot != 0 and _pbct_slot != 7:
+                if getattr(main, '_page_warned', None) != _pbct_slot:
+                    print(f'[cd_channel WARN] 动作条页漂移：slot={_pbct_slot}'
+                          '（R 不再是灭！请 Shift+1 翻回页 1）', flush=True)
+                    main._page_warned = _pbct_slot
+            elif _pbct_slot == 7:
+                main._page_warned = None
             out = {'ts': time.time(), 'pid': pid, 'combat': cb,
                    'gcd': gcd, 'frame': _fr, 'pbct': pbct,
                    'spells': spells, 'raw': raws, 'diag': _diag,
