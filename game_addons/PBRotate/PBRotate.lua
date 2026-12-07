@@ -194,6 +194,12 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
     if ok and same then
       stats.cast = stats.cast + 1
       stats.mb = stats.mb + 1
+      -- ★2026-12-07 v15：心爆也上玩家全局 CD 回执账（cd=5.5）。
+      --   旧代码只计数不上账 → decide 里心爆恒可放 → 每 GCD 点名 8092
+      --   → dot_autopress 连按（23:14:05-11 实测 4 发全落空）。
+      if MB.cd and MB.cd > 0 then
+        MB.cdUntil = GetTime() + MB.cd
+      end
       return
     end
   end
@@ -294,9 +300,15 @@ DOTS = {
       15291, 15292 },
     dur = 30.0, cd = 30.0, cdUntil = 0 },
 }
--- 心爆：本服无真 CD（实测回执间隔仅 GCD），cd=0 = 恒 ready
+-- 心爆：★2026-12-07 用户二次确认实值 CD=5.5s（旧注释「本服无真 CD／回执间隔仅 GCD」
+--   已实测推翻——PBMBCD 亲眼 006→003 递减，且 dot_autopress 连按 4 发 8 全落空）。
+--   cd 必须非 0，否则 SUCCEEDED 分支不会上 cdUntil → decide 视心爆恒就绪
+--   → 每个 GCD 都点名 8092（本轮「567890 循环有问题」的第二案）。
 MB = { label = "心爆", name = "心灵震爆", ids = { 8092, 8102, 8103, 8104,
-  8105, 8106, 10945, 10946, 10947, 10948 }, cd = 0, cdUntil = 0 }
+  8105, 8106, 10793, 10945, 10946, 10947, 10948 }, cd = 5.5, cdUntil = 0 }
+-- ★id 表修正（2026-12-07）：加 10793 —— 本服实弹 PBCASTDBG 实证的施法 id
+--   （PixelBridge.lua:2437-2441 同一发现、同一注释）。缺它 = SUCCEEDED 回执
+--   永远不命中 → 上不了 cdUntil → 心爆永远“就绪”（本轮连按 4 发的主因）。
 
 -- ═ v10 DoT 确定性状态机（DoTimer Forever 同款，单目标先行）══════════════
 -- 架构（DoTimerForever.lua :1663-1703）：施法成功 → dots[baseID] =
@@ -683,16 +695,25 @@ local function decide(now)
     return nil
   end
   local dots = dotState.dots or {}
+  -- ★2026-12-07 v15：CD 判据加「回执账」闸（cdUntil 是玩家全局、战斗中唯一活路）。
+  --   旧版只看 spellCdLeft（C_Spell API）——战斗中它恒 secret/0 → 永远判「可放」
+  --   → 三 DoT 全盘点名、心爆每 GCD 点名，dot_autopress 连按落空。
+  --   现在：回执账还在 CD 里 → 直接跳过该技能（账比 API 可信）。
+  --   两闸取「或」：账说在 CD 或 API 说在 CD，任一即视为不可放。
+  local function onCd(sp)
+    if ((sp.cdUntil or 0) - now) > 0 then return true end
+    return spellCdLeft(sp.ids) > 0
+  end
   for _, sp in ipairs(DOTS) do
-    if spellCdLeft(sp.ids) <= 0 then
+    if not onCd(sp) then
       local rec = dots[sp.ids[1]]
       if not rec or (rec.exp or 0) <= now then
         return sp
       end
     end
   end
-  if spellCdLeft(MB.ids) > 0 then
-    return nil        -- 心爆真 CD 中：本拍不发
+  if onCd(MB) then
+    return nil        -- 心爆真 CD 中（回执账或 API 任一）：本拍不发
   end
   return MB
 end
@@ -1634,6 +1655,6 @@ end
   -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
   -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
   -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
-  _G.PBRBuild = "v14-cdledger"
+  _G.PBRBuild = "v15-cdreceipt"
   _G.PBRLoadAt = GetTime()
   print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")

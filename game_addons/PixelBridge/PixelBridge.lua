@@ -73,7 +73,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
-_G.PBVER = "castts-28"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-29"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2052,10 +2052,20 @@ local CELLS = {
                 --   start=195479 对应 GetTime≈195.5s）。PB_CASTTS 是秒域。
                 local tsSec = st
                 if st > GetTime() * 2 then tsSec = st / 1000.0 end
+                -- ★castts-29 GCD 拦截门：API 对无个人 CD 技能返的是 GCD
+                --   （st=GCD 起点，du=1.5s），旧门 `du>0` 拦不住 → 把「现在」
+                --   当施法时刻种进去，left 算成满 CD。实锤：23:11:51 灭/星辰
+                --   同时跳 '018'/'030'（当时只在施心爆开 GCD）→ rotator 骗翻
+                --   鞭子兜底页 → 用户按 R 落空（“无法判断 CD”主犯）。
+                --   修法：du 同 st 归一到秒（>100 视为 ms），要求 ≥ 权威时长-2s
+                --   （灭≥16 / 星辰≥28 / 心爆≥3.5），GCD 1.5s 必拦、真 CD 必过。
+                local duSec = du
+                if duSec > 100 then duSec = duSec / 1000.0 end
+                local dur = PB_CD_DUR[nm2]
                 -- ★窗口校验：种子必须落在 [now-dur-1, now] 内才算合法，
                 --   duration 一律用 PB_CD_DUR 权威值（不信 API 的 du，单位同样存疑）。
-                local dur = PB_CD_DUR[nm2]
-                if dur and tsSec <= GetTime() and tsSec >= GetTime() - dur - 1.0 then
+                if dur and duSec >= dur - 2.0
+                   and tsSec <= GetTime() and tsSec >= GetTime() - dur - 1.0 then
                   PB_CASTTS[sid2] = tsSec
                   PB_CASTTS[nm2] = tsSec
                 end
