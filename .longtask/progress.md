@@ -694,3 +694,16 @@
   「一次 [?] + 2s 后重按」
 - 验证：pytest 130 / preflight 绿 / prod_status PASS / deploy_prod 换新
   dot_autopress（pid 24964）
+
+## 2026-12-08 03:4x 第一性原理定案：CD真值改在线学习（commit 最新）
+- 用户怒问「能不能看到CD真值」→ 全通道实测：PBMBDUR=None、PBSLOT_MB=rdy、
+  PBCT du=1500(GCD)、帧/法术层/槽位全遮罩——**个人CD时长无任何直接通道**
+- 数据判决：121次成功施法最小间隔4s（用户手动）→ 5.5s先验错误；
+  拒绝=GCD/目标问题
+- 根治（不再假设）：PBRotate v17-mblearn 在线学习——拒绝(「还没有准备好」
+  UI错误伴随的FAILED)=下界、成功间隔=上界，双向夹逼收敛；cdUntil用学习值；
+  导出 PBRMBCD_LEARN；PixelBridge castts-33 显示端用学习值 + PBMBDUR 原始
+  透传（du=0=无个人CD，不掩盖）
+- 另：用户报「灭不好使」→ 实锤动作条页漂到页4（slot=43，R=震爆），键5-0
+  已证非翻页键（23:52-01:18 页2期间rotator按16次页1键翻不回来）→ 用户
+  Shift+1 手动翻回；cd_channel 已加页漂移 WARN（未重启，下轮带）。
