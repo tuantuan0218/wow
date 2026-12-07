@@ -74,7 +74,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
-_G.PBVER = "castts-36"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-37"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2220,15 +2220,7 @@ host:SetScript("OnDragStop", function(self)
     end)
   end
 end)
--- 重登恢复拖拽后位置（SavedVariables）
-if PixelBridgeDB and PixelBridgeDB.hostPos then
-  local p = PixelBridgeDB.hostPos
-  local ok = pcall(function()
-    host:ClearAllPoints()
-    host:SetPoint(p.rp, _G[p.rf] or UIParent, p.rp, p.xo, p.yo)
-  end)
-  if not ok then host:SetPoint("RIGHT", UIParent, "RIGHT", -8, 0) end
-end
+-- 重登恢复拖拽后位置：挪至 ADDON_LOADED 分支（SavedVariables 时机，同 cdTimer）
 host:SetSize(COLS * (CW + GAP) + GAP, ROWS * (CH + GAP) + GAP)
 
 -- ── 中文标签字体解析（整插件只做一次）────────────────────────────────
@@ -2276,21 +2268,29 @@ cdTimer:SetWidth(360)
 cdTimer:SetPoint("TOP", UIParent, "TOP", 0, -6)
 cdTimer:EnableMouse(true)
 cdTimer:SetMovable(true)
+cdTimer:SetClampedToScreen(true)
 cdTimer:RegisterForDrag("LeftButton")
 cdTimer:SetScript("OnDragStart", cdTimer.StartMoving)
 cdTimer:SetScript("OnDragStop", function(self)
   self:StopMovingOrSizing()
   if PixelBridgeDB then
-    local _, _, rel, x, y = self:GetPoint(1)
-    PixelBridgeDB.cdTimerPos = { rel = rel, x = x, y = y }
+    -- ★存全五元组（自锚点+参照帧+参照点+偏移）——只存 3/5 恢复时会漂
+    local pt, rf, rp, xo, yo = self:GetPoint(1)
+    PixelBridgeDB.cdTimerPos = { pt = pt,
+      rf = rf:GetName() or "UIParent", rp = rp, xo = xo, yo = yo }
   end
-end)
-if PixelBridgeDB and PixelBridgeDB.cdTimerPos then
-  pcall(function()
-    local p = PixelBridgeDB.cdTimerPos
-    cdTimer:ClearAllPoints()
-    cdTimer:SetPoint("TOP", _G[p.rel] or UIParent, p.rel, p.x, p.y)
-  end)
+end
+-- 恢复函数：SavedVariables 在 ADDON_LOADED 才可读（文件执行期 DB 还是空表），
+-- 故由事件分支调用（2026-12-08 修：原文件执行期恢复永远读不到存档）。
+function cdTimer.RestorePos()
+  if PixelBridgeDB and PixelBridgeDB.cdTimerPos then
+    pcall(function()
+      local p = PixelBridgeDB.cdTimerPos
+      cdTimer:ClearAllPoints()
+      cdTimer:SetPoint(p.pt or "TOP", _G[p.rf] or UIParent,
+        p.rp or "TOP", p.xo or 0, p.yo or 0)
+    end)
+  end
 end
 local cdText = cdTimer:CreateFontString(nil, "OVERLAY")
 cdText:SetAllPoints()
@@ -2503,6 +2503,16 @@ f:SetScript("OnEvent", function(_, ev, ...)
       if type(HPProbeDB) ~= "table" or type(HPProbeDB.samples) ~= "table" then
         HPProbeDB = { samples = {} }
       end
+      -- ★2026-12-08：拖拽位置恢复（SavedVariables 此刻才载入完成——
+      --   文件执行期 DB 是空表，原恢复块永远读不到存档，11-17 起失效）。
+      pcall(function()
+        if PixelBridgeDB and PixelBridgeDB.hostPos then
+          local p = PixelBridgeDB.hostPos
+          host:ClearAllPoints()
+          host:SetPoint(p.rp, _G[p.rf] or UIParent, p.rp, p.xo, p.yo)
+        end
+      end)
+      pcall(function() cdTimer.RestorePos() end)
     elseif ev == "PLAYER_LOGIN" then
       host:Show()  -- 防止任何 Hide 状态残留
       local okI, rI = pcall(pb_slotsInit)
