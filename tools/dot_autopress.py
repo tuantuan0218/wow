@@ -353,6 +353,13 @@ def main():
                 log(f'  [OK] 暗言术：灭 回执（剩 {swd_left:.0f}s）')
                 fail_streak[0] = 0
                 del pending[sid]
+            elif (sid == SWD_PRESS_ID and swd_left is not None
+                  and rcpt is None):
+                # ★建账型按压确认（06:18 实战卡点）：按压时 998/None 无从
+                #   记快照，账一旦出现（无论数值）= 施法落地 + 账已建，
+                #   不再重按刷屏、不再挡星辰的名额。
+                log(f'  [OK] 暗言术：灭 账已建立（剩 {swd_left:.0f}s）')
+                del pending[sid]
             elif (sid == 8092 and mbcast is not None
                   and isinstance(rcpt, tuple) and rcpt[0] == 'm'
                   and mbcast > rcpt[1]):
