@@ -74,7 +74,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
-_G.PBVER = "castts-33"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-34"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2134,20 +2134,45 @@ local CELLS = {
         end
       end)
       _G.PBMBCD = mbv
-      -- ★castts-33：OOC 法术层 GetSpellCooldown 原始透传（定案 CD 有无）。
-      --   03:0x 实测 121 次施法最小间隔 4s → 5.5s 先验存疑；du=0 = 本服无
-      --   个人 CD（回到「只有 GCD」原判），du>0 = 真有 CD、数值即真值。
-      --   旧版 du>2 过滤会把「无 CD」误判成「没读到」，这里原始导出不猜。
+      -- ★castts-34：CD 数值直读探针——三 API 原始透传，不过滤不判断。
+      --   用户令「不要学习要直接读取数值」。三个可能持真值的通道全部
+      --   原始导出（含 throw/遮罩标记），是遮罩是直读一战斗定案：
+      --   ① GetSpellCooldown(施法rank) ② C_Spell.GetSpellCooldown（混合客户端
+      --   新API） ③ 冷却帧 GetCooldownTimes（键8=MAB6B4=心爆、键9=MAB6B5=星辰、
+      --   方括号=MAB6B9=灭——帧是客户端画转圈用的数据源，若未遮罩即为真值）。
       pcall(function()
-        if not UnitAffectingCombat("player")
-            and type(GetSpellCooldown) == "function" then
-          for _, _mid in ipairs({ 10946, 10945, 10947, 10948, 8092, 10793 }) do
-            local okD, stD, duD = pcall(GetSpellCooldown, _mid)
-            if okD and type(stD) == "number" and type(duD) == "number" then
-              _G.PBMBDUR = string.format("id=%d;st=%.1f;du=%.2f", _mid, stD, duD)
-              break
+        if PB_PROBE_T == nil or GetTime() - PB_PROBE_T > 0.5 then
+          PB_PROBE_T = GetTime()
+          local out = {}
+          local okA, sA, dA = pcall(GetSpellCooldown, 10946)
+          out[#out+1] = "GSC=" .. tostring(okA) .. "," .. tostring(sA)
+            .. "," .. tostring(dA)
+          if type(C_Spell) == "table"
+              and type(C_Spell.GetSpellCooldown) == "function" then
+            local okB, rB = pcall(C_Spell.GetSpellCooldown, 10946)
+            if okB and type(rB) == "table" then
+              out[#out+1] = "CSC=" .. tostring(rB.startTime)
+                .. "," .. tostring(rB.duration)
+            else
+              out[#out+1] = "CSC=throw," .. tostring(rB)
+            end
+          else
+            out[#out+1] = "CSC=noapi"
+          end
+          for _, _fp in ipairs({
+            { "FRM_MB",   "MultiBar6Button4Cooldown" },
+            { "FRM_STAR", "MultiBar6Button5Cooldown" },
+            { "FRM_SWD",  "MultiBar6Button9Cooldown" } }) do
+            local f = _G[_fp[2]]
+            if f and f.GetCooldownTimes then
+              local okF, stF, duF = pcall(f.GetCooldownTimes, f)
+              out[#out+1] = _fp[1] .. "=" .. tostring(okF) .. ","
+                .. tostring(stF) .. "," .. tostring(duF)
+            else
+              out[#out+1] = _fp[1] .. "=noframe"
             end
           end
+          _G.PBCDPROBE = table.concat(out, "|")
         end
       end)
       return v

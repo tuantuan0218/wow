@@ -184,7 +184,7 @@ def main():
             # ★castts-31 诊断通道：心爆失败/客户端报错/OOC 真 CD/施法回执。
             #   变化即随 sig 打印（一场战斗即可拿到 MB 落空的具体拒绝原因）。
             _diag = {}
-            for _dk in ('PBMBFAIL', 'PBUIERR', 'PBMBDUR'):
+            for _dk in ('PBMBFAIL', 'PBUIERR', 'PBMBDUR', 'PBCDPROBE'):
                 _diag[_dk] = gr.read_string(_dk)
             _mbcast = gr.read_number('PBRMBCAST')
             # ★2026-12-08 页漂移告警：R=ACTIONBUTTON7 只在页 1 才是灭
@@ -221,6 +221,7 @@ def main():
             sig['MBFAIL'] = _diag.get('PBMBFAIL')     # ★castts-31：变化即打印
             sig['UIERR'] = _diag.get('PBUIERR')
             sig['MBCAST'] = _mbcast if isinstance(_mbcast, (int, float)) else None
+            sig['PROBE'] = _diag.get('PBCDPROBE')
             _cb = out.get('combat')
             if sig != last_sig or _cb != last_cb:
                 _raws = dict(raws); _raws['PBCT'] = pbct   # ★castts-28：公式口径自证（递减 or 恒 0）
