@@ -171,13 +171,11 @@ _WM_KEYUP = 0x0101
 
 
 def post_char(ch):
-    """PostMessage 直接投递按键到游戏窗口——★不需要游戏在前台★。
+    """PostMessage 直投按键到游戏窗口（仅前台路径使用；后台投递已被证伪）。
 
-    ★2026-11-29 真机验证（用户实弹）：PostMessage 发 VK_OEM_2('/') 三次，
-    reader 报心火剩余 146s→598s，施法成功。这是绕开「后台抢前台发键失败」
-    （实测连续15次/105秒才成功）的关键突破。
-    PostMessage 原理是投递 WM_KEYDOWN/UP 到目标窗口的消息队列，与前台无关，
-    所以游戏在后台、你在别的程序打字时都能触发施法。
+    ★历史勘误（勿再考古）：11-29 曾实证「后台 PostMessage 可施法」，
+    12-01 勘误（0a56935）推翻——后台投递成功但客户端不执行（键被开框/焦点
+    状态吞掉）。现仅在前台时由 press_char 调用本函数快投；后台一律静默跳过。
 
     返回 True 表示消息投递成功（≠ 游戏一定执行，真实确认仍靠 read_state 看剩余是否涨）。
     """
@@ -513,6 +511,9 @@ def main():
         if main._last_silent[0]:
             log(f'▶ 恢复（数据源 {_last_reason[0]}）')
             main._last_silent[0] = ''
+            # ★2026-12-08：数据源恢复即清 fail_streak——盲区期的未确认不算
+            #   按键失败（02:02:19 那种 4 连败接 60s 退避的误诊链从源头剪断）。
+            fail_streak = 0
         # ★2026-11-30 蓝量门禁：双数据源——①v9 BPState.mana（reload 后即有）；
         # ②网格 MANA 格（grid_dead_check 子进程顺手带回，10s 缓存）。两者都无
         # （v9 未激活 + /reload 前旧布局）→ dormant fail-open，绝不因无数据停摆。
@@ -643,6 +644,19 @@ def main():
         # 死亡时残留记录也在 present 里 → 按键根本没生效也立即判「确认成功」。
         # 实测：神圣之灵掉到 428s 后被每 5 秒「补上」40 次，剩余时间却没涨过（僵尸记录）。
         # 新判据：续期必须看到剩余时间实际增加，才能算成功。
+        # ★2026-12-08 友善目标门（02:02:08-17 韧 5 连败实锤根因）：
+        #   神圣之灵/韧/暗影防护是单体友善 buff——当前目标是友方时施法落在
+        #   目标身上（或被「已有更强法术」拒绝），自己的 buff 永远补不上 →
+        #   连败 → 60s 长退避误诊 → 用户裸奔 2.5min（02:01:55→02:04:26 实锤）。
+        #   frd 来自 BPState v12（'0'=敌对 '1'=友善）。友善 → 本轮跳过（短退避），
+        #   不计 fail_streak（主动等，非投递失败）；目标清空/切敌后自动恢复。
+        _p = _probe_read()
+        if _p and _p.get('frd') == '1':
+            log(f'⏭ {name}：当前目标友善（frd=1），单体 buff 会落到目标身上——本轮跳过')
+            backoff_until[target] = time.time() + 5.0
+            last_target = target
+            time.sleep(GCD)
+            continue
         _left_before = left_sec.get(target)   # None=真缺失（不在 present）
         _t_press = time.perf_counter()
         # ★2026-12-01 用户定案：只在游戏前台时才补。press_char 后台返回 False，
@@ -729,9 +743,21 @@ def main():
             # 与 d8cd620 的震荡熔断互补：那条治「成功后又缺」，这条治「从未成功」）。
             # 连续 4 次起改 60s 长退避，盖过 reader sweep 盲区（~45s）；单键退避，其余键照常。
             if fail_streak >= 4:
-                wait = 60.0
-                if fail_streak == 4:
-                    log(f'⚡ {name} 连续{fail_streak}次未确认——疑似读图/僵直，改 60s 长退避等 sweep 重建')
+                # ★2026-12-08 误诊修复：60s 长退避的前提是「读图盲区/sweep 重建」，
+                #   但 probe 健康时该前提不成立（02:02:19 实锤：把「按键没生效」
+                #   误诊成「读回像死值」，probe 02:02:38/02:03:21 两次自证复活，
+                #   用户裸奔 2.5min）。probe fresh+健康 → 维持 ≤8s 短退避；
+                #   仅数据源真不可用时才 60s。
+                _pbk = _probe_read()
+                if _pbk and _pbk.get('fresh') and _pbk.get('healthy'):
+                    wait = min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)
+                    if fail_streak == 4:
+                        log(f'⚡ {name} 连续{fail_streak}次未确认——probe 健康非读图盲区，'
+                            f'维持 ≤{wait:.0f}s 短退避（不再 60s）')
+                else:
+                    wait = 60.0
+                    if fail_streak == 4:
+                        log(f'⚡ {name} 连续{fail_streak}次未确认——疑似读图/僵直，改 60s 长退避等 sweep 重建')
             else:
                 wait = min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)
             backoff_until[target] = time.time() + wait

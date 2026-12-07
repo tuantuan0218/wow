@@ -73,20 +73,30 @@ SKILL_KEY = {
     589:   ("5", "痛",      0),   # SW:P     → 账段 0
     2944:  ("6", "噬灵瘟疫", 1),   # DP       → 账段 1
     15286: ("7", "吸血鬼拥抱", 2),  # VE       → 账段 2
-    8092:  ("8", "心灵震爆", -1),  # MB       → 无账段（直伤）
-    9:     ("9", "填充技",   -1),  # ★规则C：三 DoT 全在位且无技能可打时的填充
+    8092:  ("8", "心灵震爆", -1),  # MB       → 无账段（直伤）；回执=PBRMBCAST 增量
 }
 
-# ★规则C（2026-12-04 增量93，用户定案）：
-#   「目标有痛，剩下三个技能都在冷却的时候按 9」
-#   判据 = 账痛/瘟/拥均>0（三 DoT 全在位）且 nxt==0 持续 >= NINE_MIN_IDLE。
-#   为何要持续门：nxt==0 有两种语义——① GCD 中（decide 冻结导出 0）；
-#   ② 三 DoT 在位 + 心爆真 CD 中（decide 返回 nil）= 真的没事可打。
-#   不加持续门就会在每次自己按键后的 GCD 里再按一次 9（被吞 + 浪费）。
-#   NINE_MIN_IDLE 取 1.6s（GCD 1.5s + 余量）。
-NINE_ID = 9
-NINE_MIN_IDLE = 1.6
-NINE_KEY = "9"
+# ★2026-12-08 键位实锤修正（cd_channel.log + rotator flip 同秒对齐）：
+#   键 9（MAB6B5）= 星辰碎片——02:33:10 rotator 按 0x39 同秒 STAR 0→30、
+#   02:34:36 dot_autopress「填充」按 9 同秒施放，CD 数学全吻合；
+#   键 0（MAB6B6）≠ 星辰（02:33:11 键 0 按下 STAR 无跳变），按用户定案=鞭子。
+#   原「填充按 9」= 把星辰当鞭子填充：星辰被乱放 + CD 中按出「还没有准备好」
+#   报错刷屏（用户投诉「星辰碎片严重有问题」的直接根源）。
+#   伪 action id：decide() 内部触发（PBRotate 永不提名星辰），不经 nxt 路径。
+STAR_PRESS_ID = 9009   # 按 9 = 星辰碎片（就绪时优先于填充）
+FILL_PRESS_ID = 9000   # 按 0 = 鞭子填充（键 0，用户定案）
+SKILL_KEY[STAR_PRESS_ID] = ("9", "星辰碎片", -2)   # seg=-2：回执=PBSTARCD 跳涨
+SKILL_KEY[FILL_PRESS_ID] = ("0", "填充技(键0)", -1)  # 通道无 CD 账，不做回执
+STAR_READY_MAX = 2     # PBSTARCD ≤ 2s 视为就绪（整秒导出）
+MB_STALL_AFTER = 3     # 连续 N 次按 8 无 SUCCEEDED 回执 → 心爆暂停点名
+MB_STALL_SEC = 10.0    # 暂停时长（降频，不是永久封禁——用户要的是能放出来）
+
+# ★规则C v2（2026-12-08，键位实锤后重写）：
+#   nxt==0 持续 ≥ NINE_MIN_IDLE（排除 GCD 闪现）后：
+#   ①星辰就绪（PBSTARCD ≤ STAR_READY_MAX）→ 按 9（星辰碎片）
+#   ②否则三 DoT 全在位 → 按 0（鞭子填充）
+#   旧版按 9 的语义（星辰当填充）已废——那是把星辰 30s 大招当党丝用。
+NINE_MIN_IDLE = 1.6    # nxt 连续为 0 的持续门（原值保留）
 
 STALE_SEC = 3.0        # state 落后墙钟超过此值 → 视为不可用（probe 挂了/读图中）
 COOLDOWN = 1.2         # 单键最小间隔（<GCD，实际节奏由 nxt 变化驱动）
@@ -134,14 +144,39 @@ def read_state():
     return None
 
 
-def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0):
-    """纯函数：→ (action 或 None, reason)。action = 技能ID（589/2944/15286/8092/9）。
+def read_cd_globals(gr_box):
+    """复用 read_ledger 已建的 GlobalReader 顺带读 PBSTARCD / PBRMBCAST。
+    gr 未建（read_ledger 失败/游戏未找到）→ (None, None)，不自行建句柄
+    （避免双读者竞争）；读异常同样 (None, None)，消费方按不可判处理。
+    返回 (star_left 秒 or None, PBRMBCAST 计数 or None)。
+    ★PBSTARCD 复用 cd_channel.parse_cd3 语义：998/999/--/非 3 位 → None；
+      PBRMBCAST：v16 插件 /reload 前恒 None，绝不当 0 计失败。"""
+    gr = gr_box[0]
+    if gr is None:
+        return None, None
+    try:
+        sc = gr.read_string('PBSTARCD')
+        star = None
+        if sc and str(sc).isdigit() and len(str(sc)) == 3 \
+                and str(sc) not in ('998', '999'):
+            star = int(sc)
+        n = gr.read_number('PBRMBCAST')
+        return star, (int(n) if isinstance(n, (int, float)) else None)
+    except Exception:
+        return None, None
+
+
+def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
+           star_left=None):
+    """纯函数：→ (action 或 None, reason)。action = 技能ID（589/2944/15286/8092）
+    或伪 id（9009=按9星辰 / 9000=按0填充）。
 
     ★这是本文件唯一的判断逻辑；改判据只改这里。
     st           = buffprobe_state.json 内容（probe 输出）
     dotsecs      = PBRDotSecs 账串（bp_tape.read_ledger 直读）
     nxt          = PBRNextSpellID（插件点名的下一个技能；0=GCD中/决策待定）
     nxt_zero_for = nxt 已连续为 0 的秒数（规则C 用来区分 GCD 与真的无技能可打）
+    star_left    = PBSTARCD 剩余秒（None=不可判；星辰就绪时优先于填充）
     """
     now = time.time() if now is None else now
     if not st:
@@ -172,11 +207,17 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0):
     trio = parse_dotsecs(dotsecs)
     nx = int(nxt) if isinstance(nxt, (int, float)) else None
     if not nx:
-        # ★规则C：三 DoT 全在位 + 插件连续无技能可打（排除 GCD 闪现）→ 按 9
-        if (trio[0] > 0 and trio[1] > 0 and trio[2] > 0
-                and nxt_zero_for >= NINE_MIN_IDLE):
-            return NINE_ID, (f'痛 {trio[0]}s / 瘟 {trio[1]}s / 拥 {trio[2]}s 都在位'
-                             f' + 插件无技能可打 {nxt_zero_for:.1f}s → 按 {NINE_KEY}')
+        # ★规则C v2（2026-12-08）：星辰（键9）优先于填充（键0）。
+        #   持续门不变：nxt==0 ≥ NINE_MIN_IDLE 排除 GCD 闪现。
+        if nxt_zero_for >= NINE_MIN_IDLE:
+            if star_left is not None and star_left <= STAR_READY_MAX:
+                return (STAR_PRESS_ID,
+                        f'星辰就绪（剩 {star_left:.0f}s）+ 插件无技能可打'
+                        f' {nxt_zero_for:.1f}s → 按 9')
+            if (trio[0] > 0 and trio[1] > 0 and trio[2] > 0):
+                return (FILL_PRESS_ID,
+                        f'痛 {trio[0]}s / 瘟 {trio[1]}s / 拥 {trio[2]}s 都在位'
+                        f' + 插件无技能可打 {nxt_zero_for:.1f}s → 按 0 填充')
         return None, '插件未点名（nxt=0，GCD 中/决策待定）→ 等'
     hit = SKILL_KEY.get(nx)
     if hit is None:
@@ -208,25 +249,29 @@ def main():
         log(f'[FAIL] {e}')
         return 2
 
-    log('start 跟随 nxt 决策：5=痛 6=瘟疫 7=拥抱 8=心爆 9=填充 '
+    log('start 跟随 nxt 决策：5=痛 6=瘟疫 7=拥抱 8=心爆 9=星辰 0=填充 '
         f'dry={a.dry} poll={a.poll}s')
     t0 = time.time()
     last_press = {}               # 技能ID → ts
     presses = 0
     last_reason = None
-    pending = {}                  # 技能ID → (press_ts, 账段)  DoT 上账核对
+    pending = {}                  # 技能ID → (press_ts, 账段, 回执快照|None)
     gr_box = [None, 0]            # [GlobalReader, pid] 跨拍复用（见 bp_tape）
     zero_since = [None]           # nxt 连续为 0 的起点（规则C 持续门）
     fail_streak = [0]             # 连续「按了但账没上」次数
     backoff_until = [0.0]         # 退避截止墙钟
     last_backoff_sec = [None]     # 退避提示整秒去抖（独立于决策行 reason 去抖，
                                   #   谁也不覆盖谁；backoff 提示不再蹭 last_reason）
+    mb_stall_until = [0.0]        # ★心爆降频截止：连续无回执 ≥ MB_STALL_AFTER 后暂停点名
+    mb_fail_streak = [0]          # 连续按 8 无 SUCCEEDED 回执次数
+    fg_logged = [False]           # 前台跳过提示去重（02:34:15-22 刷屏修复）
 
     while True:
         if a.watch > 0 and time.time() - t0 > a.watch:
             break
         st = read_state()
         dotsecs, nxt, _harm = read_ledger(gr_box)
+        star_left, mbcast = read_cd_globals(gr_box)
         now = time.time()
         # nxt 连续为 0 的时长（用于区分「GCD 中」与「真的无技能可打」）
         nx_now = int(nxt) if isinstance(nxt, (int, float)) else 0
@@ -236,7 +281,12 @@ def main():
             zero_since[0] = now
         zero_for = (now - zero_since[0]) if zero_since[0] else 0.0
 
-        skill, why = decide(st, dotsecs, nxt, now=now, nxt_zero_for=zero_for)
+        skill, why = decide(st, dotsecs, nxt, now=now, nxt_zero_for=zero_for,
+                            star_left=star_left)
+        # ★心爆降频：连续按 8 无回执 ≥ MB_STALL_AFTER → 暂停点名（可观测）
+        if skill == 8092 and now < mb_stall_until[0]:
+            why = f'心爆降频中（剩 {mb_stall_until[0]-now:.0f}s，连续无回执）→ 跳过'
+            skill = None
         # ★2026-12-07 防刷屏：reason 里的秒数（痛 Xs / 持续 N.N s）每拍都变，
         #   直接比对会让「按 9」以 0.12s 一行的速度刷爆日志（23:52 实测
         #   11s 内 90 行）。抹平数字后再比——正文（含数字）照常打印。
@@ -245,19 +295,39 @@ def main():
             log(('  ✓ ' if skill else '  · ') + why)
             last_reason = sig
 
-        # DoT 上账核对：按键后 VERIFY_SEC 内账应有值，否则打 [?]（可观测 miss）
-        # ★seg<0 = 心爆（无账段）→ 跳过账核对，仅由 pending 做防重按卫
+        # 上账/回执核对：按键后窗口内应有「账上账 / PBSTARCD 跳涨 / PBRMBCAST 增量」
         trio = parse_dotsecs(dotsecs or '')
         for sid in list(pending):
-            pts, seg = pending[sid]
+            pts, seg, rcpt = pending[sid]
             # ★超时窗口按 seg 区分：DoT = VERIFY_SEC（有 [OK] 早退路径，不受影响）；
             #   心爆 seg=-1 没有账可早退，若用 3.0s 会把 GCD 1.5s 的节奏压成 3s
             #   （插件每个 GCD 都点名 8092，白白浪费一半输出）。用 1.8s 刚好
-            #   盖住 GCD+施法+读延迟。
-            limit = VERIFY_SEC if seg >= 0 else MB_PENDING_SEC
+            #   盖住 GCD+施法+读延迟。星辰 seg=-2 同理用 2.5s（30s 整秒导出，
+            #   施法后跳 030，读延迟 + 1s 整秒粒度留余量）。
+            if seg >= 0:
+                limit = VERIFY_SEC
+            elif sid == STAR_PRESS_ID:
+                limit = 2.5
+            else:
+                limit = MB_PENDING_SEC
             if seg >= 0 and trio and trio[seg] > 0:
                 log(f'  [OK] {SKILL_KEY[sid][1]} 已上账 {trio[seg]}s')
                 fail_streak[0] = 0        # 能上账 = 按键链路正常
+                del pending[sid]
+            elif (sid == STAR_PRESS_ID and star_left is not None
+                  and isinstance(rcpt, tuple) and rcpt[0] == 's'
+                  and star_left >= rcpt[1] + 5):
+                # ★星辰回执：PBSTARCD 跳涨（施法前 ≤2s → 施法后 ≈30）
+                log(f'  [OK] 星辰碎片 回执（剩 {star_left:.0f}s）')
+                del pending[sid]
+            elif (sid == 8092 and mbcast is not None
+                  and isinstance(rcpt, tuple) and rcpt[0] == 'm'
+                  and mbcast > rcpt[1]):
+                # ★心爆回执（PBRotate v16-mbreceipt 的 _G.PBRMBCAST 计数增量）：
+                #   02:0x 三场实锤按 8 零回执零反馈 → 2s 盲重试；有回执才算落地。
+                log('  [OK] 心灵震爆 回执（PBRMBCAST 增量）')
+                fail_streak[0] = 0
+                mb_fail_streak[0] = 0
                 del pending[sid]
             elif time.time() - pts > limit:
                 # ★2026-12-07 战斗结束假阳性排除：击杀/脱战瞬间 oocVerify 清账，
@@ -279,6 +349,28 @@ def main():
                             '请检查：①游戏内是否开着聊天框/输入框 '
                             '②动作条第 7 条第 1 格是否真的是痛 '
                             '③游戏窗口是否有焦点')
+                elif sid == 8092:
+                    # ★心爆无回执分级：读通道不可用（mbcast None，/reload 后
+                    #   GlobalReader 未重建）→ 静默丢弃；近 1.6s 内按过其它键
+                    #   （GCD 吞键）→ 静默丢弃；真无回执 → 计数 → 降频。
+                    _other = [time.time() - t2 for s2, t2 in last_press.items()
+                              if s2 != 8092 and t2]
+                    _gcd_swallow = bool(_other) and min(_other) < 1.6
+                    if mbcast is None:
+                        log('  [·] 心爆回执通道不可读（PBRMBCAST None）→ 不计失败')
+                    elif _gcd_swallow:
+                        log('  [·] 心爆核对窗撞上其它技能 GCD → 不计失败')
+                    else:
+                        mb_fail_streak[0] += 1
+                        log(f'  [?] 心灵震爆 按 8 后无 SUCCEEDED 回执'
+                            f'（连续 {mb_fail_streak[0]} 次）——'
+                            '按键可能没变成施法（蓝/距离/被打断/还没准备好），'
+                            '详见 PBUIERR/PBMBFAIL 诊断')
+                        if mb_fail_streak[0] >= MB_STALL_AFTER:
+                            mb_stall_until[0] = time.time() + MB_STALL_SEC
+                            mb_fail_streak[0] = 0
+                            log(f'  [!!] 心爆连续 {MB_STALL_AFTER} 次无回执 → '
+                                f'暂停点名 {MB_STALL_SEC:.0f}s（降频防盲重试刷屏）')
                 del pending[sid]
 
         if skill and time.time() - last_press.get(skill, -1e18) >= COOLDOWN \
@@ -291,19 +383,29 @@ def main():
                 time.sleep(a.poll)
                 continue
             key, name, seg = SKILL_KEY[skill]
+            # 回执快照：心爆记 PBRMBCAST、星辰记 PBSTARCD（施法前值）
+            rcpt = None
+            if skill == 8092:
+                rcpt = ('m', mbcast) if mbcast is not None else None
+            elif skill == STAR_PRESS_ID:
+                rcpt = ('s', star_left) if star_left is not None else None
             if a.dry:
                 log(f'  [DRY] 应当按 {key}（{name}）')
                 last_press[skill] = time.time()
             elif not foreground_is_wow():
-                log('  ! 游戏不在前台，跳过（不抢焦点）')
-                last_reason = None      # 下拍重评，避免刷屏
+                # ★2026-12-08 刷屏修复：原 reset last_reason 让 ✓ 点名行以
+                #   0.12s 频率刷屏（02:34:15-22 实锤 8 行/秒）。改为前台标志去重。
+                if not fg_logged[0]:
+                    log('  ! 游戏不在前台，跳过（不抢焦点，恢复前不再刷）')
+                    fg_logged[0] = True
             elif wininput.press_vk(VK[key]):
                 presses += 1
                 last_press[skill] = time.time()
+                fg_logged[0] = False
                 log(f'  [PRESS] #{presses} 按 {key}（{name}）')
-                # ★无条件登记 pending（含心爆 seg=-1）：nxt 不随按键即时变化，
+                # ★无条件登记 pending（含心爆/星辰）：nxt 不随按键即时变化，
                 # 光靠 1.2s 冷却会在 nxt 仍指同一技能时重按（#24/#25 前车之鉴）。
-                pending[skill] = (time.time(), seg)
+                pending[skill] = (time.time(), seg, rcpt)
             else:
                 log('  [FAIL] SendInput 未投递（检查 INPUT 尺寸/权限）')
                 last_reason = None

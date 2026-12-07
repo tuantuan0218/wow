@@ -65,6 +65,7 @@ for t in targets:
 for t in targets:
     out = subprocess.run(
         ['powershell', '-NoProfile', '-Command',
+         '[Console]::OutputEncoding=[Text.Encoding]::UTF8; ' +
          f"Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | "
          f"Where-Object {{ $_.CommandLine -match '{t}' -and $_.ProcessId -ne {SELF_PID} }} | "
          f"ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force }}"],
@@ -87,6 +88,7 @@ time.sleep(6)
 # ★2026-12-07 同款自匹配防护：deploy_prod 自己的命令行里就带着目标名，
 #   直接子串匹配会把「已秒退」误报 ALIVE。排除自身 PID 后再匹配。
 out = subprocess.run(['powershell', '-NoProfile', '-Command',
+                      '[Console]::OutputEncoding=[Text.Encoding]::UTF8; ' +
                       "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | "
                       f"Where-Object {{ $_.ProcessId -ne {SELF_PID} }} | "
                       "ForEach-Object { $_.CommandLine }"],

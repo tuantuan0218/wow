@@ -190,7 +190,13 @@ print('\n[5h] 地图门禁 + 未确认风暴熔断')
 ok('map_gate_until' in src and '疑似过地图' in src, '地图门禁：≥2 同时真缺失 → 10s 不发键等复核/sweep')
 ok('map_gate_armed' in src, '门禁一次性武装（防「到期仍缺→再门禁」死循环）')
 ok('if fail_streak >= 4:' in src and 'wait = 60.0' in src, '未确认风暴熔断：连续4次→60s（治从未确认成功的空按风暴）')
-ok(src.count('wait = min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)') == 2, '短退避公式仅保留两处（投递失败+未确认前3次）')
+# ★2026-12-08 误诊修复：probe 健康（fresh+healthy）时非读图盲区，60s 长退避
+#   前提不成立 → 分支回退 ≤8s 短退避（02:02:19 韧误诊实锤：probe 两次自证
+#   复活，真因是友善目标吃走韧，用户裸奔 2.5min）。公式出现 3 处：投递失败、
+#   未确认前 3 次、熔断分支的 probe 健康回退。
+ok(src.count('wait = min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)') == 3,
+   '短退避公式三处（投递失败+未确认前3次+熔断分支 probe 健康回退）')
+ok('probe 健康非读图盲区' in src, '熔断分支 probe 健康回退分支在（不再无条件 60s）')
 
 # ══ 5e. PostMessage 发键通道（2026-11-29 后台补挂突破）══
 print('\n[5e] PostMessage 发键')

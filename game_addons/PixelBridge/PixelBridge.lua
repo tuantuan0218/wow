@@ -74,7 +74,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
-_G.PBVER = "castts-30"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-31"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2130,6 +2130,19 @@ local CELLS = {
         end
       end)
       _G.PBMBCD = mbv
+      -- ★castts-31：OOC 法术层 MB 真 CD 时长导出（定案 5.5 vs 6.0，勿猜——
+      --   02:0x 三场边界秒按压全落空，疑服务端真 CD > 5.5s）。战斗中法术层
+      --   被机密遮罩（恒 998），只在脱战时导出 duration；排除 GCD（du>2s）。
+      pcall(function()
+        if not UnitAffectingCombat("player")
+            and type(GetSpellCooldown) == "function" then
+          local okD, stD, duD = pcall(GetSpellCooldown, 10945)
+          if okD and type(stD) == "number" and type(duD) == "number"
+              and duD > 2 then
+            _G.PBMBDUR = string.format("%.1f", duD)
+          end
+        end
+      end)
       return v
     end },
   { slot = 12, id = "TGTHASH",   label = "名哈希", bg = {120,  60, 180},
@@ -2349,7 +2362,8 @@ local _pend = { "ADDON_LOADED", "PLAYER_LOGIN", "COMBAT_LOG_EVENT_UNFILTERED",
   "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
   "PLAYER_TARGET_CHANGED", "UNIT_DIED",
   "UNIT_SPELLCAST_SUCCEEDED",   -- ★2026-12-07 兜底：不走战斗日志的施放事件
-  "UNIT_SPELLCAST_FAILED" }     -- ★插桩：施放失败（灭 HP 门判定用）
+  "UNIT_SPELLCAST_FAILED",      -- ★插桩：施放失败（灭 HP 门判定用）
+  "UI_ERROR_MESSAGE" }          -- ★castts-31：客户端报错文本（蓝/距离/未准备好）
 local function reg_try()
   for i = #_pend, 1, -1 do
     if pcall(f.RegisterEvent, f, _pend[i]) then
@@ -2411,6 +2425,31 @@ f:SetScript("OnEvent", function(_, ev, ...)
         if #_G.PBLOG > 300 then
           local cut = string.find(_G.PBLOG, "|", 2, true)
           if cut then _G.PBLOG = string.sub(_G.PBLOG, cut) end
+        end
+        -- ★castts-31：心爆失败定向导出（02:0x 三场按 8 零施法零反馈实锤——
+        --   FAILED 的 b 参数位=明文 spellID，SavedVariables hist 已证）。
+        --   消费方 cd_channel 轮询 _G.PBMBFAIL，变化即打印，一场战斗即可
+        --   区分「按了没施法」的具体拒绝原因（配合 PBUIERR 文本）。
+        if sid == 8092 or sid == 8102 or sid == 8103 or sid == 10793
+           or (sid >= 10945 and sid <= 10948) or nmF == "心灵震爆" then
+          _G.PBMBFAIL_N = (_G.PBMBFAIL_N or 0) + 1
+          _G.PBMBFAIL = string.format("n=%d;t=%.1f;sid=%s",
+            _G.PBMBFAIL_N, GetTime(), tostring(sid))
+        end
+      end)
+    elseif ev == "UI_ERROR_MESSAGE" then
+      -- ★castts-31：客户端报错文本透传（法力不足/距离太远/还没有准备好…）。
+      --   3.3.5 签名 = (message)；混合客户端参数位以首个 string 为准。
+      pcall(function()
+        local msg
+        for i = 1, args.n do
+          if type(arg(i)) == "string" and arg(i) ~= "" then msg = arg(i) break end
+        end
+        if msg then
+          _G.PBUIERR_N = (_G.PBUIERR_N or 0) + 1
+          -- 同文去重：连续同错只更新计数（cd_channel 靠字符串变化打印）
+          _G.PBUIERR = string.format("n=%d;t=%.1f;msg=%s",
+            _G.PBUIERR_N, GetTime(), msg)
         end
       end)
     elseif ev == "UNIT_SPELLCAST_SUCCEEDED" then

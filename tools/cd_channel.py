@@ -180,9 +180,16 @@ def main():
                     cb = False
                 else:
                     cb = True   # 尾迹保持
+            # ★castts-31 诊断通道：心爆失败/客户端报错/OOC 真 CD/施法回执。
+            #   变化即随 sig 打印（一场战斗即可拿到 MB 落空的具体拒绝原因）。
+            _diag = {}
+            for _dk in ('PBMBFAIL', 'PBUIERR', 'PBMBDUR'):
+                _diag[_dk] = gr.read_string(_dk)
+            _mbcast = gr.read_number('PBRMBCAST')
             out = {'ts': time.time(), 'pid': pid, 'combat': cb,
                    'gcd': gcd, 'frame': _fr, 'pbct': pbct,
-                   'spells': spells, 'raw': raws,
+                   'spells': spells, 'raw': raws, 'diag': _diag,
+                   'mbcast': _mbcast if isinstance(_mbcast, (int, float)) else None,
                    'raw_dotsecs': gr.read_string('PBRDotSecs')}
             # ★2026-12-07 真值锚合并：活锚（推算仍在 CD）优先于账本 left——
             #   账本假 0（目标切换/旧时间戳/ID 热换）被真值否决；锚自然过期
@@ -200,9 +207,13 @@ def main():
                         e['src'] = e.get('src', '') + '+truth'
             # 只在有变化时打印（防刷屏）
             sig = {k: v['left'] for k, v in spells.items()}
+            sig['MBFAIL'] = _diag.get('PBMBFAIL')     # ★castts-31：变化即打印
+            sig['UIERR'] = _diag.get('PBUIERR')
+            sig['MBCAST'] = _mbcast if isinstance(_mbcast, (int, float)) else None
             _cb = out.get('combat')
             if sig != last_sig or _cb != last_cb:
                 _raws = dict(raws); _raws['PBCT'] = pbct   # ★castts-28：公式口径自证（递减 or 恒 0）
+                _raws.update(_diag)
                 print(f"[cd_channel {time.strftime('%H:%M:%S')}] combat={_cb} {sig}  raw={_raws}", flush=True)
                 last_sig = sig
                 last_cb = _cb

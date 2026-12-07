@@ -194,6 +194,11 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
     if ok and same then
       stats.cast = stats.cast + 1
       stats.mb = stats.mb + 1
+      -- ★2026-12-08 v16：PBRMBCAST 回执计数（dot_autopress 消费增量判「按 8
+      --   是否真的施放」——02:0x 三场实锤：键 8 连按 4-9 次零施法零反馈，
+      --   2s 盲重试刷屏。计数器是 USCS 活通道上的确定性回执，/reload 后从 0
+      --   重新计数，消费方只看增量不看绝对值）。
+      _G.PBRMBCAST = (_G.PBRMBCAST or 0) + 1
       -- ★2026-12-07 v15：心爆也上玩家全局 CD 回执账（cd=5.5）。
       --   旧代码只计数不上账 → decide 里心爆恒可放 → 每 GCD 点名 8092
       --   → dot_autopress 连按（23:14:05-11 实测 4 发全落空）。
@@ -305,7 +310,8 @@ DOTS = {
 --   cd 必须非 0，否则 SUCCEEDED 分支不会上 cdUntil → decide 视心爆恒就绪
 --   → 每个 GCD 都点名 8092（本轮「567890 循环有问题」的第二案）。
 MB = { label = "心爆", name = "心灵震爆", ids = { 8092, 8102, 8103, 8104,
-  8105, 8106, 10793, 10945, 10946, 10947, 10948 }, cd = 5.5, cdUntil = 0 }
+  8105, 8106, 10793, 10945, 10946, 10947, 10948 }, cd = 5.5, cdUntil = 0,
+  cdEps = 0.4 }
 -- ★id 表修正（2026-12-07）：加 10793 —— 本服实弹 PBCASTDBG 实证的施法 id
 --   （PixelBridge.lua:2437-2441 同一发现、同一注释）。缺它 = SUCCEEDED 回执
 --   永远不命中 → 上不了 cdUntil → 心爆永远“就绪”（本轮连按 4 发的主因）。
@@ -701,7 +707,13 @@ local function decide(now)
   --   现在：回执账还在 CD 里 → 直接跳过该技能（账比 API 可信）。
   --   两闸取「或」：账说在 CD 或 API 说在 CD，任一即视为不可放。
   local function onCd(sp)
-    if ((sp.cdUntil or 0) - now) > 0 then return true end
+    -- ★2026-12-08 v16：cdEps 释放余量（默认 0；心爆 0.4）。
+    --   02:0x 三场实锤 3 次边界秒按压全落空（01:57:37 / 02:03:06 / 02:03:19
+    --   都在倒数千分之一归零的那一秒内按下）：cdUntil 到期瞬间插件已视就绪，
+    --   客户端实际 CD 还差零点几秒 → 按压被拒 → 无 SUCCEEDED → 2s 后再来。
+    --   只影响 MB（cdUntil 本身由施法完成时刻起算，余量不叠加读条时间），
+    --   DoT 24/30s 的 0.4s 无感知，故只给 MB 配 cdEps，其余不动。
+    if ((sp.cdUntil or 0) + (sp.cdEps or 0) - now) > 0 then return true end
     return spellCdLeft(sp.ids) > 0
   end
   for _, sp in ipairs(DOTS) do
@@ -1655,6 +1667,6 @@ end
   -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
   -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
   -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
-  _G.PBRBuild = "v15-cdreceipt"
+  _G.PBRBuild = "v16-mbreceipt"
   _G.PBRLoadAt = GetTime()
   print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")

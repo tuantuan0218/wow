@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""auto_rotator.py — 战斗中自动翻页（CD 转好瞬间事件驱动；R 由用户自己按）。
+"""auto_rotator.py — 只读观测模式（2026-12-08 退役发键，详见 main 内注释）。
+
+★历史包袱存档：本进程曾按“翻页宏”模型发键 0x35-0x30，2026-12-08 实锤该模型
+  在本机是虚构（键 5-0 = 技能按钮非翻页宏，页从未翻动）——发键=重复施法，
+  已退役。决策归 dot_autopress（跟随 PBRotate nxt）；R 由用户自己按。
 
 用户口径（2026-12-05 06:2x）：优先保证瘟疫和拥抱，剩下的根据冷却来判定。
 
@@ -28,7 +32,8 @@ PROBE = os.path.join(HERE, 'buffprobe_state.json')
 TAPE = os.path.join(HERE, 'bp_tape.jsonl')
 STOP = os.path.join(HERE, 'auto_rotator.stop')
 
-# 技能 → 翻页键 VK（5-0 = 翻页宏页1-6）
+# ★2026-12-08 勘误：0x35-0x30 实为技能按钮（MAB6B1-6），非翻页宏——
+#   本表曾按「翻页键」使用导致重复施法/乱放星辰，现已退役发键（只读）。
 SPELLS = {
     '瘟疫': 0x36,      # 页2
     '拥抱': 0x37,      # 页3
@@ -159,8 +164,9 @@ def main():
     last_flip_t = 0.0     # 上次翻页墙钟（0.2s 节奏限制）
     was_in_combat = False
     # v3：deferred/STALE_DWELL 废弃（让位在全就绪态下=循环轮播，用户无法按）
-    print('[rotator] 状态驱动待命（读到谁就绪翻到谁那页；优先级 瘟疫>拥抱>灭>震爆>星辰，全冷却兜底鞭子页；'
-          f'R 用户自按；急停=新建 {STOP}）', flush=True)
+    print('[rotator] 只读观测模式（2026-12-08 退役发键：键 5-0=技能按钮非翻页宏，'
+          '按下去=重复施法/乱放星辰；施法唯一归 dot_autopress；'
+          f'急停=新建 {STOP}）', flush=True)
     while True:
         if os.path.exists(STOP):
             print('[rotator] stop 文件在 → 退出', flush=True)
@@ -249,16 +255,25 @@ def main():
         if time.time() - last_flip_t < 1.0:
             time.sleep(0.1)
             continue
-        vk = SPELLS[target]
-        wininput.press_vk(vk)
-        _prev = last_target
+        # ★2026-12-08 结构缺陷退役：本进程停发键（只读观测模式）。
+        #   实锤链：①PBCT 槽位今晚只有 slot=7/19——本进程按 0x35-0x30 从未
+        #   翻动过页（页 3/4/5 从未出现）；②bindings-cache 键 5-0 =
+        #   MULTIACTIONBAR6BUTTON1-6 = 技能按钮（痛/瘟疫/拥抱/震爆/星辰/鞭子），
+        #   不是翻页宏——本进程的「翻页」实为**重复施法**：与 dot_autopress
+        #   同键双按（5/6/7/8），且按 0x39 直接乱放星辰（02:33:10/02:34:35
+        #   STAR 0→30 与按压同秒实锤）、按 0x30 乱发键 0 的技能。
+        #   施法决策唯一归 dot_autopress（跟随 PBRotate nxt）；本进程保留
+        #   观测日志供现场对照，绝不再发键。
+        target_name = PAGE_NAME.get(SPELLS.get(target, 0), target)
+        if target != last_target and time.time() - last_flip_t >= 1.0:
+            _tl = spells.get(target, {}).get('left')
+            _tl = _tl if _tl is not None else ('兜底' if target == FALLBACK else '未知(引导)')
+            _age = int(time.time() - cm.get('ts', 0))
+            print(f"[obs {time.strftime('%H:%M:%S')}] {target_name}（{target} 可放 "
+                  f"left={_tl} ts龄={_age}s combat={cm.get('combat')}）"
+                  f"——只读模式，不发键", flush=True)
+            last_flip_t = time.time()
         last_target = target
-        last_flip_t = time.time()
-        _tl = spells.get(target, {}).get('left')
-        _tl = _tl if _tl is not None else (chr(20828)+chr(24213)) if target == FALLBACK else '未知(引导)'
-        _age = int(time.time() - cm.get('ts', 0))
-        _y = ""
-        print(f"[flip {time.strftime('%H:%M:%S')}] → {PAGE_NAME[vk]}（{target} 可放 left={_tl} ts龄={_age}s combat={cm.get('combat')}）{_y}", flush=True)
         time.sleep(0.2)
 
 

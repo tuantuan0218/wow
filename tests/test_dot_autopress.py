@@ -63,36 +63,53 @@ def test_wait_when_gcd_active():
     assert '等' in why
 
 
-# ══ 规则C：三 DoT 全在位 + 无技能可打 → 按 9 ═════════════════════
+# ══ 规则C v2：星辰就绪按 9；否则三 DoT 全在位 → 按 0 填充 ══════════
 
-def test_filler_when_all_dots_up_and_idle():
-    """痛/瘟/拥 都在账 + nxt=0 持续超 GCD → 按 9（用户口径：剩下三个都在冷却）。"""
+def test_star_pressed_when_ready_and_idle():
+    """星辰就绪（PBSTARCD=0）+ nxt=0 持续超 GCD → 按 9（键 9=MAB6B5=星辰实锤）。"""
     skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
-                           nxt_zero_for=da.NINE_MIN_IDLE + 0.1)
-    assert skill == da.NINE_ID, why
-    assert '9' in why
+                           nxt_zero_for=da.NINE_MIN_IDLE + 0.1, star_left=0)
+    assert skill == da.STAR_PRESS_ID, why
+    assert '按 9' in why
+
+
+def test_star_priority_over_filler():
+    """星辰就绪时优先于填充（旧版把星辰当填充乱放=用户投诉根源）。"""
+    skill, _ = da.decide(base_state(), dotsecs='172321', nxt=0,
+                         nxt_zero_for=5.0, star_left=0)
+    assert skill == da.STAR_PRESS_ID
+
+
+def test_filler_key0_when_all_dots_up():
+    """痛/瘟/拥 都在账 + nxt=0 持续超 GCD 且星辰未知/在 CD → 按 0 填充。
+    star_left=None（/reload 后不可判）与 star_left=30（CD 中）都不该按 9。"""
+    for sl in (None, 30):
+        skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                               nxt_zero_for=da.NINE_MIN_IDLE + 0.1, star_left=sl)
+        assert skill == da.FILL_PRESS_ID, (sl, why)
+        assert '按 0' in why
 
 
 def test_no_filler_when_gcd_just_started():
-    """nxt=0 只在 GCD 内闪烁（< 1.6s）→ 不按 9，避免每次自己按键后重按。"""
+    """nxt=0 只在 GCD 内闪烁（< 1.6s）→ 不按，避免每次自己按键后重按。"""
     skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
-                           nxt_zero_for=0.3)
+                           nxt_zero_for=0.3, star_left=0)
     assert skill is None
     assert '等' in why
 
 
 def test_no_filler_when_any_dot_missing():
-    """三 DoT 必须全在位；任一段为 00 → 不按 9（让插件继续点名 DoT）。"""
+    """三 DoT 必须全在位；任一段为 00 → 不按 0（让插件继续点名 DoT）。"""
     for ds in ('002321', '170021', '172300'):
         skill, why = da.decide(base_state(), dotsecs=ds, nxt=0,
-                               nxt_zero_for=5.0)
+                               nxt_zero_for=5.0, star_left=None)
         assert skill is None, ds
 
 
 def test_no_filler_when_plugin_still_has_skill():
-    """插件还在点名技能 → 按技能，不按 9。"""
+    """插件还在点名技能 → 按技能，不按 9/0。"""
     skill, why = da.decide(base_state(), dotsecs='172321', nxt=8092,
-                           nxt_zero_for=5.0)
+                           nxt_zero_for=5.0, star_left=0)
     assert skill == 8092, why
 
 
@@ -160,11 +177,12 @@ def test_stale_state_blocked():
 def test_key_map_matches_bindings():
     """键位与 bindings-cache.wtf 实证一致：
     bind 5 MULTIACTIONBAR6BUTTON1 / 6 ...BUTTON2 / 7 ...BUTTON3 / 8 ...BUTTON4
-    bind 9 MULTIACTIONBAR6BUTTON5（规则C 填充）"""
+    ★2026-12-08 键位实锤：键 9（MAB6B5）= 星辰碎片（非填充），填充改按 0。"""
     assert da.SKILL_KEY[589][0] == '5'
     assert da.SKILL_KEY[2944][0] == '6'
     assert da.SKILL_KEY[15286][0] == '7'
     assert da.SKILL_KEY[8092][0] == '8'
-    assert da.SKILL_KEY[da.NINE_ID][0] == '9'
-    for key in ('5', '6', '7', '8', '9'):
+    assert da.SKILL_KEY[da.STAR_PRESS_ID][0] == '9'
+    assert da.SKILL_KEY[da.FILL_PRESS_ID][0] == '0'
+    for key in ('5', '6', '7', '8', '9', '0'):
         assert key in da.VK
