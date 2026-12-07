@@ -637,3 +637,27 @@
   flash_tap 写通道（arm/run/cast）全 disabled，/reload 只能手动或键盘注入；
   ②PBCT 真值锚战斗中仍拿不到 rem>0（st=56808112 冻结值），锚通道是缺口非回归；
   ③rotator 主循环选择器无单测。
+
+## 2026-12-08 02:0x-03:1x 冷却/星辰/补buff三案联合定位与修复（commit 2ef35ca+0349d3d）
+- 用户三连报：①「冷却还是有问题」②「还不补buff」③「星辰碎片严重有问题」+ 令「不要弹终端」
+- 实锤链（cd_channel.log + auto_rotator.log + dot_autopress.log 三方同秒对齐）：
+  * PBCT 今晚仅 slot=7(8234次)/19(1608次，23:52-01:18 用户手动页2残留) → 页 3/4/5 从未出现
+    → rotator 按 0x35-0x30 从未翻页 = 直接按技能键（MAB6B1-6）
+  * 键9=星辰：02:33:10 rotator 按 0x39 同秒 STAR 0→30；02:34:35 同款；
+    02:33:11 键0 按下 STAR 无跳变 → 键0≠星辰（=鞭子，用户原定案）
+  * rotator 与 dot_autopress 同键双按（02:33:44 翻拥抱页==#527 按7；02:33:46==#528 按8）
+  * 02:34:15-22「游戏不在前台」✓行 8行/秒刷屏（last_reason reset 设计缺陷）
+  * 02:00 场按8九次0施法（同窗痛/拥抱瞬发成功）；02:03 场 2/7 落空；
+    3 次边界秒按压落空（01:57:37/02:03:06/02:03:19）
+  * SavedVariables hist 证 FAILED b 参数=明文 spellID（b=10945×68 等）→ FAILED 通道可用
+  * keeper 韧 5 连败(02:01:55-02:04:26)窗口 dot_autopress 两次报友善目标 → 单体 buff 落友方
+- 修复（详见 current.md 当前状态节）：rotator 只读退役发键 / dot_autopress 规则C v2
+  （星9填0+MB回执降频+前台刷屏修）/ PBRotate v16（PBRMBCAST+cdEps 0.4）/
+  PixelBridge castts-31（PBUIERR/PBMBFAIL/PBMBDUR）/ keeper（frd门+熔断回退+docstring勘误）
+- 验证：pytest 130 passed / preflight 6项绿 ×2 / selftest_buff_keeper 105 项 /
+  deploy_prod 换新 cd_channel+auto_rotator+dot_autopress+keeper（日志备份
+  .longtask/backups/*.bak-20261208-*）/ OOC fort 复现实验因游戏不在前台 ABORT（未做，下次 OOC+前台再跑）
+- 「不要弹终端」：deploy_prod START 0x8→0x08000000；relaunch_game 加 -WindowStyle Hidden；
+  实测四产线进程当前无可见窗口
+- 待办：用户 /reload → PBVER=castts-31 + PBRBuild=v16-mbreceipt 确认 → 下场战斗验收
+  4 条 → PBMBDUR 定案 5.5/6.0
