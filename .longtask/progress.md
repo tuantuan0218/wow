@@ -773,3 +773,13 @@
   ——`[` 已不再需要用户手动
 - 验证：pytest 134 绿（+4 灭案例）/ preflight 绿 / prod_status PASS / dot_autopress 换新
 - 备注：castts-36 计时器（屏顶黄条）已部署保留——用户不想要可一句话拆除
+
+## 2026-12-08 06:4x reload后补buff双通道全熔（已修OOC/战斗中遗留）
+- 用户报「补buff怎么没了」：/reload 后 probe unhealthy（光环池没重建）+
+  reader sweep 连续0命中熔断（签名对不上 reload 后 Lua 态）→ keeper 乒乓静默
+- 修复：deploy_prod 重启 buffprobe+reader → OOC 恢复实证（probe healthy=True、
+  keeper T0/T1 心灵之火补挂打点复活）
+- **真遗留（战斗中补buff瞎）**：reader sweep 0 热点（v12 签名对不上 reload 后
+  Lua 态，重启无效，60min 熔断）→ 战斗中 buff 真值只剩 probe，而 probe 战斗中
+  GetAuraDataByIndex 被秘性+污染封锁（6563 帧实证边界）→ 战斗中掉 buff 无法补。
+  需专门内存考古会话修 sweep 签名——记入 castts-38 批次待办。
