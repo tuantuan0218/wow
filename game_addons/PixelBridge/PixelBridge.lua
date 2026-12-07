@@ -74,7 +74,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
-_G.PBVER = "castts-35"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "castts-36"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2263,6 +2263,73 @@ local LAB_FONT = (function()
   if type(STANDARD_TEXT_FONT) == "string" then return STANDARD_TEXT_FONT end
   return "Fonts\\FRIZQT__.TTF"
 end)()
+
+-- ══ CD 计时器（2026-12-08 用户定案：灭18 瘟疫24 拥抱30 星辰30）══════════
+-- 服务器对客户端隐藏个人 CD（castts-35 探针铁证：三通道数据层删除），
+-- 本计时器显示回执账推算值——与自动化同源同账，该服唯一可得的真值。
+-- 数据源：_G.PBSWDCD / PBSTARCD / PBMBCD（3位剩余秒）+ PBRDotSecs（DoT账）。
+-- 可拖拽，位置存 PixelBridgeDB.cdTimerPos（重登保持）。
+local cdTimer = CreateFrame("Frame", "PBCDTimerFrame", UIParent)
+cdTimer:SetFrameStrata("MEDIUM")
+cdTimer:SetHeight(22)
+cdTimer:SetWidth(360)
+cdTimer:SetPoint("TOP", UIParent, "TOP", 0, -6)
+cdTimer:EnableMouse(true)
+cdTimer:SetMovable(true)
+cdTimer:RegisterForDrag("LeftButton")
+cdTimer:SetScript("OnDragStart", cdTimer.StartMoving)
+cdTimer:SetScript("OnDragStop", function(self)
+  self:StopMovingOrSizing()
+  if PixelBridgeDB then
+    local _, _, rel, x, y = self:GetPoint(1)
+    PixelBridgeDB.cdTimerPos = { rel = rel, x = x, y = y }
+  end
+end)
+if PixelBridgeDB and PixelBridgeDB.cdTimerPos then
+  pcall(function()
+    local p = PixelBridgeDB.cdTimerPos
+    cdTimer:ClearAllPoints()
+    cdTimer:SetPoint("TOP", _G[p.rel] or UIParent, p.rel, p.x, p.y)
+  end)
+end
+local cdText = cdTimer:CreateFontString(nil, "OVERLAY")
+cdText:SetAllPoints()
+cdText:SetFont(LAB_FONT, 14, "OUTLINE")
+cdText:SetTextColor(1, 0.92, 0.35)
+cdText:SetJustifyH("CENTER")
+cdTimer:SetScript("OnUpdate", function(self, el)
+  self._t = (self._t or 0) + el
+  if self._t < 0.15 then return end
+  self._t = 0
+  local function sec(s)
+    if type(s) ~= "string" or #s ~= 3 or s == "998" or s == "999"
+        or not s:find("^%d%d%d") then return nil end
+    local v = tonumber(s)
+    if not v then return nil end
+    if v == 0 then return "✓" end
+    return tostring(v)
+  end
+  local parts = {}
+  local swd = sec(_G.PBSWDCD)
+  parts[#parts+1] = "灭" .. (swd or "?")
+  local star = sec(_G.PBSTARCD)
+  parts[#parts+1] = "星" .. (star or "?")
+  local mb = sec(_G.PBMBCD)
+  parts[#parts+1] = "心" .. (mb or "?")
+  local ds = _G.PBRDotSecs
+  if type(ds) == "string" and #ds == 6 and ds:find("^%d%d%d%d%d%d") then
+    local pain = tonumber(ds:sub(1, 2))
+    local plag = tonumber(ds:sub(3, 4))
+    local embr = tonumber(ds:sub(5, 6))
+    parts[#parts+1] = "痛" .. (pain and pain > 0 and pain or "-")
+    parts[#parts+1] = "瘟" .. (plag and plag > 0 and plag or "-")
+    parts[#parts+1] = "拥" .. (embr and embr > 0 and embr or "-")
+  else
+    parts[#parts+1] = "DoT?"
+  end
+  cdText:SetText(table.concat(parts, "  "))
+end)
+cdTimer:Show()
 
 for i, c in ipairs(CELLS) do
   local slot = c.slot or i
