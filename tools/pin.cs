@@ -1,0 +1,253 @@
+// pin.cs - 反和谐盲写环（C# 端口 of CNWoW_Patcher UncensorPinThread 语义）
+// 无限服 _forever_ Wow.exe 1.60.1.71309
+// 编译: csc /platform:x64 /optimize+ /out:pin.exe pin.cs
+using System;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+static class Pin {
+    const uint UNCENSOR_RVA = 0x84A3608u;
+    const uint SVC_RVA      = 0x84A3550u;
+    const uint SIG_RVA      = 0x30E9B3u;
+    const int  SVC_VOFF     = 0x120;
+    const int  DURATION_MS  = 900000;   // 15 分钟窗口（覆盖慢登录）
+    const int  AGE_MAX_S    = 5;
+    const int  WRITERS      = 4;
+
+    [DllImport("kernel32", SetLastError=true)] static extern IntPtr OpenProcess(uint a, bool inh, int pid);
+    [DllImport("kernel32", SetLastError=true)] static extern bool ReadProcessMemory(IntPtr h, IntPtr addr, byte[] buf, IntPtr size, out IntPtr read);
+    [DllImport("kernel32", SetLastError=true)] static extern bool WriteProcessMemory(IntPtr h, IntPtr addr, byte[] buf, IntPtr size, out IntPtr written);
+    [DllImport("kernel32", SetLastError=true)] static extern IntPtr VirtualAllocEx(IntPtr h, IntPtr addr, IntPtr size, uint type, uint prot);
+    [DllImport("kernel32", SetLastError=true)] static extern bool GetProcessTimes(IntPtr h, out long c, out long e, out long k, out long u);
+    [DllImport("kernel32")] static extern uint GetCurrentThreadId();
+
+    static IntPtr hProc;
+    static IntPtr baseAddr;
+    static byte[] zero1 = new byte[1];
+    static byte[] zero4 = new byte[4];
+    static byte[] zeroStrPtr = new byte[8];
+    static long writerCount = 0;
+    static int lastWriteErr = 0;
+    static volatile bool stop;
+    static IntPtr zeroStrAddr = IntPtr.Zero;
+
+    static ulong ReadQ(IntPtr addr) {
+        var b = new byte[8]; IntPtr r;
+        if (!ReadProcessMemory(hProc, addr, b, (IntPtr)8, out r) || r != (IntPtr)8) return 0;
+        return BitConverter.ToUInt64(b, 0);
+    }
+    static byte[] ReadBytes(IntPtr addr, int n) {
+        var b = new byte[n]; IntPtr r;
+        if (!ReadProcessMemory(hProc, addr, b, (IntPtr)n, out r)) return null;
+        return b;
+    }
+    static bool WriteBytes(IntPtr addr, byte[] b) {
+        IntPtr w; bool ok = WriteProcessMemory(hProc, addr, b, (IntPtr)b.Length, out w);
+        if (!ok) lastWriteErr = Marshal.GetLastWin32Error();
+        return ok;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+    struct MODULEENTRY32W {
+        public uint dwSize, th32ModuleID, th32ProcessID, GlblcntUsage, ProccntUsage;
+        public IntPtr modBaseAddr; public uint modBaseSize; public IntPtr hModule;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst=256)] public string szModule;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst=260)] public string szExePath;
+    }
+    [DllImport("kernel32", SetLastError=true, CharSet=CharSet.Unicode)] static extern IntPtr CreateToolhelp32Snapshot(uint flags, int pid);
+    [DllImport("kernel32", SetLastError=true, CharSet=CharSet.Unicode)] static extern bool Module32FirstW(IntPtr snap, ref MODULEENTRY32W me);
+    [DllImport("kernel32", SetLastError=true, CharSet=CharSet.Unicode)] static extern bool Module32NextW(IntPtr snap, ref MODULEENTRY32W me);
+
+    static IntPtr GetModuleBase(int pid) {
+        IntPtr snap = CreateToolhelp32Snapshot(0x18, pid);
+        if (snap == IntPtr.Zero || snap == (IntPtr)(-1)) return IntPtr.Zero;
+        var me = new MODULEENTRY32W(); me.dwSize = (uint)Marshal.SizeOf(typeof(MODULEENTRY32W));
+        IntPtr b = IntPtr.Zero;
+        if (Module32FirstW(snap, ref me)) {
+            do {
+                if (string.Equals(me.szModule, "Wow.exe", StringComparison.OrdinalIgnoreCase)) {
+                    b = me.modBaseAddr; break;
+                }
+            } while (Module32NextW(snap, ref me));
+        }
+        CloseHandle(snap);
+        return b;
+    }
+    [DllImport("kernel32")] static extern bool CloseHandle(IntPtr h);
+
+    [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+    struct PROCESSENTRY32W {
+        public uint dwSize, cntUsage, th32ProcessID;
+        public IntPtr th32DefaultHeapID;
+        public uint th32ModuleID, cntThreads, th32ParentProcessID;
+        public int pcPriClassBase;
+        public uint dwFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst=260)] public string szExeFile;
+    }
+    [DllImport("kernel32", SetLastError=true, CharSet=CharSet.Unicode)] static extern bool Process32FirstW(IntPtr snap, ref PROCESSENTRY32W pe);
+    [DllImport("kernel32", SetLastError=true, CharSet=CharSet.Unicode)] static extern bool Process32NextW(IntPtr snap, ref PROCESSENTRY32W pe);
+
+    // 不用 .NET Process.GetProcessesByName：该 API 走性能计数器路径，本机会挂死
+    static System.Collections.Generic.List<int> FindWowPids() {
+        var outl = new System.Collections.Generic.List<int>();
+        IntPtr snap = CreateToolhelp32Snapshot(0x2, 0);
+        if (snap == IntPtr.Zero || snap == (IntPtr)(-1)) return outl;
+        var pe = new PROCESSENTRY32W(); pe.dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32W));
+        if (Process32FirstW(snap, ref pe)) {
+            do {
+                if (string.Equals(pe.szExeFile, "Wow.exe", StringComparison.OrdinalIgnoreCase))
+                    outl.Add((int)pe.th32ProcessID);
+            } while (Process32NextW(snap, ref pe));
+        }
+        CloseHandle(snap);
+        return outl;
+    }
+
+    static void Log(string msg) {
+        try { System.IO.File.AppendAllText(LogPath, DateTime.Now.ToString("HH:mm:ss.fff ") + msg + "\r\n"); } catch {}
+        Console.WriteLine(msg);
+        Console.Out.Flush();
+    }
+    static string LogPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "_pin_cs.log");
+
+    static IntPtr FindZeroLiteral(IntPtr onePtr) {
+        if (onePtr == IntPtr.Zero) return IntPtr.Zero;
+        IntPtr start = (IntPtr)((long)onePtr > 0x2000 ? (long)onePtr - 0x2000 : 0x10000);
+        var win = ReadBytes(start, 0x4000);
+        if (win == null || win.Length < 16) return IntPtr.Zero;
+        long best = 0; long bestDist = long.MaxValue;
+        for (int i = 0; i + 16 <= win.Length; i++) {
+            if (win[i] != (byte)'0') continue;
+            bool ok = true;
+            for (int k = 1; k < 16; k++) if (win[i+k] != 0) { ok = false; break; }
+            if (!ok) continue;
+            if (i > 0 && win[i-1] != 0) continue;
+            long addr = (long)start + i;
+            long dist = Math.Abs((long)onePtr - addr);
+            if (dist < bestDist) { bestDist = dist; best = addr; }
+        }
+        return (IntPtr)best;
+    }
+
+    static void SvcNormalize() {
+        IntPtr svc = (IntPtr)ReadQ((IntPtr)((long)baseAddr + SVC_RVA));
+        if (svc == IntPtr.Zero) return;
+        var name = ReadBytes((IntPtr)((long)svc + 0x88), 16);
+        if (name == null) return;
+        for (int i = 0; i < 15; i++) if (name[i] != "overrideArchive"[i]) return;
+        if (zeroStrAddr == IntPtr.Zero) {
+            IntPtr one = IntPtr.Zero;
+            uint[] slots = { 0x08, 0x50, 0x118, 0x160 };
+            foreach (var s in slots) {
+                IntPtr q = (IntPtr)ReadQ((IntPtr)((long)svc + s));
+                if (q != IntPtr.Zero) {
+                    var sb = ReadBytes(q, 1);
+                    if (sb != null && sb[0] == (byte)'1') { one = q; break; }
+                }
+            }
+            IntPtr z = FindZeroLiteral(one);
+            if (z == IntPtr.Zero && one != IntPtr.Zero) {
+                z = VirtualAllocEx(hProc, IntPtr.Zero, (IntPtr)0x1000, 0x3000, 0x04);
+                if (z != IntPtr.Zero) WriteBytes(z, new byte[] { (byte)'0', 0 });
+            }
+            zeroStrAddr = z;
+            Console.WriteLine("[svc] zeroStr=" + (z == IntPtr.Zero ? "none" : "0x" + z.ToString("x")));
+        }
+        if (zeroStrAddr != IntPtr.Zero) {
+            uint[] slots = { 0x08, 0x50, 0x118, 0x160 };
+            foreach (var s in slots) WriteBytes((IntPtr)((long)svc + s), zeroStrPtr);
+        }
+        uint[] zoffs = { 0x10, 0x14, 0x18, (uint)SVC_VOFF, (uint)SVC_VOFF+4, (uint)SVC_VOFF+8 };
+        foreach (var o in zoffs) WriteBytes((IntPtr)((long)svc + o), zero4);
+    }
+
+    static void WriterLoop() {
+        IntPtr addr = (IntPtr)((long)baseAddr + UNCENSOR_RVA);
+        long n = 0;
+        while (!stop) {
+            IntPtr w;
+            if (WriteProcessMemory(hProc, addr, zero1, (IntPtr)1, out w)) Interlocked.Increment(ref writerCount);
+            else lastWriteErr = Marshal.GetLastWin32Error();
+            n++;
+        }
+    }
+
+    static void SvcLoop() {
+        while (!stop) { SvcNormalize(); Thread.Sleep(10); }
+    }
+
+    static double ProcAgeSeconds(int pid) {
+        IntPtr h = OpenProcess(0x0400, false, pid);
+        if (h == IntPtr.Zero) return -1;
+        long c, e, k, u;
+        if (!GetProcessTimes(h, out c, out e, out k, out u)) { CloseHandle(h); return -1; }
+        CloseHandle(h);
+        long now = DateTime.UtcNow.ToFileTimeUtc();
+        return (now - c) / 10000000.0;
+    }
+
+    [STAThread]
+    static void Main(string[] args) {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        int ageMax = AGE_MAX_S;
+        if (args.Length > 0 && args[0] == "--any") ageMax = int.MaxValue;
+        int forcedPid = 0;
+        if (args.Length > 1) int.TryParse(args[1], out forcedPid);
+        Log("[start] log=" + LogPath + " ageMax=" + ageMax + " forcedPid=" + forcedPid);
+        // 1) 找进程（Toolhelp32，避开 .NET 性能计数器）
+        int pid = forcedPid;
+        int rounds = 0;
+        while (pid == 0) {
+            foreach (int cpid in FindWowPids()) {
+                double age = ProcAgeSeconds(cpid);
+                if (age >= 0 && age <= ageMax) { pid = cpid; break; }
+                if (rounds % 20 == 0) Log("[watch] seen pid=" + cpid + " age=" + age.ToString("F1") + "s (too old)");
+            }
+            rounds++;
+            if (pid == 0) Thread.Sleep(100);
+        }
+        Log("[pin] candidate pid=" + pid);
+        // 2) 句柄
+        hProc = OpenProcess(0x1F0FFF, false, pid);
+        int openErr = Marshal.GetLastWin32Error();
+        Log("[pin] OpenProcess(0x1F0FFF) -> 0x" + hProc.ToString("x") + " err=" + openErr);
+        if (hProc == IntPtr.Zero) return;
+        // 3) 模块基址（重枚举，不用缓存的旧值）
+        baseAddr = IntPtr.Zero;
+        for (int i = 0; i < 160 && baseAddr == IntPtr.Zero; i++) { baseAddr = GetModuleBase(pid); if (baseAddr == IntPtr.Zero) Thread.Sleep(50); }
+        if (baseAddr == IntPtr.Zero) { Log("[pin] FAIL no module base"); return; }
+        Log("[pin] module base=0x" + baseAddr.ToString("x"));
+        // 4) sig 轮询至 .text 解密
+        bool sigOk = false;
+        var sw = Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < 2500) {
+            var sig = ReadBytes((IntPtr)((long)baseAddr + SIG_RVA), 3);
+            if (sig != null && sig.Length == 3 && sig[0] == 0x0F && sig[1] == 0x94 && sig[2] == 0xC3) { sigOk = true; break; }
+            Thread.Sleep(20);
+        }
+        if (!sigOk) { Log("[pin] SKIP sig mismatch (build changed?)"); return; }
+        Log("[pin] sig OK 0f94c3 — starting " + WRITERS + " writers");
+        // 5) zeroStrPtr 预填 0（0 是合法空指针哨兵？不行——svc 槽位要指向 "0" 字符串）
+        //    先跑一轮 SvcNormalize 拿 zeroStrAddr，再把它写进 zeroStrPtr
+        SvcNormalize();
+        if (zeroStrAddr != IntPtr.Zero) zeroStrPtr = BitConverter.GetBytes((ulong)zeroStrAddr);
+        // 6) 线程
+        var threads = new Thread[WRITERS];
+        for (int i = 0; i < WRITERS; i++) { threads[i] = new Thread(WriterLoop); threads[i].Priority = ThreadPriority.Highest; threads[i].IsBackground = true; threads[i].Start(); }
+        var svcT = new Thread(SvcLoop); svcT.IsBackground = true; svcT.Start();
+        // 7) 主循环：窗口计时
+        sw.Restart();
+        long last = 0;
+        while (sw.ElapsedMilliseconds < DURATION_MS) {
+            Thread.Sleep(10000);
+            long c = Interlocked.Read(ref writerCount);
+            Log("[pin] t+" + (sw.ElapsedMilliseconds/1000) + "s writes=" + c + " (+"
+                + (c-last) + ") lastErr=" + lastWriteErr);
+            last = c;
+        }
+        stop = true;
+        Thread.Sleep(200);
+        Log("[pin] window closed, total writes=" + Interlocked.Read(ref writerCount));
+    }
+}
