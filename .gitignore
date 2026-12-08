@@ -34,6 +34,11 @@ _bottom.png
 _*.png
 _*.py
 _*.txt
+# 豁免：常备探针（第四轮考古 2026-12-09 定案入库，_aura3=双通道对拍常备）
+!tools/_aura3.py
+# 一次性运行产物（flash_tap/hook_arm2 会重写，忽略防脏树；2026-12-09 档0-2/0-3 定案）
+flash_tap_cands.json
+gt_closures2_now.json
 # 归档区豁免（2026-12-02：archive 内的一次性探针要入库防丢失，
 # 与根目录的"临时"规则区分——已归档 = 有档案价值）
 !archive/**/_*.py
