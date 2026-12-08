@@ -49,7 +49,10 @@ CVAR_MARK = 'LoadGameCVars request dispatch'
 AGE_MAX_S = 5  # 保留：兼容旧引用；挂载策略已改由 SAFE_AGE_S 决定
 UNCENSOR_RVA = 0x84A3608
 SVC_RVA = 0x84A3550
-SLOTS = (0x08, 0x50, 0x118, 0x160)
+# ★2026-12-09 判据更正：真值槽位=+0x08/+0x50（值+默认值字符串视图），
+#   数值三元组 +0x10..+0x1B。+0x118/+0x160 活体实测是相邻对象，不参与判定
+#   （详见 _uncensor_check.py 顶注 / 上游 CNWoW_Patcher v1.24.1 写前校验）。
+SLOTS = (0x08, 0x50)
 
 k32 = ctypes.WinDLL('kernel32', use_last_error=True)
 
@@ -134,8 +137,10 @@ def uncensor_truth(pid):
         v = read_mem(h, base + UNCENSOR_RVA, 1)
         svc = read_q(h, base + SVC_RVA)
         slots = [read_cstr(h, read_q(h, svc + s), 4) for s in SLOTS] if svc else []
+        tri = read_mem(h, svc + 0x10, 12) if svc else None
         byte = v[0] if v else None
-        ok = (byte == 0) and bool(slots) and all(s == b'0' for s in slots)
+        ok = (byte == 0) and bool(slots) and all(s == b'0' for s in slots) \
+             and tri == bytes(12)
         return {'byte': byte, 'slots': [s.decode('latin1') if s else None for s in slots],
                 'ok': ok, 'base': hex(base)}
     finally:

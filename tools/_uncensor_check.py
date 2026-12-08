@@ -9,7 +9,15 @@ k32 = ctypes.WinDLL('kernel32', use_last_error=True)
 UNCENSOR_RVA = 0x84A3608
 SVC_RVA      = 0x84A3550
 SIG_RVA      = 0x30E9B3
-SLOTS        = (0x08, 0x50, 0x118, 0x160)
+# ★2026-12-09 判据更正（对齐上游 CNWoW_Patcher v1.24.1 写前校验 + 活体 dump）：
+#   71309 的 overrideArchive in-object 真值 = 值字符串视图 +0x08/+0x50（指 "1"）
+#   + 数值三元组 +0x10..+0x1B（1.0f/1/1）。+0x118/+0x160/+0x120 活体实测是相邻
+#   对象（"WDC5" + "C_1_60_1_70399"），不是字符串视图 —— 旧判据要求 4 槽全 "0"
+#   会逼着写环去改相邻对象的数据（= 出生窗口崩溃向量），已改：+0x118/+0x160
+#   只作信息展示，不参与 pass/fail。
+SLOTS        = (0x08, 0x50)          # 参与判定的真值槽位
+INFO_SLOTS   = (0x118, 0x160)       # 相邻对象（信息展示，不判定）
+TRIPLE_OFF   = 0x10                 # 数值三元组 (1.0f,1,1) → (0,0,0)
 
 k32.OpenProcess.argtypes = [wt.DWORD, wt.BOOL, wt.DWORD]
 k32.OpenProcess.restype = wt.HANDLE
@@ -115,10 +123,18 @@ def main():
                 slot_vals.append((s, q, read_cstr(h, q, 8)))
             for s, q, sv in slot_vals:
                 print(f'  slot {s:#04x} -> {q and hex(q) or 0} str={sv}')
+            tri = read_mem(h, svc + TRIPLE_OFF, 12)
+            triple_zero = bool(tri) and tri == bytes(12)
+            print(f'  triple {TRIPLE_OFF:#04x} -> {tri.hex(" ") if tri else None}'
+                  f'  ({"已归零" if triple_zero else "期望 00000000 00000000 00000000"})')
+            for s in INFO_SLOTS:
+                q = read_q(h, svc + s)
+                print(f'  info {s:#04x} -> {q and hex(q) or 0} str={read_cstr(h, q, 8)}'
+                      f'  （相邻对象，不判定）')
         else:
             print('  [!] svc 不是 overrideArchive —— 偏移/版本可能变了')
         byte_ok = bool(val) and val[0] == 0
-        slots_ok = bool(slot_vals) and all(sv == b'0' for _, _, sv in slot_vals)
+        slots_ok = bool(slot_vals) and all(sv == b'0' for _, _, sv in slot_vals) and triple_zero
         print()
         print(f'判定: 默认值字节={"0" if byte_ok else "非0"}'
               f' svc槽位={"全0" if slots_ok else "有非0/读不到"}')

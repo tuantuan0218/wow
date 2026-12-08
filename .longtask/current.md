@@ -20,7 +20,11 @@ WoW 71309 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → 
   **LoadGameCVars**（出生后 ~26s，relog 会再读），非「出生 1-2µs 读走」。
   → ①重登会重读，已进世界进程挂写环+重登即可修；②写环只需在首读前就位；
   ③出生 0-9s 是崩溃区（3 次崩溃全在出生挂后 3-9s），别去。
-- **已落地**：pin.cs 三缺陷修复+12s 自闸+`--force`（13312B，活体 err=0）；
+- **已落地**：pin.cs 三缺陷修复+12s 自闸+`--force`（活体 err=0）；
+  **01:2x 对齐上游 CNWoW_Patcher v1.24.1（12-08 官方修同一崩溃类）**：槽位/三元组
+  写前校验（71309 的 +0x118/+0x160/+0x120 是相邻对象，活体 dump 实锤，不再写）+
+  writer 硬化（64 连败退出+探活）+ 相邻对象按原字节精确还原；判据改为
+  「byte=0 + 0x08/0x50="0" + 三元组 0x10=0」（20/20 采样稳定，不再碰相邻对象）；
   watcher 重写（发现即挂防错过首读 + startup_covered 改按 General.log
   LoadGameCVars 真证据 + screen_ok=ok∧cov∧pin_alive）；deploy_prod 摘掉
   UNCENSOR_ALLOW_BIRTH 门槛；stop 旗标已清（备份 .longtask/backups/）。
