@@ -1080,3 +1080,4 @@
 
 ## 2026-12-09 用户授权推送（「传」）
 - 推送 origin/buff-keeper-truth-relayer，推前实测计数与头部 commit 记录如下，推后以 rev-list 计数=0 为验收。
+- **推送完成**：d6dbfd1..d4a8069，exit 0；推后 rev-list 计数=0（以实跑为准）。GitHub 提示 l2_fast_71309_cands.npz 79.6MB 超 50MB 建议（仅 warning，已推成功，无 LFS 需求暂不动）。
