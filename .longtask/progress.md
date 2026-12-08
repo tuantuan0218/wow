@@ -1059,3 +1059,13 @@
 - **待用户拍板**：①开拍卖行实测 v0.4.0（预期分帧秒级、不再冻结）；②GUGU 64MB scans 瘦身
   （只能游戏关闭时做——运行中改盘会被内存态 logout 覆盖）；③GUGU TrimPriceCache/StorageSize
   2 行防御性加固（huge 饱和值+NaN 守卫；第三方代码未动）；④goal 线程 paused 需用户 /goal resume。
+
+## 2026-12-09 第四轮代码库考古（docs/代码库考古与增量对账-20261209.md）
+- **基线**：HEAD=b1ca77f，697 提交；delta=445(2b55751)→697 共 252 提交（12-02→12-09）。单作者 697 tuantuan0218，无 PR 流程（shortlog -sn HEAD 实测）。
+- **方法**：三轮旧审计逐条对账 + 两路只读 subagent（文档层/tools 依赖层）+ 本机实测。TrinityCore-3.3.5 未跟踪（vendor），已排除。
+- **delta 大事**：S9=AH套利链+CLIENT_BYPASS_STACK 定案；S10=longtask v2 工作流(1cedeb1)+CD真值终审(castts 回执链唯一真值 79bbd01)+rotator v3 预装+dot_autopress 本地证据闸(9c5f859)+反和谐自研栈终态(pin 接力+UncensorStatus)+AHDriver v0.4.0 分片。
+- **对账结论**：0b-A-0 COMBAT 双 bug=整通道换道 probe（非修复）；keeper 停摆已推翻（12-05 重启+12-08 修复，log 实证）；档0-1 urgent 死分支重构消失；.tmp_v3_tc2 已删。仍欠：SWEEP_EVERY/cold_slots/verify_*断链(实测 ImportError)/~92 孤儿探针(跟踪89+未跟踪3)/D类8件死脚本/文档债。
+- **被推翻**：①「色块 HP==0 死亡门禁唯一活路」→三重失效（12-02 品红锚0像素+ mss 后台抓不到 + 04:42重登后 1025 行日志零 HP/mana 读数，死亡源=probe BPState v9）；keeper.grid_dead_check 恒 None(fail-open)，色格协议整体进入退役评估（档2-1，需用户定案）。②「reader 兜底」→熔断实证（每10s sweep 0 命中日志），v12 产线退役评估（档2-2，前提=补 probe 崩溃重启实测）。
+- **新增包袱**：247 提交未推送（恶化，第一优先）；.gitignore `_*.py` 吞 4 个活跃文件(_drive_login/_verify_v46/_uncensor_check/_aura3)；_research/cnwow_patcher=已回滚路线参照(有意保留)；PBSlot/SlotDump/CDVProbe 零消费者插件复发。
+- **产物**：docs/代码库考古与增量对账-20261209.md（档0-3 分级清单，每项带证据/依赖检查/风险）。
+- **待用户拍板**：推 247 提交、gitignore 白名单、v4-swap-base 删除、TrinityCore/_incoming 去留、色格+reader 退役立项、零消费者插件处置。
