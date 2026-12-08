@@ -289,7 +289,7 @@ def main():
     if worst != 'OK':
         print('    （只有 OK 可进产线；RISK/UNVERIFIED 需先用 strlen 式零副作用流程实测）')
     # 退出码语义：0=OK 可进产线；2=判据性失败（RISK/UNVERIFIED）；
-    # 3=NOT-FOUND（= 没进世界/表中无此键，非判据失败——verify_chain 等上游勿当致命错）
+    # 3=NOT-FOUND（= 没进世界/表中无此键，非判据失败——上游勿当致命错；原 verify_chain 已归档）
     sys.exit(0 if worst == 'OK' else (3 if worst == 'NOT-FOUND' else 2))
 
 

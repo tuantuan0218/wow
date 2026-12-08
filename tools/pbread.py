@@ -83,7 +83,7 @@ class GlobalReader(MemReader):
         （表现为 present 恒空而非报错，勿误判成数据系统坏）。
         require_main_vm=True 时额外要求 gt 里能命中主 VM 标记键之一
         （UnitHealth/CastSpellByID/RunScript——登录 glue VM 只有 strfind/forceinsecure），
-        找不到返回 None 并打印原因。verify_chain/wait_ready 的就绪判据建议用它。"""
+        找不到返回 None 并打印原因。就绪判据建议用它（原 verify_chain 已归档 archive/tools_probes/retired_20261209/）。"""
         import time as _t
         for rva in _ANCHOR_RVAS:
             cand = self.q(self.BASE + rva)

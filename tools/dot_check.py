@@ -61,7 +61,7 @@ def parse_dotsecs(s):
 def bpstate_fields(s):
     """解析 BPState → dict 或 None。
     ★复用 buffprobe_live.parse_bpstate（防两处漂移，仓已踩过此坑：
-      verify_dot 复用 pixelbridge.parse_dotsecs 同一教训）。
+      pixelbridge.parse_dotsecs 的教训，verify_dot 已归档 archive/tools_probes/retired_20261209/）。
       支持 v9 与 v10；v10 额外带 tseen / tgtdots / has_target。
     """
     try:
