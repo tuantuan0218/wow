@@ -108,6 +108,30 @@ NINE_MIN_IDLE = 1.6    # nxt 连续为 0 的持续门（原值保留）
 
 STALE_SEC = 3.0        # state 落后墙钟超过此值 → 视为不可用（probe 挂了/读图中）
 COOLDOWN = 1.2         # 单键最小间隔（<GCD，实际节奏由 nxt 变化驱动）
+# ★本地证据 GCD 闸（2026-12-09 latency_audit 实测：战斗中 PBGCD 不可靠——
+#   CLEU 自施法事件撞机密值 → gcdUntil 不更新 → PBGCD 恒 0 → fail-open
+#   盲按率 64.7%。改用本地事实：①任意成功回执（账上账/MB/星/灭回执）
+#   = 该次施法开启了一个 GCD → 其后 LOCAL_GCD_AFTER_OK 内不按任何键；
+#   ②CD 类拒绝 = GCD/CD 活跃的直接证据 → 该技能 REJECT_RETRY_FLOOR 内
+#   不重按（痛无个人 CD，其拒绝即全局 GCD 证据）。全部来源=本地日志
+#   事实，零游戏 API，战斗中可靠（SUCCEEDED 回执账已实证可用）。
+LOCAL_GCD_AFTER_OK = 1.75   # 成功回执（按压时刻 pts）→ 全局闸到 pts+此值
+REJECT_RETRY_FLOOR = 1.3    # CD 类拒绝 → 该技能重按下限（后移 1.3s）
+REJECT_GLOBAL_FLOOR = 1.45  # GCD 证据类拒绝 → 全局闸后移（见下）
+# ★GCD 证据类技能（2026-12-09 修后二战实测：盲按率仍 63.7%，痛 88%——
+#   GCD 起点多为观测不到的施法（鞭子/keeper/手动），各技能各自 1.3s 循环
+#   撞同一个 GCD。这些技能无个人 CD（或个人 CD 由插件回执账管着，点名
+#   时必已就绪）→ 它们的 CD 类拒绝 = GCD/引导活跃的全局证据：
+#   任何一次被拒后 1.45s 内所有技能都不按（跨技能串行化，每 GCD 至多
+#   1 次盲按，不再重复撞）。
+REJECT_GCD_EVIDENCE_IDS = (589, 2944, 15286, FILL_PRESS_ID)
+CHANNEL_BUSY_FLOOR = 2.6    # 「另外一个动作正在进行中」（引导/读条）→ 更长全局闸
+# ★心爆个人 CD 闸（2026-12-09 latency_audit 修后二战实测：34:15-23 连续
+#   6 按全被拒——插件 mb 账没跟上时每 1.5s 重试一次，5.5s CD 面前白按 4 次。
+#   成功回执（PBRMBCAST 增量）已知施法时刻 → 直接压满整个 CD：
+#   floor = pts + clamp(PBRMBCD_LEARN,3,8) + MB_CD_EPS（与插件 cdEps 同源）。
+MB_CD_FALLBACK = 5.5        # 学习值不可读时的先验（用户二次确认实值）
+MB_CD_EPS = 0.4             # 释放余量（与 PBRotate v16 cdEps 同值）
 VERIFY_SEC = 3.0       # DoT 按键后账确认窗口（超时打 [?]）
 MB_PENDING_SEC = 1.8   # 心爆无账可确认：只盖住 GCD(1.5s)+施法+读延迟，不拖慢节奏
 # ★失败退避（2026-12-04 增量94）：04:19 实测连按 9 次痛全部未上账，而法力
@@ -168,14 +192,14 @@ def read_cd_globals(gr_box):
     gr 未建（read_ledger 失败/游戏未找到）→ 全 None，不自行建句柄
     （避免双读者竞争）；读异常同样全 None，消费方按不可判处理。
     返回 (star_left 秒 or None, PBRMBCAST 计数 or None, PBGCD 秒 or None,
-          swd_left 秒 or None, diag dict)。
+          swd_left 秒 or None, diag dict, mb_learn 秒 or None)。
     ★PBSTARCD 复用 cd_channel.parse_cd3 语义：998/999/--/非 3 位 → None；
       PBRMBCAST：v16 插件 /reload 前恒 None，绝不当 0 计失败；
       PBGCD：GCD 剩余整秒（星9/填0 按压门——03:11:45 三连「还没有准备好」
       实锤：星辰就绪但按压落进 GCD 被吞，30s 大招白丢）。"""
     gr = gr_box[0]
     if gr is None:
-        return None, None, None, None, {}
+        return None, None, None, None, {}, None
     try:
         sc = gr.read_string('PBSTARCD')
         star = None
@@ -190,6 +214,14 @@ def read_cd_globals(gr_box):
         if wd and str(wd).isdigit() and len(str(wd)) == 3 \
                 and str(wd) not in ('998', '999'):
             swd = int(wd)
+        # ★2026-12-09 心爆个人 CD 闸：v17-mblearn 学习值（castts-33 导出，
+        #   string "%.1f" 格式——read_number 只认 tt=3 必须走 read_string），
+        #   成功回执后压满整个 CD 用（见 mb_cd_floor）。
+        try:
+            _mls = gr.read_string('PBRMBCD_LEARN')
+            mb_learn = float(_mls) if _mls else None
+        except (TypeError, ValueError):
+            mb_learn = None
         diag = {}
         for dk in ('PBUIERR', 'PBMBFAIL'):
             try:
@@ -197,9 +229,9 @@ def read_cd_globals(gr_box):
             except Exception:
                 diag[dk] = None
         return (star, (int(n) if isinstance(n, (int, float)) else None),
-                gcd, swd, diag)
+                gcd, swd, diag, mb_learn)
     except Exception:
-        return None, None, None, None, {}
+        return None, None, None, None, {}, None
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -231,6 +263,40 @@ REJECT_TARGET = ('无效的目标', '你没有目标', 'target', '目标已经�
 REJECT_DEAD = ('你死了', '你已经死亡', '你已死亡')
 REJECT_MOVING = ('移动', 'moving')
 REJECT_INTERRUPT = ('被打断', 'interrupt')
+
+
+def gcd_blocked(skill, gcd_left):
+    """★全技能 GCD 门（2026-12-09，原门只盖星/填/灭）：latency_audit 基线
+    盲按率 38.5%（心爆 50%/瘟疫 60%/拥抱 57%/痛 39%）——插件侧 gcdActive()
+    战斗中撞机密值被 pcall 吞 → 误判非 GCD 照样点名 → 127ms 被拒连按。
+    PBGCD 是事件驱动真值（PixelBridge 自施法 gcdUntil=now+1.5 逐拍导出，
+    floor(g+0.999) 保证 >0 直到真结束）→ 门扩到所有按键。
+    gcd_left=None（读不到）→ fail-open 放行（与 keeper 蓝门同语义）。
+    ★2026-12-09 修后实测定正：战斗中 CLEU 参数机密 → gcdUntil 不更新 →
+    PBGCD 恒 0 → 本门战斗中形同虚设（修后首战盲按率 64.7%）。真闸在
+    press_gated（本地证据闸）。本门保留：脱战/事件可达时仍先拦一拍。"""
+    return bool(skill) and isinstance(gcd_left, int) and gcd_left > 0
+
+
+def press_gated(skill, now, cd_floor, local_gcd_until):
+    """★本地证据闸（纯函数，可单测）：
+    · 任意成功施法回执后 LOCAL_GCD_AFTER_OK 内不按任何键（该施法开了 GCD）；
+    · CD 类拒绝后 REJECT_RETRY_FLOOR 内不按该技能（服务器明确说了没准备好）。
+    证据全部来自本地日志事实（账上账/回执增量/UIERR 文本），零战斗中被
+    封锁的 API。无证据时（cd_floor 空、local_gcd_until 过去）恒放行。"""
+    if now < local_gcd_until:
+        return True
+    return now < cd_floor.get(skill, 0.0)
+
+
+def mb_cd_floor(pts, mb_learn):
+    """★心爆个人 CD 闸（纯函数）：成功回执按压时刻 pts → 重按下限。
+    clamp(PBRMBCD_LEARN, 3, 8) + MB_CD_EPS；学习值不可读 → 先验 5.5。"""
+    if isinstance(mb_learn, (int, float)) and mb_learn > 0:
+        cd = min(8.0, max(3.0, float(mb_learn)))
+    else:
+        cd = MB_CD_FALLBACK
+    return pts + cd + MB_CD_EPS
 
 
 def classify_reject(msg):
@@ -335,7 +401,7 @@ def parse_diag(diag):
 
 
 def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
-           star_left=None, swd_left=None, swd_ok=True):
+           star_left=None, swd_left=None, swd_ok=True, idle_gate=None):
     """纯函数：→ (action 或 None, reason)。action = 技能ID（589/2944/15286/8092）
     或伪 id（9009=按9星辰 / 9000=按0填充）。
 
@@ -376,8 +442,11 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
     nx = int(nxt) if isinstance(nxt, (int, float)) else None
     if not nx:
         # ★规则C v2（2026-12-08）：星辰（键9）优先于填充（键0）。
-        #   持续门不变：nxt==0 ≥ NINE_MIN_IDLE 排除 GCD 闪现。
-        if nxt_zero_for >= NINE_MIN_IDLE:
+        #   ★2026-12-09 门动态化：调用方按 PBGCD 传 idle_gate——GCD 真结束
+        #   （PBGCD==0）→ 0.4s（> 插件 TICK 0.25s，让插件先机会重新点名，
+        #   防星辰抢在 DoT 刷新前按下=优先级倒挂）；PBGCD 不可读 → None
+        #   → 回落 NINE_MIN_IDLE=1.6s 纯时间门兜底。
+        if nxt_zero_for >= (idle_gate if idle_gate is not None else NINE_MIN_IDLE):
             # ★2026-12-08 v4：可读信号优先于盲按引导（06:18 实战卡点：
             #   灭 None-bootstrap 死占名额，星辰可读就绪整场轮不到）。
             #   顺序：灭可读就绪 → 星辰可读就绪 → 灭盲按引导(带闸) → 填充。
@@ -461,6 +530,9 @@ def main():
     blind_wait = {STAR_PRESS_ID: 5.0, SWD_PRESS_ID: 5.0}
     blind_cap = {STAR_PRESS_ID: 30.0, SWD_PRESS_ID: 18.0}
     fg_logged = [False]           # 前台跳过提示去重（02:34:15-22 刷屏修复）
+    # ★本地证据 GCD 闸（2026-12-09）：全局闸截止墙钟 + 各技能重按下限。
+    local_gcd_until = [0.0]       # 任意成功回执后 pts+LOCAL_GCD_AFTER_OK
+    cd_floor = {}                 # sid → CD 类拒绝后的重按下限墙钟
 
     # ★2026-12-08 死亡可观测（本次实战 dot_autopress 静默消失、err.log 空的教训）：
     #   ①未捕获异常不再只进 stderr（GBK 环境可能吞掉），同步落 LOG+时间戳
@@ -483,7 +555,7 @@ def main():
             break
         st = read_state()
         dotsecs, nxt, _harm = read_ledger(gr_box)
-        star_left, mbcast, gcd_left, swd_left, diag = read_cd_globals(gr_box)
+        star_left, mbcast, gcd_left, swd_left, diag, mb_learn = read_cd_globals(gr_box)
         uierr_n, uierr_msg, mbfail_n, mbfail_sid = parse_diag(diag)
         now = time.time()
         # nxt 连续为 0 的时长（用于区分「GCD 中」与「真的无技能可打」）
@@ -494,15 +566,17 @@ def main():
             zero_since[0] = now
         zero_for = (now - zero_since[0]) if zero_since[0] else 0.0
 
+        # ★规则C门动态化（2026-12-09 latency_audit 基线：填充门值中位 1.9s/
+        #   max 5.5s，>2s 26 次——PBGCD 可读时 1.6s 固定门纯属多等）。
+        #   PBGCD==0（GCD 真结束）→ 门降 0.4s；不可读/仍 >0 → 1.6s 兜底。
+        idle_gate = 0.4 if (isinstance(gcd_left, int) and gcd_left == 0) else None
         skill, why = decide(st, dotsecs, nxt, now=now, nxt_zero_for=zero_for,
                             star_left=star_left, swd_left=swd_left,
-                            swd_ok=now >= swd_stall_until[0])
-        # ★星辰/填充 GCD 门：按压落进 GCD = 被客户端吞（03:11:45/03:14:35
-        #   「还没有准备好」实锤，星辰 30s 大招白丢）。PBGCD>0 → 等下一拍。
-        #   gcd_left=None（读不到）→ fail-open 照按（与 keeper 蓝门同语义）。
-        if skill in (STAR_PRESS_ID, FILL_PRESS_ID, SWD_PRESS_ID) \
-                and isinstance(gcd_left, int) and gcd_left > 0:
-            skill, why = None, f'GCD 剩 {gcd_left}s，星辰/填充/灭按压推迟→ 等'
+                            swd_ok=now >= swd_stall_until[0],
+                            idle_gate=idle_gate)
+        # ★全技能 GCD 门：PBGCD>0 → 推迟一拍，零盲按（见 gcd_blocked）。
+        if gcd_blocked(skill, gcd_left):
+            skill, why = None, f'GCD 剩 {gcd_left}s → 按压推迟一拍→ 等'
         # ★心爆降频：连续按 8 无回执 ≥ MB_STALL_AFTER → 暂停点名（可观测）
         if skill == 8092 and now < mb_stall_until[0]:
             why = f'心爆降频中（剩 {mb_stall_until[0]-now:.0f}s，连续无回执）→ 跳过'
@@ -535,12 +609,16 @@ def main():
             if seg >= 0 and trio and trio[seg] > 0:
                 log(f'  [OK] {SKILL_KEY[sid][1]} 已上账 {trio[seg]}s')
                 fail_streak[0] = 0        # 能上账 = 按键链路正常
+                local_gcd_until[0] = max(local_gcd_until[0],
+                                         pts + LOCAL_GCD_AFTER_OK)
                 del pending[sid]
             elif (sid == STAR_PRESS_ID and star_left is not None
                   and isinstance(rcpt, tuple) and rcpt[0] == 's'
                   and star_left >= rcpt[1] + 5):
                 # ★星辰回执：PBSTARCD 跳涨（施法前 ≤2s → 施法后 ≈30）
                 log(f'  [OK] 星辰碎片 回执（剩 {star_left:.0f}s）')
+                local_gcd_until[0] = max(local_gcd_until[0],
+                                         pts + LOCAL_GCD_AFTER_OK)
                 del pending[sid]
             elif (sid == SWD_PRESS_ID and swd_left is not None
                   and isinstance(rcpt, tuple) and rcpt[0] == 'w'
@@ -548,6 +626,8 @@ def main():
                 # ★灭回执：PBSWDCD 跳涨（施法前 ≤2s → 施法后 ≈18）
                 log(f'  [OK] 暗言术：灭 回执（剩 {swd_left:.0f}s）')
                 fail_streak[0] = 0
+                local_gcd_until[0] = max(local_gcd_until[0],
+                                         pts + LOCAL_GCD_AFTER_OK)
                 del pending[sid]
             elif (sid == SWD_PRESS_ID and swd_left is not None
                   and rcpt is None):
@@ -557,12 +637,16 @@ def main():
                 log(f'  [OK] 暗言术：灭 账已建立（剩 {swd_left:.0f}s）')
                 fail_streak[0] = 0
                 blind_wait[SWD_PRESS_ID] = 5.0   # 建账成功 → 退避复位
+                local_gcd_until[0] = max(local_gcd_until[0],
+                                         pts + LOCAL_GCD_AFTER_OK)
                 del pending[sid]
             elif (sid == STAR_PRESS_ID and star_left is not None
                   and rcpt is None):
                 # ★星辰建账确认（镜像灭）：按压时 998/None，账出现=落地+建账
                 log(f'  [OK] 星辰碎片 账已建立（剩 {star_left:.0f}s）')
                 blind_wait[STAR_PRESS_ID] = 5.0   # 建账成功 → 退避复位
+                local_gcd_until[0] = max(local_gcd_until[0],
+                                         pts + LOCAL_GCD_AFTER_OK)
                 del pending[sid]
 
             elif (sid == 8092 and mbcast is not None
@@ -573,6 +657,12 @@ def main():
                 log('  [OK] 心灵震爆 回执（PBRMBCAST 增量）')
                 fail_streak[0] = 0
                 mb_fail_streak[0] = 0
+                local_gcd_until[0] = max(local_gcd_until[0],
+                                         pts + LOCAL_GCD_AFTER_OK)
+                # ★个人 CD 闸：压满学习 CD，插件 mb 账滞后时不再每 1.5s 空按
+                _mfl = mb_cd_floor(pts, mb_learn)
+                if _mfl > cd_floor.get(8092, 0.0):
+                    cd_floor[8092] = _mfl
                 del pending[sid]
             elif reject_reason(SKILL_KEY[sid][1], rcpt, uierr_n, uierr_msg,
                                mbfail_n, mbfail_sid):
@@ -591,6 +681,17 @@ def main():
                 if is_cd_rejection(_why):
                     if sid == 8092:
                         mb_rejected_at[0] = time.time()
+                    # ★本地证据闸：CD 类拒绝 → 该技能 1.3s 内不重按
+                    # （服务器明确说了没准备好，127ms 连按刷屏的根源）；
+                    # GCD 证据类（无个人 CD）被拒 → 全局闸 1.45s：
+                    # 跨技能不再撞同一个 GCD（见 REJECT_GCD_EVIDENCE_IDS）。
+                    cd_floor[sid] = time.time() + REJECT_RETRY_FLOOR
+                    if sid in REJECT_GCD_EVIDENCE_IDS:
+                        # 引导/读条占用比 GCD 长（鞭子 ~3s）→ 单独加长
+                        _gfloor = (CHANNEL_BUSY_FLOOR
+                                   if '另外一个动作' in _why else REJECT_GLOBAL_FLOOR)
+                        local_gcd_until[0] = max(local_gcd_until[0],
+                                                 time.time() + _gfloor)
                     # 冷却类 = 真实约束 → 让 blind 退避接管（下一步会翻倍）
                     if sid in (STAR_PRESS_ID, SWD_PRESS_ID):
                         blind_wait[sid] = min(blind_cap[sid], blind_wait[sid] * 2)
@@ -644,6 +745,9 @@ def main():
                         log(f'  [拒] 心灵震爆 被拒：{_why}')
                         if is_cd_rejection(_why):
                             mb_rejected_at[0] = time.time()
+                            # ★本地证据闸：CD 类拒绝 → 心爆 1.3s 内不重按
+                            #   （25:19-25:22 连按 4 次全被拒的根源）
+                            cd_floor[8092] = time.time() + REJECT_RETRY_FLOOR
                             log('  [·] 冷却类拒绝 → 记为 CD 下界证据，不计失败')
                         elif is_transient_rejection(_why):
                             log('  [·] 瞬态拒绝（打断/移动/GCD）→ 下一拍直接重试')
@@ -713,6 +817,19 @@ def main():
         _blind = (skill in (STAR_PRESS_ID, SWD_PRESS_ID)
                   and (star_left if skill == STAR_PRESS_ID else swd_left) is None)
         _cd_needed = blind_wait.get(skill, 5.0) if _blind else COOLDOWN
+        # ★本地证据闸（2026-12-09）：成功回执后 1.75s 全局不按；CD 类拒绝后
+        #   1.3s 该技能不重按。战斗中 PBGCD 不可靠（CLEU 机密 → gcdUntil
+        #   停更），本地事实是唯一可靠闸。闸激活时用独立 reason（去抖后
+        #   只打一行），不复盖后续点名行。
+        if skill and press_gated(skill, time.time(), cd_floor,
+                                 local_gcd_until[0]):
+            _why = (f'本地GCD闸（成功回执后 {LOCAL_GCD_AFTER_OK}s / '
+                    f'拒绝重按底 {REJECT_RETRY_FLOOR}s）→ 等')
+            _sig = re.sub(r'[0-9.]+', 'N', _why)
+            if _sig != last_reason:
+                log('  · ' + _why)
+                last_reason = _sig
+            skill = None
         if skill and time.time() - last_press.get(skill, -1e18) >= _cd_needed \
                 and skill not in pending:      # 上账确认中不重按
             if time.time() < backoff_until[0]:

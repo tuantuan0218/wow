@@ -991,3 +991,33 @@
   完整重登（/logout+_drive_login）→ check exit 0、startup_covered/screen_ok=true。
 - **铁律升级**：不要收窄写集。上游 v1.24.1 的「写前校验三元组」守卫在 71309 登录期
   或许可用，但**本机构建以视觉验证过的全量写集为准**；改写集必须过用户视觉确认。
+
+## 2026-12-09 03:1x-04:1x 一键宏 CD 判断滞后修复（用户报「明明已经冷却了还在按」）
+- **量化先行**（advisory 纠偏：先测后改）：新增 tools/latency_audit.py。
+  修前基线：盲按 449/1166=38.5%（心爆 50%/瘟疫 60%/拥抱 57%/痛 39%）；
+  <800ms 连击 70；填充门值中位 1.9s/max 5.5s。
+- **修复 1（PBGCD 门扩全技能 + idle_gate 动态 0.4s）**：dot_autopress.py。
+  修后首战实测盲按率反升 64.7% + 0 条「GCD 剩」推迟行 → **实锤战斗中 PBGCD
+  不可靠**（CLEU 自施法事件参数机密 → gcdUntil 不更新 → 恒 0 → fail-open）。
+  推翻「PBGCD 事件驱动真值」的战前判断（advisory 也错了，实测打脸）。
+- **修复 2（本地证据闸 press_gated）**：成功回执 → 全局闸 pts+1.75s；CD 类拒绝 →
+  该技能 1.3s；GCD 证据类（589/2944/15286/填充）被拒 → 全局 1.45s 串行化；
+  「另外一个动作正在进行中」→ 2.6s。零游戏 API，纯本地日志事实。
+  修后毫秒节拍（latency_press.jsonl）：重按间隔 1550-1690ms 证据驱动，
+  127ms 连发消失（fix3 段 <800ms 连击 12 → fix4 样本 0）。
+- **修复 3（心爆个人 CD 闸 mb_cd_floor）**：修后二战实测 34:15-23 连续 6 按全拒
+  （插件 mb 账滞后时每 1.5s 空按 5.5s CD）→ 成功回执后压满
+  clamp(PBRMBCD_LEARN,3,8)+0.4s。坑：PBRMBCD_LEARN 是 "%.1f" 字符串，
+  read_number 只认 tt=3 恒 None → 必须 read_string+float。
+- **修复 4（规则C门动态化）**：PBGCD==0 → idle_gate=0.4s（>TICK 0.25s 防星辰
+  抢在插件重新点名前按下）；不可读 → 1.6s 兜底。填充/星辰门值中位 0.9s。
+- **误读教训**：秒级日志的 [PRESS]/[拒] 对表会得出假矛盾（拥抱 :53.25 拒后
+  :54.12"再按"——实为 :54.602，cd_floor 闸工作正常）→ 毫秒级对表用
+  latency_press.jsonl，别用 1s 粒度日志。
+- **新发现（未修，已记 current.md）**：①插件 gcdActive() 战斗中失效（需
+  PBRotate 改 SUCCEEDED-based lastSelfCastT + 用户 /reload）；②UIERR 归因
+  噪声（03:52:33 实锤：按键没进游戏走 3s 超时，随后 131ms「被拒」疑似用户
+  手动错误误归属）；③战斗中 [?] 从不触发退避（backoff 在 _ooc 分支内）。
+- **验证**：pytest 176 绿（+8 新用例）/ preflight 6 绿 / prod_status 全绿 /
+  4 次 deploy_prod dot_autopress 均备份+ALIVE+pid 实证（20828）。
+  产物：tools/latency_audit.py、_post_fix{2,3,4}_segment.log（分段对比证据）。

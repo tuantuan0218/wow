@@ -319,3 +319,84 @@ def test_transient_rejection_flag():
     assert da.is_transient_rejection(da.classify_reject('不能在移动中实施该动作'))
     assert da.is_transient_rejection(da.classify_reject('法术还没有准备好。'))
     assert not da.is_transient_rejection(da.classify_reject('法力值不足'))
+
+
+# ══ 2026-12-09 CD 判断滞后修复（latency_audit 基线盲按 38.5%）══════════
+
+def test_gcd_gate_covers_all_skills():
+    """全技能 GCD 门：gcd_left>0 一律推迟（原门只盖星/填/灭 → 心爆盲按 50%）。"""
+    for skill in (589, 2944, 15286, 8092, da.STAR_PRESS_ID,
+                  da.FILL_PRESS_ID, da.SWD_PRESS_ID):
+        assert da.gcd_blocked(skill, 1), f'skill={skill} 应被 GCD 门拦下'
+        assert da.gcd_blocked(skill, 2)
+    # 放行情形：GCD 真结束 / 读不到（fail-open）/ 无技能
+    assert not da.gcd_blocked(589, 0)
+    assert not da.gcd_blocked(8092, None)      # fail-open
+    assert not da.gcd_blocked(None, 3)
+    assert not da.gcd_blocked(589, '1')        # 非整数读数 → 不可判 → 放行
+
+
+def test_idle_gate_dynamic_ready_after_gcd():
+    """GCD 真结束（PBGCD==0 → idle_gate=0.4s）→ nxt=0 仅 0.5s 即可按星辰。
+
+    旧固定门 1.6s：填充门值中位 1.9s / max 5.5s（latency_audit C 段）。"""
+    skill, why = da.decide(base_state(), dotsecs='172300', nxt=0,
+                           nxt_zero_for=0.5, star_left=0, idle_gate=0.4)
+    assert skill == da.STAR_PRESS_ID, why
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=0.5, star_left=5, swd_left=10,
+                           idle_gate=0.4)
+    assert skill == da.FILL_PRESS_ID, why      # 星辰未就绪、灭在 CD → 填充
+    skill, why = da.decide(base_state(), dotsecs='172300', nxt=0,
+                           nxt_zero_for=0.5, star_left=0, swd_left=0,
+                           idle_gate=0.4)
+    assert skill == da.SWD_PRESS_ID, why       # 灭就绪优先于星辰（v4 顺序）
+
+
+def test_idle_gate_fallback_when_gcd_unreadable():
+    """PBGCD 不可读（idle_gate=None）→ 回落 1.6s 固定门兜底，行为不变。"""
+    skill, why = da.decide(base_state(), dotsecs='172300', nxt=0,
+                           nxt_zero_for=0.5, star_left=0, idle_gate=None)
+    assert skill is None, why
+    skill, _ = da.decide(base_state(), dotsecs='172300', nxt=0,
+                         nxt_zero_for=1.7, star_left=0, idle_gate=None)
+    assert skill == da.STAR_PRESS_ID
+
+
+def test_press_gated_local_evidence():
+    """本地证据闸：成功回执后 1.75s 全局不按；CD 类拒绝后 1.3s 该技能不重按。
+
+    依据（latency_audit 修后首战实测定正）：战斗中 PBGCD 不可靠
+    （CLEU 机密 → gcdUntil 停更 → 恒 0），本地事实是唯一可靠闸。"""
+    floor = {589: 100.0 + da.REJECT_RETRY_FLOOR}
+    # 全局闸：成功回执后 1.0s（< 1.75）→ 任何技能都拦
+    assert da.press_gated(2944, 101.0, {}, 100.0 + da.LOCAL_GCD_AFTER_OK)
+    # 全局闸已过 → 放行
+    assert not da.press_gated(2944, 102.0, {}, 100.0 + da.LOCAL_GCD_AFTER_OK)
+    # 无任何证据 → 放行
+    assert not da.press_gated(589, 50.0, {}, 0.0)
+    # 技能级闸：589 被拒后 1.0s（< 1.3）→ 只拦 589，不拦 2944
+    assert da.press_gated(589, 101.0, floor, 0.0)
+    assert not da.press_gated(2944, 101.0, floor, 0.0)
+    # 闸过期 → 放行
+    assert not da.press_gated(589, 102.0, floor, 0.0)
+
+
+def test_mb_cd_floor_learned():
+    """心爆个人 CD 闸：学习值夹逼 [3,8] + eps；不可读 → 先验 5.5。"""
+    assert da.mb_cd_floor(100.0, 5.5) == 100.0 + 5.5 + da.MB_CD_EPS
+    assert da.mb_cd_floor(100.0, None) == 100.0 + da.MB_CD_FALLBACK + da.MB_CD_EPS
+    assert da.mb_cd_floor(100.0, 2.0) == 100.0 + 3.0 + da.MB_CD_EPS   # 下夹
+    assert da.mb_cd_floor(100.0, 20.0) == 100.0 + 8.0 + da.MB_CD_EPS  # 上夹
+    assert da.mb_cd_floor(100.0, 0) == 100.0 + da.MB_CD_FALLBACK + da.MB_CD_EPS
+
+
+def test_gcd_evidence_ids_cover_dot_family():
+    """GCD 证据类 = 无个人 CD 的 DoT 族 + 填充；心爆/星/灭有个人 CD 不在内。"""
+    assert 589 in da.REJECT_GCD_EVIDENCE_IDS
+    assert 2944 in da.REJECT_GCD_EVIDENCE_IDS
+    assert 15286 in da.REJECT_GCD_EVIDENCE_IDS
+    assert da.FILL_PRESS_ID in da.REJECT_GCD_EVIDENCE_IDS
+    assert 8092 not in da.REJECT_GCD_EVIDENCE_IDS
+    assert da.STAR_PRESS_ID not in da.REJECT_GCD_EVIDENCE_IDS
+    assert da.SWD_PRESS_ID not in da.REJECT_GCD_EVIDENCE_IDS
