@@ -1021,3 +1021,7 @@
 - **验证**：pytest 176 绿（+8 新用例）/ preflight 6 绿 / prod_status 全绿 /
   4 次 deploy_prod dot_autopress 均备份+ALIVE+pid 实证（20828）。
   产物：tools/latency_audit.py、_post_fix{2,3,4}_segment.log（分段对比证据）。
+- **04:1x 收尾核查**：prod_status 3 红（bp_tape/cd_channel 产物不新鲜+uncensor
+  byte=None）→ 根因=**用户已退出游戏**（Wow.exe 不存在，cd_channel find wow fail
+  ×4923），非产线故障；产线进程全部 ALIVE 待游戏重启后自动/手动恢复。
+  验收剩余项（干净战斗分段 + 用户体感）必须等用户再进游戏。
