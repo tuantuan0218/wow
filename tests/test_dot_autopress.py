@@ -229,3 +229,93 @@ def test_star_bootstrap_when_no_account():
     skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
                            nxt_zero_for=5.0, star_left=None, swd_left=10)
     assert skill == da.STAR_PRESS_ID, why
+
+
+# ══════════════════════════════════════════════════════════════════
+# 拒绝原因早退（2026-12-08 用户报「判断速度太慢」）
+#   背景实测：cd_channel.log 累积 5134 条 UIERR，42.3% 的拒绝不是 CD 问题
+#   （被打断 2.7% / 距离 3.3% / 目标 10.6% / 移动 4.2% / 死亡 3.0% / 资源 3.9%）。
+#   旧代码把它们全部当「按键链路故障」→ fail_streak → 20s 全局退避 /
+#   blind_wait 翻倍 18-30s / MB_STALL 10s，这就是「判断慢」的主因。
+#   本组单测锁住「读得到原因就分流、读不到就 fail-open」两条路径。
+# ══════════════════════════════════════════════════════════════════
+
+@pytest.mark.parametrize('msg,expect_in', [
+    ('法术还没有准备好。',        '冷却未到'),
+    ('技能还没有准备好。',        '冷却未到'),
+    ('另外一个动作正在进行中',      '冷却未到'),
+    ('被打断',                  '受击打断'),
+    ('不能在移动中实施该动作',     '移动中'),
+    ('距离太远。',              '距离太远'),
+    ('你必须更加靠近该目标才能与之互动。', '距离太远'),
+    ('无效的目标',              '目标无效'),
+    ('你没有目标',              '目标无效'),
+    ('目标已经死亡',            '目标无效'),
+    ('法力值不足',              '资源不足'),
+    ('你死了',                  '玩家死亡'),
+])
+def test_reject_classification(msg, expect_in):
+    why = da.classify_reject(msg)
+    assert expect_in in why, why
+
+
+def test_dead_wins_over_cd():
+    """「你死了」不应被当成 CD 退避（分类优先级）。"""
+    assert '玩家死亡' in da.classify_reject('你死了')
+
+
+def test_parse_diag_real_sample():
+    """真实样本：n=1404;t=136776.3;msg=法术还没有准备好。"""
+    n, msg, mn, sid = da.parse_diag({
+        'PBUIERR': 'n=1404;t=136776.3;msg=法术还没有准备好。',
+        'PBMBFAIL': 'n=180;t=136776.1;sid=10946',
+    })
+    assert n == 1404 and mn == 180 and sid == 10946
+    assert msg == '法术还没有准备好。'
+
+
+def test_parse_diag_unreadable_is_none():
+    """读不到 = 不可判，绝不当作「无拒绝」。"""
+    assert da.parse_diag({}) == (None, None, None, None)
+    assert da.parse_diag({'PBUIERR': None}) == (None, None, None, None)
+
+
+def _rcpt(uierr_n=10, mbfail_n=5):
+    return ('d', None, {'uierr_n': uierr_n, 'mbfail_n': mbfail_n})
+
+
+def test_early_exit_when_counter_increases():
+    """UIERR 计数 +1 → 当场拿原因结案（不必等满窗口）。"""
+    why = da.reject_reason('x', _rcpt(10), 11, '被打断', 5, 10946)
+    assert why and '受击打断' in why
+
+
+def test_no_exit_when_counter_unchanged():
+    """计数没变 = 游戏没收到这次按键（GCD 吞键/前台丢键）→ 落回原超时分派。"""
+    assert da.reject_reason('x', _rcpt(10), 10, '被打断', 5, 10946) is None
+
+
+def test_mbfail_alone_triggers_early_exit():
+    """只有 PBMBFAIL 增量（无 UIERR 文本）也能早退。"""
+    why = da.reject_reason('x', _rcpt(10, 5), 10, None, 6, 10946)
+    assert why and '施法失败' in why
+
+
+def test_missing_snapshot_is_fail_open():
+    """无 diag 快照（旧版 rcpt 只有 2 元素）→ 不早退，走原逻辑。"""
+    assert da.reject_reason('x', ('m', 1), 11, '被打断', 5, 10946) is None
+    assert da.reject_reason('x', None, 11, '被打断', 5, 10946) is None
+
+
+def test_cd_rejection_flag():
+    assert da.is_cd_rejection(da.classify_reject('法术还没有准备好。'))
+    assert not da.is_cd_rejection(da.classify_reject('法力值不足'))
+    assert not da.is_cd_rejection(da.classify_reject('被打断'))
+
+
+def test_transient_rejection_flag():
+    """瞬态（打断/移动/GCD）不该触发降频。"""
+    assert da.is_transient_rejection(da.classify_reject('被打断'))
+    assert da.is_transient_rejection(da.classify_reject('不能在移动中实施该动作'))
+    assert da.is_transient_rejection(da.classify_reject('法术还没有准备好。'))
+    assert not da.is_transient_rejection(da.classify_reject('法力值不足'))

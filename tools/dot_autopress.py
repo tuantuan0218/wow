@@ -59,6 +59,10 @@ from bp_tape import read_ledger, wow_pid  # 账直读（pbread + 节点缓存，
 
 STATE = os.path.join(HERE, 'buffprobe_state.json')
 LOG = os.path.join(HERE, 'dot_autopress.log')
+# ★2026-12-08 延迟实测（用户报「判断速度太慢」）：PRESS 行日志只有 HH:MM:SS
+#   1s 粒度，任何延迟测量都被量化成 1000ms 台阶。此处额外追加一行毫秒精度
+#   JSONL（纯增量、不改任何行为），供 tools/latency_probe.py 配对 nxt 变化。
+LATENCY_JSONL = os.path.join(HERE, 'latency_press.jsonl')
 
 user32 = ctypes.windll.user32
 WOW_CLASSES = ("waApplication Window", "GxWindowClass", "GxWindowClassD3d")
@@ -126,6 +130,17 @@ def log(msg):
         pass
 
 
+def log_press(key, skill, nxt, why):
+    """毫秒精度按压记录（延迟实测用）。写失败一律吞掉——绝不影响按键主链。"""
+    try:
+        rec = {'wall': time.time(), 'key': key, 'skill': skill,
+               'nxt': nxt, 'why': (why or '')[:120]}
+        with open(LATENCY_JSONL, 'a', encoding='utf-8') as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + '\n')
+    except Exception:
+        pass
+
+
 def foreground_is_wow():
     """前台窗口的进程必须是 Wow（pid 判定比 hwnd 相等稳——
     游戏可能有多个窗口/子窗口，句柄比对在高负载跳窗时会误报）。"""
@@ -153,14 +168,14 @@ def read_cd_globals(gr_box):
     gr 未建（read_ledger 失败/游戏未找到）→ 全 None，不自行建句柄
     （避免双读者竞争）；读异常同样全 None，消费方按不可判处理。
     返回 (star_left 秒 or None, PBRMBCAST 计数 or None, PBGCD 秒 or None,
-          swd_left 秒 or None)。
+          swd_left 秒 or None, diag dict)。
     ★PBSTARCD 复用 cd_channel.parse_cd3 语义：998/999/--/非 3 位 → None；
       PBRMBCAST：v16 插件 /reload 前恒 None，绝不当 0 计失败；
       PBGCD：GCD 剩余整秒（星9/填0 按压门——03:11:45 三连「还没有准备好」
       实锤：星辰就绪但按压落进 GCD 被吞，30s 大招白丢）。"""
     gr = gr_box[0]
     if gr is None:
-        return None, None, None, None
+        return None, None, None, None, {}
     try:
         sc = gr.read_string('PBSTARCD')
         star = None
@@ -175,9 +190,148 @@ def read_cd_globals(gr_box):
         if wd and str(wd).isdigit() and len(str(wd)) == 3 \
                 and str(wd) not in ('998', '999'):
             swd = int(wd)
-        return star, (int(n) if isinstance(n, (int, float)) else None), gcd, swd
+        diag = {}
+        for dk in ('PBUIERR', 'PBMBFAIL'):
+            try:
+                diag[dk] = gr.read_string(dk)
+            except Exception:
+                diag[dk] = None
+        return (star, (int(n) if isinstance(n, (int, float)) else None),
+                gcd, swd, diag)
     except Exception:
-        return None, None, None, None
+        return None, None, None, None, {}
+
+
+# ══════════════════════════════════════════════════════════════════
+# 拒绝原因分流（2026-12-08 用户报「判断速度太慢」的直接修复）
+#
+# 旧行为：按 8 → 1.8s 无 PBRMBCAST 增量 → 计 1 次失败 → 3 次降频 10s。
+#   只知道「失败」，不知道「为何失败」→ 每场 2-4 次盲重试 + 降频周期
+#   （历史 [?] 共 524 次，其中 MB 359 次）。
+#
+# 现行为：同一窗口内读 _G.PBUIERR / _G.PBMBFAIL 的 n= 计数增量。
+#   计数变了 = 本次按压确实被游戏拒了，且拒绝原因就在 msg 里：
+#     「法术还没有准备好。」/「技能还没有准备好。」  → CD 未到 / GCD（真实约束）
+#     「法力不足。」→ 蓝不够（不是 CD，不该降频）
+#     「你必须更加靠近…」→ 距离（不是 CD，也不该降频）
+#     「无效的目标」/「你没有目标」→ 目标掉了
+#     「你死了」→ 玩家死亡
+#   计数没变 = 游戏根本没看到这次按压（GCD 吞键/聊天框/前台丢键）
+#
+# 关键纪律（不弱化安全门）：
+#   · 只影响「输出安抚」（降频/退避），不影响是否能按。
+#   · 所有 CD/上账/回执核对逻辑原封不动（安全门保留）。
+#   · 读不到 diag（None）→ 返回 None → 走原逻辑（fail-open）。
+REJECT_CD = ('还没有准备好', '冷却中', '另外一个动作正在进行中')
+REJECT_RESOURCE = ('法力', 'mana', '能量', '怒气')
+REJECT_RANGE = ('靠近', '距离', 'range', 'far')
+REJECT_TARGET = ('无效的目标', '你没有目标', 'target', '目标已经死亡')
+# ★2026-12-08：DEAD 必须精确匹配玩家死亡，不能用裸「死亡」——
+#   「目标已经死亡」含「死亡」二字会被误归到玩家死亡（单测实锤）。
+REJECT_DEAD = ('你死了', '你已经死亡', '你已死亡')
+REJECT_MOVING = ('移动', 'moving')
+REJECT_INTERRUPT = ('被打断', 'interrupt')
+
+
+def classify_reject(msg):
+    """拒绝文本 → 人类可读分类。未识别返回原文。
+
+    分类顺序有意为之：先判定「非技能问题」的类别（死亡/打断/移动/距离/目标），
+    优先级高于 CD——例如「你死了」不应被当成 CD 退避。
+    """
+    if not msg:
+        return None
+    for pat in REJECT_DEAD:
+        if pat in msg:
+            return f'玩家死亡（{msg}）'
+    for pat in REJECT_INTERRUPT:
+        if pat in msg:
+            return f'受击打断（{msg}）'
+    for pat in REJECT_MOVING:
+        if pat in msg:
+            return f'移动中（{msg}）'
+    for pat in REJECT_RANGE:
+        if pat in msg:
+            return f'距离太远（{msg}）'
+    for pat in REJECT_TARGET:
+        if pat in msg:
+            return f'目标无效（{msg}）'
+    for pat in REJECT_RESOURCE:
+        if pat in msg:
+            return f'资源不足（{msg}）'
+    for pat in REJECT_CD:
+        if pat in msg:
+            return f'冷却未到 / GCD（{msg}）'
+    return f'其它（{msg}）'
+
+
+def is_cd_rejection(why):
+    """这个拒绝是否真是「CD 未到 / GCD」类（需退避/供 CD 常数校准）？"""
+    return bool(why) and ('冷却未到' in why)
+
+
+def is_transient_rejection(why):
+    """瞬态拒绝 = 等下一拍就会好，**绝不该降频**。
+    受击打断 / 移动中 / GCD / 目标正在死亡——都是瞬态。
+    """
+    if not why:
+        return False
+    return any(k in why for k in ('被打断', '移动中', '冷却未到'))
+
+
+def reject_reason(name, rcpt, uierr_n, uierr_msg, mbfail_n, mbfail_sid):
+    """→ 拒绝原因字符串 或 None（= 没有新拒绝事件 = 游戏没收到这次按压）。
+
+    rcpt    = 按压时记的回执快照 ('m'|'s'|'w', 值, diag_snapshot)
+    uierr_n = 当前 UIERR 计数（与 snapshot 比增量）
+    只有「计数比快照大了」才说明本次按压有新的拒绝事件；
+    计数没变 = 游戏没收到这次按压（调用方自己判断 GCD/链路）。
+    """
+    if not isinstance(rcpt, tuple) or len(rcpt) < 3:
+        return None
+    snap = rcpt[2]
+    if not isinstance(snap, dict):
+        return None
+    snap_uierr = snap.get('uierr_n')
+    snap_mbfail = snap.get('mbfail_n')
+    if isinstance(uierr_n, int) and isinstance(snap_uierr, int) \
+            and uierr_n > snap_uierr and uierr_msg:
+        return classify_reject(uierr_msg)
+    if isinstance(mbfail_n, int) and isinstance(snap_mbfail, int) \
+            and mbfail_n > snap_mbfail:
+        return f'施法失败事件（sid={mbfail_sid}）'
+    return None
+
+
+def parse_diag(diag):
+    """→ (uierr_n, uierr_msg, mbfail_n, mbfail_sid)
+    'n=1404;t=136776.3;msg=法术还没有准备好。' → (1404, '法术还没有准备好。', …)
+    解析失败一律 None（不可判，绝不当作「无拒绝」）。
+
+    ★2026-12-08 用途：这是「判断慢」的直接答案来源。PixelBridge castts-31
+      已把 UI_ERROR_MESSAGE / UNIT_SPELLCAST_FAILED 导出成 _G.PBUIERR /
+      _G.PBMBFAIL（带 n= 递增计数），但 cd_channel 只「变化即打印」，
+      消费方（本文件）从未读取 → 落空原因对决策不可见。
+      读两键实测 ~0.01ms（同 pbread 缓存命中价），可每拍读。"""
+    def _kv(s):
+        out = {}
+        if not isinstance(s, str):
+            return out
+        for part in s.split(';'):
+            if '=' in part:
+                k, v = part.split('=', 1)
+                out[k.strip()] = v.strip()
+        return out
+
+    def _int(x):
+        try:
+            return int(x)
+        except (TypeError, ValueError):
+            return None
+
+    u = _kv((diag or {}).get('PBUIERR'))
+    m = _kv((diag or {}).get('PBMBFAIL'))
+    return (_int(u.get('n')), u.get('msg'), _int(m.get('n')), _int(m.get('sid')))
 
 
 def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
@@ -297,6 +451,7 @@ def main():
                                   #   谁也不覆盖谁；backoff 提示不再蹭 last_reason）
     mb_stall_until = [0.0]        # ★心爆降频截止：连续无回执 ≥ MB_STALL_AFTER 后暂停点名
     mb_fail_streak = [0]          # 连续按 8 无 SUCCEEDED 回执次数
+    mb_rejected_at = [0.0]        # ★2026-12-08：「冷却未到」拒绝时刻（CD 下界证据，供常数校准）
     swd_stall_until = [0.0]       # ★灭降频：连续无回执 → 暂停盲按引导
     swd_fail_streak = [0]         # 连续按 [ 无回执次数
     # ★盲按动态退避（用户令「那你就换呀」）：建账盲按被拒一次 → 间隔翻倍，
@@ -312,7 +467,8 @@ def main():
             break
         st = read_state()
         dotsecs, nxt, _harm = read_ledger(gr_box)
-        star_left, mbcast, gcd_left, swd_left = read_cd_globals(gr_box)
+        star_left, mbcast, gcd_left, swd_left, diag = read_cd_globals(gr_box)
+        uierr_n, uierr_msg, mbfail_n, mbfail_sid = parse_diag(diag)
         now = time.time()
         # nxt 连续为 0 的时长（用于区分「GCD 中」与「真的无技能可打」）
         nx_now = int(nxt) if isinstance(nxt, (int, float)) else 0
@@ -402,6 +558,34 @@ def main():
                 fail_streak[0] = 0
                 mb_fail_streak[0] = 0
                 del pending[sid]
+            elif reject_reason(SKILL_KEY[sid][1], rcpt, uierr_n, uierr_msg,
+                               mbfail_n, mbfail_sid):
+                # ★★ 2026-12-08 拒绝早退（本次「判断太慢」修复的主体）★★
+                #   旧路径：按完必等满窗口（DoT 3.0s / MB 1.8s / 星·灭 2.5s）
+                #   才能判「没上账」，期间该技能被 pending 封死不再按。
+                #   历史实销：MB 落空 359 次 × 1.8s、DoT 落空 154 次 × 3.0s。
+                #   新路径：UIERR/PBMBFAIL 计数一旦增量（= 游戏已明确回答「拒了」），
+                #   当拍就拿原因结案，**零额外等待**。
+                #   安全性：计数未增 → 不进此分支（说明游戏没收到键，走原超时分派）；
+                #   与 GCD 吐键互斥（吐键不产生 UIERR），两种情形不会互相掩盖。
+                _why = reject_reason(SKILL_KEY[sid][1], rcpt, uierr_n, uierr_msg,
+                                     mbfail_n, mbfail_sid)
+                _waited = (time.time() - pts) * 1000.0
+                log(f'  [拒] {SKILL_KEY[sid][1]} 按后 {_waited:.0f}ms 被拒（早退）：{_why}')
+                if is_cd_rejection(_why):
+                    if sid == 8092:
+                        mb_rejected_at[0] = time.time()
+                    # 冷却类 = 真实约束 → 让 blind 退避接管（下一步会翻倍）
+                    if sid in (STAR_PRESS_ID, SWD_PRESS_ID):
+                        blind_wait[sid] = min(blind_cap[sid], blind_wait[sid] * 2)
+                        log(f'  [·] 冷却未到 → 盲按间隔 {blind_wait[sid]:.0f}s')
+                    else:
+                        log('  [·] 冷却类拒绝 → 记为 CD 下界证据，不计失败')
+                else:
+                    # 环境类（被打断/距离/目标/移动/资源/死亡）
+                    # → **不计失败、不降频**，下一拍自然重试
+                    log('  [·] 环境类拒绝（非 CD）→ 不计失败、不降频，下一拍重试')
+                del pending[sid]
             elif time.time() - pts > limit:
                 # ★2026-12-07 战斗结束假阳性排除：击杀/脱战瞬间 oocVerify 清账，
                 #   按键后 3s 核对窗撞上清账 → 账恒缺 → [?] 计入 fail_streak →
@@ -429,8 +613,26 @@ def main():
                     _other = [time.time() - t2 for s2, t2 in last_press.items()
                               if s2 != 8092 and t2]
                     _gcd_swallow = bool(_other) and min(_other) < 1.6
+                    _why = reject_reason('心灵震爆', rcpt, uierr_n, uierr_msg,
+                                         mbfail_n, mbfail_sid)
                     if mbcast is None:
                         log('  [·] 心爆回执通道不可读（PBRMBCAST None）→ 不计失败')
+                    elif _why:
+                        # ★2026-12-08：读到了拒绝原因 → 按原因分流，
+                        #   不再一律计失败/降频（这就是「判断太慢」的直接修复）。
+                        #   历史 5134 次 UIERR 实测：42.3% 的拒绝不是 CD 问题
+                        #   （被打断 2.7% / 距离 3.3% / 目标 10.6% / 移动 4.2%
+                        #   / 死亡 3.0% / 资源 3.9% …）——全被当成「链路故障」
+                        #   累加 fail_streak，触发 20s 全局退避 / 10s 降频。
+                        mb_fail_streak[0] = 0
+                        log(f'  [拒] 心灵震爆 被拒：{_why}')
+                        if is_cd_rejection(_why):
+                            mb_rejected_at[0] = time.time()
+                            log('  [·] 冷却类拒绝 → 记为 CD 下界证据，不计失败')
+                        elif is_transient_rejection(_why):
+                            log('  [·] 瞬态拒绝（打断/移动/GCD）→ 下一拍直接重试')
+                        else:
+                            log('  [·] 环境/资源类拒绝（非 CD）→ 不降频、不计失败')
                     elif _gcd_swallow:
                         log('  [·] 心爆核对窗撞上其它技能 GCD → 不计失败')
                     else:
@@ -506,13 +708,22 @@ def main():
                 continue
             key, name, seg = SKILL_KEY[skill]
             # 回执快照：心爆记 PBRMBCAST、星辰记 PBSTARCD（施法前值）
+            # 第三元素 = 诊断快照（UIERR/MBFAIL 计数），供 reject_reason 算增量
+            _diag_snap = {'uierr_n': uierr_n, 'mbfail_n': mbfail_n}
             rcpt = None
+            # ★2026-12-08：每个技能都要带 diag 快照，否则「拒绝早退」只对
+            #   m/s/w 三种生效，DoT 族（589/2944/15286，历史落空 154 次 ×
+            #   3.0s 窗口）与填充仍要等满片。带 'd' 前缀不触发 m/s/w 回执
+            #   分支，也避开 SWD/STAR 的「账未建→rcpt is None」建账确认。
             if skill == 8092:
-                rcpt = ('m', mbcast) if mbcast is not None else None
+                rcpt = ('m', mbcast, _diag_snap) if mbcast is not None else None
             elif skill == STAR_PRESS_ID:
-                rcpt = ('s', star_left) if star_left is not None else None
+                rcpt = ('s', star_left, _diag_snap) if star_left is not None else None
             elif skill == SWD_PRESS_ID:
-                rcpt = ('w', swd_left) if swd_left is not None else None
+                rcpt = ('w', swd_left, _diag_snap) if swd_left is not None else None
+            else:
+                # DoT 族（有账段，成功靠账上账销账）与填充（无账）
+                rcpt = ('d', None, _diag_snap)
             if a.dry:
                 log(f'  [DRY] 应当按 {key}（{name}）')
                 last_press[skill] = time.time()
@@ -527,6 +738,7 @@ def main():
                 last_press[skill] = time.time()
                 fg_logged[0] = False
                 log(f'  [PRESS] #{presses} 按 {key}（{name}）')
+                log_press(key, skill, nxt, why)
                 # ★无条件登记 pending（含心爆/星辰）：nxt 不随按键即时变化，
                 # 光靠 1.2s 冷却会在 nxt 仍指同一技能时重按（#24/#25 前车之鉴）。
                 pending[skill] = (time.time(), seg, rcpt)
