@@ -1025,3 +1025,8 @@
   byte=None）→ 根因=**用户已退出游戏**（Wow.exe 不存在，cd_channel find wow fail
   ×4923），非产线故障；产线进程全部 ALIVE 待游戏重启后自动/手动恢复。
   验收剩余项（干净战斗分段 + 用户体感）必须等用户再进游戏。
+- **04:27 游戏恢复交接用户手动**：boot_once 拉起过一次（11332）但 04:25:21 客户端被
+  请求干净退出（General.log Shutdown()，无 crash dump，原因未定位——用户令「我手动吧」
+  后不再自动拉起）。uncensor watcher 原为 --attach 9708（死 pid）傻重挂 → 已
+  deploy_prod uncensor 重启为发现模式（waiting for Wow.exe 发现即挂）。
+  用户进游戏后：跑 prod_status.py 确认写环挂上（byte=00/slots=0）→ 打一场验收。
