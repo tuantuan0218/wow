@@ -177,76 +177,36 @@ static class Pin {
             //   会把 NULL 写进 svc+0x08/0x50（overrideArchive 的值字符串指针），
             //   客户端在 NULL 窗口（到 SvcLoop 首次回写，约 10ms）内读到它 →
             //   解引用 0x0 → AccessViolation @0x3904046。
-            // ★Bug#1（客观缺陷，必修）：zeroStrPtr 初值 = new byte[8] = 全 0 = NULL 指针，
+            //   ★客观缺陷（必修）：zeroStrPtr 初值 = new byte[8] = 全 0 = **NULL 指针**，
             //   原版第一次 SvcNormalize 会把 NULL 写进 svc+0x08/0x50（overrideArchive
-            //   值字符串指针），客户端在 NULL 窗口（到 SvcLoop 首次回写，约 10ms）内读到
-            //   它 → 解引用 0x0 → AccessViolation @0x3904046。与 21616/12500 崩溃点相容；
-            //   14304 有 Intel 弹窗未点的混淆因子，因果不唯一 → 缺陷必修 + 12s 年龄闸纵深防御。
+            //   值字符串指针），客户端在 NULL 窗口（到 SvcLoop 首次回写，约 10ms）内读到它
+            //   → 解引用 0x0 → AccessViolation @0x3904046。与 21616/12500 崩溃点相容。
+            //   ★与 6 个数据点一致的假设（未单独证实）：出生窗口 3/3 崩（客户端此时
+            //   正高频初始化 CVar，易落到 NULL 窗口）、9504 出生挂却活 6min（读点落在
+            //   窗口外）、成熟进程手动挂 2/2 安全（overrideArchive 早已读走不再重读）。
+            //   注意 14304 那次 Intel 弹窗未被点掉，是未排除的混淆因子 → 缺陷必修 +
+            //   年龄闸纵深防御（12s），因果不唯一。
             if (zeroStrAddr != IntPtr.Zero) zeroStrPtr = BitConverter.GetBytes((ulong)zeroStrAddr);
         }
         // zeroStrAddr 仍为 0（找不到也分配不出 "0" 字面量）→ 绝不写槽位指针。
         //   宁可不反和谐，也不能写 NULL（写 NULL = 必崩）。
         if (zeroStrAddr == IntPtr.Zero) return;
-        // ★写前校验（对齐上游 CNWoW_Patcher v1.24.1「服务对象写前校验，修复
-        //   经典系 1 秒启动崩溃」——同一崩溃类的上游官方修法）：
-        //   ①字符串槽位：只写「当前指向 '1' 或已是我们的 '0'」的槽位。
-        //     71309 活体实测：+0x08/+0x50 是值字符串视图（指 "1"）；+0x118/+0x160
-        //     不是 —— +0x118 内联 "WOWSTATI..."、+0x160 为 0，属相邻对象
-        //     （+0x110 "WDC5" + +0x120 "C_1_60_1_70399"）。无条件写 4 槽
-        //     = 把相邻对象的数据当槽位改 = 出生窗口崩溃向量 + 潜在晚到地雷。
-        //   ②数值三元组：写前校验 (1.0f,1,1)，否则跳过 —— 上游原话「对象不对时
-        //     那里可能是指针，清零会崩（5.5.4 实测启动 1 秒闪退）」。
-        //     71309 的真三元组在 +0x10（活体实测 1.0f/1/1）；上游 ini 给 forever
-        //     的 svc_value_off=0x120 在本 build 落在相邻对象上，三体校验会拒写。
-        foreach (var s in new uint[] { 0x08, 0x50, 0x118, 0x160 }) {
-            IntPtr q = (IntPtr)ReadQ((IntPtr)((long)svc + s));
-            if (!SlotWritable(q)) continue;
-            WriteBytes((IntPtr)((long)svc + s), zeroStrPtr);
-        }
-        foreach (var grp in new uint[][] {
-                    new uint[] { 0x10, 0x14, 0x18 },
-                    new uint[] { (uint)SVC_VOFF, (uint)SVC_VOFF+4, (uint)SVC_VOFF+8 } }) {
-            if (!TripleWritable(ReadBytes((IntPtr)((long)svc + grp[0]), 12))) continue;
-            foreach (var o in grp) WriteBytes((IntPtr)((long)svc + o), zero4);
-        }
-    }
-
-    // 槽位可写判定：目标已是我们的 "0" 字面量（幂等），或指向 "1"（待归零）。
-    //   指向其它任何内容（内联数据/野指针）→ 不是本 CVar 的字符串视图，绝不写。
-    static bool SlotWritable(IntPtr q) {
-        if (q == IntPtr.Zero) return false;
-        if (q == zeroStrAddr) return true;
-        var sb = ReadBytes(q, 1);
-        return sb != null && sb.Length == 1 && sb[0] == (byte)'1';
-    }
-
-    // 三元组可写判定：恰好 (1.0f,1,1) 才写（待归零）。已全 0 时不重写——
-    //   免得把「被旧 pin 写坏的相邻对象全 0 区」一直按着不让客户端重建。
-    static bool TripleWritable(byte[] b) {
-        if (b == null || b.Length < 12) return false;
-        return b[0] == 0 && b[1] == 0 && b[2] == 0x80 && b[3] == 0x3F
-            && b[4] == 1 && b[5] == 0 && b[6] == 0 && b[7] == 0
-            && b[8] == 1 && b[9] == 0 && b[10] == 0 && b[11] == 0;
+        // 照挬 CNWoW_Patcher 原版写集：值字符串槽位 + 数值字段。此刻 zeroStrPtr
+        //   已是合法指针，不再产生 NULL。
+        uint[] valSlots = { 0x08, 0x50, 0x118, 0x160 };
+        foreach (var s in valSlots) WriteBytes((IntPtr)((long)svc + s), zeroStrPtr);
+        uint[] zoffs = { 0x10, 0x14, 0x18, (uint)SVC_VOFF, (uint)SVC_VOFF+4, (uint)SVC_VOFF+8 };
+        foreach (var o in zoffs) WriteBytes((IntPtr)((long)svc + o), zero4);
     }
 
     static void WriterLoop() {
         IntPtr addr = (IntPtr)((long)baseAddr + UNCENSOR_RVA);
         long n = 0;
-        int fails = 0;
         while (!stop) {
             IntPtr w;
-            if (WriteProcessMemory(hProc, addr, zero1, (IntPtr)1, out w)) {
-                fails = 0;
-                Interlocked.Increment(ref writerCount);
-            } else if (++fails > 64) {
-                // ★对齐上游 UncensorWriter：连续 64 次写失败 = 目标已退出/不可访问，
-                //   不再空转（原版会永久 spinning 烧 CPU，且掩盖「写不进」失效模式）。
-                Log("[pin] writer exit: " + fails + " consecutive write fails, lastErr=" + lastWriteErr);
-                return;
-            }
+            if (WriteProcessMemory(hProc, addr, zero1, (IntPtr)1, out w)) Interlocked.Increment(ref writerCount);
+            else lastWriteErr = Marshal.GetLastWin32Error();
             n++;
-            // 定期探活（每 4096 次 ≈ 10ms 量级）：进程已退就停，不空转
-            if ((n & 0xFFF) == 0 && WaitForSingleObject(hProc, 0) == 0) { stop = true; return; }
         }
     }
 
