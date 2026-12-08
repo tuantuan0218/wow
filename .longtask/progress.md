@@ -1077,3 +1077,6 @@
 - **验证**：pytest 176 绿（1.49s）/ preflight 6/6 绿（含 pre-commit 钩子自动跑）/ verify-longtask PASS 9/9 / 树干净。
 - **暂不执行（需用户拍板）**：①推送 **251 提交**（origin/buff-keeper-truth-relayer..HEAD 实测，含本轮 3 个新 commit；头部 af4cc7f 考古报告 + 6d97e20/d24db72/8e6b0d1 清理链）；②pbrotate_tap.py+selftest_pbrotate_tap 退役（需改 preflight:78+unlocker/verify_chain 引用，且 preflight 现仍跑其门禁自测绿）；③根文档 6 件移档（README/QUICKSTART/START_HERE/ACCEPTANCE_CRITERIA/HANDOFF_BUFF_KEEPER/EMO_INJECTION_ANALYSIS，需指路条+行号引用同步）；④档2 色格/reader 退役立项；⑤origin/v4-swap-base 删除。
 - **临时件纪律**：临时副本一律放仓内 .longtask/tmp/（gitignore 已覆盖 *.tmp/tmp_*），勿用 /tmp（本次 /tmp 实映射 D:\pi\tmp 非 C 盘，但冗余副本已删）。
+
+## 2026-12-09 用户授权推送（「传」）
+- 推送 origin/buff-keeper-truth-relayer，推前实测计数与头部 commit 记录如下，推后以 rev-list 计数=0 为验收。
