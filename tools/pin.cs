@@ -11,7 +11,7 @@ static class Pin {
     const uint SVC_RVA      = 0x84A3550u;
     const uint SIG_RVA      = 0x30E9B3u;
     const int  SVC_VOFF     = 0x120;
-    const int  DURATION_MS  = 900000;   // 15 分钟窗口（覆盖慢登录）
+    const int  DURATION_MS  = 900000;   // 15 分钟窗口（覆盖慢登录）；到期自我接力（见 Respawn）
     const int  AGE_MAX_S    = 5;
     const int  WRITERS      = 4;
 
@@ -31,6 +31,7 @@ static class Pin {
     static int lastWriteErr = 0;
     static volatile bool stop;
     static IntPtr zeroStrAddr = IntPtr.Zero;
+    static int gen = 96;          // 剩余可接力代数（--gens；0=用尽不再接）
 
     static ulong ReadQ(IntPtr addr) {
         var b = new byte[8]; IntPtr r;
@@ -194,6 +195,10 @@ static class Pin {
         if (args.Length > 0 && args[0] == "--any") ageMax = int.MaxValue;
         int forcedPid = 0;
         if (args.Length > 1) int.TryParse(args[1], out forcedPid);
+        // ★接力代数上限：缺省 96（=24h）。--gens 0 → 不接力（一次性窗口）
+        gen = 96;
+        for (int i = 0; i + 1 < args.Length; i++)
+            if (args[i] == "--gens") int.TryParse(args[i + 1], out gen);
         Log("[start] log=" + LogPath + " ageMax=" + ageMax + " forcedPid=" + forcedPid);
         // 1) 找进程（Toolhelp32，避开 .NET 性能计数器）
         int pid = forcedPid;
@@ -241,6 +246,12 @@ static class Pin {
         long last = 0;
         while (sw.ElapsedMilliseconds < DURATION_MS) {
             Thread.Sleep(10000);
+            // ★2026-12-08 23:2x：进程已退就停（别对死句柄空转，也别给死 pid 接力）
+            if (WaitForSingleObject(hProc, 0) == 0) {
+                Log("[pin] target process exited, stop (no respawn)");
+                stop = true; Thread.Sleep(200);
+                return;
+            }
             long c = Interlocked.Read(ref writerCount);
             Log("[pin] t+" + (sw.ElapsedMilliseconds/1000) + "s writes=" + c + " (+"
                 + (c-last) + ") lastErr=" + lastWriteErr);
@@ -249,5 +260,36 @@ static class Pin {
         stop = true;
         Thread.Sleep(200);
         Log("[pin] window closed, total writes=" + Interlocked.Read(ref writerCount));
+        // ★2026-12-08 23:2x 自我接力：不依赖 python watcher 保姆。
+        //   实测 23:05 有人按脚本名批量清 python（7 个产线进程同秒全灭），而 pin.exe 幸存。
+        //   保姆一死，pin 到期就无人补 → 用户重登那一刻没写环 = 反和谐又掉。
+        //   所以到期前自己 spawn 下一个自己（同 pid），形成不依赖 python 的接力链。
+        Respawn(pid);
+    }
+
+    [DllImport("kernel32")] static extern uint WaitForSingleObject(IntPtr h, uint ms);
+
+    static void Respawn(int pid) {
+        // 三道闸：stop 旗标 / 代数上限 / 目标存活。缺一道链就会失控或杀不掉。
+        try {
+            string exe = System.Reflection.Assembly.GetExecutingAssembly().Location;
+            string dir = System.IO.Path.GetDirectoryName(exe);
+            string stopFlag = System.IO.Path.Combine(dir, "uncensor.stop");
+            if (System.IO.File.Exists(stopFlag)) { Log("[pin] respawn skipped: uncensor.stop"); return; }
+            if (gen <= 0) { Log("[pin] respawn skipped: gen limit reached (" + gen + ")"); return; }
+            IntPtr h = OpenProcess(0x1000, false, pid);   // PROCESS_QUERY_LIMITED_INFORMATION
+            if (h == IntPtr.Zero) { Log("[pin] respawn skipped: target gone"); return; }
+            CloseHandle(h);
+            var psi = new ProcessStartInfo();
+            psi.FileName = exe;
+            psi.Arguments = "--any " + pid + " --gens " + (gen - 1);
+            psi.UseShellExecute = false;
+            psi.CreateNoWindow = true;
+            var p = Process.Start(psi);
+            Log("[pin] respawned self -> pid " + (p == null ? -1 : p.Id)
+                + " gen=" + gen + " (target " + pid + ")");
+        } catch (Exception e) {
+            Log("[pin] respawn FAILED: " + e.Message);
+        }
     }
 }
