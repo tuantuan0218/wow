@@ -945,3 +945,15 @@
   · 待用户 /reload 激活（合成 /reload 已证伪必须手敲）；激活后 WoWChatLog
     （本轮已开 LoggingChat）应出现插件行，可远程验证。
 - 写环测试期间曾杀，已重启恢复（check exit 0）。luaparser 语法验证 OK；已 commit。
+
+## 2026-12-09 01:4x-01:5x 缺手事件（混载副作用）+ 重登修复
+- 用户 /reload 后报「手没了」（截图）：人物模型部件缺失。
+- **定性（与 current.md 旧警示吻合）**：混载副作用 —— 世界是用和谐档(1)加载的，
+  /reload 后模型用反和谐档(0)重建，两档部件错配 → 缺件。不是 pin 写坏数据
+  （内存真值全程 0/slots/triple 正常，prod_status 全绿）。
+- **修复 = 完整重登**（写环常驻，从 0 一致加载）：/logout（send_cmd，gx.log
+  01:48:07 渲染器重建实锤）→ _drive_login 2s 进世界 → check exit 0，
+  startup_covered=true / screen_ok=true（confirmed 已盖章保持）。
+- 重登后按例重拉 buffprobe/reader/dot_autopress；prod_status 全绿。
+- 待用户确认手部恢复。教训（升格为铁律候选）：cvar 归 0 后必须完整重登，
+  不要带"混载状态"长时间游玩/UI reload。
