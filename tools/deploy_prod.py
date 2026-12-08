@@ -27,6 +27,9 @@ LOGS = {
                      r'D:\tdsh\wow\tools\_prod_logs\reader.err.log'],
     'dot_autopress': [r'D:\tdsh\wow\tools\_prod_logs\dot_autopress.log',
                      r'D:\tdsh\wow\tools\_prod_logs\dot_autopress.err.log'],
+    # ★2026-12-08：反和谐链路入产线（此前无监控、死了靠用户肉眼发现）
+    'uncensor':     [r'D:\tdsh\wow\tools\_prod_logs\uncensor.log',
+                     r'D:\tdsh\wow\tools\_prod_logs\uncensor.err.log'],
 }
 START = {
     'cd_channel':   (['-X', 'utf8', '-u', r'D:\tdsh\wow\tools\cd_channel.py'],
@@ -44,9 +47,42 @@ START = {
     # ★无参数常驻（跟 PBRotate nxt 决策；依赖 probe fresh+BPState）
     'dot_autopress': (['-X', 'utf8', '-u', r'D:\tdsh\wow\tools\dot_autopress.py'],
                      r'D:\tdsh\wow\tools\_prod_logs\dot_autopress.log', r'D:\tdsh\wow\tools\_prod_logs\dot_autopress.err.log'),
+    # ★2026-12-08：反和谐守护。无参数=等新进程（启动窗口期才有效）；
+    #   游戏已在跑时走 --attach（参数在文件末尾按当前 Wow pid 解析后回填）。
+    'uncensor':     (['-X', 'utf8', '-u', r'D:\tdsh\wow\tools\uncensor_watch.py'],
+                     r'D:\tdsh\wow\tools\_prod_logs\uncensor.log', r'D:\tdsh\wow\tools\_prod_logs\uncensor.err.log'),
 }
 PY = r'I:\Python314\python.exe'
 WD = r'D:\tdsh\wow\tools'
+
+
+# ★uncensor 的启动参数取决于「游戏是否已在跑」：
+#   启动窗口期（进程年龄<=5s）必须靠无参模式的秒级发现；已在跑则只能 --attach
+#   （事后盲写救不回本局画面，但能守住用户的重登/登录重设，并在 pin 到期时重挂）。
+#   用 UNCENSOR_PID 环境变量显式指定，否则自动取当前活着且最年轻的 Wow pid。
+def _uncensor_attach_args():
+    import os as _os
+    pid = _os.environ.get('UNCENSOR_PID', '').strip()
+    if not pid:
+        out = subprocess.run(['powershell', '-NoProfile', '-Command',
+                              "Get-Process Wow -ErrorAction SilentlyContinue | "
+                              "Sort-Object StartTime -Descending | "
+                              "Select-Object -First 1 -ExpandProperty Id"],
+                             capture_output=True, text=True, timeout=30,
+                             creationflags=0x08000000).stdout.strip()
+        pid = out if out.isdigit() else ''
+    return ['--attach', pid] if pid else []
+
+
+ATTACH_ARGS = _uncensor_attach_args() if 'uncensor' in sys.argv else []
+# ★回填（START 已建好 dict，直接改元组）：--attach 只在游戏已在跑时才加；
+#   启动窗口期场景必须留空，让无参模式去秒级发现新进程。
+if ATTACH_ARGS:
+    _a, _o, _e = START['uncensor']
+    START['uncensor'] = (_a + ATTACH_ARGS, _o, _e)
+    print(f'[uncensor] 游戏已在跑 → 用 {ATTACH_ARGS[0]} {ATTACH_ARGS[1]}')
+else:
+    print('[uncensor] 当前无 Wow → 无参模式（等启动窗口期新进程）')
 
 targets = [a for a in sys.argv[1:] if a in START]
 if not targets:

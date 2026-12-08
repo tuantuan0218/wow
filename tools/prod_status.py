@@ -50,6 +50,9 @@ PROCS = {
     'keeper':        ('buff_keeper.py',    'keeper',         None,                   None),
     'reader':        ('aura_reader_v12.py', 'reader',        'aura_data.json',       'ts'),
     'dot_autopress': ('dot_autopress.py',  'dot_autopress',  None,                   None),
+    # ★2026-12-08 22:xx：反和谐链路此前完全不在监控里 → 死了只能等用户肉眼
+    #   发现「怎么又掉了」（21:12 裸启实锤）。uncensor_watch 每拍落 uncensor_state.json。
+    'uncensor':      ('uncensor_watch.py', 'uncensor',      'uncensor_state.json',  'ts'),
 }
 
 
@@ -124,6 +127,14 @@ def _age(path, key=None):
         return None
 
 
+def _load_json(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
 def main():
     want = [a for a in sys.argv[1:] if a in PROCS] or list(PROCS)
     pys = enum_pys()
@@ -162,6 +173,21 @@ def main():
                 flags.append(f'{r["art"]} 不新鲜')
         if flags:
             bad += 1
+        # ★反和谐专项：状态产物新鲜 ≠ 画面正常。真值要看 byte/slots/screen_ok。
+        #   （下面用 r['comp']——本循环变量名是 r，写成 comp 会拿上一轮残值/NameError）
+        if r['comp'] == 'uncensor':
+            st = _load_json(os.path.join(HERE, r['art']))
+            if st:
+                uflag = None
+                if not st.get('ok'):
+                    uflag = f'内存已和谐 byte={st.get("byte")} slots={st.get("slots")}'
+                elif st.get('screen_ok') is False:
+                    uflag = '⚠ 内存0但本局启动期无人守→画面仍和谐(需重登)'
+                elif not st.get('pin_ok') and st.get('phase') == 'running':
+                    uflag = 'pin 未在守（写环断了）'
+                if uflag:
+                    flags.append(uflag)
+                    bad += 1
         notes = []
         # ★CPU 增量在轻量轮询进程上天然失真（0.25s/拍、0.05s/拍的空闲循环 3s 内可低于
         #   一个调度 tick）→ CPU 永远不是红项；CPU 读 0 但产物新鲜 = 活着的静默循环，备注即可。

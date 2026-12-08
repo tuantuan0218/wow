@@ -1,0 +1,135 @@
+# -*- coding: utf-8 -*-
+# _uncensor_check.py - 只读体检：当前 Wow.exe 的 overrideArchive 反和谐真值
+# 用法: python tools/_uncensor_check.py [pid]
+# 判据: 默认值字节 ==0 且 svc 四个槽位指向的字符串全部 =='0' 才算反和谐在
+# 退出码: 0=已反和谐 1=被重置(和谐) 2=没游戏 3=读不到
+import ctypes, ctypes.wintypes as wt, struct, sys
+
+k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+UNCENSOR_RVA = 0x84A3608
+SVC_RVA      = 0x84A3550
+SIG_RVA      = 0x30E9B3
+SLOTS        = (0x08, 0x50, 0x118, 0x160)
+
+k32.OpenProcess.argtypes = [wt.DWORD, wt.BOOL, wt.DWORD]
+k32.OpenProcess.restype = wt.HANDLE
+k32.ReadProcessMemory.argtypes = [wt.HANDLE, ctypes.c_void_p, ctypes.c_void_p,
+                                  ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)]
+k32.ReadProcessMemory.restype = wt.BOOL
+
+
+class PE32(ctypes.Structure):
+    _fields_ = [('dwSize', wt.DWORD), ('cntUsage', wt.DWORD), ('pid', wt.DWORD),
+                ('defHeap', ctypes.c_void_p), ('modID', wt.DWORD), ('cntThreads', wt.DWORD),
+                ('ppid', wt.DWORD), ('priClass', ctypes.c_long), ('flags', wt.DWORD),
+                ('exe', ctypes.c_wchar * 260)]
+
+
+class ME32(ctypes.Structure):
+    _fields_ = [('dwSize', wt.DWORD), ('mid', wt.DWORD), ('ppid', wt.DWORD),
+                ('gcnt', wt.DWORD), ('pcnt', wt.DWORD),
+                ('base', ctypes.POINTER(ctypes.c_byte)), ('size', wt.DWORD),
+                ('hmod', ctypes.c_void_p), ('name', ctypes.c_wchar * 256),
+                ('path', ctypes.c_wchar * 260)]
+
+
+def find_wow_pids():
+    snap = k32.CreateToolhelp32Snapshot(0x2, 0)
+    pe = PE32(); pe.dwSize = ctypes.sizeof(PE32)
+    out = []
+    ok = k32.Process32FirstW(snap, ctypes.byref(pe))
+    while ok:
+        if pe.exe.lower() == 'wow.exe':
+            out.append(pe.pid)
+        ok = k32.Process32NextW(snap, ctypes.byref(pe))
+    k32.CloseHandle(snap)
+    return out
+
+
+def module_base(pid):
+    snap = k32.CreateToolhelp32Snapshot(0x18, pid)
+    if not snap or snap == -1:
+        return None
+    me = ME32(); me.dwSize = ctypes.sizeof(ME32)
+    b = None
+    ok = k32.Module32FirstW(snap, ctypes.byref(me))
+    while ok:
+        if me.name.lower() == 'wow.exe':
+            b = ctypes.cast(me.base, ctypes.c_void_p).value
+            break
+        ok = k32.Module32NextW(snap, ctypes.byref(me))
+    k32.CloseHandle(snap)
+    return b
+
+
+def read_mem(h, addr, n):
+    buf = ctypes.create_string_buffer(n)
+    got = ctypes.c_size_t()
+    if k32.ReadProcessMemory(h, ctypes.c_void_p(addr), buf, n, ctypes.byref(got)):
+        return buf.raw[:got.value]
+    return None
+
+
+def read_q(h, addr):
+    d = read_mem(h, addr, 8)
+    return struct.unpack('<Q', d)[0] if d and len(d) == 8 else 0
+
+
+def read_cstr(h, addr, n=8):
+    if not addr:
+        return None
+    d = read_mem(h, addr, n)
+    return d.split(b'\x00')[0] if d else None
+
+
+def main():
+    pids = find_wow_pids()
+    if not pids:
+        print('[!] 没有 Wow.exe 在跑')
+        return 2
+    pid = int(sys.argv[1]) if len(sys.argv) > 1 else pids[0]
+    if pid not in pids:
+        print(f'[!] pid={pid} 不是 Wow.exe (在跑的: {pids})')
+        return 2
+    base = module_base(pid)
+    if not base:
+        print(f'[!] pid={pid} 拿不到模块基址')
+        return 3
+    h = k32.OpenProcess(0x1F0FFF, False, pid) or k32.OpenProcess(0x0438, False, pid)
+    if not h:
+        print(f'[!] OpenProcess 失败 err={ctypes.get_last_error()}')
+        return 3
+    try:
+        sig = read_mem(h, base + SIG_RVA, 3)
+        val = read_mem(h, base + UNCENSOR_RVA, 1)
+        svc = read_q(h, base + SVC_RVA)
+        name = read_cstr(h, svc + 0x88, 16) if svc else None
+        print(f'pid={pid} base={hex(base)}')
+        print(f'sig        = {sig.hex() if sig else None}  (期望 0f94c3)')
+        print(f'默认值字节 = {val.hex() if val else None}  (00=0 已反和谐 / 01=1 被重置)')
+        print(f'svc        = {hex(svc)} name={name}')
+        slot_vals = []
+        if name == b'overrideArchive':
+            for s in SLOTS:
+                q = read_q(h, svc + s)
+                slot_vals.append((s, q, read_cstr(h, q, 8)))
+            for s, q, sv in slot_vals:
+                print(f'  slot {s:#04x} -> {q and hex(q) or 0} str={sv}')
+        else:
+            print('  [!] svc 不是 overrideArchive —— 偏移/版本可能变了')
+        byte_ok = bool(val) and val[0] == 0
+        slots_ok = bool(slot_vals) and all(sv == b'0' for _, _, sv in slot_vals)
+        print()
+        print(f'判定: 默认值字节={"0" if byte_ok else "非0"}'
+              f' svc槽位={"全0" if slots_ok else "有非0/读不到"}')
+        if byte_ok and slots_ok:
+            print('>>> 状态: 反和谐在 (内存真值 0)')
+            return 0
+        print('>>> 状态: 反和谐掉了 (被客户端重设为 1) —— 需登录窗口期重挂 pin')
+        return 1
+    finally:
+        k32.CloseHandle(h)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

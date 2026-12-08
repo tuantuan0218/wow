@@ -86,3 +86,7 @@ tools/l2_fast_71309_cands.npz
 
 .longtask/backups/
 tools/_bak/
+# 反和谐运行时状态/台账（watcher 每拍重写，随时重建）
+tools/uncensor_state.json
+tools/uncensor_birth.json
+tools/latency_press.jsonl
