@@ -93,3 +93,7 @@ tools/latency_press.jsonl
 # 运行时备份（日志/状态的时间戳副本，随时可弃）
 tools/*.bak-*
 .longtask/backups/
+# 延迟实测输出（latency 批次可重建的采样/报告）
+tools/latency_report.json
+tools/latency_samples.jsonl
+tools/latency_press.jsonl
