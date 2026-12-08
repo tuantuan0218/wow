@@ -462,6 +462,22 @@ def main():
     blind_cap = {STAR_PRESS_ID: 30.0, SWD_PRESS_ID: 18.0}
     fg_logged = [False]           # 前台跳过提示去重（02:34:15-22 刷屏修复）
 
+    # ★2026-12-08 死亡可观测（本次实战 dot_autopress 静默消失、err.log 空的教训）：
+    #   ①未捕获异常不再只进 stderr（GBK 环境可能吞掉），同步落 LOG+时间戳
+    #   ②空闲心跳：每 5 分钟一行，把「健康但空闲」与「静默死亡」分开——
+    #     死亡窗口从此可定位到 5 分钟内，而不是 35 分钟后靠 prod_status 才发现
+    def _excepthook(et, ev, tb):
+        import traceback
+        try:
+            log('[CRASH] 未捕获异常 → ' + ''.join(
+                traceback.format_exception(et, ev, tb))[-2000:])
+        except Exception:
+            pass
+        sys.__excepthook__(et, ev, tb)
+    sys.excepthook = _excepthook
+    hb_last = [time.time()]
+    HEARTBEAT_SEC = 300.0
+
     while True:
         if a.watch > 0 and time.time() - t0 > a.watch:
             break
@@ -745,6 +761,12 @@ def main():
             else:
                 log('  [FAIL] SendInput 未投递（检查 INPUT 尺寸/权限）')
                 last_reason = None
+        # ★心跳：死亡窗口定位到 ≤5min（对照 12-08 实战：死亡 35min 后才被
+        #   prod_status 发现，中间无法区分「健康空闲」与「已死」）
+        if time.time() - hb_last[0] >= HEARTBEAT_SEC:
+            hb_last[0] = time.time()
+            log(f'  [心跳] 运行 {int(time.time()-t0)}s，累计按 {presses} 次，'
+                f'pid={os.getpid()}')
         time.sleep(a.poll)
 
     log(f'exit 共按 {presses} 次')

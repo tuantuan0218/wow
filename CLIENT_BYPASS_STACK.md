@@ -8,7 +8,7 @@
 > | 写 | 驱动游戏 | `unlocker.py` + `tools/flash_tap.py` | shellcode"偷梁换柱"，任意 Lua 注入 |
 > | 读 | 读取游戏 | `tools/luaenv.py` + `tools/pbread.py` | 直读进程内存，按名读 _G 全局 |
 > | 输入 | 驱动游戏 | `tools/wininput.py` + `buff_keeper.press_char` | PostMessage 前台直投 + SendInput 兜底 |
-> | 韧性 | 保活 | `tools/auto_recover.py` + `relaunch_game.py` + `_drive_login.py` | 崩溃自动重启 + 盲驱进世界 + 重挂 tap |
+> | 韧性 | 保活 | `tools/auto_recover.py` + `launch_game_safe.py` + `_drive_login.py` | 崩溃自动重启 + 盲驱进世界 + 重挂 tap（★launch_game_safe 到选人界面需手动 pin.exe --any <pid>；旧 relaunch_game.py 已删=出生挂 pin 崩溃根因） |
 
 ---
 
@@ -242,9 +242,10 @@ OpenProcess(0x1FFFFF)  →  EnumProcessModulesEx(2048 槽)  →  rd/q/b1/u32/ptr
 ### 4.2 恢复链（游戏死亡/掉线后全自动）
 
 ```
-relaunch_game.py     关 Fatal Error 残留对话框 → 杀残留 Wow →
+launch_game_safe.py 关 Fatal Error 残留对话框 → 杀残留 Wow →
                     -launcherlogin -uid wowf 免战网直拉 →
                     自动关 Intel 13/14 代警告框 → 等内存 >2.5GB（进世界）
+                    ★无 watcher（旧 relaunch_game.py 已删）；到选人界面手动挂 pin.exe --any <pid>
 _drive_login.py      Enter/Esc 盲驱登录直到进世界（L 可寻址 + CastSpellByID + 非白屏）
 rm stale state       ★直接删，绝不 disarm——旧进程地址写进新进程=毒药
 flash_tap.py arm     活跃度选点 → 挂 c.f
