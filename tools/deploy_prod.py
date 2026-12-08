@@ -60,6 +60,12 @@ WD = r'D:\tdsh\wow\tools'
 #   启动窗口期（进程年龄<=5s）必须靠无参模式的秒级发现；已在跑则只能 --attach
 #   （事后盲写救不回本局画面，但能守住用户的重登/登录重设，并在 pin 到期时重挂）。
 #   用 UNCENSOR_PID 环境变量显式指定，否则自动取当前活着且最年轻的 Wow pid。
+#
+#   ★2026-12-08 出生挂载保险（删 relaunch_game 后的再武装点封堵）：
+#   游戏未在跑时，无参模式=「等启动窗口期新进程（出生即挂 pin）」
+#   = 12-08 21:03 / 12-07 22:19 两次确定性崩溃（栈偏移 0x3904046）的机制。
+#   现改为：取不到 pid 时【拒绝启动】并大声提示，除非显式设
+#   UNCENSOR_ALLOW_BIRTH=1（明知风险仍要窗口期抢挂时才开）。
 def _uncensor_attach_args():
     import os as _os
     pid = _os.environ.get('UNCENSOR_PID', '').strip()
@@ -71,6 +77,15 @@ def _uncensor_attach_args():
                              capture_output=True, text=True, timeout=30,
                              creationflags=0x08000000).stdout.strip()
         pid = out if out.isdigit() else ''
+    if not pid and _os.environ.get('UNCENSOR_ALLOW_BIRTH', '').strip() != '1':
+        print('=' * 62)
+        print('[uncensor 拒绝启动] 当前无 Wow 进程，无参模式=出生即挂 pin；')
+        print('  该时机已实证导致客户端 6 秒内确定性崩溃（0x3904046）。')
+        print('  正确流程：先 launch_game_safe.py 拉起游戏，到【选人界面】')
+        print('  手动 pin.exe --any <pid>（15 分钟窗口内进世界）。')
+        print('  若确要窗口期抢挂：设 UNCENSOR_ALLOW_BIRTH=1 显式放行。')
+        print('=' * 62)
+        sys.exit(3)
     return ['--attach', pid] if pid else []
 
 

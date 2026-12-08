@@ -35,7 +35,9 @@ WoW 71309 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → 
 2. 用户视觉确认画面不和谐恢复 → `python tools/uncensor_watch.py --confirm 21968` 销红
 3. 重登打瞎 probe/reader → `python tools/deploy_prod.py buffprobe reader` +
    `prod_status.py` 复查（按 06:4x 先例）
-4. 若重登后画面仍和谐 → escalation：`tools/relaunch_game.py`（watcher 先行）+ 产线重建
+4. 若重登后画面仍和谐 → escalation：`tools/launch_game_safe.py`（无 watcher！
+   旧 relaunch_game.py 已删）→ 到选人界面手动 `pin.exe --any <pid>`
+   （15 分钟窗口内进世界）→ 产线重建
 
 ## 验收方法
 - 反和谐：`_uncensor_check.py` exit 0 + `uncensor_state.json.screen_ok=true` + 用户视觉确认

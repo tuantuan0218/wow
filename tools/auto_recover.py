@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 # auto_recover.py - 不在场调试 watchdog：游戏死亡/掉线 → 自动恢复链
-#   杀残留 → relaunch_game.py（-launcherlogin 免战网直拉）→ _drive_login.py 盲驱
-#   → rm stale state → arm → 注入 call_target → strlen 复验 → 回监控
+#   杀残留 → launch_game_safe.py（-launcherlogin 免战网直拉，无 watcher）
+#   → _drive_login.py 盲驱 → rm stale state → arm → 注入 call_target
+#   → strlen 复验 → 回监控
+#   （★2026-12-08：原 relaunch_game.py 已删——它 spawn uncensor_watch
+#    出生挂 pin = 游戏启动即崩根因；新脚本到选人界面后手动挂 pin）
 #
 # 用法: python auto_recover.py [监控间隔秒=30]
 # 前台运行（不做计划任务/服务）；Ctrl+C 停止。tap 产线状态由本脚本维护：
@@ -187,7 +190,10 @@ def verify_tap(pid):
 
 
 def relaunch():
-    r = subprocess.run([sys.executable, os.path.join(TOOLS, 'relaunch_game.py')],
+    # ★2026-12-08：relaunch_game.py 已删（用户令；它 spawn uncensor_watch
+    #   出生挂 pin = 游戏启动即崩根因）。换 launch_game_safe.py（无 watcher），
+    #   stdout 行格式 'game loaded pid=' 保持不变（本函数解析端不破）。
+    r = subprocess.run([sys.executable, os.path.join(TOOLS, 'launch_game_safe.py')],
                        capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=480, cwd=TOOLS)
     out = (r.stdout or '') + (r.stderr or '')
     for ln in out.strip().splitlines():

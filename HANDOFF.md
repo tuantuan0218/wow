@@ -935,7 +935,7 @@ Python SetWindowsHookExW(WH_GETMESSAGE, 21s.msg_hook, 21s.dll, 主线程TID)   �
   → 已修：commit cd9bd38（fix-threw 合并），.threw 现还原 ci/nCcalls，验收前无阻断
 
 **端到端验收步骤（环境恢复后）**：
-1. relaunch_game.py 拉起 → Enter 盲驱登录（或用户手动登录——最快最稳）
+1. launch_game_safe.py 拉起（⚠无 watcher；到选人界面手动 pin.exe --any <pid>，15 分钟窗口内进世界）→ Enter 盲驱登录（或用户手动登录——最快最稳）
 2. 进世界判定：gt 走查到 CastSpellByID 闭包 + 登录计数风暴；**黄金窗 = 进世界后 ~2 分钟**
 3. 触发器三选一：真人操作 / tools/_flash_chatrun3.py（/script 触发器）/**推荐：预部署 FlashTapDriver.lua addon（OnUpdate 每 0.5s 调 UnitHealth("player")）**——引擎主动调，不依赖键盘输入，参考现有 HPProbe 插件结构
 4. flash_tap.py arm（直连架构）→ done=1 后 submit CastSpellByID 闭包+1006 → disarm → 存活 5 分钟
@@ -984,7 +984,7 @@ v3 嵌套调用被令牌守卫证伪的困境已解决。
 
 **e2e 复现（黄金窗纪律照旧）**：
 ```
-python relaunch_game.py          # 拉起 + dismiss Intel 对话框
+python tools/launch_game_safe.py   # 拉起 + dismiss Intel 对话框（无 watcher；到选人界面手动 pin.exe --any <pid>）
 python tools/_drive_login.py <pid>   # Enter 盲驱（本 boot 7s 进世界）
 python tools/_addon_e2e.py <pid>     # 编排器（或手动 arm/call/disarm）
 python tools/flash_tap.py <pid> arm
@@ -2493,7 +2493,7 @@ is_refresh_pre/is_refresh 恒 False → press_char 恒 urgent=True；后台静�
 8. tooltip 距离字段（如「60 码」）= 鼠标悬停单位的距离；左上「60 m」是 DoTimer 计时器，勿混淆。
 
 **最终协议（用户 2 秒 + agent 全自动）**：
-1. 用户登录游戏（或 `relaunch_game.py`+`_drive_login.py`，36s 免凭证）。
+1. 用户登录游戏（或 `tools/launch_game_safe.py`+`_drive_login.py`，36s 免凭证；⚠到选人界面手动 pin.exe --any <pid>）。
 2. **用户右键点一下 AH 里任意拍卖师**（亚克森/希尔顿都在柜台后，站在门口人群面向的方向）。
 3. AH 开启 → v0.3.9 自动扫描（~40 万挂单冻结数秒）→ `ahd_live_status` 判活（version=0.3.9）→
    买入探针自动跑（≤2 笔、≤20G）→ `ahd_probe_reader` 出证据 → WM_CLOSE 退出 → preflight 全绿。
