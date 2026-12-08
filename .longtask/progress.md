@@ -1030,3 +1030,32 @@
   后不再自动拉起）。uncensor watcher 原为 --attach 9708（死 pid）傻重挂 → 已
   deploy_prod uncensor 重启为发现模式（waiting for Wow.exe 发现即挂）。
   用户进游戏后：跑 prod_status.py 确认写环挂上（byte=00/slots=0）→ 打一场验收。
+
+## 2026-12-09 04:1x-04:5x 拍卖行卡死事故 + AHDriver v0.4.0 分片修复 + 整机冻结恢复
+- **事故 1（游戏冻结）**：用户报「拍卖行插件直接卡死」。Wow 9708 Responding=False、
+  6s 墙钟烧 7.3s CPU（≈1.2 核）、冻结 >1h → 备份日志（.longtask/backups/logs-20261209-0416/）
+  后 taskkill //PID 9708 //F（**未抓 dump，教训已固化成工具**）。
+- **AHDriver 取证**：部署版=repo（59KB，12-02 未改过）；SV 最新记录 12-08 02:27（logout，
+  1024 挂单，内存态未 flush）；插件自认向量=单帧全量解析 ~40 万条 GetReplicateItemInfo。
+- **GUGU 取证**（78MB SV：AuctionArbitrageDB.scans=64MB + GuGuTradeDB 12.6MB）：
+  autoScan=true → 开 AH 时 GUGU+AHDriver 双请求全量；**TrimPriceCache math.huge 死亡螺旋
+  假说已证伪**（prices 仅 10.2MB，够不着 48MB 预算）；GUGU 扫描器本身分帧(CHUNK=250)+
+  有界（重读≤2/补读≤3/复核≤3），排除 O(n²)。
+- **诚实结论**：>1h/1.2核 冻结的确切机制**未定位**（无 dump）。下次冻结第一动作=
+  `tools/wow_freeze_dump.ps1`（comsvcs MiniDump 到 .longtask/backups/，-Kill 可选）。
+- **事故 2（整机冻结）**：~04:35-04:42 机器级卡死（pb_log 尾行 t=1794401145≈04:35:45、
+  8 个产线进程+dot_autopress 同一窗口集体死、Wow 无新 crash dump）→ 用户重启游戏
+  （7888，04:42:57，启动即加载 v0.4.0）。
+- **AHDriver v0.4.0（repo→部署→PBVER，备份 tools/_bak/AHDriver.*.bak-20261209-043545）**：
+  ①>CHUNK(4000) 分片解析：C_Timer.After(0) 逐帧 CHUNK 条，独立 parseTimer——
+  ★绝不可复用 evalTimer（流式尾部事件 schedule_quiet_eval 会 Cancel evalTimer 腰斩分片链）；
+  ②≤CHUNK 单帧同步（行为同旧版）；③AH_SHOW 解析中防重入；④REPLICATE 解析中只刷时间戳；
+  ⑤PLAYER_LOGOUT 兜底加 LOGOUT_PARSE_MAX=20000 上限（超限记事件跳过，登出卡死比丢报告重）；
+  ⑥db.events 200 条上限（原无界，实测已积 4074 条）。
+- **验证**：selftest_ahdriver_lua 22/22（新增 U：25 条/CHUNK=10 跨帧完成+解析中事件不打断；
+  V：SHOW 防重入 + 登出上限）；pytest 176 绿；部署 sha256 与 repo 一致。
+- **产线恢复**：deploy_prod 8 组件 ALIVE → 完整重登（MSYS_NO_PATHCONV=1 send_cmd /logout +
+  _drive_login 7888 2s 进世界）→ _uncensor_check exit 0（内存真值 0）+ prod_status PASS 全绿。
+- **待用户拍板**：①开拍卖行实测 v0.4.0（预期分帧秒级、不再冻结）；②GUGU 64MB scans 瘦身
+  （只能游戏关闭时做——运行中改盘会被内存态 logout 覆盖）；③GUGU TrimPriceCache/StorageSize
+  2 行防御性加固（huge 饱和值+NaN 守卫；第三方代码未动）；④goal 线程 paused 需用户 /goal resume。

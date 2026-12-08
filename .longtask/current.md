@@ -33,6 +33,14 @@ WoW 71309 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → 
   --log 分段对比，D 段自动按日志段窗口过滤 jsonl）。
 - **测试**：tests/test_dot_autopress.py +8 用例（gcd_blocked/press_gated/mb_cd_floor/
   idle_gate 动态/GCD 证据类覆盖），pytest 176 绿；preflight 6 绿；prod_status 全绿。
+- **拍卖行卡死事故（04:1x-04:5x，已处置，全记录 progress.md 同名节）**：
+  两起冻结（游戏 >1h/1.2核 → 备份日志后强杀；~04:35 整机级 → 8 产线进程集体死），
+  确切机制未定位（无 dump）→ **下次冻结第一动作 tools/wow_freeze_dump.ps1 抓 dump**。
+  AHDriver v0.4.0 已部署生效（分片解析 CHUNK=4000/帧+独立 parseTimer；logout 兼底
+  上限 20000；db.events 200 上限；selftest 22/22 含新场景 U/V）。游戏 7888 重启即加载。
+  GUGU TrimPriceCache 死亡螺旋假说已证伪（prices 仅 10.2MB）；GUGU 扫描器分帧有界。
+  产线已恢复：deploy_prod 8 组件 ALIVE + 完整重登 → prod_status PASS 全绿 +
+  uncensor_state(7888) screen_ok/startup_covered/pin_ok 全 true。
 
 ## 当前阻塞点（等用户下一场战斗的体感+日志双确认）
 1. **等用户体感**：打一场，看是否还有「冷却好了不按/冷却中狂按」。
@@ -47,11 +55,16 @@ WoW 71309 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → 
    超时分支 bug，本次未动——战斗中 20s 退避会停轮，需与用户讨论策略）。
 
 ## 下一条具体行动
-1. 用户打一场 → `python tools/latency_audit.py --tail 1500` 看盲按率/迟按/连击
-2. 体感仍慢 → 落地插件侧 lastSelfCastT 冻结（两步走+PBVER+/reload）
-3. 归因噪声 → 专门探针（PBUIERR 带 spellID 归属或按压回执关联）
+1. **用户实测拍卖行**（7888 已加载 v0.4.0）：开 AH 应分帧秒级不冻结；若卡 →
+   先 `powershell -File tools/wow_freeze_dump.ps1` 抓 dump 再说（勿盲杀）
+2. 用户打一场 → `python tools/latency_audit.py --tail 1500` 看盲按率/迟按/连击
+3. 体感仍慢 → 落地插件侧 lastSelfCastT 冻结（两步走+PBVER+/reload）
+4. GUGU 待拍板（不阻塞）：78MB SV 里 scans=64MB 瘦身（只能游戏关闭时做）+
+   TrimPriceCache/StorageSize 2 行防御性加固
 
 ## 验收方法
+- 拍卖行：开 AH 不冻结（分帧秒级）+ AHDriverDB.lastScan.replicateCount/parsedCount 落盘
+- 冻结处置：wow_freeze_dump.ps1 抓到 dump 才允许杀进程（12-09 两次盲杀的教训）
 - 例行：pytest tests 全绿 / preflight --fast 绿 / prod_status.py exit 0 / verify-longtask PASS
 - CD 滞后：latency_audit 分段对比——盲按率↓、<800ms 连击=0、迟按下界无 1-120s 样本、
   填充/星辰门值中位 ≤1s（PBGCD 可读时）
