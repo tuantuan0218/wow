@@ -804,3 +804,46 @@
   已写好；本轮跑时 PBVER=None = 游戏不在世界内（登录VM坑），用户在大退/选角
 - 结论不依赖内存扫描：castts-35 API 层三通道删除为独立铁证。重工程两条
   （全空间考古/包嗅探）备查不投。待用户回世界后可随时补扫描佐证。
+
+## 2026-12-08 22:0x-23:0x 反和谐「又掉了」根因收口（用户报障→修结构性缺口）
+- **用户报「我的反和谐怎么又掉了」**。先取证，不猜：
+  - `tools/_uncensor_check.py`（本轮新建，只读体检器）：pid=21968 base=0x7ff740060000
+    sig=0f94c3 / **默认值字节=00 / svc+0x08,0x50,0x118,0x160 全指向 "0"** → 内存真值
+    **当前是反和谐的**，不是「写不进去」（progress:606 那条 writes-delta==0 失效模式未复现）。
+  - 12s 高频采样（0.5s/次）：字节稳定 00，客户端此刻无重设动作 → 不是「被反复改回 1」。
+- **真根因链（时间线实锤，_pin_cs.log + _watch.log）**：
+  - 21:03:39 watcher spawn pin --any **21616**（一个已死的旧 pid）
+  - 21:12:25 **游戏 21968 启动** —— 此刻没有任何 watcher/pin 活着 → **启动窗口期裸奔**
+  - 21:15:06 才有人手动补挂 pin（晚 **161s**，远过「启动 1-2µs 内读走并固化」点）
+  - 21:30:07 pin 15min 窗口到期关闭 → 之后无守护
+  → overrideArchive 的默认值只在启动瞬间被客户端读走一次；事后把内存写回 0 只对**下一次**
+    读生效，**已加载的模型/画面不会回滚** → 必须重登才重读。与 14184 先例（19:50 裸启、
+    21:55 pin2 守住 21:57 用户重登 → 视觉确认恢复）完全互证。
+- **两个结构性缺口（这才是「又掉了」会反复发生的原因）**：
+  1. watcher 只认「启动 ≤5s 的新进程」，**没有「守护已在跑的进程」模式**；pin 活 15min 就退，
+     watcher 若同时死了（本机重启/清理时常见）→ 无人接管，用户下次启动就是裸奔。
+  2. **反和谐链路完全不在 prod_status 监控里**（grep 无 uncensor/pin 项）→ 死了没有任何例行
+     检查报红，只能等用户肉眼发现「怎么又掉了」。
+- **修复（commit 517d8fa）**：
+  - `tools/uncensor_watch.py` v2：
+    * `--attach <pid>` 常驻守护已有进程（重登场景刚需），pin 退出即重挂；
+    * **840s 预换岗**（pin 寿命 900s）→ 重叠 60s，不留「pin 换代 1s 空窗」，避免用户正好
+      在空窗重登白干一次；
+    * 每拍落 `uncensor_state.json`（byte/4槽位/ok/pin_ok/startup_covered/screen_ok）；
+    * **收养外部 pin**（CIM 查 pin.exe 命令行含本 pid），防自判「无 pin」反复 spawn 叠加；
+    * **出生台账 uncensor_birth.json** 判「启动窗口期是否有人守」——原设计靠 _pin_cs.log
+      行首 HH:MM:SS 拼当天零点，跨零点/日志轮转必算错（会永久假红），已废；
+    * `--confirm` 用户视觉确认后盖章销红（不写进 git，属运行时状态）。
+  - `tools/prod_status.py`：`uncensor` 入 PROCS（产物 uncensor_state.json）。
+    **内存真值非0 / pin 未在守 = 硬红；内存0但启动期无人守 = 可操作红**（提示需重登）——
+    此前「产物新鲜=绿」会把「画面其实还和谐」掩盖成绿灯，这次专门分开。
+  - `tools/deploy_prod.py`：`uncensor` 入 START/LOGS；游戏在跑自动加 `--attach <pid>`，
+    未跑则留无参模式守启动窗口（两种场景各自正确，不靠人记参数）。
+  - `tools/_uncensor_check.py`：只读体检器，退出码 0=反和谐在 / 1=掉了 / 2=没游戏 / 3=读不到。
+- **验证**：`pytest tests` 136 passed / `tools/preflight.py --fast` 6 项全绿 /
+  `prod_status.py uncensor` 如实报红（本局 startup_covered=False，需重登）/
+  pin 写入通道 err=0 且增量 ~2.4M/10s（22:10 手动挂的那只实测）。
+- **遗留（等用户动作）**：用户重登（登出到选人→再进世界）→ 重登由常驻写环覆盖 →
+  `_uncensor_check.py` 应 exit 0 且 `startup_covered` 转 True → 用户视觉确认后
+  `python tools/uncensor_watch.py --confirm <pid>` 销红。重登=reload，会打瞎 probe/reader，
+  事后必须按 06:4x 先例 `deploy_prod.py buffprobe reader` + prod_status 复查。

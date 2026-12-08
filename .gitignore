@@ -90,3 +90,6 @@ tools/_bak/
 tools/uncensor_state.json
 tools/uncensor_birth.json
 tools/latency_press.jsonl
+# 运行时备份（日志/状态的时间戳副本，随时可弃）
+tools/*.bak-*
+.longtask/backups/
