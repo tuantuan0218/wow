@@ -51,3 +51,28 @@
 ## 环境变化（影响后续采样）
 - 23:13:23 游戏正常退出（Glues Shutdown → Connection destroyed），
   Wow 进程已无 → latency_probe 重启报「找不到 Wow 进程」属正常。
+
+
+## 安全门证据（2026-12-08 23:2x 补录，实跑输出）
+
+### 证据 1：tools/_verify_earlyexit.py（纯内存仿真，零产线影响）rc=0
+- 早退分支判定 8/8 通过（冷却/瞬态/环境/失败事件/无增量落回超时/无快照 fail-open）
+- 安全门 9+1 项逐一保留：
+  ✓ probe fresh=False → skill=None        ✓ 非 BPState 兜底源 → skill=None
+  ✓ 脱战 → skill=None                     ✓ 无目标 → skill=None
+  ✓ 玩家死亡 → skill=None                 ✓ 友善目标 frd=1 → skill=None
+  ✓ frd 不可用 → skill=None               ✓ state 陈旧 → skill=None
+  ✓ 未知 nxt=99999 → skill=None
+  ✓ nxt=589 已知 → 必须能按(应答性回归) → skill=589（分流不误杀正常按键）
+
+### 证据 2：tests/test_dot_autopress.py — 55 passed in 0.38s（rc=0）
+- 安全门用例全绿：test_stale_state_blocked / test_blocked_cases[9 kw 组合] /
+  test_no_press_when_friendly / test_unknown_skill_not_pressed / test_wait_when_gcd_active
+- 新增 21 项拒绝分流用例全绿（classify_reject 12 文本 / parse_diag 真实样本 /
+  early_exit 增量逻辑 / fail-open / cd_rejection_flag / transient_flag）
+- 全套件 tests/ = 157 passed（2026-12-08 22:5x 跑过，含 preflight 6 项绿）
+
+### 在役一致性
+- 在役 = tools/dot_autopress.py（deploy_prod START 直接跑该路径）
+- 仓库 md5 = 180391AB707401256466931A3499FD4D，mtime 22:45 < 最后部署 22:48:12
+  → 在役进程加载的就是本套测试验证过的同一份代码
