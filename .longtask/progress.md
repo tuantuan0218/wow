@@ -878,3 +878,22 @@
   14304 有 Intel 弹窗未点的混淆因子；9504 幸存点为猜测性解释 → 缺陷必修+年龄闸纵深防御。
 - 遗留：等用户重登 + 视觉确认 + `--confirm`；重登后 probe/reader 复查。
 - commit：见 git log（反和谐修复批次）。
+
+## 2026-12-09 01:0x-01:1x 反和谐重登闭环（助手驱动，用户令「你直接重新登录」）
+- **登出**：`MSYS_NO_PATHCONV=1 python send_cmd.py "/logout"`（ESC×2+Enter 开聊天+
+  输入+回车）。⚠ 首次忘了 MSYS_NO_PATHCONV，`/logout` 被 Git Bash 转成 `D:/Git/logout`
+  （AGENTS 铁律照走即坑）。20s 计时 → char select：gx.log 渲染器重建 01:06:10 实锤
+  + flash_tap L 不可寻址（世界 Lua 态已卸）+ AccountData/EditMode/QuestCache 刷新。
+- **进世界**：`_drive_login.py 11092` 2s 进世界（L=0x1d38885f2b8 white=0.03）。
+- **覆盖实锤**：pin 写入连续 3.5M/10s err=0 无空窗，跨越 01:06 char select 与
+  01:09:40 进世界 → 重登的 LoadGameCVars 全程被写环压 0。
+- **★General.log 停更坑（新发现）**：00:20:03 后 50min 不写，01:06 重登也不落行
+  → 原 startup_covered 单靠它判会**假红**（旧读点 00:18:14 顶替新登录）。
+  修：新增 gx.log 渲染器重建点回退，覆盖判据改 max(读点, 切换点)，gx 也过出生过滤。
+- **结果**：uncensor_state.json **startup_covered=true / screen_ok=true**；
+  `_uncensor_check.py` exit 0；**prod_status 全绿**（8 组件：重登后按计划重拉
+  buffprobe/reader + bp_tape/cd_channel/auto_rotator/keeper，全 ALIVE）；
+  pytest 170 绿（新增 gx 回退 3 例）/ preflight 6 绿。
+- **遗留（唯一）**：用户视觉确认画面不和谐 → `--confirm 11092` 盖章。
+  我无法读图（截图两条通道都返回不可读），视觉确认只能用户做。
+- commit：见 git log（反和谐重登闭环批次）。

@@ -7,7 +7,7 @@
 WoW 71309 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-09 00:5x：反和谐崩溃根因已修+写环常驻，等用户重登验收）
+## 当前状态（2026-12-09 01:1x：反和谐已修好，重登已由助手驱动完成，等用户视觉确认）
 - **反和谐崩溃真因（pin.cs 三缺陷，已修+活体验证）**：
   ①NULL 槽位（必崩）：Main 先调 SvcNormalize 再填 zeroStrPtr，而 zeroStrPtr 初值
   =new byte[8]=NULL → 首轮把 NULL 写进 svc+0x08/0x50（overrideArchive 值指针），
@@ -24,10 +24,15 @@ WoW 71309 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → 
   watcher 重写（发现即挂防错过首读 + startup_covered 改按 General.log
   LoadGameCVars 真证据 + screen_ok=ok∧cov∧pin_alive）；deploy_prod 摘掉
   UNCENSOR_ALLOW_BIRTH 门槛；stop 旗标已清（备份 .longtask/backups/）。
-- **实测（当前 11092，写环常驻）**：`_uncensor_check.py` **exit 0**（字节 00 +
-  4 槽位全 "0"，0x118 20/20 采样稳定持有我们的指针）；pytest 165 绿 /
-  preflight 6 绿 / prod_status uncensor **如实红**（本局读发生在挂载前 → 需重登，
-  红是对的）。重登后 startup_covered 应自动转 True。
+- **实测（重登已完成）**：助手用 `send_cmd.py "/logout"`（**MSYS_NO_PATHCONV=1**）
+  驱动登出（ESC×2+Enter 开聊天+输入+回车，20s 计时 → char select，gx.log 01:06:10
+  渲染器重建实锤）→ `_drive_login.py 11092` 2s 进世界 → **写环全程无空窗**
+  （pin 写入 3.5M/10s err=0 连续，覆盖重登 LoadGameCVars）→
+  `uncensor_state.json` **startup_covered=true / screen_ok=true**；
+  `_uncensor_check.py` exit 0；**prod_status 全绿（8 组件含 uncensor）**；
+  pytest 170 绿 / preflight 6 绿。
+- ★新发现（12-09）：General.log 会长期停更（00:20 后 50min 不写，重登也不落行）
+  → startup_covered 已加 gx.log 渲染器重建点回退（取 max(读点, 切换点) 防旧读点假红）。
 - **CD 真值主线（上一批次成果，仍在效）**：帧通道结构性缺个人 CD（OOC 实证）+
   战斗中全通道断供 → 唯一真值=施法回执账；心爆已接 v17-mblearn 自标定；
   灭已接入自动循环（规则C v3，[键=VK 0xDB 用户拖定）。
@@ -35,21 +40,17 @@ WoW 71309 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → 
   probe 战斗中 GetAuraDataByIndex 被封锁 → 需专门内存考古会话（castts-38 批次待办）。
 
 ## 当前阻塞点
-**等用户重登**（登出到选人界面 → 再进世界；写环常驻，重登的 LoadGameCVars 会被覆盖）。
-重登=reload，会打瞎 probe/reader，事后必须复查产线。
+**等用户视觉确认**（画面骷髅/坟头/血条是否已恢复不和谐）。确认后：
+`python tools/uncensor_watch.py --confirm 11092` 盖章（最高证据，防后续误报）。
+若画面仍和谐 → 立即回报，勿盖章（说明和谐另有机制，需回考古）。
 另：**游戏每次重启后跑一次 `prod_status.py`**（517d8fa 后 uncensor_state 有新鲜度门，
 无人跑它就裸奔——00:14~00:26 的 12 分钟空窗即此因）。
 
 ## 下一条具体行动
-1. 用户重登后：`python tools/_uncensor_check.py` 应 exit 0，且
-   `tools/uncensor_state.json` 的 `startup_covered`/`screen_ok` 转 True
-   （watcher 按 General.log LoadGameCVars 自动判，无需手动）
-2. 用户视觉确认画面不和谐恢复 → `python tools/uncensor_watch.py --confirm <pid>` 盖章
-3. 重登打瞎 probe/reader → `python tools/deploy_prod.py buffprobe reader` +
-   `prod_status.py` 复查（按 06:4x 先例）
-4. 若重登后画面仍和谐 → escalation：`tools/launch_game_safe.py`（无 watcher！
-   旧 relaunch_game.py 已删）→ watcher 无参模式会在 12s 过闸后自动挂；
-   保险手动 `pin.exe --any <pid>`（15 分钟窗口内进世界）→ 产线重建
+1. 用户视觉确认画面不和谐 → `python tools/uncensor_watch.py --confirm 11092` 盖章销红
+2. 若画面仍和谐 → 立即回报（和谐另有机制）；先复核 `uncensor_state.json` 的
+   byte/slots/pin_ok 是否仍真，再回考古（勿盲改 pin）
+3. 反和谐已闭环；下一场战斗按 CD 真值验收（cd_channel.log + dot_autopress.log）
 
 ## 验收方法
 - 反和谐：`_uncensor_check.py` exit 0 + `uncensor_state.json.screen_ok=true` + 用户视觉确认

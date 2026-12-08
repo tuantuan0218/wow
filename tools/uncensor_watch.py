@@ -255,9 +255,13 @@ def rotate_if_needed(pid):
 def read_last_cvar_load_ts():
     """从客户端 General.log 取最近一次 LoadGameCVars（登录 CVar 生效读）的 epoch 秒。
 
-    ★这是 startup_covered 的真证据：客户端自己记录了「本次登录何时读 CVar」。
+    ★这是 startup_covered 的首选真证据：客户端自己记录了「本次登录何时读 CVar」。
     读尾部（日志可能很大），解析 "M/D HH:MM:SS.mmm" → 假定当前年份本地时区。
     读不到/解析不出 → None（调用方按「未知」处理，不假绿）。
+
+    ★★2026-12-09 实测坑：General.log 会**长期停更**（本局 00:20:03 后 50min 不写，
+    期间 01:06 char select / 01:09 进世界都没落行）→ 不能单靠它判覆盖，
+    调用方需配合 read_last_screen_transition_ts() 做回退。
     """
     try:
         with open(CVAR_LOG, 'rb') as f:
@@ -288,6 +292,27 @@ def read_last_cvar_load_ts():
     return ts
 
 
+GX_LOG = r'D:\World of Warcraft\_forever_\Logs\gx.log'
+
+
+def _file_mtime_ts(path):
+    """→ 文件 mtime（epoch 秒）；不存在/读不到 → None。"""
+    try:
+        return os.path.getmtime(path)
+    except Exception:
+        return None
+
+
+def read_last_screen_transition_ts():
+    """回退证据：gx.log mtime = 渲染器重建点（world→char select 必触发）。
+
+    ★General.log 停更时（见 read_last_cvar_load_ts 坑注），用它判「发生过
+    回选人界面的屏幕切换」。局限：它标记的是「回选人」而非「进世界」，
+    且图形设置变更也会碰它 —— 所以只能作 OR 回退，不能独立定案。
+    """
+    return _file_mtime_ts(GX_LOG)
+
+
 def startup_covered(pid):
     """「最近一次登录 CVar 读」是否在写环覆盖下（真证据=客户端自己的 LoadGameCVars 行）。
 
@@ -303,19 +328,29 @@ def startup_covered(pid):
     rec = b.get(str(pid))
     if rec and rec.get('confirmed'):
         return True            # 用户重登后视觉确认过本局（--confirm 盖章，最高证据）
-    read_ts = read_last_cvar_load_ts()
-    if read_ts is None:
-        return None            # 无读点（客户端还没登录过/日志读不到）→ 不假绿
-    # 该读点必须属于本进程：早于本进程出生的读点与本局无关
     age = proc_age_s(pid)
     if age is None:
         return None
     birth_wall = time.time() - age
-    if read_ts < birth_wall - 5:
-        return None            # 读点属于上一个进程/上一局 → 本局尚未发生读
+    read_ts = read_last_cvar_load_ts()
+    # 读点必须属于本进程：早于出生的属上一局
+    if read_ts is not None and read_ts < birth_wall - 5:
+        read_ts = None
+    gx_ts = read_last_screen_transition_ts()
+    # gx 切换点同样要过滤上一局的残留
+    if gx_ts is not None and gx_ts < birth_wall - 5:
+        gx_ts = None
+    # ★最新登录证据 = max(General.log 读点, gx 渲染器切换点)。
+    #   General.log 停更时（12-09 实测 50min 不写，重登也不落行），旧读点会
+    #   顶替新登录 → 假红。gx 切换（回选人）晚于旧读点 ⇒ 之后必有新登录，
+    #   而写环挂载早于 gx 切换 ⇒ 新登录全程被覆盖。取 max 才不会被旧读点拖住。
+    evid = [t for t in (read_ts, gx_ts) if t is not None]
+    newest = max(evid) if evid else None
+    if newest is None:
+        return None            # 无任何登录/切换证据 → 不假绿
     if not rec or not rec.get('pin_at'):
-        return False           # 本局已有读，但没有任何写环挂载记录 → 未覆盖
-    return rec['pin_at'] <= read_ts + 1.0
+        return False           # 已有登录但无写环挂载记账 → 未覆盖（需重登）
+    return rec['pin_at'] <= newest + 1.0
 
 
 def load_birth():

@@ -108,3 +108,54 @@ def test_screen_ok_requires_memory_truth_and_coverage():
     assert bool(ok and cov) is True      # 覆盖成立 → 画面应反和谐
     ok, cov = False, True
     assert bool(ok and cov) is False     # 覆盖了但内存被重设 → 未稳住
+
+
+def test_gx_log_fallback_when_general_log_stale(fake_cvar_read, monkeypatch):
+    """General.log 停更（12-09 实测 50min 不写）时，用 gx.log 渲染器重建点回退：
+    切换点在挂载之后 → 重登全程被写环覆盖 → True。"""
+    _patch_time(monkeypatch, NOW)
+    monkeypatch.setattr(uw, 'read_last_cvar_load_ts', lambda: None)
+    monkeypatch.setattr(uw, 'read_last_screen_transition_ts', lambda: NOW - 60.0)
+    fake_cvar_read.update(age=600.0, read_ts=None,
+                          birth={str(11092): {'start': NOW - 600.0, 'pin_at': NOW - 300.0}})
+    assert uw.startup_covered(11092) is True
+
+
+def test_gx_log_no_transition_returns_none(fake_cvar_read, monkeypatch):
+    """General.log 停更且 gx.log 也没新切换 → 无证据，不假绿。"""
+    _patch_time(monkeypatch, NOW)
+    monkeypatch.setattr(uw, 'read_last_cvar_load_ts', lambda: None)
+    monkeypatch.setattr(uw, 'read_last_screen_transition_ts', lambda: NOW - 900.0)
+    fake_cvar_read.update(age=600.0, read_ts=None,
+                          birth={str(11092): {'start': NOW - 600.0, 'pin_at': NOW - 300.0}})
+    assert uw.startup_covered(11092) is None
+
+
+def test_no_birth_record_no_fake_green(fake_cvar_read, monkeypatch):
+    """无挂载记录（watcher 没挂过/外部 pin 未记账）→ 不给覆盖判 True。"""
+    _patch_time(monkeypatch, NOW)
+    monkeypatch.setattr(uw, 'read_last_cvar_load_ts', lambda: NOW - 30.0)
+    monkeypatch.setattr(uw, 'read_last_screen_transition_ts', lambda: NOW - 60.0)
+    fake_cvar_read.update(age=600.0, read_ts=NOW - 30.0, birth={})
+    assert uw.startup_covered(11092) is False
+
+
+def test_stale_general_log_superseded_by_later_gx_transition(fake_cvar_read, monkeypatch):
+    """12-09 活体场景：General.log 停更，旧读点（上一局登录）会被 max() 拖住成假红。
+    gx 切换点晚于旧读点 ⇒ 之后必有新登录，写环挂载早于切换 ⇒ 覆盖成立。"""
+    _patch_time(monkeypatch, NOW)
+    monkeypatch.setattr(uw, 'read_last_cvar_load_ts', lambda: NOW - 500.0)   # 旧读点（本进程早先登录）
+    monkeypatch.setattr(uw, 'read_last_screen_transition_ts', lambda: NOW - 60.0)
+    fake_cvar_read.update(age=3400.0, read_ts=NOW - 500.0,
+                          birth={str(11092): {'start': NOW - 3400.0, 'pin_at': NOW - 480.0}})
+    assert uw.startup_covered(11092) is True
+
+
+def test_gx_transition_from_previous_process_filtered(fake_cvar_read, monkeypatch):
+    """gx 切换点早于本进程出生 → 属上一局残留，不得作为覆盖证据。"""
+    _patch_time(monkeypatch, NOW)
+    monkeypatch.setattr(uw, 'read_last_cvar_load_ts', lambda: None)
+    monkeypatch.setattr(uw, 'read_last_screen_transition_ts', lambda: NOW - 900.0)
+    fake_cvar_read.update(age=100.0, read_ts=None,
+                          birth={str(11092): {'start': NOW - 100.0, 'pin_at': NOW - 90.0}})
+    assert uw.startup_covered(11092) is None
