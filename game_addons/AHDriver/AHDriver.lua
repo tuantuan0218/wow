@@ -1,4 +1,4 @@
--- AHDriver.lua v0.3.9 — 拍卖行套利驱动器（扫描/复筛定价/双通道买入/成交事件确认/自动取信/逐笔卖出）
+-- AHDriver.lua v0.4.0 — 拍卖行套利驱动器（扫描/复筛定价/双通道买入/成交事件确认/自动取信/逐笔卖出）
 --
 -- 用法（游戏内）：
 --   /ahd scan     全量扫订单薄 → 评估差价 → 报告写 AHDriverDB + 聊天摘要
@@ -13,9 +13,14 @@
 --     （PlaceBid 直拍 auctionID，GUGU ledger hook 实证通道）
 --   · 所有 pcall 保护：任何报错进 AHDriverDB.errors，绝不炸 UI
 --
--- ★ 已知行为（2026-11-30 记录）：首次全量解析是单帧遍历全部挂单
---   （~40 万条 GetReplicateItemInfo），客户端会冻结数秒——GUGU 的 stall 守卫
---   也只是提示不终止，属可接受代价。若未来卡顿不可接受，再改分片解析。
+-- ★ v0.4.0（2026-12-09）：全量解析分片化。v0.3.9 的单帧遍历全部挂单
+--   （~40 万条 GetReplicateItemInfo）在 12-09 实测把客户端冻死 >1h
+--   （Responding=False + 持续烧 1.2 核，进程被迫强杀）。现在 >CHUNK 条时按
+--   CHUNK 条/帧分片（C_Timer.After(0) 驱动，独立 parseTimer，绝不复用
+--   evalTimer——流式尾部事件会 cancel evalTimer 腰斩解析链）；≤CHUNK 条
+--   保持单帧同步（行为与旧版一致）。PLAYER_LOGOUT 兜底加解析上限，
+--   超限直接跳过（登出卡死比丢一份报告严重得多）。
+--   另：db.events 加 200 条上限（原版无界增长）。
 
 local ADDON, NS = ...
 
@@ -25,6 +30,9 @@ local CFG = {
     MIN_BOOK_LOTS = 8,       -- 在售挂单少于 8 条不评（样本不足）
     MAX_REPORT_ROWS = 120,   -- 报告最多行数
     MAX_SPEND_G = 0,         -- 预留（购买版才用）
+    CHUNK = 4000,            -- v0.4.0：分片解析每帧条数（超过则 C_Timer 分帧）
+    LOGOUT_PARSE_MAX = 20000,-- v0.4.0：登出兜底同步解析上限（防登出卡死）
+    MAX_EVENTS = 200,        -- v0.4.0：db.events 留存上限（原版无界）
 }
 
 local REP = { items = {}, n = 0 }
@@ -67,29 +75,30 @@ end
 --   结果 buyout 拿到 minIncrement、itemID 拿到 saleStatus（字符串）→
 --   type 判定恒假 → 每条挂单被静默丢弃，报告显示「0 候选」骗过自己。
 --   所以下面**显式命名**每个字段，不靠数下划线。
+local function parse_lot(st, i)
+    local r = { pcall(C_AuctionHouse.GetReplicateItemInfo, i) }
+    -- r[1]=ok, r[2]=name, r[4]=stack, r[11]=buyout, r[18]=itemID
+    local ok, name, stack, buyout, itemID = r[1], r[2], r[4], r[11], r[18]
+    if ok and type(itemID) == "number" and itemID > 0
+        and type(stack) == "number" and stack > 0
+        and type(buyout) == "number" and buyout > 0 then
+        local up_unit = buyout / stack
+        local e = st.byItem[itemID]
+        if not e then
+            e = { lots = {}, name = name }
+            st.byItem[itemID] = e
+        end
+        e.lots[#e.lots + 1] = up_unit
+        if name and name ~= "" then e.name = name end
+        st.lots_ok = st.lots_ok + 1
+    end
+end
+
 local function parse_replicate()
     local n = C_AuctionHouse.GetNumReplicateItems()
-    local byItem, lots_ok, lots_total = {}, 0, 0
-    for i = 1, n do
-        local r = { pcall(C_AuctionHouse.GetReplicateItemInfo, i) }
-        -- r[1]=ok, r[2]=name, r[4]=stack, r[11]=buyout, r[18]=itemID
-        local ok, name, stack, buyout, itemID = r[1], r[2], r[4], r[11], r[18]
-        if ok and type(itemID) == "number" and itemID > 0
-            and type(stack) == "number" and stack > 0
-            and type(buyout) == "number" and buyout > 0 then
-            lots_total = lots_total + 1
-            local up_unit = buyout / stack
-            local e = byItem[itemID]
-            if not e then
-                e = { lots = {}, name = name }
-                byItem[itemID] = e
-            end
-            e.lots[#e.lots + 1] = up_unit
-            if name and name ~= "" then e.name = name end
-            lots_ok = lots_ok + 1
-        end
-    end
-    return byItem, n, lots_ok
+    local st = { byItem = {}, lots_ok = 0 }
+    for i = 1, n do parse_lot(st, i) end
+    return st.byItem, n, st.lots_ok
 end
 local function median(sorted)
     local m = #sorted
@@ -188,17 +197,27 @@ local function market_key()
     return realm .. "|" .. tostring(side) .. "|" .. tostring(map)
 end
 
-local function do_evaluate(reason)
-    local ok, err, byItem, n, lots_ok = pcall(function()
-        local byItem, n, lots_ok = parse_replicate()
+local parseState = nil             -- v0.4.0 分片解析会话（★独立于 evalTimer）
+local parseTimer = nil             -- 分片驱动句柄（★绝不能换成 evalTimer：流式尾部
+--   事件会 schedule_quiet_eval → evalTimer:Cancel()，分片链会被腰斩，
+--   lastScan 永远落不了盘——这正是旧设计会踩的坑）
+
+local function add_event(db, rec)
+    db.events = db.events or {}
+    db.events[#db.events + 1] = rec
+    if #db.events > CFG.MAX_EVENTS then table.remove(db.events, 1) end
+end
+
+-- 落盘 + 报告（解析完成后的公共尾段）。任何错误进 errors，绝不炸 UI。
+local function do_evaluate_parsed(byItem, n, lots_ok, reason)
+    local ok, err = pcall(function()
         local rows = evaluate(byItem)
         local db = dbg()
         local prev = db.lastScan
         -- 缓存为空时不覆盖历史报告
         if n <= 0 and prev then
-            db.events = db.events or {}
-            db.events[#db.events + 1] = { at = time(), ev = reason, skipped = "缓存为空，保留上次报告" }
-            return nil, nil, nil
+            add_event(db, { at = time(), ev = reason, skipped = "缓存为空，保留上次报告" })
+            return nil
         end
         -- ★ 静默失败自检：n>0 但一条都没解析出来 = 字段位次又错了，必须报错而不是静默
         if n > 0 and lots_ok == 0 then
@@ -206,7 +225,7 @@ local function do_evaluate(reason)
             db.errors[#db.errors + 1] = { at = time(), where = "evaluate/" .. tostring(reason),
                 err = ("n=%d 条挂单但 0 条解析成功——GetReplicateItemInfo 字段位次可能又错位了"):format(n) }
             msg(("警告：n=%d 条挂单 0 条解析成功（字段位次自检失败，见 errors）"):format(n))
-            return nil, nil, nil
+            return nil
         end
         -- seq = 扫描数据代数：open_with_cache 是对同一份缓存的重新评估，
         -- 沿用上一代；只有新请求/流式推送/登出兜底/手动 eval 才递增。
@@ -216,7 +235,7 @@ local function do_evaluate(reason)
         db.lastScan = {
             at = time(), seq = db.scanSeq, reason = reason, market = market_key(),
             replicateCount = n, parsedCount = lots_ok, dealCount = #rows, deals = rows,
-            version = "0.3.9",
+            version = "0.4.0",
         }
         msg(("扫描完成[%s]：%d 条挂单（解析 %d）→ %d 个候选"):format(reason, n, lots_ok, #rows))
         for i = 1, math.min(6, #rows) do
@@ -235,6 +254,59 @@ local function do_evaluate(reason)
     end
     scan = nil
     evalTimer = nil
+    parseState = nil
+    parseTimer = nil
+end
+
+-- 同步全量解析：仅限 ≤CHUNK 的缓存（或登出兜底且 ≤LOGOUT_PARSE_MAX）。
+-- ★ 大缓存绝不走这里（单帧 40 万条 = 客户端冻死，12-09 实测）。
+local function do_evaluate(reason)
+    local ok, err = pcall(function()
+        local byItem, n, lots_ok = parse_replicate()
+        do_evaluate_parsed(byItem, n, lots_ok, reason)
+    end)
+    if not ok then
+        local db = dbg()
+        db.errors = db.errors or {}
+        db.errors[#db.errors + 1] = { at = time(), where = "evaluate/" .. tostring(reason), err = tostring(err) }
+        scan = nil; parseState = nil; parseTimer = nil; evalTimer = nil
+    end
+end
+
+-- v0.4.0 分片解析：每帧 CHUNK 条，C_Timer.After(0) 驱动，客户端逐帧渲染不冻结。
+local function step_parse()
+    parseTimer = nil
+    local st = parseState
+    if not st then return end
+    local stop = math.min(st.i + CFG.CHUNK - 1, st.n)
+    local ok, err = pcall(function()
+        for i = st.i, stop do parse_lot(st, i) end
+    end)
+    if not ok then
+        local db = dbg()
+        db.errors = db.errors or {}
+        db.errors[#db.errors + 1] = { at = time(), where = "parse_chunk/" .. tostring(st.reason), err = tostring(err) }
+        parseState = nil
+        scan = nil
+        return
+    end
+    st.i = stop + 1
+    if st.i <= st.n then
+        parseTimer = C_Timer.After(0, step_parse)
+        return
+    end
+    local byItem, n, lots_ok, reason = st.byItem, st.n, st.lots_ok, st.reason
+    parseState = nil
+    do_evaluate_parsed(byItem, n, lots_ok, reason)
+end
+
+local function start_parse(reason)
+    if parseState then return end
+    local n = replicateCount()
+    if n <= 0 then return end
+    if n <= CFG.CHUNK then do_evaluate(reason) return end
+    parseState = { i = 1, n = n, byItem = {}, lots_ok = 0, reason = reason }
+    parseTimer = C_Timer.After(0, step_parse)
 end
 
 
@@ -243,9 +315,9 @@ local function schedule_quiet_eval(reason)
     lastReplyAt = GetTime()
     if evalTimer then evalTimer:Cancel() end
     evalTimer = C_Timer.After(QUIET_S, function()
-        -- 定时器到点：若这 8 秒内没有新事件（时间戳没变），才真正评估
+        -- 定时器到点：若这 8 秒内没有新事件（时间戳没变），才真正解析
         if lastReplyAt and (GetTime() - lastReplyAt) >= QUIET_S - 0.05 then
-            do_evaluate(reason)
+            start_parse(reason)   -- v0.4.0：分片入口，大缓存不再单帧解析
         end
         -- 若期间又有新事件，新事件会重新 schedule（本定时器已被 cancel）
     end)
@@ -260,19 +332,19 @@ f:RegisterEvent("PLAYER_LOGOUT")
 f:SetScript("OnEvent", function(_, event)
     if event == "AUCTION_HOUSE_SHOW" then
         local db = dbg()
+        if parseState then return end   -- v0.4.0：分片解析中，等报告落盘，不开第二轮
         local mk = market_key()
         -- 缓存已在（GUGU 扫过 / 上次会话遗留）→ 先验市场再评估
         if replicateCount() > 0 then
             if db.lastScan and db.lastScan.market and db.lastScan.market ~= mk then
                 -- 残留缓存属于另一个市场：作废报告，不落脏数据
-                db.events = db.events or {}
-                db.events[#db.events + 1] = { at = time(), ev = "stale_cache_discarded",
-                    detail = ("缓存市场 %s ≠ 当前市场 %s，报告保留但标记过期"):format(db.lastScan.market, mk) }
+                add_event(db, { at = time(), ev = "stale_cache_discarded",
+                    detail = ("缓存市场 %s ≠ 当前市场 %s，报告保留但标记过期"):format(db.lastScan.market, mk) })
                 db.lastScan.stale = true
                 msg("检测到缓存属于另一个市场（" .. db.lastScan.market .. "），不作为本次报告")
                 return
             end
-            do_evaluate("open_with_cache")
+            start_parse("open_with_cache")
             return
         end
         -- 缓存空：按 CD 自动请求
@@ -297,11 +369,23 @@ f:SetScript("OnEvent", function(_, event)
         end
     elseif event == "REPLICATE_ITEM_LIST_UPDATE" then
         -- ★ 只记时间戳 + schedule，绝不在这里解析（流式推送，见顶部注释）
+        lastReplyAt = GetTime()
+        if parseState then return end   -- v0.4.0：解析中只刷时间戳，绝不动 parseTimer
         schedule_quiet_eval(scan and "own_request" or "observed")
     elseif event == "PLAYER_LOGOUT" then
-        -- 登出兜底：只做纯本地解析（不依赖 C_Timer/C_AuctionHouse 的活跃性）
-        if replicateCount() > 0 and not evalTimer then
-            do_evaluate("logout")
+        -- 登出兜底：纯本地解析。v0.4.0：分片链在登出后无法继续（定时器不再泵），
+        -- 未完成的解析直接记事件跳过；缓存 ≤ LOGOUT_PARSE_MAX 才同步解析，
+        -- 超限跳过——登出卡死比丢一份报告严重得多（12-09 冻死教训）。
+        if parseState then
+            add_event(dbg(), { at = time(), ev = "logout", skipped = "分片解析未完成，跳过登出兜底" })
+        elseif replicateCount() > 0 and not evalTimer then
+            local n = replicateCount()
+            if n <= CFG.LOGOUT_PARSE_MAX then
+                do_evaluate("logout")
+            else
+                add_event(dbg(), { at = time(), ev = "logout",
+                    skipped = ("挂单 %d 条超过登出解析上限 %d，跳过"):format(n, CFG.LOGOUT_PARSE_MAX) })
+            end
         end
     end
 end)
@@ -326,7 +410,7 @@ SlashCmdList["AHDRIVER"] = function(arg)
             msg("已请求全量扫描，等待数据返回（保持拍卖行打开）…")
         end
     elseif arg == "eval" then
-        if replicateCount() > 0 then do_evaluate("manual_eval")
+        if replicateCount() > 0 then start_parse("manual_eval")
         else msg("replicate 缓存为空，无法评估（需先扫一次）") end
     elseif arg == "status" then
         local ls = db.lastScan
@@ -346,7 +430,9 @@ SlashCmdList["AHDRIVER"] = function(arg)
     end
 end
 
-NS._private = { parse_replicate = parse_replicate, evaluate = evaluate, CFG = CFG }
+NS._private = { parse_replicate = parse_replicate, evaluate = evaluate, CFG = CFG,
+                start_parse = start_parse, step_parse = step_parse,
+                add_event = add_event, state = function() return parseState end }
 
 
 -- ══ v0.2.1 购买探针（双通道，单次 latch，白名单+硬上限）════════════════════

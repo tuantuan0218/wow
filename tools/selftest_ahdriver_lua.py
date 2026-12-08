@@ -285,7 +285,7 @@ assert lua.eval("H.deals()[1].itemID") == 20001
 assert lua.eval("H.deals()[1].lowest") == 20000, lua.eval("H.deals()[1].lowest")
 assert lua.eval("H.deals()[1].median") == 100000
 assert abs(lua.eval("H.deals()[1].roi") - 0.8) < 0.01
-assert lua.eval("AHDriverDB.lastScan.version") == "0.3.9"
+assert lua.eval("AHDriverDB.lastScan.version") == "0.4.0"
 print("[A] 18 字段解包 + 缓存直评 OK（lowest=20000 median=100000 roi=0.8）")
 
 # ══ 场景 B：流式事件静止判定 ═══════════════════════════════════════════════
@@ -707,5 +707,49 @@ eval_now(lua2)
 assert lua2.eval("#H.calls.send_search") >= 1, "现代 UI 打开却被拦"
 print("[T] ah_open 双检 OK（AuctionHouseFrame 关闭拦 / 开放放行）")
 
-print("\nALL 20 PASS")
+# ══ 场景 U：大缓存分片解析（v0.4.0 核心修复）════════════════════════════
+# 12-09 冻死事故回归：>CHUNK 条时绝不单帧全量解析，分片链跨帧推进，
+# 解析期间的 REPLICATE_ITEM_LIST_UPDATE 事件绝不能腰斩分片链（旧设计的
+# schedule_quiet_eval 会 cancel evalTimer；新设计 parseTimer 独立）。
+lua = new_env()
+lua.execute("AHDriverNS._private.CFG.CHUNK = 10")   # 缩小分片便于测试
+rows_u = [(21000 + k % 3, 1, 900000, "分片货") for k in range(24)]
+rows_u.append((21000, 1, 100000, "分片货"))   # 制造一个真候选：lowest/median≈0.11
+book(lua, rows_u)
+lua.execute("H.fire('AUCTION_HOUSE_SHOW')")
+assert lua.eval("AHDriverDB.lastScan") is None, "大缓存不该单帧同步落盘"
+assert lua.eval("AHDriverNS._private.state() ~= nil"), "分片会话未建立"
+# 解析进行中打事件流（模拟服务端尾部推送）——绝不能阻断分片
+for _ in range(3):
+    lua.execute("H.fire('REPLICATE_ITEM_LIST_UPDATE')")
+lua.execute("H.advance(0.1)")   # 泵分片 After(0) 链（CHUNK=10，25 条 ≤ 3 帧）
+assert lua.eval("AHDriverNS._private.state()") is None, "分片未完成"
+ls = lua.eval("AHDriverDB.lastScan")
+assert ls is not None, "分片解析完成后未落盘"
+assert int(ls["replicateCount"]) == 25 and int(ls["parsedCount"]) == 25, ls
+assert lua.eval("#H.deals()") >= 1
+print("[U] 大缓存分片解析 OK（25条/CHUNK=10 跨帧完成，事件不打断，报告落盘）")
+
+# ══ 场景 V：分片中被 AUCTION_HOUSE_SHOW 打 → 不开第二轮；登出超上限跳过 ══
+lua = new_env()
+lua.execute("AHDriverNS._private.CFG.CHUNK = 5")
+rows_v = [(22000 + k % 2, 1, 300000, "双帧货") for k in range(12)]
+book(lua, rows_v)
+lua.execute("H.fire('AUCTION_HOUSE_SHOW')")
+lua.execute("H.fire('AUCTION_HOUSE_SHOW')")   # 解析中重复开窗：必须被拦
+lua.execute("H.advance(0.1)")
+ls = lua.eval("AHDriverDB.lastScan")
+assert ls is not None and int(ls["replicateCount"]) == 12, "分片被 SHOW 打断"
+# 登出兜底：> LOGOUT_PARSE_MAX 跳过（不卡登出）
+lua.execute("AHDriverNS._private.CFG.LOGOUT_PARSE_MAX = 3")
+lua.execute("H.fire('PLAYER_LOGOUT')")
+assert lua.eval("AHDriverDB.lastScan.reason") != "logout", "超上限登出不该同步解析"
+# 登出兜底：≤ 上限照旧同步解析
+lua2 = new_env()
+book(lua2, [(23000, 1, 100000, "小簿")] * 6)
+lua2.execute("H.fire('PLAYER_LOGOUT')")
+assert lua2.eval("AHDriverDB.lastScan.reason") == "logout", "小缓存登出兜底失效"
+print("[V] SHOW 防重入 + 登出兜底上限 OK")
+
+print("\nALL 22 PASS")
 
