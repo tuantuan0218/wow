@@ -57,15 +57,15 @@ WD = r'D:\tdsh\wow\tools'
 
 
 # ★uncensor 的启动参数取决于「游戏是否已在跑」：
-#   启动窗口期（进程年龄<=5s）必须靠无参模式的秒级发现；已在跑则只能 --attach
-#   （事后盲写救不回本局画面，但能守住用户的重登/登录重设，并在 pin 到期时重挂）。
+#   游戏在跑 → --attach <pid>（写环覆盖用户随时重登的 LoadGameCVars）；
+#   没在跑 → 无参模式（等新 Wow 出生，年龄>=SAFE_AGE_S=12s 过闸后才挂：
+#   避开出生 0-9s 崩溃区、赶在 ~26s 的首次 LoadGameCVars 前）。
+#   ★2026-12-09 两个旧前提均已证伪（12-09 General.log 证据）：
+#     ①「必须出生窗口期挂」→ 伪：生效读点在登录/重登的 LoadGameCVars，
+#        事后挂+重登即可修；②「出生即挂安全」→ 伪：3 次崩溃全在出生挂后 3-9s。
+#   所以无参模式现在是安全的，摘掉 UNCENSOR_ALLOW_BIRTH 门槛；
+#   pin.cs 另有 12s 年龄闸（纵深防御），两处闸门一致。
 #   用 UNCENSOR_PID 环境变量显式指定，否则自动取当前活着且最年轻的 Wow pid。
-#
-#   ★2026-12-08 出生挂载保险（删 relaunch_game 后的再武装点封堵）：
-#   游戏未在跑时，无参模式=「等启动窗口期新进程（出生即挂 pin）」
-#   = 12-08 21:03 / 12-07 22:19 两次确定性崩溃（栈偏移 0x3904046）的机制。
-#   现改为：取不到 pid 时【拒绝启动】并大声提示，除非显式设
-#   UNCENSOR_ALLOW_BIRTH=1（明知风险仍要窗口期抢挂时才开）。
 def _uncensor_attach_args():
     import os as _os
     pid = _os.environ.get('UNCENSOR_PID', '').strip()
@@ -77,15 +77,8 @@ def _uncensor_attach_args():
                              capture_output=True, text=True, timeout=30,
                              creationflags=0x08000000).stdout.strip()
         pid = out if out.isdigit() else ''
-    if not pid and _os.environ.get('UNCENSOR_ALLOW_BIRTH', '').strip() != '1':
-        print('=' * 62)
-        print('[uncensor 拒绝启动] 当前无 Wow 进程，无参模式=出生即挂 pin；')
-        print('  该时机已实证导致客户端 6 秒内确定性崩溃（0x3904046）。')
-        print('  正确流程：先 launch_game_safe.py 拉起游戏，到【选人界面】')
-        print('  手动 pin.exe --any <pid>（15 分钟窗口内进世界）。')
-        print('  若确要窗口期抢挂：设 UNCENSOR_ALLOW_BIRTH=1 显式放行。')
-        print('=' * 62)
-        sys.exit(3)
+    if not pid:
+        print('[uncensor] 当前无 Wow → 无参模式（等新进程，12s 过闸后挂写环）')
     return ['--attach', pid] if pid else []
 
 
@@ -97,7 +90,7 @@ if ATTACH_ARGS:
     START['uncensor'] = (_a + ATTACH_ARGS, _o, _e)
     print(f'[uncensor] 游戏已在跑 → 用 {ATTACH_ARGS[0]} {ATTACH_ARGS[1]}')
 else:
-    print('[uncensor] 当前无 Wow → 无参模式（等启动窗口期新进程）')
+    print('[uncensor] 当前无 Wow → 无参模式（等新进程，12s 过闸后挂写环）')
 
 targets = [a for a in sys.argv[1:] if a in START]
 if not targets:

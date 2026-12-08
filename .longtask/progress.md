@@ -847,3 +847,34 @@
   `_uncensor_check.py` 应 exit 0 且 `startup_covered` 转 True → 用户视觉确认后
   `python tools/uncensor_watch.py --confirm <pid>` 销红。重登=reload，会打瞎 probe/reader，
   事后必须按 06:4x 先例 `deploy_prod.py buffprobe reader` + prod_status 复查。
+
+## 2026-12-09 00:1x-00:5x 反和谐修复批次（崩溃真因+模型更正，用户令「把反和谐修好」）
+- 输入：两份 session（12-08T12-12 / 14-06）+ incident-20261209.md 更正（优先于 current.md 旧结论）。
+- **模型更正（决定性，General.log 实测）**：overrideArchive 生效读点=登录/重登的
+  **LoadGameCVars**（11092：出生~00:16:20 → +26s LoadGameCVars@00:16:46 →
+  +114s 再读@00:18:14 → 进世界），**非**「出生 1-2µs 读走」。
+  互证：12-07 14184 19:50 裸启→21:55 挂 pin→21:57 用户 relog 生效（同一进程）。
+  推论：①重登会重读→事后挂+重登即可修；②写环只需在首读前就位；③出生 0-9s 是崩溃区。
+- **pin.cs 三缺陷（前两版都带病）**：
+  ①NULL 槽位：Main 先 SvcNormalize 再填 zeroStrPtr（初值=new byte[8]=NULL）→ 首轮
+    把 NULL 写进 svc+0x08/0x50 → 客户端解引用 0x0 → AV@0x3904046（崩溃栈实锤）。
+  ②哑巴接力：槽位被前任写成 "0" 后找不到 '1' 字面量且 `&&one!=0` 挡住分配 →
+    SvcNormalize 永远早退（活体复现：inert pin 下 0x118 保持 "WOWSTATI" 原值）。
+  ③（排查中排除的）写集收窄：曾试去掉 0x118/0x160/0x120——被 20/20 采样证伪
+    （修复 Bug#3 后 0x118 20/20 稳定持有我们的指针，客户端不回写）→ 保留上游写集。
+- **修复**：①zeroStrPtr 在写任何槽位前填好 + zeroStrAddr==0 绝不写 NULL；
+  ②去掉 `&&one!=0`，找不到就分配；③分配前先扫四槽位复用已有 "0" 字面量（零泄漏）；
+  ④MIN_AGE_S=12 出生年龄闸（`--force` 跳过）。
+- **watcher 重写**：startup_covered 改按 General.log `LoadGameCVars request dispatch`
+  真证据（写环挂载时间<=读点→覆盖）；无参模式发现即挂（曾试 watcher 侧 12s 闸，
+  被 advisory 实锤会因 handled 缓存错过 33s 内首读→改回发现即挂+pin 自闸）；
+  screen_ok=ok∧cov∧pin_alive；挂载策略改「任意活的 Wow」。
+- **deploy_prod**：摘掉 UNCENSOR_ALLOW_BIRTH 拒启门槛（无参模式现在安全）。
+- **stop 旗标清除**：备份 .longtask/backups/uncensor.stop.bak-20261209-002809。
+- **验证**：`_uncensor_check.py` exit 0（活体 11092；0x118 20/20×0.1s 稳定）；
+  pytest 165 绿（新增 tests/test_uncensor_watch.py 8 例）；preflight 6 绿；
+  prod_status uncensor 如实红（本局读发生在挂载前，需重登——红是对的）。
+- 崩溃因果口径（不过度断言）：NULL 缺陷客观存在且与 21616/12500 相容；
+  14304 有 Intel 弹窗未点的混淆因子；9504 幸存点为猜测性解释 → 缺陷必修+年龄闸纵深防御。
+- 遗留：等用户重登 + 视觉确认 + `--confirm`；重登后 probe/reader 复查。
+- commit：见 git log（反和谐修复批次）。

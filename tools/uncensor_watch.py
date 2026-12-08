@@ -1,28 +1,36 @@
 # -*- coding: utf-8 -*-
 # uncensor_watch.py - 反和谐自动挂载器（Python 发现 + C# pin.exe 写环）
 #
-# 为什么混合：.NET Process.GetProcessesByName 本机挂死过；C# Toolhelp32 枚举偶发残缺。
-#   Python 的 Toolhelp32 枚举实测稳定（242 条全量），负责"秒级发现新 Wow.exe"，
-#   发现后立刻 spawn pin.exe --any <pid>；C# 只负责高优先级盲写环（~2.5µs/次）。
+# ★★2026-12-09 模型更正（General.log 实测，推翻旧「出生瞬间读走」论）：
+#   客户端把 overrideArchive 生效的读点在【登录/重登时的 LoadGameCVars】，
+#   不是进程出生瞬间。本局 11092 实测链（Logs/General.log）：
+#     出生 +14s AccountLogin → +20s CharacterSelect → +23s PreLoadGameCVars
+#     → **+26s LoadGameCVars（生效读点，客户端自驱非用户门控）** → +117s 进世界。
+#   12-07 14184（19:50 裸启→21:55 挂 pin→21:57 用户 relog 生效）与本局
+#   initCounter 1→3（00:16:46/00:18:14）互证。
+#   推论：①重登会重读 → 已进世界进程挂写环+重登即可修（无需重启游戏）；
+#         ②写环只需在 LoadGameCVars 前就位（出生后 ~26s，从容）；
+#         ③出生窗口（0-9s）是崩溃区（3 次崩溃全在出生挂后 3-9s），别去。
 #
+# 为什么混合：.NET Process.GetProcessesByName 本机挂死过；C# Toolhelp32 枚举偶发残缺。
+#   #   Python 的 Toolhelp32 枚举实测稳定（242 条全量），负责发现 Wow.exe 并在
+#   年龄过闸（>=SAFE_AGE_S，避开崩溃区、赶在 LoadGameCVars 前）后 spawn
+#   pin.exe --any <pid>；C# pin.exe 另有 12s 年龄闸（纵深防御，越层越保险）。
 # 背景（CNWoW_Patcher README）：国服客户端启动时按区域把 overrideArchive 默认值强设 1，
-#   并在 1-2µs 内读走固定 → Config.wtf 里写 0 架构上无效，必须内存高频覆写。
-#   无限服 _forever_ 1.60.1.71309 偏移（ini + 活体验证 sha256 一致）：
+#   （「启动瞬间读走固定」论已被 12-09 General.log 证据推翻，见顶注。）#   无限服 _forever_ 1.60.1.71309 偏移（ini + 活体验证 sha256 一致）：
 #     uncensor_rva=0x84A3608  svc_rva=0x84A3550  sig_rva=0x30E9B3  svc_value_off=0x120
 #
 # ★2026-12-08 22:2x 修「又掉了」根因（progress 记录）：
 #   21:12:25 游戏 21968 启动时**没有任何 watcher/pin 在跑**（上一轮 pin 挂的是已死的
 #   21616，15min 窗口 21:18 就到期）→ 启动窗口期无人覆写，客户端读走 1 → 画面和谐。
-#   事后字节已回 0 也无法补救（客户端在启动 1-2µs 内已读走）→ 必须重登才重读。
-#   两处结构性补丁：
+#   事后字节已回 0 也无法补救「本次登录已发生的读」→ 需重登才重读（重登会重读）。#   两处结构性补丁：
 #     ① --attach <pid>：对**已在运行**的进程常驻守护（pin 15min 窗口到期自动重挂），
 #        让「用户随时重登」都有写环在守，不再赌启动那 5 秒被逮到。
 #     ② uncensor_state.json：每拍落盘真值（byte+4 槽位），prod_status 才可能报红——
 #        此前 pin 死掉全靠用户肉眼发现「又掉了」。
 #
 # 用法：
-#   python uncensor_watch.py              # 等新进程（年龄<=AGE_MAX_S），发现即挂写环
-#   python uncensor_watch.py --attach PID # 常驻守护已有进程（重登场景；pin 死即重挂）
+#   python uncensor_watch.py              # 守护任意活的 Wow（年龄>=SAFE_AGE_S 即挂写环）#   python uncensor_watch.py --attach PID # 常驻守护已有进程（重登场景；pin 死即重挂）
 #   python uncensor_watch.py --pid PID    # 一次性 spawn pin 后退出（旧行为，调试用）
 import ctypes, ctypes.wintypes as wt, json, os, struct, subprocess, sys, time
 
@@ -30,7 +38,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PIN_EXE = os.path.join(HERE, 'pin.exe')
 STATE = os.path.join(HERE, 'uncensor_state.json')
 BIRTH = os.path.join(HERE, 'uncensor_birth.json')
-AGE_MAX_S = 5
+# ★年龄闸（唯一真闸在 pin.cs MIN_AGE_S=12，watcher 不重复设以免错过首读）：
+#   出生 0-9s 是崩溃区（3 次崩溃全在出生挂后 3-9s）；LoadGameCVars 生效读点
+#   在出生后 ~26s。12s = 避开崩溃区 + 稳覆盖首读（别设 20s：热缓存/换机
+#   时序更快会错过首读）。此处常量仅作文档/测试参照，挂载时不再判它。
+SAFE_AGE_S = 12
+# 客户端 General.log 里 LoadGameCVars（登录 CVar 生效读）标记行 —— startup_covered 的真证据
+CVAR_LOG = r'D:\World of Warcraft\_forever_\Logs\General.log'
+CVAR_MARK = 'LoadGameCVars request dispatch'
+AGE_MAX_S = 5  # 保留：兼容旧引用；挂载策略已改由 SAFE_AGE_S 决定
 UNCENSOR_RVA = 0x84A3608
 SVC_RVA = 0x84A3550
 SLOTS = (0x08, 0x50, 0x118, 0x160)
@@ -236,32 +252,70 @@ def rotate_if_needed(pid):
     record_birth(pid)
 
 
-def startup_covered(pid):
-    """启动窗口期是否有 pin 在写（真证据=出生台账，不是日志文本）。
+def read_last_cvar_load_ts():
+    """从客户端 General.log 取最近一次 LoadGameCVars（登录 CVar 生效读）的 epoch 秒。
 
-    ★为何重要：overrideArchive 默认值在启动 1-2µs 内就被客户端读走并固化。
-      事后把内存字节写回 0 只对**下一次读**生效 → 首局画面要重登才恢复。
-      本函数判「首局是否被守」，别让 prod_status 绿灯掩盖「画面仍和谐」。
-
-    ★2026-12-08 23:0x 重写：原来靠 _pin_cs.log 行首 HH:MM:SS 拼接当天零点，
-      跨零点/日志轮转/pid 复用时算出负数 → 误判 False → prod_status 永久假红。
-      现在改为 watcher 自己落 uncensor_birth.json（每次 spawn pin 时记一笔），
-      时间戳全是 epoch 秒，无日期歧义。
+    ★这是 startup_covered 的真证据：客户端自己记录了「本次登录何时读 CVar」。
+    读尾部（日志可能很大），解析 "M/D HH:MM:SS.mmm" → 假定当前年份本地时区。
+    读不到/解析不出 → None（调用方按「未知」处理，不假绿）。
     """
+    try:
+        with open(CVAR_LOG, 'rb') as f:
+            f.seek(0, 2)
+            size = f.tell()
+            f.seek(max(0, size - 262144))   # 尾部 256KB 足够
+            tail = f.read().decode('utf-8', 'replace')
+    except Exception:
+        return None
+    pos = tail.rfind(CVAR_MARK)
+    if pos < 0:
+        return None
+    line_start = tail.rfind('\n', 0, pos) + 1
+    line = tail[line_start:pos]
+    # 例: "12/9 00:18:14.183  [N][AccountData] LoadGameCVars request dispatch ..."
+    import re
+    m = re.search(r'(\d{1,2})/(\d{1,2})\s+(\d{1,2}):(\d{2}):(\d{2})', line)
+    if not m:
+        return None
+    mon, day, hh, mm, ss = (int(x) for x in m.groups())
+    now = time.localtime()
+    try:
+        ts = time.mktime((now.tm_year, mon, day, hh, mm, ss, 0, 0, -1))
+    except Exception:
+        return None
+    if ts > time.time() + 120:      # 未来时间 = 跨年残留，弃判
+        return None
+    return ts
+
+
+def startup_covered(pid):
+    """「最近一次登录 CVar 读」是否在写环覆盖下（真证据=客户端自己的 LoadGameCVars 行）。
+
+    ★2026-12-09 重写：旧实现判「pin 挂载点距进程出生 <=10s」，依据是已被推翻的
+      「出生瞬间读走」模型。真模型（本局 General.log 实测）：生效读点=登录/重登时的
+      LoadGameCVars（出生后 ~26s，且每次 relog 都会再读一次）。
+      判据改为：**写环挂载时间 <= 最近一次 LoadGameCVars 时间** → 该次读发生时
+      写环已在写 0 → 客户端读到 0 → 画面反和谐。这才是「画面会不会和谐」的真判据。
+
+    返回：True=已覆盖（画面应反和谐）/ False=未覆盖（需重登）/ None=尚无读点可判。
+    """
+    b = load_birth()
+    rec = b.get(str(pid))
+    if rec and rec.get('confirmed'):
+        return True            # 用户重登后视觉确认过本局（--confirm 盖章，最高证据）
+    read_ts = read_last_cvar_load_ts()
+    if read_ts is None:
+        return None            # 无读点（客户端还没登录过/日志读不到）→ 不假绿
+    # 该读点必须属于本进程：早于本进程出生的读点与本局无关
     age = proc_age_s(pid)
     if age is None:
         return None
-    start_wall = time.time() - age
-    b = load_birth()
-    rec = b.get(str(pid))
-    if not rec:
-        return None            # 无从得知（watcher 本轮之前就已在跑）
-    if rec.get('confirmed'):
-        return True            # 用户重登后视觉确认过本局（--confirm 盖章）
-    first = rec.get('pin_at')
-    if not first:
-        return False
-    return (first - start_wall) <= 10.0
+    birth_wall = time.time() - age
+    if read_ts < birth_wall - 5:
+        return None            # 读点属于上一个进程/上一局 → 本局尚未发生读
+    if not rec or not rec.get('pin_at'):
+        return False           # 本局已有读，但没有任何写环挂载记录 → 未覆盖
+    return rec['pin_at'] <= read_ts + 1.0
 
 
 def load_birth():
@@ -304,19 +358,24 @@ def tick(pid, allow_old):
         return False
     truth = uncensor_truth(pid)
     cov = startup_covered(pid)
+    pin_ok_now = pin_alive()
     ok = bool(truth and truth['ok'])
     write_state(pid=pid, age=round(age, 1), phase='running',
-                pin_ok=pin_alive(), ok=ok,
+                pin_ok=pin_ok_now, ok=ok,
                 byte=(truth or {}).get('byte'), slots=(truth or {}).get('slots'),
                 base=(truth or {}).get('base'),
                 startup_covered=cov,
-                # ★画面判据：字节 0 + 启动窗口期有人守。cov=False → 内存是 0 但画面仍和谐
-                screen_ok=bool(ok and cov),
+                # ★画面判据：字节 0 + 登录读已覆盖 + 写环此刻活着。
+                #   三者缺一都可能是和谐画面（写环死时 relog 的读会漏 → 假绿风险）。
+                screen_ok=bool(ok and cov and pin_ok_now),
                 allow_old=allow_old)
     if cov is False and ok and not getattr(tick, '_warned', False):
         tick._warned = True
-        log('[watch] ⚠ 本局启动窗口期无人守 → 内存已 0 但画面仍和谐，需重登才恢复'
-            '（登录/重登时的重设由现在起的写环覆盖）')
+        log('[watch] ⚠ 最近一次登录的 CVar 读未被写环覆盖 → 画面仍和谐，需重登才恢复'
+            '（现在起的写环会覆盖下一次重登的 LoadGameCVars）')
+    elif cov is True and getattr(tick, '_warned', False):
+        tick._warned = False
+        log('[watch] ✓ 写环已覆盖最近一次登录 CVar 读（LoadGameCVars 在挂载之后发生）')
     if not pin_alive():
         spawn_pin(pid, why='(respawn: pin 窗口到期/退出)')
     rotate_if_needed(pid)
@@ -324,10 +383,13 @@ def tick(pid, allow_old):
 
 
 def persistent(pid):
-    log(f'[watch] attach persistent pid={pid}（重登时的登录重设也由写环覆盖）')
+    log(f'[watch] attach persistent pid={pid}（重登的 LoadGameCVars 由写环覆盖）')
+    age = proc_age_s(pid)
+    if age is not None and age < 12:
+        log(f'[watch] pid={pid} age={age:.1f}s <12s（出生崩溃区）→ 立即挂，pin.cs 自闸等到 12s 才开写')
     cov = startup_covered(pid)
-    log(f'[watch] 启动窗口期覆盖={cov}'
-        + ('' if cov else ' → 本局画面需重登才恢复（内存已/将被写成 0）'))
+    log(f'[watch] 最近登录 CVar 读覆盖={cov}'
+        + ('' if cov else ' → 本局画面需重登才恢复（写环现在起会覆盖下一次重登）'))
     while True:
         if not tick(pid, allow_old=True):
             log(f'[watch] pid={pid} 已退出 — attach 结束')
@@ -364,7 +426,7 @@ def main():
     if k32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
         log('[watch] another watcher already running — exit')
         return 0
-    log(f'[watch] waiting for new Wow.exe (age<={AGE_MAX_S}s) ...')
+    log(f'[watch] waiting for Wow.exe (发现即挂；pin.cs 12s 自闸避开出生崩溃区) ...')
     handled = {}
     while True:
         alive = set()
@@ -377,16 +439,18 @@ def main():
             if prev is not None and age > prev + 30:
                 # pid 复用：同 pid 但年龄变大了，当新进程处理
                 handled.pop(pid, None)
-                continue
+                prev = None
             if prev is not None:
                 continue
-            if age <= AGE_MAX_S:
-                handled[pid] = age
-                current_wow = pid
-                spawn_pin(pid)
-            else:
-                log(f'[watch] pid={pid} age={age:.1f}s (too old — 登录后再挂会缺材质，跳过)')
-                handled[pid] = age
+            # ★发现即挂（12-09 修 blocker）：不在 watcher 侧重复设年龄闸。
+            #   若在这里等 age>=12s，新进程首次被看到时（age~3s）会走
+            #   handled[pid]=3 → 之后每拍被 prev 挡住，直到 33s 才被「pid 复用」
+            #   分支放行 → 错过 ~26s 的首次 LoadGameCVars → 每次冷启动都得重登。
+            #   崩溃区防护由 pin.cs MIN_AGE_S=12 自闸承担（挂早了它自己等）。
+            handled[pid] = age
+            current_wow = pid
+            log(f'[watch] pid={pid} age={age:.1f}s → 挂写环（pin 自闸 {12}s 后开写）')
+            spawn_pin(pid)
         for dead in [p for p in handled if p not in alive]:
             del handled[dead]
         # pin 存活监视：pin 死且 Wow 还活着 → 立即 respawn（pin 设计寿命 15min，

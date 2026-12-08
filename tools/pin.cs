@@ -13,6 +13,7 @@ static class Pin {
     const int  SVC_VOFF     = 0x120;
     const int  DURATION_MS  = 900000;   // 15 分钟窗口（覆盖慢登录）；到期自我接力（见 Respawn）
     const int  AGE_MAX_S    = 5;
+    const int  MIN_AGE_S    = 12;       // 出生期崩溃区闸门（3 次崩溃均在出生 3-9s）
     const int  WRITERS      = 4;
 
     [DllImport("kernel32", SetLastError=true)] static extern IntPtr OpenProcess(uint a, bool inh, int pid);
@@ -148,17 +149,52 @@ static class Pin {
                 }
             }
             IntPtr z = FindZeroLiteral(one);
-            if (z == IntPtr.Zero && one != IntPtr.Zero) {
+            if (z == IntPtr.Zero) {
+                // 先扫四个槽位：若已有槽位指向 "0" 字面量（前任 pin 写过，或上代
+                // 接力留下的），直接复用，零分配 —— 否则每代 respawn 都 VirtualAllocEx
+                // 一页 4KB（96 代/24h ≈ 384KB 白白留在游戏进程里）。
+                uint[] probeSlots = { 0x08, 0x50, 0x118, 0x160 };
+                foreach (var s in probeSlots) {
+                    IntPtr q = (IntPtr)ReadQ((IntPtr)((long)svc + s));
+                    if (q == IntPtr.Zero) continue;
+                    var zb = ReadBytes(q, 2);
+                    if (zb != null && zb.Length == 2 && zb[0] == (byte)'0' && zb[1] == 0) { z = q; break; }
+                }
+            }
+            if (z == IntPtr.Zero) {
+                // ★Bug#3 修复：不再依赖 one——找不到现成/可复用的 "0" 字面量就自己分配。
+                //   原条件 `&& one != IntPtr.Zero` 会在「槽位已被前任 pin 写成 "0"」时
+                //   （接力换代/重复挂载的常态）永远分配不出 zeroStr → SvcNormalize
+                //   早退变哑巴，15min 接力链在换代后静默失效。
                 z = VirtualAllocEx(hProc, IntPtr.Zero, (IntPtr)0x1000, 0x3000, 0x04);
                 if (z != IntPtr.Zero) WriteBytes(z, new byte[] { (byte)'0', 0 });
             }
             zeroStrAddr = z;
             Console.WriteLine("[svc] zeroStr=" + (z == IntPtr.Zero ? "none" : "0x" + z.ToString("x")));
+            // ★Bug#1 修复（崩溃真因）：zeroStrPtr 必须在这里、写任何槽位之前填好。
+            //   原版把填 zeroStrPtr 放在 Main 的 SvcNormalize() 之后，而 zeroStrPtr
+            //   初值 = new byte[8] = 全 0 = **NULL 指针** —— 第一次 SvcNormalize
+            //   会把 NULL 写进 svc+0x08/0x50（overrideArchive 的值字符串指针），
+            //   客户端在 NULL 窗口（到 SvcLoop 首次回写，约 10ms）内读到它 →
+            //   解引用 0x0 → AccessViolation @0x3904046。
+            //   ★客观缺陷（必修）：zeroStrPtr 初值 = new byte[8] = 全 0 = **NULL 指针**，
+            //   原版第一次 SvcNormalize 会把 NULL 写进 svc+0x08/0x50（overrideArchive
+            //   值字符串指针），客户端在 NULL 窗口（到 SvcLoop 首次回写，约 10ms）内读到它
+            //   → 解引用 0x0 → AccessViolation @0x3904046。与 21616/12500 崩溃点相容。
+            //   ★与 6 个数据点一致的假设（未单独证实）：出生窗口 3/3 崩（客户端此时
+            //   正高频初始化 CVar，易落到 NULL 窗口）、9504 出生挂却活 6min（读点落在
+            //   窗口外）、成熟进程手动挂 2/2 安全（overrideArchive 早已读走不再重读）。
+            //   注意 14304 那次 Intel 弹窗未被点掉，是未排除的混淆因子 → 缺陷必修 +
+            //   年龄闸纵深防御（12s），因果不唯一。
+            if (zeroStrAddr != IntPtr.Zero) zeroStrPtr = BitConverter.GetBytes((ulong)zeroStrAddr);
         }
-        if (zeroStrAddr != IntPtr.Zero) {
-            uint[] slots = { 0x08, 0x50, 0x118, 0x160 };
-            foreach (var s in slots) WriteBytes((IntPtr)((long)svc + s), zeroStrPtr);
-        }
+        // zeroStrAddr 仍为 0（找不到也分配不出 "0" 字面量）→ 绝不写槽位指针。
+        //   宁可不反和谐，也不能写 NULL（写 NULL = 必崩）。
+        if (zeroStrAddr == IntPtr.Zero) return;
+        // 照挬 CNWoW_Patcher 原版写集：值字符串槽位 + 数值字段。此刻 zeroStrPtr
+        //   已是合法指针，不再产生 NULL。
+        uint[] valSlots = { 0x08, 0x50, 0x118, 0x160 };
+        foreach (var s in valSlots) WriteBytes((IntPtr)((long)svc + s), zeroStrPtr);
         uint[] zoffs = { 0x10, 0x14, 0x18, (uint)SVC_VOFF, (uint)SVC_VOFF+4, (uint)SVC_VOFF+8 };
         foreach (var o in zoffs) WriteBytes((IntPtr)((long)svc + o), zero4);
     }
@@ -213,6 +249,21 @@ static class Pin {
             if (pid == 0) Thread.Sleep(100);
         }
         Log("[pin] candidate pid=" + pid);
+        // 1b) ★出生期年龄闸（纵深防御，修好 NULL 缺陷后的第二道保险）：
+        //     3 次崩溃全在出生后 3-9s；本局 General.log 实测客户端首次
+        //     LoadGameCVars（=overrideArchive 生效读点）在出生后 ~26s。
+        //     闸 12s = 避开崩溃区 + 稳覆盖首读（比 20s 更早，热缓存/换机
+        //     时序更快的也不会错过）。--force 跳过（仅调试用）。
+        bool force = false;
+        for (int i = 0; i < args.Length; i++) if (args[i] == "--force") force = true;
+        if (!force) {
+            double ageNow = ProcAgeSeconds(pid);
+            if (ageNow >= 0 && ageNow < MIN_AGE_S) {
+                Log("[pin] age gate: target age " + ageNow.ToString("F1") + "s < " + MIN_AGE_S + "s — waiting");
+                while (ageNow >= 0 && ageNow < MIN_AGE_S) { Thread.Sleep(250); ageNow = ProcAgeSeconds(pid); }
+            }
+            Log("[pin] age gate passed: target age " + ageNow.ToString("F1") + "s");
+        }
         // 2) 句柄
         hProc = OpenProcess(0x1F0FFF, false, pid);
         int openErr = Marshal.GetLastWin32Error();
@@ -233,10 +284,9 @@ static class Pin {
         }
         if (!sigOk) { Log("[pin] SKIP sig mismatch (build changed?)"); return; }
         Log("[pin] sig OK 0f94c3 — starting " + WRITERS + " writers");
-        // 5) zeroStrPtr 预填 0（0 是合法空指针哨兵？不行——svc 槽位要指向 "0" 字符串）
-        //    先跑一轮 SvcNormalize 拿 zeroStrAddr，再把它写进 zeroStrPtr
+        // 5) 先解析 "0" 字面量（zeroStrAddr + zeroStrPtr）再写槽位 —— 顺序在
+        //    SvcNormalize 内部保证（Bug#1）。此处不再事后补填。
         SvcNormalize();
-        if (zeroStrAddr != IntPtr.Zero) zeroStrPtr = BitConverter.GetBytes((ulong)zeroStrAddr);
         // 6) 线程
         var threads = new Thread[WRITERS];
         for (int i = 0; i < WRITERS; i++) { threads[i] = new Thread(WriterLoop); threads[i].Priority = ThreadPriority.Highest; threads[i].IsBackground = true; threads[i].Start(); }
