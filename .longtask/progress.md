@@ -930,3 +930,18 @@
   三元组 0 20/20、**相邻对象三字段保持原值 20/20**（守卫生效，不再写相邻对象）；
   `_uncensor_check.py` exit 0；pytest 170 绿 / preflight 6 绿 / prod_status PASS 全绿。
 - commit：见 git log（上游对齐批次）。
+
+## 2026-12-09 01:4x 「有没有能直接用的反和谐插件」定案（用户问）+ 指示器插件落地
+- **定案：没有，且不可能有**（对国服 71309 客户端）。实证链：
+  ①杀掉写环后 `/console overrideArchive 1` → 内存零变化（控制台/Lua 写保护）；
+  ②登录时客户端按区域强设回 1（LoadGameCVars，重登必触发）→ 就算能写也会被覆盖；
+  ③插件在档案/模型决定之后才加载；④GitHub 全网无任何 overrideArchive 插件方案
+  （repo/code 搜索 0 结果）——这正是 CNWoW_Patcher(144★) 以外部补丁器形态存在的理由。
+  （对照证明聊天通道本身是通的：同通道 /logout 已成功落地。）
+- **给用户的可用替代 = UncensorStatus 指示器插件**（game_addons/UncensorStatus →
+  已部署 Interface\AddOns）：
+  · 登录/进世界后 5-8s 报「反和谐：生效 ✓ / 已掉 ✗（红字，提示重登）」；
+  · 每 5 分钟轮询，状态翻转才播报；/uncensor 随时手查；只读监控不写内存。
+  · 待用户 /reload 激活（合成 /reload 已证伪必须手敲）；激活后 WoWChatLog
+    （本轮已开 LoggingChat）应出现插件行，可远程验证。
+- 写环测试期间曾杀，已重启恢复（check exit 0）。luaparser 语法验证 OK；已 commit。

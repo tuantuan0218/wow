@@ -1,0 +1,5 @@
+## Interface: 16001
+## Title: UncensorStatus
+## Notes: 反和谐状态指示器：登录/进世界/每 5 分钟在聊天框报告 overrideArchive 真值，掉了红字报警。/uncensor 随时手查。
+
+UncensorStatus.lua
