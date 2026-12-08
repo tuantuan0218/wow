@@ -97,3 +97,6 @@ tools/*.bak-*
 tools/latency_report.json
 tools/latency_samples.jsonl
 tools/latency_press.jsonl
+
+# 产线运行日志目录（deploy_prod 各组件 stdout/stderr，随时重建）
+tools/_prod_logs/
