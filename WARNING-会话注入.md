@@ -29,6 +29,10 @@
   - `D:\tdsh\wow\.longtask\latency_goal.md`（延迟修复证据）
   - `D:\tdsh\wow\tools\launch_game_safe.py`（安全启动，含手动挂 pin 提示）
   - `git log`（每个动作都有 commit）
-- 反和谐现状：`pin.exe`（接力版）在库；正确流程 = `launch_game_safe.py` 拉起 →
-  到选人界面手动 `pin.exe --any <pid>`（15 分钟窗口内进世界）。
-  **不要跑已删除的 relaunch_game.py**（它会自动挂 pin 导致游戏启动即崩）。
+- 反和谐现状：`pin.exe`（接力版，23:53 编译）在库，写环/接力/死进程自停都正常。
+- 最近一次崩溃：**2026-12-09 00:02:24，pid 14304，启动 3 秒，无 pin 参与**。
+- ⚠️ 崩因未定：今晚三次崩溃栈完全一致（0x3904046），但其中两次**没有 pin**，
+  所以「pin 出生挂载致崩」不再是唯一解释（详见 .longtask/incident-20261209.md）。
+- 启动流程：`launch_game_safe.py` 拉起 → **必须让它跑完 Intel 弹窗处理**
+  （今晚被中断的那次没点弹窗，3 秒就崩）→ 到选人界面手动 `pin.exe --any <pid>`。
+  **不要跑已删除的 relaunch_game.py**。
