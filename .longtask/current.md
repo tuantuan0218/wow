@@ -43,15 +43,22 @@ WoW 71309 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → 
 - **已知遗留（未修）**：战斗中补 buff 瞎——reader sweep 签名对不上 reload 后 Lua 态，
   probe 战斗中 GetAuraDataByIndex 被封锁 → 需专门内存考古会话（castts-38 批次待办）。
 
-## 当前阻塞点
-**等用户视觉确认**（画面骷髅/坟头/血条是否已恢复不和谐）。确认后：
-`python tools/uncensor_watch.py --confirm 11092` 盖章（最高证据，防后续误报）。
-若画面仍和谐 → 立即回报，勿盖章（说明和谐另有机制，需回考古）。
-另：**游戏每次重启后跑一次 `prod_status.py`**（517d8fa 后 uncensor_state 有新鲜度门，
-无人跑它就裸奔——00:14~00:26 的 12 分钟空窗即此因）。
+## 当前阻塞点（02:2x 状态：自研栈已恢复，本局 9708）
+**等用户视觉确认本局**（9708，已完整重登从 0 一致加载）。确认后：
+`python tools/uncensor_watch.py --confirm 9708` 盖章销红。
+若仍和谐 → 立即回报勿盖章（另查机制）。
+
+**02:2x 三条"替代路线"全部实测不可行（别再重试，已写进 progress.md）**：
+①插件/Lua/控制台：overrideArchive 写保护（/console 实测零效果），插件晚于档案决定；
+②portal 改 us：客户端启动强制改写回 CN（实测 Config.wtf 被复原）；
+③第三方 CNWoW_Patcher v1.24.1（官方 release sha256 已验）：本机检测不到游戏——
+3 实例/2 冷启动零 pin 日志，UI 恒"等待游戏启动…"（我的 FindNewWowPids 忠实复刻能
+找到 Wow，但官方二进制在本机不工作，环境差异，未定位；用户已令删除）。
+⇒ **唯一可行 = 自研 pin 补丁器**（已恢复，备份 self_uncensor_removed-20261209-020354）。
+另：**游戏每次重启后跑一次 `prod_status.py`**（uncensor_state 有新鲜度门，无人跑就裸奔）。
 
 ## 下一条具体行动
-1. 用户视觉确认画面不和谐 → `python tools/uncensor_watch.py --confirm 11092` 盖章销红
+1. 用户视觉确认画面不和谐 → `python tools/uncensor_watch.py --confirm 9708` 盖章销红
 2. 若画面仍和谐 → 立即回报（和谐另有机制）；先复核 `uncensor_state.json` 的
    byte/slots/pin_ok 是否仍真，再回考古（勿盲改 pin）
 3. 反和谐已闭环；下一场战斗按 CD 真值验收（cd_channel.log + dot_autopress.log）

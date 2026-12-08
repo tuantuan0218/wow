@@ -957,3 +957,22 @@
 - 重登后按例重拉 buffprobe/reader/dot_autopress；prod_status 全绿。
 - 待用户确认手部恢复。教训（升格为铁律候选）：cvar 归 0 后必须完整重登，
   不要带"混载状态"长时间游玩/UI reload。
+
+## 2026-12-09 02:0x-02:4x 第三方路线尝试与回滚（用户令「用第三方 删除自研」→「把这个删了」）
+- **官方 CNWoW_Patcher v1.24.1**：GitHub release zip 下载，sha256 与 release 注明完全一致；
+  本机 Wow.exe sha256 == ini 注释（8730…5370，构建精确匹配）；portal=CN ✓；_forever_ 路径识别 ✓。
+- **结果：本机不工作**（已删）。证据：3 实例启动、2 次游戏冷启动，**0 条 pin 日志**
+  （%TEMP%/cnwow_pin.log 只有 session start+ini loaded），UI 恒「等待游戏启动…」，
+  游戏 byte=01 未被写入。逐项排除：区域门/路径识别/sig/提权(双方均 elevated)/
+  K32EnumProcesses 存在(我复刻 FindNewWowPids 能找到 Wow.exe)/
+  NtQSI 结构布局与标准一致(原始 dump 验证 Length@0x38 Buffer@0x40 PID@0x50)/
+  PinOnce 静默分支(st=0)排除(QueryLimited 可开)。根因未定位（官方二进制在本机
+  枚举不到 Wow，我的复刻可以，环境差异）；不值得继续黑盒调试 → 按用户令删除。
+- **portal=us 配置路线**：改 WTF portal=us → 冷启动后 Config.wtf 被客户端强制写回 CN
+  （实测 02:2x），和谐字节仍 01。路线封死。
+- **回滚自研栈**（备份完整恢复）：git restore pin.cs/pin.exe/uncensor_watch.py/
+  deploy_prod.py/prod_status.py/test_uncensor_watch.py + birth/state 文件。
+- **恢复验证**：游戏 9708，deploy_prod uncensor 挂上 → byte=00/slots=0/triple=0；
+  /logout+_drive_login 完整重登 → check exit 0、startup_covered=true/screen_ok=true；
+  产线 buffprobe/reader/dot_autopress 重拉；pytest 170 绿。
+- 待用户视觉确认本局（9708）后 --confirm 销红。
