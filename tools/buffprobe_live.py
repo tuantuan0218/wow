@@ -288,6 +288,13 @@ def main():
                 fail_streak += 1
                 if fail_streak == 1 or fail_streak % 20 == 0:
                     log(f'× 读取失败（连续{fail_streak}）——L 变化/读图？')
+                # ★2026-12-10：pbread.find_L 修复缓存泄漏后，refresh 恢复
+                #   「L 变才清缓存」语义；此处读失败必须显式清缓存，不能
+                #   再依赖旧的 refresh=恒清空（/reload 同 L 会卡 nil）。
+                try:
+                    gr._cache.clear()
+                except Exception:
+                    pass
                 gr.refresh()          # reload/换角色后 L 换槽，重定位
                 time.sleep(POLL)
                 continue

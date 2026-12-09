@@ -127,6 +127,12 @@ class TapLoop:
         cur = self.gr.read_number('PBRNextSpellID')
         if cur is None:
             # 缓存失效 / 变量消失 → 重定位一次，仍无则视为插件掉了
+            # ★2026-12-10：pbread.refresh 修复后 L 不变时不再隐式清缓存；
+            #   这里要的是强制失效（/reload 同 L 的 nil 缓存必须丢）。
+            try:
+                self.gr._cache.clear()
+            except Exception:
+                pass
             self.gr.refresh()
             cur = self.gr.read_number('PBRNextSpellID')
             if cur is None:

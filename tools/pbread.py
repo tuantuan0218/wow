@@ -109,6 +109,12 @@ class GlobalReader(MemReader):
                     if self.verbose:
                         print(f'[pbread] {rva:#x} 结构过但无主 VM 标记键 → 判 glue，跳过')
                     continue
+                # ★2026-12-10 SLOW 实证：命中分支也必须恢复 saved_cache。
+                #   旧实现把 self._cache={} 留在原地；refresh() 若发现 L 没变
+                #   就不再清缓存（但缓存已被 find_L 清空）→ 任意全局名 miss
+                #   都会把整本节点缓存抹掉，后续每个键全表走查（秒级/拍）。
+                #   L 是否变化由 refresh() 决定清缓存；这里只恢复候选前的状态。
+                self.L, self._cache = saved_L, saved_cache
             return cand
         return None
 

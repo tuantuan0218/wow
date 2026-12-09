@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import sys
 import time
+import os
 from pathlib import Path
 
 import pytest
@@ -410,6 +411,18 @@ def test_gcd_evidence_ids_cover_dot_family():
     assert 8092 not in da.REJECT_GCD_EVIDENCE_IDS
     assert da.STAR_PRESS_ID not in da.REJECT_GCD_EVIDENCE_IDS
     assert da.SWD_PRESS_ID not in da.REJECT_GCD_EVIDENCE_IDS
+
+
+def test_single_instance_lock(tmp_path, monkeypatch):
+    """★2026-12-10 双开互踩回归：同一把锁第二个实例必须拒绝，关闭后可再获取。"""
+    monkeypatch.setattr(da, 'SINGLE_LOCK', str(tmp_path / 'dot_autopress.lock'))
+    fd1 = da.acquire_single_instance()
+    assert fd1 is not None
+    assert da.acquire_single_instance() is None
+    os.close(fd1)
+    fd2 = da.acquire_single_instance()
+    assert fd2 is not None
+    os.close(fd2)
 
 
 def test_no_switch_hint_reports_local_ready_vs_plugin():

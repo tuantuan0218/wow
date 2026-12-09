@@ -117,11 +117,19 @@ def read_ledger(gr_box, override=0):
         if s is None and gr.__dict__.get('_cache'):
             # ★2026-12-03：/reload 后 L 往往同址，旧缓存(读到 nil)会永久卡住，
             # refresh() 只在 L 变地址才清缓存 → 这里显式清一次再读。
-            try:
-                gr._cache.clear()
-            except Exception:
-                pass
-            s = gr.read_string('PBRDotSecs')
+            # ★2026-12-10 SLOW 实证：dot_autopress 与 read_cd_globals 共用本 reader；
+            #   PBRDotSecs=None（选人/登录/reload 后未首拍）若每拍清共享缓存，
+            #   后续 6 个 CD 键全表走查 → 单拍 3-12s，错过 nxt 窗口。
+            #   保留 nil→清缓存重读兜底，但加 5s 退避； fresh VM/热缓存不受影响。
+            now = time.time()
+            last_clear = getattr(gr, '_dotsecs_nil_clear_ts', 0.0)
+            if now - last_clear >= 5.0:
+                try:
+                    gr._cache.clear()
+                    gr._dotsecs_nil_clear_ts = now
+                except Exception:
+                    pass
+                s = gr.read_string('PBRDotSecs')
         return (s,
                 gr.read_number('PBRNextSpellID'),
                 gr.read_number('PBRHarmCount'))

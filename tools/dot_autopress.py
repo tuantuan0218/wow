@@ -46,6 +46,9 @@ import os
 import sys
 import time
 
+if os.name == 'nt':
+    import msvcrt
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 ROOT = os.path.dirname(HERE)
@@ -63,6 +66,22 @@ LOG = os.path.join(HERE, 'dot_autopress.log')
 #   1s 粒度，任何延迟测量都被量化成 1000ms 台阶。此处额外追加一行毫秒精度
 #   JSONL（纯增量、不改任何行为），供 tools/latency_probe.py 配对 nxt 变化。
 LATENCY_JSONL = os.path.join(HERE, 'latency_press.jsonl')
+SINGLE_LOCK = os.path.join(HERE, 'dot_autopress.lock')
+
+
+def acquire_single_instance():
+    """★2026-12-10 双开互踩实证后的硬锁：同机只允许一个按键器。
+    返回持有的 fd（进程退出自动释放）；已有实例返回 None。
+    防的是 deploy/keeper/手工启动任一路径重复拉起，不依赖外部 stop 是否可靠。"""
+    if os.name != 'nt':
+        return None
+    fd = os.open(SINGLE_LOCK, os.O_RDWR | os.O_CREAT)
+    try:
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+    except OSError:
+        os.close(fd)
+        return None
+    return fd
 
 user32 = ctypes.windll.user32
 WOW_CLASSES = ("waApplication Window", "GxWindowClass", "GxWindowClassD3d")
@@ -534,6 +553,13 @@ def main():
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
+    # ★双开互踩实证（02:19-02:25：pid 23964/44152 两套按压序号交错）。
+    # 部署新代码前旧实例必须先停；这里的锁再兜住所有后续重复拉起路径。
+    lock_fd = acquire_single_instance()
+    if lock_fd is None:
+        log('[FATAL] 已有 dot_autopress 实例持有锁，拒绝双开（互踩 GCD 曾致优先级错乱）')
+        return 3
+
     try:
         wininput.ensure_input_size()
     except Exception as e:
@@ -589,9 +615,21 @@ def main():
     while True:
         if a.watch > 0 and time.time() - t0 > a.watch:
             break
+        _t = time.monotonic()
         st = read_state()
+        _dt = time.monotonic() - _t
+        if _dt > 0.5:
+            log(f'  [SLOW] read_state {_dt:.2f}s（>0.5s，可能错过 nxt 窗口）')
+        _t = time.monotonic()
         dotsecs, nxt, _harm = read_ledger(gr_box)
+        _dt = time.monotonic() - _t
+        if _dt > 0.5:
+            log(f'  [SLOW] read_ledger {_dt:.2f}s（>0.5s，可能错过 nxt 窗口）')
+        _t = time.monotonic()
         star_left, mbcast, gcd_left, swd_left, diag, mb_learn = read_cd_globals(gr_box)
+        _dt = time.monotonic() - _t
+        if _dt > 0.5:
+            log(f'  [SLOW] read_cd_globals {_dt:.2f}s（>0.5s，可能错过 nxt 窗口）')
         uierr_n, uierr_msg, mbfail_n, mbfail_sid = parse_diag(diag)
         now = time.time()
         # nxt 连续为 0 的时长（用于区分「GCD 中」与「真的无技能可打」）
@@ -613,6 +651,17 @@ def main():
         # ★全技能 GCD 门：PBGCD>0 → 推迟一拍，零盲按（见 gcd_blocked）。
         if gcd_blocked(skill, gcd_left):
             skill, why = None, f'GCD 剩 {gcd_left}s → 按压推迟一拍→ 等'
+        # ★PBRWhy（v10.7）只在日志归因，不参与按压判断；nxt=0 时才惰性读，
+        #   避免给每拍热路径再叠一次 read_string（SLOW 打点已证明读耗时敏感）。
+        _pbrwhy = None
+        if skill is None and not nx_now and gr_box[0] is not None:
+            try:
+                _pbrwhy = gr_box[0].read_string('PBRWhy')
+            except Exception:
+                _pbrwhy = None
+        if skill is None and not nx_now and _pbrwhy and _pbrwhy != '-' \
+                and _pbrwhy not in (why or ''):
+            why = (why or '') + f'（PBRWhy={_pbrwhy}）'
         # ★[不切] 仪器：本地 ready 但插件点名别的技能。不干预，只量化
         #   用户报的「已冷却了还不切」；去抖同态只打一行，变化再打。
         if skill is None and nx_now:

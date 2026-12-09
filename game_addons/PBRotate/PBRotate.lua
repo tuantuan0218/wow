@@ -27,7 +27,7 @@
 local TICK = 0.25
 -- ★v10.6：PBRotate 自版本探针（castts-* PBVER 属 PixelBridge，勿混用；
 --   /reload/重登后 pbread.read_string('PBRVER') 读到本值 = 新代码已加载）
-_G.PBRVER = "v10.6-eventfreeze"
+_G.PBRVER = "v10.7-why"
 
 local ENABLED = true
 local MACRO_NAME = "PBRNEXT"
@@ -66,6 +66,9 @@ local lastSelfCastT = 0
 local busyFrom, busyUntil = 0, 0
 local BUSY_MAX_S = 6.0
 local SELFCAST_GCD_S = 1.5
+-- ★v10.7 决策原因探针：nxt=0 时不只沉默，导出“为什么不点名”，外部可读。
+--   用途：区分 selfcast-GCD / busy-引导 / API-GCD / CD账 / 正常无目标等。
+_G.PBRWhy = "-"
 -- 决策归因（2026-11-19 用户定案非视觉路线）：SUCCEEDED 的 spellID 若是
 -- secret（pcall 比较静默失败 → 永不记账），改用「最近 2.5s 内的 DoT 决策」
 -- 归因记账——decide 返回 DOTS 成员时记录，GCD 冻结期间决策保持，归因窗
@@ -748,9 +751,14 @@ local function gcdActive()
   -- v18：本地事件冻结（lastSelfCastT/busyUntil）与 API 判定取或。
   --   脱战/事件可达时 API 精确；战斗中 API 被机密值吞时事件兜底仍能防
   --   「GCD 里连按/冷却没好就切」。busyUntil 有 6s 上限，漏事件不冻死。
+  --   v10.7：每个为真的原因都导出到 _G.PBRWhy，方便外部诊断“nxt=0 为什么”。
   local now = GetTime()
-  if now - lastSelfCastT < SELFCAST_GCD_S then return true end
+  if now - lastSelfCastT < SELFCAST_GCD_S then
+    _G.PBRWhy = "selfcast-GCD"
+    return true
+  end
   if busyUntil > 0 and now < busyUntil and (now - busyFrom) < BUSY_MAX_S then
+    _G.PBRWhy = string.format("busy-%.1fs", busyUntil - now)
     return true
   end
   if type(C_Spell) ~= "table"
@@ -773,6 +781,7 @@ local function gcdActive()
       if okS and okD and okC2 and isGcd then
         local okU, left = pcall(function() return st + du - GetTime() end)
         if okU and type(left) == "number" and left > 0 then
+          _G.PBRWhy = "API-GCD"
           return true
         end
       end
@@ -807,13 +816,16 @@ local function decide(now)
     if not onCd(sp) then
       local rec = dots[sp.ids[1]]
       if not rec or (rec.exp or 0) <= now then
+        _G.PBRWhy = sp.label
         return sp
       end
     end
   end
   if onCd(MB) then
+    _G.PBRWhy = "MB-CD"
     return nil        -- 心爆真 CD 中（回执账或 API 任一）：本拍不发
   end
+  _G.PBRWhy = "MB"
   return MB
 end
 
@@ -868,9 +880,11 @@ local lastEnsureRegsT = 0   -- 回执注册自愈节流（tickFunc 内 5s 一校
 local function tickFunc()
   if not ENABLED then
     _G.PBRDotSecs = nil   -- 禁用不留陈旧秒数（消费端见 PixelBridge DOTSECS）
+    _G.PBRWhy = "禁用"
     return
   end
   local now = GetTime()
+  _G.PBRWhy = "-"   -- v10.7：每拍重置，防外部读到上一拍陈旧原因
 
   -- 回执注册自愈（2026-11-19 实证：reload 后 UNIT_SPELLCAST_SUCCEEDED
   -- 断注 → 施法回执不记账 → dotState 恒空、DS=000000）。原补挂点只有
@@ -911,12 +925,15 @@ local function tickFunc()
   if not inCombat then
     stats.nocom = stats.nocom + 1
     lastDecision = "脱战"
+    _G.PBRWhy = "脱战"
   elseif not hasTarget then
     stats.notgt = stats.notgt + 1
     lastDecision = "无目标"
+    _G.PBRWhy = "无目标"
   elseif targetDead then
     stats.dead = stats.dead + 1
     lastDecision = "目标已死"
+    _G.PBRWhy = "目标已死"
   else
     -- v9.9d：decide 包 pcall。任何抛错 → 导出 0（不动作），绝不沿用
     -- 上一拍的旧值 —— 卡死在 8092 就是这轮「无脑心爆」的机制。
