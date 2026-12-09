@@ -1,6 +1,6 @@
 # 当前长程任务：71309 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v3.1，2026-12-10 05:0x：PBMBCD 优先级 + CD 真值推断已部署，等战斗验证）。
+> 快照式 current.md（v3.2，2026-12-10 05:1x：CD 真值/优先级补丁已部署并提交，游戏关服维护，等开服战斗验收）。
 > 单活节=本文件全部；历史见 `.longtask/archive/` 与 progress.md——旧节指令一概作废。
 > 专项文档：反和谐最新证据见 progress.md「01:5x-03:5x 71346 首读竞速修复」。
 
@@ -69,6 +69,9 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
    旧 samples 已被新 probe 'w' 截断，只引用 dot_autopress.log/latency_press.jsonl 对比。
 3. 遗留观察：UIERR 归因噪声；战斗中 [?] 退避分支 bug。
 4. 拍卖行 v0.4.0 分片实测仍欠（若冻结先 `tools/wow_freeze_dump.ps1` 抓 dump）。
+5. **游戏关服维护（用户 05:1x 告知）**：验收战推迟。presser 29148 不用杀（无游戏自动 idle）；
+   开服后 CIM 确认单实例。新登录首场必然有合法 bootstrap，验收标准是
+   「同一 CD 周期内不重复首按」，勿把首场建账误判成回归。
 
 ## 下一条具体行动
 0. 反和谐：用户看尸体/亡灵模型确认；恢复后 `python tools/uncensor_watch.py --confirm 42308`。
@@ -77,10 +80,13 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 1. 用户打一场（痛手动、保持 Wow 前台）→ 分段 `latency_audit` + 数 `[不切]` 行
 2. 仍慢则按 `[不切]`/拒绝文本定位（勿盲调本地闸）；达标后 prod_status+verify 并 commit
 3. 反和谐视觉恢复后 --confirm；若仍异常先问清失效对象，不再要求额外重登
+4. 开服后：游戏一律用 `launch_uncensor_suspended.py` 拉起 → 动态 pid 验
+   `PBRVER=v10.7-why` + `PBMBCD/PBSTARCD/PBSWDCD` 可读 → 再打验收战
 
 ## 验收方法
 - 例行：pytest 181 绿 / preflight 绿 / prod_status PASS / verify-longtask exit 0
-- 插件生效：pbread `PBRVER == 'v10.6-eventfreeze'`；`PBVER` 属 PixelBridge，不作本补丁验收
+- 插件生效：pbread `PBRVER == 'v10.7-why'`；`PBVER` 属 PixelBridge，不作本补丁验收；
+  CD 真值以 `PBMBCD/PBSTARCD/PBSWDCD` + `infer_cd_left` + SUCCEEDED/PBMBCAST 交叉
 - CD 滞后：分段 latency_audit——盲按率↓、<800ms 连击=0、无持续 `[不切]`、
   引导 FAILED/INTERRUPTED 后 nxt 不冻结满 6s
 - 反和谐：`launch_uncensor_suspended` 日志含 HANDLE READY→Resume→pin 开写（≤100ms）；

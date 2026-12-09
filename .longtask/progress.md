@@ -1255,3 +1255,9 @@
   推算），服务端回执/SUCCEEDED 交叉确认；只有真正无历史才 bootstrap。
 - **落地**：decide/star/swd 消费 effective 值，rcpt 快照同步，`_blind` 不再重复武装。
   181 tests + preflight 6 绿；05:06:28 deploy dot_autopress（pid=29148，单实例）。
+- **05:1x 停机存档**：服务器维护，最终验收战推迟。CD 真值/优先级补丁已部署并提交：
+  `nxt=0 且 PBMBCD=000 → 按 8`；CD 到期 `998/None` 用 infer_cd_left 推算，
+  不再每周期重复 bootstrap；181 tests/preflight/verify 9/9 绿，HEAD e56975e。
+  presser pid=29148 不杀；开服后启动游戏一律 `launch_uncensor_suspended.py`，
+  先动态 pid 验 PBRVER=v10.7-why + PBMBCD/PBSTARCD/PBSWDCD 可读，再打验收战。
+  判据：新登录首场合法 bootstrap 允许一次，同一 CD 周期内不得重复首按。
