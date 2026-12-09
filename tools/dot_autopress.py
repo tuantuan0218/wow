@@ -9,6 +9,8 @@
   且它已内置 GCD 冻结（GCD 中导出 0）、CD 判定、DoT 在位判定（回执账）。
   ★2026-12-10 用户实锤例外：nxt=0 但 PBMBCD=000（震爆就绪）时，
     直接按 8，禁止星辰/鞭子插队；插件幽灵 CD/未点名由本地成品 CD 账补齐。
+  ★CD 到期后的 998/None 不再视为「未建账」：infer_cd_left 用最后真实导出+
+    本地时钟推算，星辰/灭只在真正无历史时 bootstrap。
 
 ══ 为什么必须跟 nxt 而不是自己判（增量91 铁证）══
   03:46:36 账无痛但 next=0.0（GCD 中，decide 冻结导出 0）→ 旧判据硬按 5
@@ -534,6 +536,25 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
     return nx, f'插件点名 {name}({nx}) → 按 {key}{tail}'
 
 
+def infer_cd_left(cur, prev, prev_ts, now):
+    """★2026-12-10 用户两问「判断慢/真值」的补齐层：
+    PixelBridge 的 CD 导出在战斗中会从 NNN 退到 998/None（CD 到期/机密态）。
+    旧逻辑把 None 当「未建账」→ 星辰每个 CD 周期都重新盲按，插队震爆。
+    这里用「最后一次真实导出值 + 本地时间戳」推算剩余：
+      cur != None → 直接采信（真值导出）
+      cur == None 且 prev 已知 → max(0, prev - elapsed)
+      无历史 → None（不猜）
+    仍要和 SUCCEEDED/PBMBCAST 回执交叉；返回 float or None。"""
+    if cur is not None:
+        return float(cur)
+    if not isinstance(prev, (int, float)) or not isinstance(prev_ts, (int, float)):
+        return None
+    elapsed = now - prev_ts
+    if elapsed < -1.0:          # 时钟异常/倒退，不猜
+        return float(prev)
+    return max(0.0, float(prev) - elapsed)
+
+
 def no_switch_hint(dotsecs, nxt, star_left=None, swd_left=None):
     """★2026-12-10 用户报「已经冷却了还不切」的量化仪器（纯函数）。
     插件点名 nx 而本地账证明有更早优先级技能 ready 时打一行；不改变按压，
@@ -616,6 +637,8 @@ def main():
     local_gcd_until = [0.0]       # 任意成功回执后 pts+LOCAL_GCD_AFTER_OK
     cd_floor = {}                 # sid → CD 类拒绝后的重按下限墙钟
     last_noswitch = None          # [不切] 仪器行去抖（同态不刷，变化再打）
+    # ★CD 真值推断层：最近一次真实导出 + 时间戳（infer_cd_left 用）。
+    cd_track = {'star': [None, 0.0], 'swd': [None, 0.0], 'mb': [None, 0.0]}
 
     # ★2026-12-08 死亡可观测（本次实战 dot_autopress 静默消失、err.log 空的教训）：
     #   ①未捕获异常不再只进 stderr（GBK 环境可能吞掉），同步落 LOG+时间戳
@@ -661,14 +684,28 @@ def main():
             zero_since[0] = now
         zero_for = (now - zero_since[0]) if zero_since[0] else 0.0
 
+        # ★CD 真值推断：PBMBCD/PBSTARCD/PBSWDCD 在 CD 到期/机密态会回 None。
+        #   用最近一次真实导出 + 本地时钟推算；None 无历史不猜。
+        star_dec = infer_cd_left(star_left, cd_track['star'][0],
+                                 cd_track['star'][1], now)
+        swd_dec = infer_cd_left(swd_left, cd_track['swd'][0],
+                                cd_track['swd'][1], now)
+        mbcd_dec = infer_cd_left(mbcd_left, cd_track['mb'][0],
+                                 cd_track['mb'][1], now)
+        if star_left is not None:
+            cd_track['star'][0], cd_track['star'][1] = float(star_left), now
+        if swd_left is not None:
+            cd_track['swd'][0], cd_track['swd'][1] = float(swd_left), now
+        if mbcd_left is not None:
+            cd_track['mb'][0], cd_track['mb'][1] = float(mbcd_left), now
         # ★规则C门动态化（2026-12-09 latency_audit 基线：填充门值中位 1.9s/
         #   max 5.5s，>2s 26 次——PBGCD 可读时 1.6s 固定门纯属多等）。
         #   PBGCD==0（GCD 真结束）→ 门降 0.4s；不可读/仍 >0 → 1.6s 兜底。
         idle_gate = 0.4 if (isinstance(gcd_left, int) and gcd_left == 0) else None
         skill, why = decide(st, dotsecs, nxt, now=now, nxt_zero_for=zero_for,
-                            star_left=star_left, swd_left=swd_left,
+                            star_left=star_dec, swd_left=swd_dec,
                             swd_ok=now >= swd_stall_until[0],
-                            idle_gate=idle_gate, mb_left=mbcd_left)
+                            idle_gate=idle_gate, mb_left=mbcd_dec)
         # ★全技能 GCD 门：PBGCD>0 → 推迟一拍，零盲按（见 gcd_blocked）。
         if gcd_blocked(skill, gcd_left):
             skill, why = None, f'GCD 剩 {gcd_left}s → 按压推迟一拍→ 等'
@@ -932,7 +969,7 @@ def main():
                 del pending[sid]
 
         _blind = (skill in (STAR_PRESS_ID, SWD_PRESS_ID)
-                  and (star_left if skill == STAR_PRESS_ID else swd_left) is None)
+                  and (star_dec if skill == STAR_PRESS_ID else swd_dec) is None)
         _cd_needed = blind_wait.get(skill, 5.0) if _blind else COOLDOWN
         # ★本地证据闸（2026-12-09）：成功回执后 1.75s 全局不按；CD 类拒绝后
         #   1.3s 该技能不重按。战斗中 PBGCD 不可靠（CLEU 机密 → gcdUntil
@@ -973,9 +1010,11 @@ def main():
             if skill == 8092:
                 rcpt = ('m', mbcast, _diag_snap) if mbcast is not None else None
             elif skill == STAR_PRESS_ID:
-                rcpt = ('s', star_left, _diag_snap) if star_left is not None else None
+                # ★快照用 effective：raw=None 但历史推算 ready 时，走的是就绪分支，
+                #   不能误判成「首按建账」。施法后 raw 跳 30 即回执成立。
+                rcpt = ('s', star_dec, _diag_snap) if star_dec is not None else None
             elif skill == SWD_PRESS_ID:
-                rcpt = ('w', swd_left, _diag_snap) if swd_left is not None else None
+                rcpt = ('w', swd_dec, _diag_snap) if swd_dec is not None else None
             else:
                 # DoT 族（有账段，成功靠账上账销账）与填充（无账）
                 rcpt = ('d', None, _diag_snap)

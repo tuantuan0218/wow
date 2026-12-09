@@ -1249,3 +1249,9 @@
   PBMBCD=None 保持旧回退；stall 置位后 press 相再查 mb_stall_until（同拍泄漏修）。
   180 tests + preflight 6 绿；04:42:01 deploy dot_autopress（pid=37396，单实例）。
   文档旧 commit 45fe2cb 已 reset 重做为 5665381，哈希修正。
+- **04:5x 两个用户问题定案并修复**：
+  ①「判断慢」：读风暴已修；残留慢源自 CD 到期后 998/None → 星辰每周期重按（04:53:51 实证）。
+  ②「真值」：PixelBridge 导出不总是真值；改为 `infer_cd_left`（最后真实导出 + 本地时钟
+  推算），服务端回执/SUCCEEDED 交叉确认；只有真正无历史才 bootstrap。
+- **落地**：decide/star/swd 消费 effective 值，rcpt 快照同步，`_blind` 不再重复武装。
+  181 tests + preflight 6 绿；05:06:28 deploy dot_autopress（pid=29148，单实例）。

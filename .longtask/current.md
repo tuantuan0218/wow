@@ -1,6 +1,6 @@
 # 当前长程任务：71309 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v3.0，2026-12-10 04:4x：反和谐链路 + 一键宏 PBMBCD 优先级补丁并行）。
+> 快照式 current.md（v3.1，2026-12-10 05:0x：PBMBCD 优先级 + CD 真值推断已部署，等战斗验证）。
 > 单活节=本文件全部；历史见 `.longtask/archive/` 与 progress.md——旧节指令一概作废。
 > 专项文档：反和谐最新证据见 progress.md「01:5x-03:5x 71346 首读竞速修复」。
 
@@ -50,6 +50,10 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   现规则 C 改为 `nxt=0 且 PBMBCD=000 → 直接按 8`，禁止星辰/鞭子插队；
   灭/星辰首按建账不受影响，PBMBCD 不可判保持旧回退。另修心爆降频同拍泄漏。
   180 tests 绿 + preflight 6 绿；单实例 pid=37396（CIM 仅此一个）。
+- **CD 真值推断（当前工作树，已 deploy dot_autopress）**：CD 到期后 PixelBridge
+  导出会回 998/None，旧逻辑误当「未建账」→ 星辰每周期重按插队。现用最后真实导出+
+  本地时钟推算（infer_cd_left），只有真正无历史才 bootstrap；心跳快照用 effective。
+  181 tests 绿 + preflight 6 绿；dot 单实例 pid=29148。
 - **事故记录**：①23:13 产线 8 python 组件集体死（游戏退出同时段，pm_monitor2 核身排除
   嫌疑，死因未定——与 12-08 23:05 同型，记挂）；②SDL3 弹窗=重复启动实例失败（24244
   本体无恙，用户已告知别再点启动）；③4 条手动 pin 链并存已清，watcher 正式接管。
@@ -75,7 +79,7 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 3. 反和谐视觉恢复后 --confirm；若仍异常先问清失效对象，不再要求额外重登
 
 ## 验收方法
-- 例行：pytest 180 绿 / preflight 绿 / prod_status PASS / verify-longtask exit 0
+- 例行：pytest 181 绿 / preflight 绿 / prod_status PASS / verify-longtask exit 0
 - 插件生效：pbread `PBRVER == 'v10.6-eventfreeze'`；`PBVER` 属 PixelBridge，不作本补丁验收
 - CD 滞后：分段 latency_audit——盲按率↓、<800ms 连击=0、无持续 `[不切]`、
   引导 FAILED/INTERRUPTED 后 nxt 不冻结满 6s

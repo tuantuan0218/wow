@@ -425,6 +425,15 @@ def test_single_instance_lock(tmp_path, monkeypatch):
     os.close(fd2)
 
 
+def test_infer_cd_left_prevents_repeated_bootstrap():
+    """★真值补齐：CD 到期后 raw None，用最后真实导出+本地时钟推算，
+    不能每周期把星辰当「未建账」再盲按。"""
+    assert da.infer_cd_left(30, None, 0, 100) == 30.0
+    assert da.infer_cd_left(None, 30, 100, 105) == 25.0
+    assert da.infer_cd_left(None, 30, 100, 131) == 0.0
+    assert da.infer_cd_left(None, None, 0, 131) is None
+
+
 def test_mb_ready_preempts_star_and_filler():
     """★2026-12-10 用户实锤：nxt=0 且 PBMBCD=000（震爆就绪）→ 按 8，
     禁止星辰/鞭子插队；插件未点名由本地成品 CD 账补齐。"""
