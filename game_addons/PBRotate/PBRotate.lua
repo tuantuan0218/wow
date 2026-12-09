@@ -25,6 +25,9 @@
 --   [行为矩阵]   冷却五字段明文：duration/startTime=number, isActive/isEnabled=boolean
 
 local TICK = 0.25
+-- ★v10.6：PBRotate 自版本探针（castts-* PBVER 属 PixelBridge，勿混用；
+--   /reload/重登后 pbread.read_string('PBRVER') 读到本值 = 新代码已加载）
+_G.PBRVER = "v10.6-eventfreeze"
 
 local ENABLED = true
 local MACRO_NAME = "PBRNEXT"
@@ -51,6 +54,18 @@ local painT = 0         -- 前向声明：痛在位窗口截止（v5），注释
 local PAIN_WINDOW = 16.0 -- 同上
 local painMem = {}      -- 痛窗口按目标记忆：名字 → painT（v5.1，切回不重补；
                         -- 名字战斗中若也机密则退化为单槽 v5。同名怪共用槽）
+-- ★2026-12-10 v18（用户报「已冷却了还不切」）：本地证据 GCD/引导冻结。
+--   战斗中 GetSpellCooldown(589) 的 GCD 通道会被机密值 pcall 吞 → gcdActive()
+--   误判非 GCD → 插件继续点名 → 外部按键被拒/吞，切技能反而显得迟钝。
+--   SUCCEEDED 的 spellID 明文已实证（回执账唯一活路）→ 用它当事件冻结：
+--   · lastSelfCastT：每次玩家 SUCCEEDED 刷；GCD 后 1.5s 内视为忙；
+--   · busyUntil：读条/引导 START 起，STOP/CHANNEL_STOP/FAILED/INTERRUPTED 收口，
+--     6s 上限兑底——漏事件时决不永久冻死（那会把 nxt 恒 0，比现状更糟）；
+--   · gcdActive = API 判定 OR lastSelfCastT 冻结 OR busyUntil。
+local lastSelfCastT = 0
+local busyFrom, busyUntil = 0, 0
+local BUSY_MAX_S = 6.0
+local SELFCAST_GCD_S = 1.5
 -- 决策归因（2026-11-19 用户定案非视觉路线）：SUCCEEDED 的 spellID 若是
 -- secret（pcall 比较静默失败 → 永不记账），改用「最近 2.5s 内的 DoT 决策」
 -- 归因记账——decide 返回 DOTS 成员时记录，GCD 冻结期间决策保持，归因窗
@@ -105,6 +120,10 @@ local function onCastEvent(event, unit, a, b, c)
     end
   elseif event == "UNIT_SPELLCAST_START" then
     if a then pendingCasts[a] = sentTargets[a] end
+    -- v18 busy 冻结：读条开始。pcall 防机密值，6s 上限兑底防漏 STOP。
+    pcall(function()
+      busyFrom, busyUntil = GetTime(), GetTime() + BUSY_MAX_S
+    end)
   elseif event == "UNIT_SPELLCAST_STOP" then
     -- 读条完成/取消都走 STOP（含心爆成功落地后的收尾）——只清归因账，
     -- 绝不能碰 dotState（否则心爆每发都会抹掉痛账 → 卡痛回归）。
@@ -112,6 +131,15 @@ local function onCastEvent(event, unit, a, b, c)
       pendingCasts[a] = nil
       sentTargets[a] = nil
     end
+    -- v18 busy 收口：STOP 是读条结束的确定性证据。
+    pcall(function() busyUntil = 0 end)
+  elseif event == "UNIT_SPELLCAST_CHANNEL_START" then
+    -- v18 引导（鞭子/星辰等）没有 STOP，必须独立收口；6s 上限兑底。
+    pcall(function()
+      busyFrom, busyUntil = GetTime(), GetTime() + BUSY_MAX_S
+    end)
+  elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" then
+    pcall(function() busyUntil = 0 end)
   elseif event == "UNIT_SPELLCAST_FAILED"
       or event == "UNIT_SPELLCAST_INTERRUPTED" then
     -- ★2026-12-01 诊断（不改清账行为）：确认本服 FAILED 的参数位到底是什么。
@@ -135,7 +163,8 @@ local function onCastEvent(event, unit, a, b, c)
       pendingCasts[a] = nil
       sentTargets[a] = nil
     end
-    -- ★2026-12-01 删除 `dotState.dots[589] = nil`（DoTimer 同款修正）。
+    -- v18 busy 收口：被打断/失败绝不能让 busy 冻满 6s。
+    pcall(function() busyUntil = 0 end)
     -- 根因链（实弹三重证据）：
     --   ① FAILED ≠ debuff 消失：痛在身时再施放会因「已有更强法术」FAILED，
     --      旧账被这行误清 → 判缺 → 重按 → 又 FAILED → 死循环
@@ -181,6 +210,9 @@ end
 function onSpellcastSucceeded(unit, castGUID, spellID)
   if unit ~= "player" then return end
   stats.castAll = (stats.castAll or 0) + 1
+  -- ★v18：SUCCEEDED 是战斗中唯一明文的玩家自施法回执（castts 链已实证），
+  --   刷 lastSelfCastT 给 gcdActive 兜底（API 通道战斗中会被机密值吞）。
+  pcall(function() lastSelfCastT = GetTime() end)
   -- ★2026-12-01 决定性实验：本服 SUCCEEDED 的 spellID 到底是什么？
   -- 背景：castAll=584 而 cast=140（444 次未匹配）+ recAttr=175（归因兜底）
   -- + recSkip 字段不存在（→ 从未被判为 secret）。三者互斥，只能靠原值定案。
@@ -713,6 +745,14 @@ end
 -- 后三个全被吞（=「挂不上瘟疫/拥抱」）。故 GCD 期间冻结决策（导出 0），
 -- 一拍一法术，全部落地。
 local function gcdActive()
+  -- v18：本地事件冻结（lastSelfCastT/busyUntil）与 API 判定取或。
+  --   脱战/事件可达时 API 精确；战斗中 API 被机密值吞时事件兜底仍能防
+  --   「GCD 里连按/冷却没好就切」。busyUntil 有 6s 上限，漏事件不冻死。
+  local now = GetTime()
+  if now - lastSelfCastT < SELFCAST_GCD_S then return true end
+  if busyUntil > 0 and now < busyUntil and (now - busyFrom) < BUSY_MAX_S then
+    return true
+  end
   if type(C_Spell) ~= "table"
       or type(C_Spell.GetSpellCooldown) ~= "function" then
     return false
@@ -975,6 +1015,9 @@ pcall(function()
   castEvents:RegisterEvent("UNIT_SPELLCAST_STOP")
   castEvents:RegisterEvent("UNIT_SPELLCAST_FAILED")
   castEvents:RegisterEvent("UNIT_SPELLCAST_INTERRUPTED")
+  -- v18：引导独立通道；Mind Flay 等引导不走 UNIT_SPELLCAST_STOP。
+  castEvents:RegisterEvent("UNIT_SPELLCAST_CHANNEL_START")
+  castEvents:RegisterEvent("UNIT_SPELLCAST_CHANNEL_STOP")
 end)
 castEvents:SetScript("OnEvent", function(_, event, unit, a, b, c)
   local ok, err = pcall(onCastEvent, event, unit, a, b, c)
@@ -1200,6 +1243,9 @@ function ensureEventRegs()
       { castEvents,  "UNIT_SPELLCAST_STOP" },
       { castEvents,  "UNIT_SPELLCAST_FAILED" },
       { castEvents,  "UNIT_SPELLCAST_INTERRUPTED" },
+      -- v18：引导独立通道；漏补会导致 Mind Flay 冻结整场静默失效。
+      { castEvents,  "UNIT_SPELLCAST_CHANNEL_START" },
+      { castEvents,  "UNIT_SPELLCAST_CHANNEL_STOP" },
       { tgtEvents,   "PLAYER_TARGET_CHANGED" },
       { cleuEvents,  "COMBAT_LOG_EVENT_UNFILTERED" },
       { regenEvents, "PLAYER_REGEN_ENABLED" },

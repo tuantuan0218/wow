@@ -410,3 +410,17 @@ def test_gcd_evidence_ids_cover_dot_family():
     assert 8092 not in da.REJECT_GCD_EVIDENCE_IDS
     assert da.STAR_PRESS_ID not in da.REJECT_GCD_EVIDENCE_IDS
     assert da.SWD_PRESS_ID not in da.REJECT_GCD_EVIDENCE_IDS
+
+
+def test_no_switch_hint_reports_local_ready_vs_plugin():
+    """★2026-12-10 用户报「已冷却了还不切」的量化仪器：插件点名非 ready 技能，
+    而本地账有缺/星灭就绪 → 报 [不切]；不改变按压，只供前后对比。"""
+    hint = da.no_switch_hint('000000', 8092)
+    assert hint and '[不切]' in hint and '8092' in hint
+    hint = da.no_switch_hint('172321', 8092, star_left=0)
+    assert hint and '星辰0s' in hint
+    # 无 ready 证据 / nx=0 / 痛手动 / 账坏 → None
+    assert da.no_switch_hint('172321', 8092) is None
+    assert da.no_switch_hint('000000', 0) is None
+    assert da.no_switch_hint('000000', 589) is None
+    assert da.no_switch_hint(None, 8092) is None

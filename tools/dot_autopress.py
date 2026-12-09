@@ -494,6 +494,35 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
     return nx, f'插件点名 {name}({nx}) → 按 {key}{tail}'
 
 
+def no_switch_hint(dotsecs, nxt, star_left=None, swd_left=None):
+    """★2026-12-10 用户报「已经冷却了还不切」的量化仪器（纯函数）。
+    插件点名 nx 而本地账证明有更早优先级技能 ready 时打一行；不改变按压，
+    只为了前后对比（插件 gcdActive 修好前后这条的频率/持续时间）。
+    nx=589 不报（痛已定手动，非故障）。返回 str 或 None。"""
+    nx = int(nxt) if isinstance(nxt, (int, float)) else None
+    if not nx or nx == 589:
+        return None
+    trio = parse_dotsecs(dotsecs or '')
+    if trio is None:
+        return None
+    ready = []
+    if trio[0] <= 0:
+        ready.append('痛缺')
+    if trio[1] <= 0:
+        ready.append('瘟缺')
+    if trio[2] <= 0:
+        ready.append('拥缺')
+    if star_left is not None and star_left <= STAR_READY_MAX:
+        ready.append(f'星辰{star_left:.0f}s')
+    if swd_left is not None and swd_left <= SWD_READY_MAX:
+        ready.append(f'灭{swd_left:.0f}s')
+    if not ready:
+        return None
+    name = SKILL_KEY.get(nx, (None, str(nx), None))[1]
+    return (f'[不切] 本地 ready={"+".join(ready)} 但插件点名 '
+            f'{name}({nx})（观察）')
+
+
 def main():
     ap = argparse.ArgumentParser(
         description='战斗中自动施放：跟随 PBRotate nxt 决策（6瘟疫/7拥抱/8心爆；痛=手动）')
@@ -539,6 +568,7 @@ def main():
     # ★本地证据 GCD 闸（2026-12-09）：全局闸截止墙钟 + 各技能重按下限。
     local_gcd_until = [0.0]       # 任意成功回执后 pts+LOCAL_GCD_AFTER_OK
     cd_floor = {}                 # sid → CD 类拒绝后的重按下限墙钟
+    last_noswitch = None          # [不切] 仪器行去抖（同态不刷，变化再打）
 
     # ★2026-12-08 死亡可观测（本次实战 dot_autopress 静默消失、err.log 空的教训）：
     #   ①未捕获异常不再只进 stderr（GBK 环境可能吞掉），同步落 LOG+时间戳
@@ -583,6 +613,17 @@ def main():
         # ★全技能 GCD 门：PBGCD>0 → 推迟一拍，零盲按（见 gcd_blocked）。
         if gcd_blocked(skill, gcd_left):
             skill, why = None, f'GCD 剩 {gcd_left}s → 按压推迟一拍→ 等'
+        # ★[不切] 仪器：本地 ready 但插件点名别的技能。不干预，只量化
+        #   用户报的「已冷却了还不切」；去抖同态只打一行，变化再打。
+        if skill is None and nx_now:
+            _hint = no_switch_hint(dotsecs, nxt, star_left, swd_left)
+            if _hint:
+                _hsig = re.sub(r'[0-9.]+', 'N', _hint)
+                if _hsig != last_noswitch:
+                    log('  · ' + _hint)
+                    last_noswitch = _hsig
+        else:
+            last_noswitch = None
         # ★心爆降频：连续按 8 无回执 ≥ MB_STALL_AFTER → 暂停点名（可观测）
         if skill == 8092 and now < mb_stall_until[0]:
             why = f'心爆降频中（剩 {mb_stall_until[0]-now:.0f}s，连续无回执）→ 跳过'
