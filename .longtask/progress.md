@@ -1199,3 +1199,16 @@
   影响：nxt_change_gap/read_latency 的 before 统计不可引用；主对比用
   dot_autopress.log/latency_press.jsonl（未截断）仍成立。新 probe pid=37672，
   -w 7200 显式 --pid 41728，Start-Process 分离+重定向。
+- **v10.7 端到端实证**：游戏重启后 pbread 动态读 `PBRVER=v10.7-why`；dot 日志出现
+  `（PBRWhy=selfcast-GCD）`/`（PBRWhy=MB-CD）`/`（PBRWhy=脱战）`，nxt=0 归因可用。
+- **[SLOW] 根因实测并修复（commit 45fe2cb）**：pbread `find_L(require_main_vm)`
+  命中分支泄漏空缓存（miss 一次即抹整本节点缓存），bp_tape PBRDotSecs=None 每拍
+  清共享缓存 → read_cd_globals 多键全表走查 2-12s，战斗中失明错过 nxt。
+  修复后活体：warm 全键 0.1ms；miss 后 PBRDotSecs 冷读 0.24s（缓存未再被抹）。
+  buffprobe/pbrotate_tap 的 refresh 前显式清缓存，防 /reload 同 L nil 卡死。
+- **单实例锁**：dot_autopress 新增文件锁，第二次启动拒绝；03:08-03:31 CIM 实测
+  仅 40944 一个实例。锁文件已 gitignore。
+- **用户“星辰鞭子抢跑”的日志裁决**：03:10:46 cd_channel 实测 震爆 CD 剩 5s、
+  痛17/瘟18/拥26 全在位——按数据星辰+鞭子填充符合优先级；03:10:49 插件点名心爆
+  被前台闸吃掉；03:09-03:10:41 是旧进程读风暴期，presser 失明。这些已修复/解释，
+  不作为“按错优先级”的铁证。
