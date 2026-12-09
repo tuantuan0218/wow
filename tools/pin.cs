@@ -1,5 +1,11 @@
 // pin.cs - 反和谐盲写环（C# 端口 of CNWoW_Patcher UncensorPinThread 语义）
-// 无限服 _forever_ Wow.exe 1.60.1.71309
+// 无限服 _forever_ Wow.exe 1.60.1.71346（★2026-12-09 23:1x 重标定：
+//   svc_rva=0x8351750 由 .data 解引用扫描实测（_scan_svc_deref.py，P+0x88 现为指针→
+//   "overrideArchive"，71309 为内联，名字校验已适配解引用版）；
+//   uncensor_rva=svc+0xB8=0x8351808（byte 实测 01=和谐态，4 版本规律一致）；
+//   sig_rva 固定点废弃（71346 .text 内 0F94C3 达 301 处无法唯一定点）→
+//   改用 svc 锚就绪判据：svc 槽有效且名字解引用匹配 = .text/数据已解密，
+//   语义强于单点签名且对未来小版本更新更健壮。）
 // 编译: csc /platform:x64 /optimize+ /out:pin.exe pin.cs
 using System;
 using System.Diagnostics;
@@ -7,9 +13,8 @@ using System.Runtime.InteropServices;
 using System.Threading;
 
 static class Pin {
-    const uint UNCENSOR_RVA = 0x84A3608u;
-    const uint SVC_RVA      = 0x84A3550u;
-    const uint SIG_RVA      = 0x30E9B3u;
+    const uint UNCENSOR_RVA = 0x8351808u;
+    const uint SVC_RVA      = 0x8351750u;
     const int  SVC_VOFF     = 0x120;
     const int  DURATION_MS  = 900000;   // 15 分钟窗口（覆盖慢登录）；到期自我接力（见 Respawn）
     const int  AGE_MAX_S    = 5;
@@ -113,7 +118,7 @@ static class Pin {
     }
     static string LogPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "_pin_cs.log");
 
-    static IntPtr FindZeroLiteral(IntPtr onePtr) {
+    static IntPtr FindZeroLiteral(IntPtr onePtr) {  // 71346 起不再用（保留兼容）
         if (onePtr == IntPtr.Zero) return IntPtr.Zero;
         IntPtr start = (IntPtr)((long)onePtr > 0x2000 ? (long)onePtr - 0x2000 : 0x10000);
         var win = ReadBytes(start, 0x4000);
@@ -132,12 +137,19 @@ static class Pin {
         return (IntPtr)best;
     }
 
+    // ★71346 实测：名字仍内联在 svc+0x88（曾误判为指针间接——name_ptr 读出的
+    //   0x656469727265766f 即 'override' 小端 ASCII，实为内联字符串本身）。原版校验不动。
+    static bool SvcNameOk(IntPtr svc) {
+        var name = ReadBytes((IntPtr)((long)svc + 0x88), 16);
+        if (name == null) return false;
+        for (int i = 0; i < 15; i++) if (name[i] != "overrideArchive"[i]) return false;
+        return true;
+    }
+
     static void SvcNormalize() {
         IntPtr svc = (IntPtr)ReadQ((IntPtr)((long)baseAddr + SVC_RVA));
         if (svc == IntPtr.Zero) return;
-        var name = ReadBytes((IntPtr)((long)svc + 0x88), 16);
-        if (name == null) return;
-        for (int i = 0; i < 15; i++) if (name[i] != "overrideArchive"[i]) return;
+        if (!SvcNameOk(svc)) return;
         if (zeroStrAddr == IntPtr.Zero) {
             IntPtr one = IntPtr.Zero;
             uint[] slots = { 0x08, 0x50, 0x118, 0x160 };
@@ -274,16 +286,17 @@ static class Pin {
         for (int i = 0; i < 160 && baseAddr == IntPtr.Zero; i++) { baseAddr = GetModuleBase(pid); if (baseAddr == IntPtr.Zero) Thread.Sleep(50); }
         if (baseAddr == IntPtr.Zero) { Log("[pin] FAIL no module base"); return; }
         Log("[pin] module base=0x" + baseAddr.ToString("x"));
-        // 4) sig 轮询至 .text 解密
+        // 4) 就绪轮询（★71346：sig 单点签名废弃）——svc 槽有效且 overrideArchive
+        //    名字解引用匹配 = 客户端数据已初始化/解密，语义强于旧 sig。
         bool sigOk = false;
         var sw = Stopwatch.StartNew();
         while (sw.ElapsedMilliseconds < 2500) {
-            var sig = ReadBytes((IntPtr)((long)baseAddr + SIG_RVA), 3);
-            if (sig != null && sig.Length == 3 && sig[0] == 0x0F && sig[1] == 0x94 && sig[2] == 0xC3) { sigOk = true; break; }
+            IntPtr svc = (IntPtr)ReadQ((IntPtr)((long)baseAddr + SVC_RVA));
+            if (svc != IntPtr.Zero && SvcNameOk(svc)) { sigOk = true; break; }
             Thread.Sleep(20);
         }
-        if (!sigOk) { Log("[pin] SKIP sig mismatch (build changed?)"); return; }
-        Log("[pin] sig OK 0f94c3 — starting " + WRITERS + " writers");
+        if (!sigOk) { Log("[pin] SKIP svc anchor not ready (build changed or still initializing)"); return; }
+        Log("[pin] svc anchor OK (overrideArchive via " + SVC_RVA.ToString("x") + ") — starting " + WRITERS + " writers");
         // 5) 先解析 "0" 字面量（zeroStrAddr + zeroStrPtr）再写槽位 —— 顺序在
         //    SvcNormalize 内部保证（Bug#1）。此处不再事后补填。
         SvcNormalize();

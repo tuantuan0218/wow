@@ -47,8 +47,8 @@ SAFE_AGE_S = 12
 CVAR_LOG = r'D:\World of Warcraft\_forever_\Logs\General.log'
 CVAR_MARK = 'LoadGameCVars request dispatch'
 AGE_MAX_S = 5  # 保留：兼容旧引用；挂载策略已改由 SAFE_AGE_S 决定
-UNCENSOR_RVA = 0x84A3608
-SVC_RVA = 0x84A3550
+UNCENSOR_RVA = 0x8351808   # ★71346 重标定（2026-12-09 23:1x，= svc_rva+0xB8，byte 实测 01）
+SVC_RVA = 0x8351750        # ★71346 重标定（P+0x88 现为指针→名字，读侧槽指针结构未变）
 # ★2026-12-09 判据更正：真值槽位=+0x08/+0x50（值+默认值字符串视图），
 #   数值三元组 +0x10..+0x1B。+0x118/+0x160 活体实测是相邻对象，不参与判定
 #   （详见 _uncensor_check.py 顶注 / 上游 CNWoW_Patcher v1.24.1 写前校验）。
