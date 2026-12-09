@@ -1163,3 +1163,39 @@
 - **验证**：`pytest tests/test_uncensor_watch.py -q` 13 passed；py_compile OK；
   deploy_prod uncensor 两次均备份+ALIVE；最终等用户重登+视觉确认，再 --confirm 并重拉
   buffprobe/reader/dot_autopress + prod_status（重登会打瞎 probe/reader）。
+
+## 2026-12-10 01:0x-01:4x 「已经冷却了还不切」→ PBRotate v10.6 事件冻结（commit 8c137ca，待重登验收）
+- **抱怨量化**：01:04 日志实证拥抱被点名约 6s，期间按 3 次全被「法术还没有准备好」拒，
+  本地 GCD 闸反复接管；根因仍是插件 `gcdActive()` 战斗中 API 被机密值吞 → 不误判 GCD。
+  本轮**未动 dot_autopress 的 1.75/idle_gate 0.4 本地闸**（先在插件侧根治，防放大盲按）。
+- **v10.6 修复（repo + Interface\AddOns 已部署）**：SUCCEEDED 刷 `lastSelfCastT`，
+  1.5s 内 gcdActive=true；读条/引导 START/CHANNEL_START 起 busy，STOP/CHANNEL_STOP/
+  FAILED/INTERRUPTED 收口，6s 上限防漏事件永久冻结；`ensureEventRegs` 同步补挂
+  CHANNEL_START/CHANNEL_STOP（战斗中 reload 的 ADDON_ACTION_FORBIDDEN 场景）。
+  新增 `_G.PBRVER='v10.6-eventfreeze'`（PBVER=castts-* 属 PixelBridge，不混用）。
+- **仪器**：dot_autopress 新增 `[不切]` 去抖行：本地账/星辰/灭 ready 但插件点名其它
+  技能时只记录不干预，供修复前后对比；新增 test_no_switch_hint。
+- **部署证据**：备份 `.longtask/backups/PBRotate.lua.bak-20261210-012216` 与
+  `tools/_bak/PBRotate.*.bak-20261210-012448`；repo/deploy 最终 lua sha256=
+  AAF8C67A5E0CD8B3C1CC4FAE17C909E92F79CF02DC1977B662715CCF7E6937AE（一致）。
+- **进程**：脱战空窗 deploy_prod buffprobe bp_tape cd_channel（01:17:50，主 VM 门禁加载，
+  BPState 活值/tape mtime 前进）；deploy_prod dot_autopress（01:26:11，新仪器加载，ALIVE）。
+- **验证**：pytest 177 passed；preflight --fast 6 绿；pre-commit 再跑 preflight 绿。
+  重登前动态 pbread：`PBRVER=None`（新代码尚未加载，未声称生效），PBVER=castts-39，
+  BPState 活值。用户已选「现在完整重登」；等待 PBRVER 出现 + 下一场战斗 [不切]/latency 对比。
+- **等待教训**：relog marker 不可看旧 General.log 的 LoadGameCVars 行（01:38 一次假阳性），
+  必须过滤循环启动后的新行/直接看 PBRVER；pid 也可能变，禁止写死 24244。
+- **02:01 补账**：用户/另一对话完成重启加载。等待循环按动态 `wow_pid` 轮询，
+  02:00 旧 pid=24244 消失（OpenProcess fail 读容错），02:01:03 新 pid=41728，
+  **02:01:29 `PBRVER=v10.6-eventfreeze` + BPState=True 实测** → v10.6 已生效。
+- **02:02 短战样本**：约 13s，`[OK] 星辰碎片 账已建立（剩 0s）` 证明按键链通，
+  无 `[不切]` 行；但样本过短，不能下「已不再慢」结论。
+- **uncensor 治理**：02:08:12 deploy_prod uncensor 重启（备份
+  uncensor.log.bak-20261210-020812）；启动前实测仅 1 pin=38652，重启后仍 1 pin，
+  watcher 收养不新增写环；state byte=0/pin_ok=true，startup_covered=null=读点不可判，
+  不误导用户再重登。
+- **★运维失败记录（不隐藏）**：重启 latency_probe 前只备份了 log，没备份
+  latency_samples.jsonl；新 probe `open(...,'w')` 已截断 00:26-01:57 旧样本。
+  影响：nxt_change_gap/read_latency 的 before 统计不可引用；主对比用
+  dot_autopress.log/latency_press.jsonl（未截断）仍成立。新 probe pid=37672，
+  -w 7200 显式 --pid 41728，Start-Process 分离+重定向。
