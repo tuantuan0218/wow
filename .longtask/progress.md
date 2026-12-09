@@ -1081,3 +1081,61 @@
 ## 2026-12-09 用户授权推送（「传」）
 - 推送 origin/buff-keeper-truth-relayer，推前实测计数与头部 commit 记录如下，推后以 rev-list 计数=0 为验收。
 - **推送完成**：d6dbfd1..d4a8069，exit 0；推后 rev-list 计数=0（以实跑为准）。GitHub 提示 l2_fast_71309_cands.npz 79.6MB 超 50MB 建议（仅 warning，已推成功，无 LFS 需求暂不动）。
+
+## 2026-12-09 22:5x 一键宏开不起来 → 客户端更新 71309→71346 实锤（产线全链 L=None 根因）
+- 用户令「把一键宏先开起来」→ 排查链：dot_autopress ALIVE 但 18h 累计按 0 次（fresh=False 卡门）
+  → buffprobe 连续 1500+ 读取失败 → GlobalReader attach pid=26996 但 L=None → 锚槽 RVA 全读 0
+  （读通道正常：BASE MZ 头 RPM ok）→ cd_channel/keeper 同根因 → uncensor pin.exe 反复 spawn→死。
+- **根因实锤（_pin_cs.log）**：`SKIP sig mismatch (build changed?)`。
+  Wow.exe FileVersion=**1.60.1.71346**（旧 71309），exe LastWriteTime 2026-12-09 09:00:28。
+  客户端今日更新 → 三个硬编码偏移全失效：
+  ① pin.cs：UNCENSOR_RVA=0x84A3608 / SVC_RVA=0x84A3550(+0x120) / SIG_RVA=0x30E9B3(sig=0F 94 C3)
+  ② pbread.py `_ANCHOR_RVAS=(0x80417f8,0x60a55f8,0x7ff1878,...)`（71309 实测）
+  ③ 派生：buffprobe/cd_channel/keeper/dot_autopress 全链 no_game/fresh=False（进程本身无恙）。
+- 已做：buffprobe deploy_prod 重启（日志已备份 .bak-20261209-225557，验证后确认非产线问题）。
+- 待定：重新标定路线（动态 sig 扫描 vs 手工找新 RVA；参照 _research/cnwow_patcher 原版 +
+  tools/_find_l2_fast.py mainthread 交叉 + .data 裸扫法）。71346 游戏进程 26996 在线可作标定靶。
+
+## 2026-12-09 23:0x-23:1x 71346 重标定(1/2)：pin 反和谐修复 ✅
+- **svc 定位法**（比预想快）：.data 仅 40MB，枚举其中堆范围指针（50 万个）逐个验
+  「q(v)+0x88 内联 overrideArchive」→ 2s 唯一命中 svc_rva=**0x8351750**
+  （P=0x1ef68482860，+0x120=3F800000(float1.0)+1+1，4 槽全指 '1' 字面量，全和谐态证据）。
+  uncensor_rva=svc+0xB8=**0x8351808**（byte 实测 01，4 版本规律第 5 次验证）。
+- **坑**：曾误判 71346 名字改指针间接（deref 脚本读 name_ptr=0x656469727265766f
+  实为 'override' 小端 ASCII=内联字符串本身）→ SvcNameOk 走了解引用版致 SKIP
+  → 复查后确认 71346 与 71309 相同内联，改回原版校验，一次通过。
+- **sig_rva 单点废弃**：71346 .text 内 0F94C3 达 301 处无法唯一定点（71309=0x30E9B3，
+  71346 最接近候选 0x30f1d3 仅参考）→ pin 就绪判据改「svc 槽有效+名字匹配」
+  （语义强于单点签名，未来小版本更新更健壮）。
+- **编译+实测**：csc v4.0.30319 编译 OK（坑：旧 pin 实例占用 exe 致 CS0016，先 Stop-Process）。
+  pin --any 26996 → `svc anchor OK — starting 4 writers` → 5s 后
+  uncensor_truth: **byte=0, slots=['0','0'], ok=True** ✅ 反和谐恢复。
+- **commit 595a96c**（pin.cs + uncensor_watch.py；_ 前缀扫描脚本 gitignore 吞掉，留盘）。
+  扫描工具留盘：tools/_scan_svc_{71346,full,deref}.py（可复用于下次客户端更新）。
+- **待续**：L 锚槽 RVA 重标定（_find_l2_fast.py 26996 后台跑中，subagent）→
+  pbread._ANCHOR_RVAS → buffprobe/cd_channel/keeper/dot_autopress 全链恢复。
+
+## 2026-12-10 00:0x-00:5x 71346 重标定(2/2)：L 锚落位 + 产线全绿 + 痛改手动 ✅
+- **游戏重启两次**：26996 于 ~23:13 退（事件日志无崩溃记录，无新 Errors dump → 用户自退；
+  同窗产线 8 python 组件集体死，pm_monitor2 核身=苍蝇项目 MT4 监控无 kill 逻辑排除嫌疑，
+  死因未定记挂）；24244 于 23:55:18 起（SDL3 弹窗=重复启动实例失败，本体无恙）。
+- **L 标定**：_find_l2_fast 24244（5.93GB 采集 18s，比 26996 的 38GB 快——内存随游戏在线
+  时长涨）→ mainthread 交叉 2 候选 → **对拍定主 VM**：L=0x139998212c8 读出 BPState 活值
+  （暗牧 buff 链+血蓝跳动），0x13a89e5f638=登录 VM（BPState=None）排除 → .data 单槽回查
+  **锚槽 rva=0x7eef978** → find_L 全链注入验证 OK → pbread._ANCHOR_RVAS 首位落位（备份
+  tools/_bak/pbread.py.bak-20261210-0025）→ pytest 176 绿。
+- **★工具坑**：_find_l2_fast .data 段名匹配 `_s[:6]==b'.data\x00\x00'` 6v7 永假 →
+  data_slots 假空（26996 那轮「无锚」结论是 bug 不是事实！）→ 已修 rstrip；教训：
+  长扫描 Start-Process 分离+重定向（前台 timeout 两次被 abort）；残扫进程要 kill
+  （25480/23024 互踩同 json 已清）。
+- **痛改手动（用户定案）**：键 5=灭的翻页宏（按了只翻页不施法——今晚 5 连按无回执
+  无拒绝实锤，此前「退避」全是这来的）；痛移出自动循环：SKILL_KEY 删 589 + decide()
+  特判 nxt=589 → 跳过（不喂 fail_streak）+ REJECT_GCD_EVIDENCE_IDS 移除 + 测试
+  断言全面改写（589→2944/15286，新 test_pain_manual_skip）→ pytest 176 绿 →
+  deploy dot_autopress（00:47:45 banner，pid 27972 段）。
+- **预期管理已告知用户**：痛缺时 nxt 停 589=设计非卡死，手动上痛自动续走。
+- **产线终态**：deploy_prod 8 组件 ALIVE；prod_status **PASS 全绿**（后台跑法，
+  前台长命令两次被 abort 的教训固化进 current.md 铁律）；uncensor_state
+  ok=true/byte=0/startup_covered=true；4 条手动 pin 链已清由 watcher 接管。
+- **commit**：595a96c（pin/watcher）+ 本轮（pbread 锚/dot_autopress 痛手动/gitignore
+  通配+复现链豁免/l2_fast 6v7 bugfix）。

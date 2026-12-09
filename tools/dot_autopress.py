@@ -5,7 +5,7 @@
   「5 没有痛就补痛；6 噬灵瘟疫没有冷却就打；7 吸血鬼拥抱同理；8 心灵震爆同理」
 
   = PBRotate.decide() 点名哪个技能，就按对应键。插件本身就是优先级引擎：
-    痛(589) → 噬灵瘟疫(2944) → 吸血鬼拥抱(15286) → 心灵震爆(8092)
+    痛(589, 用户手动) → 噬灵瘟疫(2944) → 吸血鬼拥抱(15286) → 心灵震爆(8092)
   且它已内置 GCD 冻结（GCD 中导出 0）、CD 判定、DoT 在位判定（回执账）。
 
 ══ 为什么必须跟 nxt 而不是自己判（增量91 铁证）══
@@ -75,7 +75,9 @@ VK = {
 
 # 技能 → 键（increment 92：完全跟 PBRotate 决策；键位与 bindings-cache.wtf 一致）
 SKILL_KEY = {
-    589:   ("5", "痛",      0),   # SW:P     → 账段 0
+    # ★589（痛）已移除——用户 12-10 定案：键 5 现为灭的翻页宏（按了只翻页不施法，
+    #   今晚 5 连按无回执无拒绝实锤），且痛改用户手动，不进一键宏自动循环。
+    #   nxt=589 时 decide() 特判跳过（不按/不喂退避），痛补上后插件自动续走。
     2944:  ("6", "噬灵瘟疫", 1),   # DP       → 账段 1
     15286: ("7", "吸血鬼拥抱", 2),  # VE       → 账段 2
     8092:  ("8", "心灵震爆", -1),  # MB       → 无账段（直伤）；回执=PBRMBCAST 增量
@@ -124,7 +126,7 @@ REJECT_GLOBAL_FLOOR = 1.45  # GCD 证据类拒绝 → 全局闸后移（见下�
 #   时必已就绪）→ 它们的 CD 类拒绝 = GCD/引导活跃的全局证据：
 #   任何一次被拒后 1.45s 内所有技能都不按（跨技能串行化，每 GCD 至多
 #   1 次盲按，不再重复撞）。
-REJECT_GCD_EVIDENCE_IDS = (589, 2944, 15286, FILL_PRESS_ID)
+REJECT_GCD_EVIDENCE_IDS = (2944, 15286, FILL_PRESS_ID)  # ★589 移除：痛已改手动，不再进我方按压路径
 CHANNEL_BUSY_FLOOR = 2.6    # 「另外一个动作正在进行中」（引导/读条）→ 更长全局闸
 # ★心爆个人 CD 闸（2026-12-09 latency_audit 修后二战实测：34:15-23 连续
 #   6 按全被拒——插件 mb 账没跟上时每 1.5s 重试一次，5.5s CD 面前白按 4 次。
@@ -477,6 +479,10 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
         return None, '插件未点名（nxt=0，GCD 中/决策待定）→ 等'
     hit = SKILL_KEY.get(nx)
     if hit is None:
+        if nx == 589:
+            # ★用户 12-10 定案：痛=手动。跳过不按、不喂 fail_streak/退避；
+            #   文案固定（主循环 reason 去抖按 sig 比对，不会刷屏）。
+            return None, '痛=手动（用户 12-10 定案），跳过不按——痛补上后插件自动续走'
         return None, f'插件点名未知技能 {nx}（不按，不猜）'
 
     key, name, seg = hit
@@ -490,7 +496,7 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
 
 def main():
     ap = argparse.ArgumentParser(
-        description='战斗中自动施放：跟随 PBRotate nxt 决策（5痛/6瘟疫/7拥抱/8心爆）')
+        description='战斗中自动施放：跟随 PBRotate nxt 决策（6瘟疫/7拥抱/8心爆；痛=手动）')
     ap.add_argument('-w', '--watch', type=float, default=0, help='运行秒数，0=常驻')
     ap.add_argument('--dry', action='store_true', help='只打印不按键')
     ap.add_argument('--poll', type=float, default=0.12, help='轮询间隔秒')

@@ -6,9 +6,11 @@
 import ctypes, ctypes.wintypes as wt, struct, sys
 
 k32 = ctypes.WinDLL('kernel32', use_last_error=True)
-UNCENSOR_RVA = 0x84A3608
-SVC_RVA      = 0x84A3550
-SIG_RVA      = 0x30E9B3
+# ★2026-12-10 同步 71346 重标定（595a96c/uncensor_watch.py 同源）。
+# 71309 旧偏移：0x84A3608/0x84A3550/0x30E9B3（仅存档，不再使用）。
+UNCENSOR_RVA = 0x8351808
+SVC_RVA      = 0x8351750
+SIG_RVA      = None   # ★71346 定案：.text 内 0F94C3 达 301 处，单点签名废弃
 # ★2026-12-09 判据更正（对齐上游 CNWoW_Patcher v1.24.1 写前校验 + 活体 dump）：
 #   71309 的 overrideArchive in-object 真值 = 值字符串视图 +0x08/+0x50（指 "1"）
 #   + 数值三元组 +0x10..+0x1B（1.0f/1/1）。+0x118/+0x160/+0x120 活体实测是相邻
@@ -108,12 +110,15 @@ def main():
         print(f'[!] OpenProcess 失败 err={ctypes.get_last_error()}')
         return 3
     try:
-        sig = read_mem(h, base + SIG_RVA, 3)
+        sig = read_mem(h, base + SIG_RVA, 3) if SIG_RVA is not None else None
         val = read_mem(h, base + UNCENSOR_RVA, 1)
         svc = read_q(h, base + SVC_RVA)
         name = read_cstr(h, svc + 0x88, 16) if svc else None
         print(f'pid={pid} base={hex(base)}')
-        print(f'sig        = {sig.hex() if sig else None}  (期望 0f94c3)')
+        if sig is not None:
+            print(f'sig        = {sig.hex() if sig else None}  (期望 0f94c3)')
+        else:
+            print('sig        = N/A（71346 单点签名已废弃，svc 语义判据为准）')
         print(f'默认值字节 = {val.hex() if val else None}  (00=0 已反和谐 / 01=1 被重置)')
         print(f'svc        = {hex(svc)} name={name}')
         slot_vals = []
@@ -134,7 +139,8 @@ def main():
         else:
             print('  [!] svc 不是 overrideArchive —— 偏移/版本可能变了')
         byte_ok = bool(val) and val[0] == 0
-        slots_ok = bool(slot_vals) and all(sv == b'0' for _, _, sv in slot_vals) and triple_zero
+        slots_ok = bool(name == b'overrideArchive') and bool(slot_vals) \
+                   and all(sv == b'0' for _, _, sv in slot_vals) and triple_zero
         print()
         print(f'判定: 默认值字节={"0" if byte_ok else "非0"}'
               f' svc槽位={"全0" if slots_ok else "有非0/读不到"}')

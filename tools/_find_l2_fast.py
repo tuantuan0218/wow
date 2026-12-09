@@ -128,7 +128,7 @@ _opt = struct.unpack('<H', _pe[20:22])[0]
 DATA_VA = DATA_SZ = 0
 for _i in range(_nsec):
     _s = rd(BASE + _e + 24 + _opt + _i*40, 40)
-    if _s[:6] == b'.data\x00\x00':
+    if _s[:8].rstrip(b'\x00') == b'.data':   # ★bugfix：原 _s[:6]==b'.data\x00\x00' 6v7 永不相等
         DATA_SZ, DATA_VA = struct.unpack('<II', _s[8:16])
         break
 print(f'.data VA={DATA_VA:#x} VSize={DATA_SZ:#x}', flush=True)

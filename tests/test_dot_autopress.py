@@ -45,7 +45,6 @@ def base_state(**kw):
 # ══ 跟随 nxt：四键映射 ═══════════════════════════════════════════════
 
 @pytest.mark.parametrize('nxt,dotsecs,expect_skill,expect_key', [
-    (589,   '000000', 589,   '5'),   # 无痛 → 按 5
     (2944,  '170000', 2944,  '6'),   # 有痛、瘟疫缺 → 按 6
     (15286, '172300', 15286, '7'),   # 有痛有瘟、拥抱缺 → 按 7
     (8092,  '172321', 8092,  '8'),   # 三 DoT 都在 → 打心爆
@@ -54,6 +53,15 @@ def test_follow_plugin_decision(nxt, dotsecs, expect_skill, expect_key):
     skill, why = da.decide(base_state(), dotsecs=dotsecs, nxt=nxt)
     assert skill == expect_skill, why
     assert expect_key in why
+
+
+def test_pain_manual_skip():
+    """★用户 12-10 定案：痛=手动（键 5 现为灭的翻页宏）。
+    nxt=589 → 跳过不按、不喂退避；痛补上后插件自动续走。"""
+    skill, why = da.decide(base_state(), dotsecs='000000', nxt=589)
+    assert skill is None, why
+    assert '痛=手动' in why
+    assert 589 not in da.SKILL_KEY
 
 
 def test_wait_when_gcd_active():
@@ -151,28 +159,28 @@ def test_unknown_skill_not_pressed():
 
 
 def test_phantom_positive_tgtdots_does_not_block():
-    """★假阳性地雷：tgtdots[589]=True 只是你【收到】的痛，不影响跟随 nxt。"""
-    skill, why = da.decide(base_state(tgtdots={'589': True, '2944': False,
+    """★假阳性地雷：tgtdots[2944]=True 只是你【收到】的瘟疫，不影响跟随 nxt。"""
+    skill, why = da.decide(base_state(tgtdots={'589': True, '2944': True,
                                                '15286': False}),
-                           dotsecs='000000', nxt=589)
-    assert skill == 589, why
+                           dotsecs='170000', nxt=2944)
+    assert skill == 2944, why
 
 
 def test_enm_zero_does_not_block_when_frd_zero():
     """enm 不能当门：活跃战斗中也出现过 enm='0'（reaction 语义）。"""
     skill, why = da.decide(base_state(enm='0', atk='1', frd='0'),
-                           dotsecs='000000', nxt=589)
-    assert skill == 589, why
+                           dotsecs='170000', nxt=2944)
+    assert skill == 2944, why
 
 
 def test_secret_frd_conservative_judge():
     """frd='?'（secret 读失败）→ 保守判断，不伪造友善。"""
-    skill, why = da.decide(base_state(frd='?'), dotsecs='000000', nxt=589)
-    assert skill == 589, why
+    skill, why = da.decide(base_state(frd='?'), dotsecs='170000', nxt=2944)
+    assert skill == 2944, why
 
 
 def test_no_press_when_friendly():
-    skill, why = da.decide(base_state(frd='1', enm='0'), dotsecs='000000', nxt=589)
+    skill, why = da.decide(base_state(frd='1', enm='0'), dotsecs='170000', nxt=2944)
     assert skill is None
     assert '友善' in why
 
@@ -192,29 +200,30 @@ def test_no_press_when_friendly():
     ({}, None, '账编码异常'),
 ])
 def test_blocked_cases(kw, dotsecs, needle):
-    skill, why = da.decide(base_state(**kw), dotsecs=dotsecs, nxt=589)
+    skill, why = da.decide(base_state(**kw), dotsecs=dotsecs, nxt=2944)
     assert skill is None, why
     assert needle in why
 
 
 def test_stale_state_blocked():
     st = base_state(wall_ts=time.time() - 10)
-    skill, why = da.decide(st, dotsecs='000000', nxt=589)
+    skill, why = da.decide(st, dotsecs='000000', nxt=2944)
     assert skill is None
     assert '陈旧' in why
 
 
 def test_key_map_matches_bindings():
     """键位与 bindings-cache.wtf 实证一致：
-    bind 5 MULTIACTIONBAR6BUTTON1 / 6 ...BUTTON2 / 7 ...BUTTON3 / 8 ...BUTTON4
-    ★2026-12-08 键位实锤：键 9（MAB6B5）= 星辰碎片（非填充），填充改按 0。"""
-    assert da.SKILL_KEY[589][0] == '5'
+    bind 6 MULTIACTIONBAR6BUTTON2 / 7 ...BUTTON3 / 8 ...BUTTON4
+    ★2026-12-08 键位实锤：键 9（MAB6B5）= 星辰碎片（非填充），填充改按 0。
+    ★2026-12-10 用户定案：键 5 = 灭的翻页宏（不再用于施法），痛=手动已移除。"""
+    assert 589 not in da.SKILL_KEY
     assert da.SKILL_KEY[2944][0] == '6'
     assert da.SKILL_KEY[15286][0] == '7'
     assert da.SKILL_KEY[8092][0] == '8'
     assert da.SKILL_KEY[da.STAR_PRESS_ID][0] == '9'
     assert da.SKILL_KEY[da.FILL_PRESS_ID][0] == '0'
-    for key in ('5', '6', '7', '8', '9', '0'):
+    for key in ('6', '7', '8', '9', '0'):
         assert key in da.VK
 
 def test_star_readable_wins_over_swd_bootstrap():
@@ -325,15 +334,15 @@ def test_transient_rejection_flag():
 
 def test_gcd_gate_covers_all_skills():
     """全技能 GCD 门：gcd_left>0 一律推迟（原门只盖星/填/灭 → 心爆盲按 50%）。"""
-    for skill in (589, 2944, 15286, 8092, da.STAR_PRESS_ID,
+    for skill in (2944, 15286, 8092, da.STAR_PRESS_ID,
                   da.FILL_PRESS_ID, da.SWD_PRESS_ID):
         assert da.gcd_blocked(skill, 1), f'skill={skill} 应被 GCD 门拦下'
         assert da.gcd_blocked(skill, 2)
     # 放行情形：GCD 真结束 / 读不到（fail-open）/ 无技能
-    assert not da.gcd_blocked(589, 0)
+    assert not da.gcd_blocked(2944, 0)
     assert not da.gcd_blocked(8092, None)      # fail-open
     assert not da.gcd_blocked(None, 3)
-    assert not da.gcd_blocked(589, '1')        # 非整数读数 → 不可判 → 放行
+    assert not da.gcd_blocked(2944, '1')       # 非整数读数 → 不可判 → 放行
 
 
 def test_idle_gate_dynamic_ready_after_gcd():
@@ -368,18 +377,18 @@ def test_press_gated_local_evidence():
 
     依据（latency_audit 修后首战实测定正）：战斗中 PBGCD 不可靠
     （CLEU 机密 → gcdUntil 停更 → 恒 0），本地事实是唯一可靠闸。"""
-    floor = {589: 100.0 + da.REJECT_RETRY_FLOOR}
+    floor = {15286: 100.0 + da.REJECT_RETRY_FLOOR}
     # 全局闸：成功回执后 1.0s（< 1.75）→ 任何技能都拦
     assert da.press_gated(2944, 101.0, {}, 100.0 + da.LOCAL_GCD_AFTER_OK)
     # 全局闸已过 → 放行
     assert not da.press_gated(2944, 102.0, {}, 100.0 + da.LOCAL_GCD_AFTER_OK)
     # 无任何证据 → 放行
-    assert not da.press_gated(589, 50.0, {}, 0.0)
-    # 技能级闸：589 被拒后 1.0s（< 1.3）→ 只拦 589，不拦 2944
-    assert da.press_gated(589, 101.0, floor, 0.0)
+    assert not da.press_gated(2944, 50.0, {}, 0.0)
+    # 技能级闸：15286 被拒后 1.0s（< 1.3）→ 只拦 15286，不拦 2944
+    assert da.press_gated(15286, 101.0, floor, 0.0)
     assert not da.press_gated(2944, 101.0, floor, 0.0)
     # 闸过期 → 放行
-    assert not da.press_gated(589, 102.0, floor, 0.0)
+    assert not da.press_gated(15286, 102.0, floor, 0.0)
 
 
 def test_mb_cd_floor_learned():
@@ -392,8 +401,9 @@ def test_mb_cd_floor_learned():
 
 
 def test_gcd_evidence_ids_cover_dot_family():
-    """GCD 证据类 = 无个人 CD 的 DoT 族 + 填充；心爆/星/灭有个人 CD 不在内。"""
-    assert 589 in da.REJECT_GCD_EVIDENCE_IDS
+    """GCD 证据类 = 无个人 CD 的 DoT 族 + 填充；心爆/星/灭有个人 CD 不在内。
+    ★589 已移除（痛=手动，不进我方按压路径）。"""
+    assert 589 not in da.REJECT_GCD_EVIDENCE_IDS
     assert 2944 in da.REJECT_GCD_EVIDENCE_IDS
     assert 15286 in da.REJECT_GCD_EVIDENCE_IDS
     assert da.FILL_PRESS_ID in da.REJECT_GCD_EVIDENCE_IDS

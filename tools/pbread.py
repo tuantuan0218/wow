@@ -59,10 +59,13 @@ TT = {0: 'nil', 1: 'bool', 2: 'lightud', 3: 'number', 4: 'string',
 NODE_STRIDE = 56
 
 # 三张全局表的探测顺序（与 wowtap_precheck.Proc.tables 一致）
-# L 锚槽：0x60a55f8 / 0x80417f8 = 1.60.1.71309 实测（_find_l2_fast mainthread 交叉
-# + .data 裸扫，2026-12-06 pid 22400 在世界；g=L+0xE8 邻近分配同构）；
-# 0x7ff1878 = 1.60.1.71139 实测；后三个是 70959 旧锚（保留作回滚兼容）
-_ANCHOR_RVAS = (0x80417f8, 0x60a55f8, 0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8)
+# L 锚槽：0x7eef978 = 1.60.1.71346 主 VM 实测（★2026-12-10 00:2x pid 24244 在世界；
+#   _find_l2_fast 全扫 + 主 VM 对拍（BPState/PBRNextSpellID/PBVER 活值）+
+#   .data 单槽回查，三重验证）；0x5f53758 = 同次扫描另一个 mainthread 交叉命中，
+#   活体验证为 glue/登录 VM（结构过、产线全局缺读——不烤入，防顺序误命中）；
+#   0x80417f8 / 0x60a55f8 = 1.60.1.71309 实测（旧版兼容保留，q=0 自动跳过）；
+#   0x7ff1878 = 1.60.1.71139 实测；后三个是 70959 旧锚（保留作回滚兼容）
+_ANCHOR_RVAS = (0x7eef978, 0x80417f8, 0x60a55f8, 0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8)
 
 
 class GlobalReader(MemReader):
@@ -77,7 +80,7 @@ class GlobalReader(MemReader):
         self.refresh()
 
     # ── L 定位 ───────────────────────────────────────────────
-    def find_L(self, require_main_vm=False):
+    def find_L(self, require_main_vm=True):
         """找 L。71139 已知坑：锚槽 0x7ff1878 装的是**登录 VM** 的 L，进世界后
         主 VM 换槽（新槽待标定），若不校验会拿到登录 VM → 读不到任何 API 全局
         （表现为 present 恒空而非报错，勿误判成数据系统坏）。
@@ -90,8 +93,23 @@ class GlobalReader(MemReader):
             if not (0x100000000 < cand < 0x800000000000):
                 continue
             gt = self.q(cand + 0x90)
-            if 0x100000000 < gt < 0x800000000000 and self.b1(gt + 0x10) == 5:
-                return cand
+            if not (0x100000000 < gt < 0x800000000000) or self.b1(gt + 0x10) != 5:
+                continue
+            # 71346 实证（2026-12-10 00:3x，pid 24244）：仅结构校验挡不住 glue VM
+            #（0x5f53758 结构全过但 UnitHealth/CastSpellByID/RunScript 全缺读）。
+            # require_main_vm=True（默认）时临时把 L 指向候选，走查主 VM 标记键；
+            # 命中即接受。UnitHealth 首个命中会早停，不必三键全扫。
+            if require_main_vm:
+                saved_L, saved_cache = self.L, self._cache
+                self.L, self._cache = cand, {}
+                marked = any(self._walk_find(k.encode()) is not None
+                             for k in ('UnitHealth', 'CastSpellByID', 'RunScript'))
+                if not marked:
+                    self.L, self._cache = saved_L, saved_cache
+                    if self.verbose:
+                        print(f'[pbread] {rva:#x} 结构过但无主 VM 标记键 → 判 glue，跳过')
+                    continue
+            return cand
         return None
 
     def node_size(self, tbl):
