@@ -13,12 +13,13 @@ SVC_RVA      = 0x8351750
 SIG_RVA      = None   # ★71346 定案：.text 内 0F94C3 达 301 处，单点签名废弃
 # ★2026-12-09 判据更正（对齐上游 CNWoW_Patcher v1.24.1 写前校验 + 活体 dump）：
 #   71309 的 overrideArchive in-object 真值 = 值字符串视图 +0x08/+0x50（指 "1"）
-#   + 数值三元组 +0x10..+0x1B（1.0f/1/1）。+0x118/+0x160/+0x120 活体实测是相邻
-#   对象（"WDC5" + "C_1_60_1_70399"），不是字符串视图 —— 旧判据要求 4 槽全 "0"
-#   会逼着写环去改相邻对象的数据（= 出生窗口崩溃向量），已改：+0x118/+0x160
-#   只作信息展示，不参与 pass/fail。
+#   + 数值三元组 +0x10..+0x1B（1.0f/1/1）。
+#   ★2026-12-10 定案（e47b9d5 实证，推翻 b5e4c3a 时期旧口径）：+0x118/+0x160/0x120
+#   「是相邻对象、写它们=崩溃向量」的说法已被推翻——pin 写集=全量 4 槽+0x120..0x12B
+#   归零，收窄反而画面失效；改写集必须过用户视觉确认。本工具只把 +0x118/+0x160
+#   作信息展示、不参与 pass/fail，这是判定口径，不是写集上限。
 SLOTS        = (0x08, 0x50)          # 参与判定的真值槽位
-INFO_SLOTS   = (0x118, 0x160)       # 相邻对象（信息展示，不判定）
+INFO_SLOTS   = (0x118, 0x160)       # 仅信息展示；写集仍含它们（e47b9d5 实证）
 TRIPLE_OFF   = 0x10                 # 数值三元组 (1.0f,1,1) → (0,0,0)
 
 k32.OpenProcess.argtypes = [wt.DWORD, wt.BOOL, wt.DWORD]
@@ -135,7 +136,7 @@ def main():
             for s in INFO_SLOTS:
                 q = read_q(h, svc + s)
                 print(f'  info {s:#04x} -> {q and hex(q) or 0} str={read_cstr(h, q, 8)}'
-                      f'  （相邻对象，不判定）')
+                      f'  （仅展示；写集仍含它们，不参与判定）')
         else:
             print('  [!] svc 不是 overrideArchive —— 偏移/版本可能变了')
         byte_ok = bool(val) and val[0] == 0

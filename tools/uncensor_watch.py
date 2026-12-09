@@ -49,9 +49,13 @@ CVAR_MARK = 'LoadGameCVars request dispatch'
 AGE_MAX_S = 5  # 保留：兼容旧引用；挂载策略已改由 SAFE_AGE_S 决定
 UNCENSOR_RVA = 0x8351808   # ★71346 重标定（2026-12-09 23:1x，= svc_rva+0xB8，byte 实测 01）
 SVC_RVA = 0x8351750        # ★71346 重标定（P+0x88 现为指针→名字，读侧槽指针结构未变）
-# ★2026-12-09 判据更正：真值槽位=+0x08/+0x50（值+默认值字符串视图），
-#   数值三元组 +0x10..+0x1B。+0x118/+0x160 活体实测是相邻对象，不参与判定
-#   （详见 _uncensor_check.py 顶注 / 上游 CNWoW_Patcher v1.24.1 写前校验）。
+# ★写集/判据口径（2026-12-10 定案，e47b9d5 实证）：
+#   · 写集（pin.exe 侧）= 全量 0x08/0x50/0x118/0x160 + 0x10/0x14/0x18 + 0x120..0x12B——
+#     「收窄写集只写 0x08/0x50」实测画面失效，e47b9d5 回滚后才有视觉确认；
+#     铁律：改写集必须过用户视觉确认。旧「+0x118/+0x160 是相邻对象、写它=崩溃向量」
+#     的说法已被该实证推翻（那是收窄版时期的误读），勿再据此收窄。
+#   · 读侧判定（本工具/check）只看 +0x08/+0x50 串槽 + +0x10 三元组——这是判定口径，
+#     不是写集口径；0x118/0x160 仅作信息展示，不代表「不许写」。
 SLOTS = (0x08, 0x50)
 
 k32 = ctypes.WinDLL('kernel32', use_last_error=True)
@@ -179,8 +183,9 @@ pin_proc = None
 current_wow = None
 last_spawn = 0.0
 last_adopt_check = 0.0
+last_external_hits = []   # 10s 退避窗口内返回上次实查结果，不能把「未查」当「无 pin」
 _last_rotate = 0.0
-PIN_ROTATE_S = 840.0   # pin 寿命 900s → 840s 时预 spawn，重叠 60s
+PIN_ROTATE_S = 840.0   # 已停用：pin 自接力已无缝；保留常量仅为兼容旧引用
 
 
 def external_pins(pid):
@@ -190,9 +195,9 @@ def external_pins(pid):
       spawn，两三个 pin 同时盲写（虽幂等但白烧 CPU、日志交错难读）。
     CIM 调用较贵 → 只在「认为 pin 死了」时查，且 10s 退避。
     """
-    global last_adopt_check
+    global last_adopt_check, last_external_hits
     if time.time() - last_adopt_check < 10:
-        return []
+        return list(last_external_hits)
     last_adopt_check = time.time()
     ps = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; "
           "Get-CimInstance Win32_Process -Filter \"Name='pin.exe'\" | "
@@ -203,7 +208,7 @@ def external_pins(pid):
                            creationflags=0x08000000)
         out = (r.stdout or b'').decode('utf-8', 'replace')
     except Exception:
-        return []
+        return list(last_external_hits)
     hits = []
     for line in out.splitlines():
         if '|' not in line:
@@ -211,6 +216,7 @@ def external_pins(pid):
         p, cl = line.split('|', 1)
         if p.strip().isdigit() and str(pid) in cl:
             hits.append(int(p))
+    last_external_hits = hits
     return hits
 
 
@@ -223,8 +229,12 @@ def spawn_pin(pid, why=''):
     last_spawn = time.time()  # 成功失败都退避，防持久失败刷屏
     record_birth(pid)        # ★出生台账（启动窗口期覆盖判据的唯一真源）
     # pin.exe 自己写 D:\tdsh\wow\tools\_pin_cs.log，不依赖 stdout 重定向
+    # ★有界接力（2026-12-10）：watcher 拉的链限 3 代≈45min。
+    #   pin 自带 15min 无缝自接力；旧 watcher 每 840s 又开一条 96 代新链，
+    #   导致同 pid 多条 4×HIGHEST 热旋写线程无界累积。watcher 若被批量杀掉，
+    #   45min 兜底足够用户发现/恢复，不再造 24h 野链。
     try:
-        pin_proc = subprocess.Popen([PIN_EXE, '--any', str(pid)], cwd=HERE,
+        pin_proc = subprocess.Popen([PIN_EXE, '--any', str(pid), '--gens', '3'], cwd=HERE,
                                     creationflags=0x08000000)  # CREATE_NO_WINDOW
     except Exception as e:
         log(f'[watch] spawn FAIL: {e}')
@@ -240,21 +250,10 @@ def pin_alive():
 
 
 def rotate_if_needed(pid):
-    """pin 窗口 15min，到期再 spawn 中间有 ~1s 空窗。
-
-    用户在那一秒重登就白重登一次（重设被漏掉）→ 提前 60s 预 spawn 下一个：
-    两个 pin 同时盲写同一字节是幂等的（都是写 0），无副作用，只多一个核的写入。
-    """
-    global _last_rotate, last_spawn
-    if not last_spawn or time.time() - last_spawn < PIN_ROTATE_S:
-        return
-    if time.time() - _last_rotate < PIN_ROTATE_S:
-        return
-    _last_rotate = time.time()
-    log('[watch] pin 窗口将到期 → 预 spawn 下一个（重叠覆盖，不留空窗）')
-    last_spawn = 0.0  # 绕过 5s backoff
-    spawn_pin(pid, why='(rotate 预防空窗)')
-    record_birth(pid)
+    """已停用（2026-12-10）：pin.cs 到期前自接力已无缝，watcher 再 rotate
+    会每条链都继续自接力 → 同 pid 写线程无界累积。保留函数仅为旧引用兼容，
+    不再由 tick 调用。"""
+    return
 
 
 def read_last_cvar_load_ts():
@@ -345,16 +344,23 @@ def startup_covered(pid):
     # gx 切换点同样要过滤上一局的残留
     if gx_ts is not None and gx_ts < birth_wall - 5:
         gx_ts = None
-    # ★最新登录证据 = max(General.log 读点, gx 渲染器切换点)。
-    #   General.log 停更时（12-09 实测 50min 不写，重登也不落行），旧读点会
-    #   顶替新登录 → 假红。gx 切换（回选人）晚于旧读点 ⇒ 之后必有新登录，
-    #   而写环挂载早于 gx 切换 ⇒ 新登录全程被覆盖。取 max 才不会被旧读点拖住。
-    evid = [t for t in (read_ts, gx_ts) if t is not None]
-    newest = max(evid) if evid else None
+    # ★2026-12-10 修 gx mtime 假绿（24244 实锤）：read_ts 存在时**只信 read_ts**。
+    #   gx.log mtime 会被进世界/图形变更 touch，与 LoadGameCVars 读点不同权；
+    #   旧 max() 让它压过真实读点 → 本局读 23:55:41 早于挂环 23:57:00 却判覆盖。
+    #   read_ts 为 None（General.log 停更/读不到）时才允许 gx 作 OR 回退，
+    #   且证据只剩 gx 时只回 None（不假绿）——覆盖与否交给用户视觉 --confirm 定案。
+    if read_ts is not None:
+        newest = read_ts
+        gx_only = False
+    else:
+        newest = gx_ts
+        gx_only = gx_ts is not None
     if newest is None:
         return None            # 无任何登录/切换证据 → 不假绿
     if not rec or not rec.get('pin_at'):
         return False           # 已有登录但无写环挂载记账 → 未覆盖（需重登）
+    if gx_only:
+        return None            # 只有 gx 佐证，不独立定案（防 mtime 假绿）
     return rec['pin_at'] <= newest + 1.0
 
 
@@ -416,9 +422,9 @@ def tick(pid, allow_old):
     elif cov is True and getattr(tick, '_warned', False):
         tick._warned = False
         log('[watch] ✓ 写环已覆盖最近一次登录 CVar 读（LoadGameCVars 在挂载之后发生）')
-    if not pin_alive():
+    if not pin_ok_now:
         spawn_pin(pid, why='(respawn: pin 窗口到期/退出)')
-    rotate_if_needed(pid)
+    # 不再 rotate_if_needed：pin 自接力负责无缝换岗，watcher 只在无 pin 时补一条。
     return True
 
 

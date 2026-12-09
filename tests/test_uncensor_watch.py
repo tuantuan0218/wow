@@ -111,14 +111,14 @@ def test_screen_ok_requires_memory_truth_and_coverage():
 
 
 def test_gx_log_fallback_when_general_log_stale(fake_cvar_read, monkeypatch):
-    """General.log 停更（12-09 实测 50min 不写）时，用 gx.log 渲染器重建点回退：
-    切换点在挂载之后 → 重登全程被写环覆盖 → True。"""
+    """General.log 停更时 gx 只作弱回退：只剩 gx 佐证 → None（不假绿）。
+    2026-12-10 修：gx mtime 会被进世界/图形变更 touch，不能独立判覆盖（24244 假绿实锤）。"""
     _patch_time(monkeypatch, NOW)
     monkeypatch.setattr(uw, 'read_last_cvar_load_ts', lambda: None)
     monkeypatch.setattr(uw, 'read_last_screen_transition_ts', lambda: NOW - 60.0)
     fake_cvar_read.update(age=600.0, read_ts=None,
                           birth={str(11092): {'start': NOW - 600.0, 'pin_at': NOW - 300.0}})
-    assert uw.startup_covered(11092) is True
+    assert uw.startup_covered(11092) is None
 
 
 def test_gx_log_no_transition_returns_none(fake_cvar_read, monkeypatch):
@@ -141,14 +141,15 @@ def test_no_birth_record_no_fake_green(fake_cvar_read, monkeypatch):
 
 
 def test_stale_general_log_superseded_by_later_gx_transition(fake_cvar_read, monkeypatch):
-    """12-09 活体场景：General.log 停更，旧读点（上一局登录）会被 max() 拖住成假红。
-    gx 切换点晚于旧读点 ⇒ 之后必有新登录，写环挂载早于切换 ⇒ 覆盖成立。"""
+    """2026-12-10 假绿修复：read_ts 存在（哪怕旧读点）时只信 read_ts，
+    gx mtime 不得 max() 压过它（24244：读 23:55:41 早于挂环 23:57:00，
+    旧逻辑被 gx 00:31:50 顶成假绿）。本例旧读点>pin_at → False，需重登。"""
     _patch_time(monkeypatch, NOW)
     monkeypatch.setattr(uw, 'read_last_cvar_load_ts', lambda: NOW - 500.0)   # 旧读点（本进程早先登录）
     monkeypatch.setattr(uw, 'read_last_screen_transition_ts', lambda: NOW - 60.0)
     fake_cvar_read.update(age=3400.0, read_ts=NOW - 500.0,
                           birth={str(11092): {'start': NOW - 3400.0, 'pin_at': NOW - 480.0}})
-    assert uw.startup_covered(11092) is True
+    assert uw.startup_covered(11092) is False
 
 
 def test_gx_transition_from_previous_process_filtered(fake_cvar_read, monkeypatch):

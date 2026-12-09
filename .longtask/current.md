@@ -1,6 +1,6 @@
 # 当前长程任务：71309 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v2.4，2026-12-10 00:5x 重写，聚焦 71346 客户端更新重标定 + 痛改手动）。
+> 快照式 current.md（v2.5，2026-12-10 01:1x 更新：反和谐首读未覆盖 + gx 假绿修复）。
 > 单活节=本文件全部；历史见 `.longtask/archive/` 与 progress.md——旧节指令一概作废。
 > 专项文档：本轮标定全程见 progress.md 末三节（23:0x/23:5x/00:4x）。
 
@@ -28,13 +28,17 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   nxt=589 → 「痛=手动，跳过不按」（不喂 fail_streak/退避，去抖安全）；
   REJECT_GCD_EVIDENCE_IDS 移除 589。pytest 176 绿（含新 test_pain_manual_skip）。
   dot_autopress 已 deploy 重启（00:47:45 新 banner）。
-- **产线实证**：deploy_prod 8 组件 ALIVE + prod_status **PASS 全绿** +
-  uncensor_state byte=0/slots=0/ok=true/startup_covered=true + BPState 活值跳动。
+- **产线实证**：deploy_prod 8 组件 ALIVE + prod_status **PASS 全绿** + BPState 活值跳动。
+  01:1x 复核发现 uncensor 旧 covered=true 是 gx 假绿：本局首读 23:55:41 早于挂环
+  23:57:00；修后 state 如实 covered=false/screen_ok=false，等用户完整重登。
 - **事故记录**：①23:13 产线 8 python 组件集体死（游戏退出同时段，pm_monitor2 核身排除
   嫌疑，死因未定——与 12-08 23:05 同型，记挂）；②SDL3 弹窗=重复启动实例失败（24244
   本体无恙，用户已告知别再点启动）；③4 条手动 pin 链并存已清，watcher 正式接管。
 
 ## 当前阻塞点（等用户下一场战斗的双确认）
+0. **反和谐等用户完整重登**：保持现有单条 `--gens 3` 写环，/logout→选人→进世界
+   （非 /reload）→ 看骷髅/坟头恢复后告知「好了」→ --confirm；再重拉 probe/reader/
+   dot_autopress + prod_status。全量写集勿收窄（e47b9d5 实证）。
 1. **等战斗实测**：一键宏现在只自动按 6瘟疫/7拥抱/8心爆/9星辰/0填充/[灭；
    **痛缺着时 nxt 会持续停在 589，日志显示「痛=手动，跳过」=设计不是卡死**，
    你手动上痛后循环自动续走。
@@ -45,6 +49,9 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 4. 拍卖行 v0.4.0 分片实测仍欠（若冻结先 `tools/wow_freeze_dump.ps1` 抓 dump）。
 
 ## 下一条具体行动
+0. 用户完整重登+视觉确认反和谐 → `python tools/uncensor_watch.py --confirm 24244`
+   → 重拉 buffprobe/reader/dot_autopress → prod_status；仍和谐则先问清失效对象
+   （模型/名字/聊天/问号图标），不盲改 RVA/全量写集。
 1. 用户打一场（痛记得手动上）→ `python tools/latency_audit.py --tail 1500` 分段对比
 2. 验收达标后推 commit + 第二大脑交接同步
 3. 体感仍慢 → 插件侧 lastSelfCastT 冻结（两步走+PBVER+/reload，需用户拍板）
@@ -52,7 +59,8 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 ## 验收方法
 - 例行：pytest 176 绿 / preflight 绿 / prod_status PASS / verify-longtask exit 0
 - CD 滞后：latency_audit 分段——盲按率↓、<800ms 连击=0、填充/星辰门值中位≤1s
-- 反和谐：uncensor_state ok=true（byte=0/slots=0），以实证为准非「pin 活着」
+- 反和谐：重登后用户视觉确认 + --confirm + check exit 0 + state covered/screen_ok=true；
+  同 pid 仅一条 `--gens 3` 写环。General 有读点只信它，gx-only 不允许判绿。
 - 终验：用户体感确认「不再慢/不再空按」
 
 ## 恢复顺序（新会话照做，勿依赖聊天记忆）

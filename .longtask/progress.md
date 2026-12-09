@@ -1139,3 +1139,27 @@
   ok=true/byte=0/startup_covered=true；4 条手动 pin 链已清由 watcher 接管。
 - **commit**：595a96c（pin/watcher）+ 本轮（pbread 锚/dot_autopress 痛手动/gitignore
   通配+复现链豁免/l2_fast 6v7 bugfix）。
+
+## 2026-12-10 00:5x-01:1x 反和谐未生效：首读晚挂 + gx 假绿 + pin 链累积修复
+- **用户报「反和谐没有生效」**。24244 实测 `_uncensor_check.py` exit 0（byte=00、
+  0x08/0x50='0'、triple=0），两只 pin 写环 lastErr=0；所以不是 71346 RVA/写通道失效。
+- **决定性时间线**：General.log 本局唯一 `LoadGameCVars request dispatch`=
+  **23:55:41.480**；uncensor_birth 24244 start=23:55:18.2、pin_at=**23:57:00.4**。
+  首读早于写环 78.9s → 本次登录画面确为和谐，事后内存归 0 不会 retroactive 重建；
+  处置=保持写环，用户完整重登（/logout→选人→进世界，非 /reload）→ 视觉确认后 --confirm。
+- **gx 假绿实锤**：旧 startup_covered=max(General 读点,gx.log mtime)，gx=00:31:50
+  压过 23:55:41 真读点 → state 假报 covered/screen_ok=true。已修：read_ts 存在只信它；
+  只在 read_ts=None 时用 gx 弱回退且 gx-only 返回 None，不假绿；测试改 2 例。
+  deploy_prod uncensor 后 state 如实 covered=false/screen_ok=false、pin_ok=true。
+- **写集口径纠偏**：一度按旧注释怀疑 0x118/0x160/0x120「相邻对象误写」，但 Git
+  e47b9d5 + progress:980-993 实证收窄写集导致画面失效、全量写集才是视觉验证版；
+  **未动 pin.cs 写集**。同步清掉 _uncensor_check/uncensor_watch/vault 旧教条：读侧只判
+  0x08/0x50+triple ≠ 写侧只允许这些槽。
+- **pin 链累积修复**：同 pid 一度 4-5 条 pin（watcher 840s rotate 每条又自我 96 代接力，
+  且 external_pins 10s 退避返回 [] 把「未查」当「无 pin」）。已改：退避返回上次实查缓存；
+  tick 复用 pin_ok_now；停用 watcher rotate（pin 自接力已无缝）；watcher spawn 固定
+  `--gens 3`≈45min 有界兜底。清理旧链后实测仅 watcher 28316 + pin 27964
+  (`--any 24244 --gens 3`) 各一只，state byte=0/pin_ok=true。
+- **验证**：`pytest tests/test_uncensor_watch.py -q` 13 passed；py_compile OK；
+  deploy_prod uncensor 两次均备份+ALIVE；最终等用户重登+视觉确认，再 --confirm 并重拉
+  buffprobe/reader/dot_autopress + prod_status（重登会打瞎 probe/reader）。
