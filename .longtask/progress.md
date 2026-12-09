@@ -1261,3 +1261,12 @@
   presser pid=29148 不杀；开服后启动游戏一律 `launch_uncensor_suspended.py`，
   先动态 pid 验 PBRVER=v10.7-why + PBMBCD/PBSTARCD/PBSWDCD 可读，再打验收战。
   判据：新登录首场合法 bootstrap 允许一次，同一 CD 周期内不得重复首按。
+- **05:1x 停机存档**：服务器维护，最终验收战推迟。CD 真值/优先级补丁已部署并提交：
+  `nxt=0 且 PBMBCD=000 → 按 8`；CD 到期 `998/None` 用 infer_cd_left 推算，
+  不再每周期重复 bootstrap；181 tests/preflight/verify 9/9 绿，HEAD e56975e。
+  presser pid=29148 不杀；开服后启动游戏一律 `launch_uncensor_suspended.py`，
+  先动态 pid 验 PBRVER=v10.7-why + PBMBCD/PBSTARCD/PBSWDCD 可读，再打验收战。
+  判据：新登录首场合法 bootstrap 允许一次，同一 CD 周期内不得重复首按。
+- **维护期 prod_status 口径**：05:1x 实测 FAIL（bp_tape/cd_channel 产物不新鲜 +
+  uncensor byte=None）为**预期红**——游戏关服后无新读点/无内存真值，不算产线故障；
+  开服重进世界后需转 PASS 全绿才算结案。

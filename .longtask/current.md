@@ -72,6 +72,8 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 5. **游戏关服维护（用户 05:1x 告知）**：验收战推迟。presser 29148 不用杀（无游戏自动 idle）；
    开服后 CIM 确认单实例。新登录首场必然有合法 bootstrap，验收标准是
    「同一 CD 周期内不重复首按」，勿把首场建账误判成回归。
+   ★维护期 prod_status 必然 FAIL（bp_tape/cd_channel 产物不新鲜 + uncensor byte=None）=预期红，
+   不算产线故障；开服重进世界后需转 PASS 全绿，才算结案。
 
 ## 下一条具体行动
 0. 反和谐：用户看尸体/亡灵模型确认；恢复后 `python tools/uncensor_watch.py --confirm 42308`。
