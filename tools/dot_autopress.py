@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
 """dot_autopress.py — 战斗中自动施放 DoT/心爆：完全跟随 PBRotate 的 nxt 决策。
 
-══ 口径（2026-12-04 增量92，用户定案）══
+══ 口径（2026-12-04 增量92，用户定案；2026-12-10 追加优先级例外）══
   「5 没有痛就补痛；6 噬灵瘟疫没有冷却就打；7 吸血鬼拥抱同理；8 心灵震爆同理」
 
   = PBRotate.decide() 点名哪个技能，就按对应键。插件本身就是优先级引擎：
     痛(589, 用户手动) → 噬灵瘟疫(2944) → 吸血鬼拥抱(15286) → 心灵震爆(8092)
   且它已内置 GCD 冻结（GCD 中导出 0）、CD 判定、DoT 在位判定（回执账）。
+  ★2026-12-10 用户实锤例外：nxt=0 但 PBMBCD=000（震爆就绪）时，
+    直接按 8，禁止星辰/鞭子插队；插件幽灵 CD/未点名由本地成品 CD 账补齐。
 
 ══ 为什么必须跟 nxt 而不是自己判（增量91 铁证）══
   03:46:36 账无痛但 next=0.0（GCD 中，decide 冻结导出 0）→ 旧判据硬按 5
@@ -220,13 +222,20 @@ def read_cd_globals(gr_box):
       实锤：星辰就绪但按压落进 GCD 被吞，30s 大招白丢）。"""
     gr = gr_box[0]
     if gr is None:
-        return None, None, None, None, {}, None
+        return None, None, None, None, {}, None, None
     try:
         sc = gr.read_string('PBSTARCD')
         star = None
         if sc and str(sc).isdigit() and len(str(sc)) == 3 \
                 and str(sc) not in ('998', '999'):
             star = int(sc)
+        # ★2026-12-10 用户实锤「震爆就绪却星辰/鞭子插队」：读取震爆成品 CD 账
+        #   PBMBCD（PixelBridge 法术层，cd_channel 同源；000=就绪，998/999=不可判）。
+        mbc = gr.read_string('PBMBCD')
+        mbcd = None
+        if mbc and str(mbc).isdigit() and len(str(mbc)) == 3 \
+                and str(mbc) not in ('998', '999'):
+            mbcd = int(mbc)
         n = gr.read_number('PBRMBCAST')
         g = gr.read_string('PBGCD')
         gcd = int(g) if g and str(g).isdigit() and len(str(g)) == 3 else None
@@ -250,9 +259,9 @@ def read_cd_globals(gr_box):
             except Exception:
                 diag[dk] = None
         return (star, (int(n) if isinstance(n, (int, float)) else None),
-                gcd, swd, diag, mb_learn)
+                gcd, swd, diag, mb_learn, mbcd)
     except Exception:
-        return None, None, None, None, {}, None
+        return None, None, None, None, {}, None, None
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -422,7 +431,8 @@ def parse_diag(diag):
 
 
 def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
-           star_left=None, swd_left=None, swd_ok=True, idle_gate=None):
+           star_left=None, swd_left=None, swd_ok=True, idle_gate=None,
+           mb_left=None):
     """纯函数：→ (action 或 None, reason)。action = 技能ID（589/2944/15286/8092）
     或伪 id（9009=按9星辰 / 9000=按0填充）。
 
@@ -468,15 +478,22 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
         #   防星辰抢在 DoT 刷新前按下=优先级倒挂）；PBGCD 不可读 → None
         #   → 回落 NINE_MIN_IDLE=1.6s 纯时间门兜底。
         if nxt_zero_for >= (idle_gate if idle_gate is not None else NINE_MIN_IDLE):
+            # ★2026-12-10 用户定案：PBMBCD=000（震爆就绪）时，即使插件 nxt=0
+            #   也先按 8，不能让星辰/鞭子插队（04:14 实测心爆就绪却 14s 未点名）。
+            #   首按建账仍走原链；PBMBCD 不可判(None) 保持旧回退。
+            if mb_left == 0:
+                return (8092,
+                        f'震爆成品 CD=0 + 插件无技能可打 {nxt_zero_for:.1f}s'
+                        f' → 按 8（优先于星辰/鞭子）')
             # ★2026-12-08 v4：可读信号优先于盲按引导（06:18 实战卡点：
             #   灭 None-bootstrap 死占名额，星辰可读就绪整场轮不到）。
             #   顺序：灭可读就绪 → 星辰可读就绪 → 灭盲按引导(带闸) → 填充。
             #   灭18 无血量门（用户定案）。
-            if swd_left is not None and swd_left <= SWD_READY_MAX:
+            if swd_left is not None and swd_left <= SWD_READY_MAX and mb_left != 0:
                 return (SWD_PRESS_ID,
                         f'灭就绪（剩 {swd_left:.0f}s）'
                         f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 [')
-            if star_left is not None and star_left <= STAR_READY_MAX:
+            if star_left is not None and star_left <= STAR_READY_MAX and mb_left != 0:
                 return (STAR_PRESS_ID,
                         f'星辰就绪（剩 {star_left:.0f}s）+ 插件无技能可打'
                         f' {nxt_zero_for:.1f}s → 按 9')
@@ -492,6 +509,10 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
                         f'星辰未建账（首按建账）'
                         f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 9')
             if (trio[0] > 0 and trio[1] > 0 and trio[2] > 0):
+                # ★2026-12-10 实锤：震爆=0（就绪）却 14s 未点名期间，星辰/鞭子
+                #   插队。就绪填充必须有「震爆不就绪」前提；首按建账不受影响。
+                if mb_left == 0:
+                    return None, '震爆账=0（就绪）→ 等插件点名，不按星辰/鞭子'
                 return (FILL_PRESS_ID,
                         f'痛 {trio[0]}s / 瘟 {trio[1]}s / 拥 {trio[2]}s 都在位'
                         f' + 插件无技能可打 {nxt_zero_for:.1f}s → 按 0 填充')
@@ -626,7 +647,7 @@ def main():
         if _dt > 0.5:
             log(f'  [SLOW] read_ledger {_dt:.2f}s（>0.5s，可能错过 nxt 窗口）')
         _t = time.monotonic()
-        star_left, mbcast, gcd_left, swd_left, diag, mb_learn = read_cd_globals(gr_box)
+        star_left, mbcast, gcd_left, swd_left, diag, mb_learn, mbcd_left = read_cd_globals(gr_box)
         _dt = time.monotonic() - _t
         if _dt > 0.5:
             log(f'  [SLOW] read_cd_globals {_dt:.2f}s（>0.5s，可能错过 nxt 窗口）')
@@ -647,7 +668,7 @@ def main():
         skill, why = decide(st, dotsecs, nxt, now=now, nxt_zero_for=zero_for,
                             star_left=star_left, swd_left=swd_left,
                             swd_ok=now >= swd_stall_until[0],
-                            idle_gate=idle_gate)
+                            idle_gate=idle_gate, mb_left=mbcd_left)
         # ★全技能 GCD 门：PBGCD>0 → 推迟一拍，零盲按（见 gcd_blocked）。
         if gcd_blocked(skill, gcd_left):
             skill, why = None, f'GCD 剩 {gcd_left}s → 按压推迟一拍→ 等'
@@ -925,6 +946,11 @@ def main():
             if _sig != last_reason:
                 log('  · ' + _why)
                 last_reason = _sig
+            skill = None
+        # ★2026-12-10：pending 相在本拍后置位 mb_stall_until 时，决策相已错过。
+        #   press 相必须再查一次，否则 [!!] 同拍还会漏按一次（03:24:26 #40 实证）。
+        if skill == 8092 and time.time() < mb_stall_until[0]:
+            log('  · 心爆降频中（本拍后置位）→ 本次按压取消')
             skill = None
         if skill and time.time() - last_press.get(skill, -1e18) >= _cd_needed \
                 and skill not in pending:      # 上账确认中不重按

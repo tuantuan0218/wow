@@ -1,6 +1,6 @@
 # 当前长程任务：71309 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v2.9，2026-12-10 03:5x：反和谐确定性启动链路落地，当前 pid=42308）。
+> 快照式 current.md（v3.0，2026-12-10 04:4x：反和谐链路 + 一键宏 PBMBCD 优先级补丁并行）。
 > 单活节=本文件全部；历史见 `.longtask/archive/` 与 progress.md——旧节指令一概作废。
 > 专项文档：反和谐最新证据见 progress.md「01:5x-03:5x 71346 首读竞速修复」。
 
@@ -8,7 +8,7 @@
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-10 02:1x：v10.6 已加载；等完整战斗验收）
+## 当前状态（2026-12-10 04:4x：PBMBCD 优先级补丁已部署；等最终战斗验收）
 - **客户端今晨 9:00 更新 71309→71346**（Wow.exe FileVersion 实测），全部硬编码偏移失效
   → pin SKIP + L=None 全链 no_game → 一键宏 18h 按 0 次。已全部重标定修复：
 - **反和谐首读竞速修复（2026-12-10 03:5x 定案）**：用户实测重登/普通冷启动仍和谐，
@@ -45,6 +45,11 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   `PBRVER=v10.6-eventfreeze` + BPState=True（用户/另一对话完成重启加载）。
   buffprobe/bp_tape/cd_channel 已于 01:17:50 重启并带 pbread 主 VM 门禁。
   02:02 首段约 13s：按键链有 `[OK] 星辰账已建立`，未见 `[不切]`，但样本太短不作终验。
+- **最终优先级修复（当前工作树，已 deploy dot_autopress）**：04:14 干净样本实锤
+  cd_channel 全场震爆=0，但插件到 04:14:33 才首次点名，星辰/鞭子提前 14s。
+  现规则 C 改为 `nxt=0 且 PBMBCD=000 → 直接按 8`，禁止星辰/鞭子插队；
+  灭/星辰首按建账不受影响，PBMBCD 不可判保持旧回退。另修心爆降频同拍泄漏。
+  180 tests 绿 + preflight 6 绿；单实例 pid=37396（CIM 仅此一个）。
 - **事故记录**：①23:13 产线 8 python 组件集体死（游戏退出同时段，pm_monitor2 核身排除
   嫌疑，死因未定——与 12-08 23:05 同型，记挂）；②SDL3 弹窗=重复启动实例失败（24244
   本体无恙，用户已告知别再点启动）；③4 条手动 pin 链并存已清，watcher 正式接管。
@@ -53,9 +58,8 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 0. **反和谐已确定性覆盖，等用户确认模型**：当前 pid=42308，resume 前句柄就绪、
   resume 后 26ms 开写；byte=0/pin_ok=true。若用户在任何尸体/亡灵模型处仍看到骷髅，
   才需要继续查第二层；不要再普通重登或重启验证。
-1. **等一场完整战斗**：一键宏只自动按 6瘟疫/7拥抱/8心爆/9星辰/0填充/[灭；痛=手动。
-   v10.6 已生效；看 `[不切]` 是否减少、nxt=0 是否只在 GCD/busy 内、冷却好不切是否消失。
-   02:02 短战只够证明按键链通，不足证明“已不再慢”。
+1. **等最终战斗确认**：PBMBCD=000 时必须先按 8，不再星辰/鞭子插队；
+   观察是否出现“震爆就绪却持续空转”（若有，插件幽灵 CD 另案）。
 2. latency_probe 新窗口已拉起（pid=37672，-w 7200 显式 --pid 41728；旧 27528 已到期/杀）
    → 打完用分段日志跑 `latency_audit`（勿混入 12-09 03:5x 旧样本）；
    旧 samples 已被新 probe 'w' 截断，只引用 dot_autopress.log/latency_press.jsonl 对比。
@@ -66,12 +70,12 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 0. 反和谐：用户看尸体/亡灵模型确认；恢复后 `python tools/uncensor_watch.py --confirm 42308`。
    以后启动游戏一律 `python -X utf8 tools/launch_uncensor_suspended.py`，不要只靠
    watcher/普通 launch_game_safe。仍和谐则保图+保留本链路，只查第二层机制。
-1. 用户打一场完整战斗（痛手动、保持 Wow 前台）→ 分段 `latency_audit` + 数 `[不切]` 行
+1. 用户打一场（痛手动、保持 Wow 前台）→ 分段 `latency_audit` + 数 `[不切]` 行
 2. 仍慢则按 `[不切]`/拒绝文本定位（勿盲调本地闸）；达标后 prod_status+verify 并 commit
 3. 反和谐视觉恢复后 --confirm；若仍异常先问清失效对象，不再要求额外重登
 
 ## 验收方法
-- 例行：pytest 177 绿 / preflight 绿 / prod_status PASS / verify-longtask exit 0
+- 例行：pytest 180 绿 / preflight 绿 / prod_status PASS / verify-longtask exit 0
 - 插件生效：pbread `PBRVER == 'v10.6-eventfreeze'`；`PBVER` 属 PixelBridge，不作本补丁验收
 - CD 滞后：分段 latency_audit——盲按率↓、<800ms 连击=0、无持续 `[不切]`、
   引导 FAILED/INTERRUPTED 后 nxt 不冻结满 6s

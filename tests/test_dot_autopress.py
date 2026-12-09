@@ -425,6 +425,22 @@ def test_single_instance_lock(tmp_path, monkeypatch):
     os.close(fd2)
 
 
+def test_mb_ready_preempts_star_and_filler():
+    """★2026-12-10 用户实锤：nxt=0 且 PBMBCD=000（震爆就绪）→ 按 8，
+    禁止星辰/鞭子插队；插件未点名由本地成品 CD 账补齐。"""
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=5.0, star_left=0, swd_left=0, mb_left=0)
+    assert skill == 8092, why
+    assert '按 8' in why
+    # 震爆在 CD → 星辰/灭/填充仍按原优先级；不可判(None) 保持旧回退。
+    skill, _ = da.decide(base_state(), dotsecs='172321', nxt=0,
+                         nxt_zero_for=5.0, star_left=0, swd_left=10, mb_left=5)
+    assert skill == da.STAR_PRESS_ID
+    skill, _ = da.decide(base_state(), dotsecs='172321', nxt=0,
+                         nxt_zero_for=5.0, star_left=0, swd_left=10, mb_left=None)
+    assert skill == da.STAR_PRESS_ID
+
+
 def test_no_switch_hint_reports_local_ready_vs_plugin():
     """★2026-12-10 用户报「已冷却了还不切」的量化仪器：插件点名非 ready 技能，
     而本地账有缺/星灭就绪 → 报 [不切]；不改变按压，只供前后对比。"""

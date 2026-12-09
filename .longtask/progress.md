@@ -1232,7 +1232,7 @@
   -w 7200 显式 --pid 41728，Start-Process 分离+重定向。
 - **v10.7 端到端实证**：游戏重启后 pbread 动态读 `PBRVER=v10.7-why`；dot 日志出现
   `（PBRWhy=selfcast-GCD）`/`（PBRWhy=MB-CD）`/`（PBRWhy=脱战）`，nxt=0 归因可用。
-- **[SLOW] 根因实测并修复（commit 45fe2cb）**：pbread `find_L(require_main_vm)`
+- **[SLOW] 根因实测并修复（commit 5665381）**：pbread `find_L(require_main_vm)`
   命中分支泄漏空缓存（miss 一次即抹整本节点缓存），bp_tape PBRDotSecs=None 每拍
   清共享缓存 → read_cd_globals 多键全表走查 2-12s，战斗中失明错过 nxt。
   修复后活体：warm 全键 0.1ms；miss 后 PBRDotSecs 冷读 0.24s（缓存未再被抹）。
@@ -1243,3 +1243,9 @@
   痛17/瘟18/拥26 全在位——按数据星辰+鞭子填充符合优先级；03:10:49 插件点名心爆
   被前台闸吃掉；03:09-03:10:41 是旧进程读风暴期，presser 失明。这些已修复/解释，
   不作为“按错优先级”的铁证。
+- **04:14 优先级铁证与最终补丁**：cd_channel 全场 震爆=0，但插件到 04:14:33 才点名；
+  星辰 04:14:21、鞭子 04:14:28-31 插队成立（瘟疫/痛是用户手上已有）。
+  规则 C 改为 `nxt=0 且 PBMBCD=000 → 直接按 8`，灭/星辰首按建账不受影响，
+  PBMBCD=None 保持旧回退；stall 置位后 press 相再查 mb_stall_until（同拍泄漏修）。
+  180 tests + preflight 6 绿；04:42:01 deploy dot_autopress（pid=37396，单实例）。
+  文档旧 commit 45fe2cb 已 reset 重做为 5665381，哈希修正。
