@@ -100,6 +100,14 @@ def test_safe_age_gate_below_birth_crash_zone():
     assert uw.SAFE_AGE_S < 20     # 首读 ~26s，热缓存时序更早也不能错过
 
 
+def test_pid_reuse_requires_age_to_shrink():
+    """41728 回归：正常变老不是 PID 复用，不能每 30s 重挂一条 pin 链。"""
+    assert uw.pid_reused(0.8, 31.0) is False
+    assert uw.pid_reused(31.0, 61.4) is False
+    assert uw.pid_reused(5000.0, 2.0) is True
+    assert uw.pid_reused(None, 2.0) is False
+
+
 def test_screen_ok_requires_memory_truth_and_coverage():
     """screen_ok = 内存真值 ok 且 登录覆盖 —— 与 tick() 落盘口径一致。"""
     ok, cov = True, False

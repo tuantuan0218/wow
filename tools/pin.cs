@@ -4,8 +4,8 @@
 //   "overrideArchive"，71309 为内联，名字校验已适配解引用版）；
 //   uncensor_rva=svc+0xB8=0x8351808（byte 实测 01=和谐态，4 版本规律一致）；
 //   sig_rva 固定点废弃（71346 .text 内 0F94C3 达 301 处无法唯一定点）→
-//   改用 svc 锚就绪判据：svc 槽有效且名字解引用匹配 = .text/数据已解密，
-//   语义强于单点签名且对未来小版本更新更健壮。）
+//   写环改为拿到进程基址后立即盲写默认值（版本闸保护），svc 归一化独立安全重试，
+//   不再被 svc 锚门控；对齐上游「启动 ~759ms 注册后即读走」模型。）
 // 编译: csc /platform:x64 /optimize+ /out:pin.exe pin.cs
 using System;
 using System.Diagnostics;
@@ -18,7 +18,9 @@ static class Pin {
     const int  SVC_VOFF     = 0x120;
     const int  DURATION_MS  = 900000;   // 15 分钟窗口（覆盖慢登录）；到期自我接力（见 Respawn）
     const int  AGE_MAX_S    = 5;
-    const int  MIN_AGE_S    = 12;       // 出生期崩溃区闸门（3 次崩溃均在出生 3-9s）
+    const int  MIN_AGE_S    = 0;        // ★71346 修正：不再延迟。上游实锤默认值在
+                                         // 启动 ~759ms 注册后即被 StartupService 读走，
+                                         // 12s 闸恰好错过；svc 归一化由对象名/三元组守卫保证安全
     const int  WRITERS      = 4;
 
     [DllImport("kernel32", SetLastError=true)] static extern IntPtr OpenProcess(uint a, bool inh, int pid);
@@ -27,6 +29,8 @@ static class Pin {
     [DllImport("kernel32", SetLastError=true)] static extern IntPtr VirtualAllocEx(IntPtr h, IntPtr addr, IntPtr size, uint type, uint prot);
     [DllImport("kernel32", SetLastError=true)] static extern bool GetProcessTimes(IntPtr h, out long c, out long e, out long k, out long u);
     [DllImport("kernel32")] static extern uint GetCurrentThreadId();
+    [DllImport("kernel32", SetLastError=true, CharSet=CharSet.Unicode)]
+    static extern bool QueryFullProcessImageNameW(IntPtr h, uint flags, System.Text.StringBuilder path, ref uint size);
 
     static IntPtr hProc;
     static IntPtr baseAddr;
@@ -37,6 +41,7 @@ static class Pin {
     static int lastWriteErr = 0;
     static volatile bool stop;
     static IntPtr zeroStrAddr = IntPtr.Zero;
+    static readonly object svcLock = new object();   // Bug#1：归一化整段串行，main/writer0 不并发
     static int gen = 96;          // 剩余可接力代数（--gens；0=用尽不再接）
 
     static ulong ReadQ(IntPtr addr) {
@@ -68,7 +73,7 @@ static class Pin {
 
     static IntPtr GetModuleBase(int pid) {
         IntPtr snap = CreateToolhelp32Snapshot(0x18, pid);
-        if (snap == IntPtr.Zero || snap == (IntPtr)(-1)) return IntPtr.Zero;
+        if (snap == IntPtr.Zero || snap == (IntPtr)(-1)) return PebImageBase(pid);
         var me = new MODULEENTRY32W(); me.dwSize = (uint)Marshal.SizeOf(typeof(MODULEENTRY32W));
         IntPtr b = IntPtr.Zero;
         if (Module32FirstW(snap, ref me)) {
@@ -79,7 +84,36 @@ static class Pin {
             } while (Module32NextW(snap, ref me));
         }
         CloseHandle(snap);
-        return b;
+        // ★CREATE_SUSPENDED 下 loader 模块表可能还没建成，Toolhelp 拿不到 Wow.exe；
+        //   PEB.ImageBaseAddress 在挂起态就是初始化后的，直接取。
+        return b != IntPtr.Zero ? b : PebImageBase(pid);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct PROCESS_BASIC_INFORMATION {
+        public IntPtr Reserved1;
+        public IntPtr PebBaseAddress;
+        public IntPtr Reserved2_0;
+        public IntPtr Reserved2_1;
+        public IntPtr UniquePid;
+        public IntPtr Reserved3;
+    }
+    [DllImport("ntdll.dll")]
+    static extern int NtQueryInformationProcess(IntPtr h, int cls, ref PROCESS_BASIC_INFORMATION pbi, int len, out int ret);
+    static IntPtr PebImageBase(int pid) {
+        IntPtr h = OpenProcess(0x0400, false, pid);
+        if (h == IntPtr.Zero) return IntPtr.Zero;
+        try {
+            var pbi = new PROCESS_BASIC_INFORMATION(); int r;
+            if (NtQueryInformationProcess(h, 0, ref pbi, Marshal.SizeOf(typeof(PROCESS_BASIC_INFORMATION)), out r) != 0)
+                return IntPtr.Zero;
+            byte[] b = new byte[8]; IntPtr got;
+            // x64：PEB+0x00=InheritedAddressSpace/BeingDebugged，+0x08=Mutant，
+            //   +0x10=ImageBaseAddress（CREATE_SUSPENDED 态唯一可靠来源）。
+            if (!ReadProcessMemory(h, (IntPtr)((long)pbi.PebBaseAddress + 0x10), b, (IntPtr)8, out got) || got != (IntPtr)8)
+                return IntPtr.Zero;
+            return (IntPtr)BitConverter.ToUInt64(b, 0);
+        } finally { CloseHandle(h); }
     }
     [DllImport("kernel32")] static extern bool CloseHandle(IntPtr h);
 
@@ -147,6 +181,7 @@ static class Pin {
     }
 
     static void SvcNormalize() {
+        lock (svcLock) {
         IntPtr svc = (IntPtr)ReadQ((IntPtr)((long)baseAddr + SVC_RVA));
         if (svc == IntPtr.Zero) return;
         if (!SvcNameOk(svc)) return;
@@ -209,9 +244,11 @@ static class Pin {
         foreach (var s in valSlots) WriteBytes((IntPtr)((long)svc + s), zeroStrPtr);
         uint[] zoffs = { 0x10, 0x14, 0x18, (uint)SVC_VOFF, (uint)SVC_VOFF+4, (uint)SVC_VOFF+8 };
         foreach (var o in zoffs) WriteBytes((IntPtr)((long)svc + o), zero4);
+        }
     }
 
-    static void WriterLoop() {
+    static void WriterLoop(object arg) {
+        bool normalize = (bool)arg;
         IntPtr addr = (IntPtr)((long)baseAddr + UNCENSOR_RVA);
         long n = 0;
         while (!stop) {
@@ -219,11 +256,11 @@ static class Pin {
             if (WriteProcessMemory(hProc, addr, zero1, (IntPtr)1, out w)) Interlocked.Increment(ref writerCount);
             else lastWriteErr = Marshal.GetLastWin32Error();
             n++;
+            // ★对齐上游 UncensorPinThread：svc 归一化不再独占 10ms 循环，
+            //   由第一个 writer 每成功写 256 次触发一次（~亚毫秒~几毫秒一次），
+            //   归一化内部自带 svc 名字/三元组校验，svc 未就绪时安全早退。
+            if (normalize && (n & 0xFF) == 0) SvcNormalize();
         }
-    }
-
-    static void SvcLoop() {
-        while (!stop) { SvcNormalize(); Thread.Sleep(10); }
     }
 
     static double ProcAgeSeconds(int pid) {
@@ -239,17 +276,24 @@ static class Pin {
     [STAThread]
     static void Main(string[] args) {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        int ageMax = AGE_MAX_S;
-        if (args.Length > 0 && args[0] == "--any") ageMax = int.MaxValue;
         int forcedPid = 0;
-        if (args.Length > 1) int.TryParse(args[1], out forcedPid);
         // ★接力代数上限：缺省 96（=24h）。--gens 0 → 不接力（一次性窗口）
         gen = 96;
         for (int i = 0; i + 1 < args.Length; i++)
-            if (args[i] == "--gens") int.TryParse(args[i + 1], out gen);
+            if (args[i] == "--gens") { int.TryParse(args[i + 1], out gen); i++; }
+        // 1) 找进程（Toolhelp32，避开 .NET 性能计数器）。
+        //    ★参数解析修正：flag/--gens 先剥离，最后一个裸数字才是 pid，
+        //      避免 standby 误把 gens 值当目标 pid 后 OpenProcess 失败自杀。
+        int pid = 0; bool anyMode = false;
+        for (int i = 0; i < args.Length; i++) {
+            if (args[i] == "--any") { anyMode = true; continue; }
+            if (args[i] == "--gens") { i++; continue; }
+            int.TryParse(args[i], out forcedPid);
+        }
+        int ageMax = anyMode ? int.MaxValue : AGE_MAX_S;
         Log("[start] log=" + LogPath + " ageMax=" + ageMax + " forcedPid=" + forcedPid);
-        // 1) 找进程（Toolhelp32，避开 .NET 性能计数器）
-        int pid = forcedPid;
+        if (forcedPid != 0) pid = forcedPid;
+        retryFind:
         int rounds = 0;
         while (pid == 0) {
             foreach (int cpid in FindWowPids()) {
@@ -261,51 +305,51 @@ static class Pin {
             if (pid == 0) Thread.Sleep(100);
         }
         Log("[pin] candidate pid=" + pid);
-        // 1b) ★出生期年龄闸（纵深防御，修好 NULL 缺陷后的第二道保险）：
-        //     3 次崩溃全在出生后 3-9s；本局 General.log 实测客户端首次
-        //     LoadGameCVars（=overrideArchive 生效读点）在出生后 ~26s。
-        //     闸 12s = 避开崩溃区 + 稳覆盖首读（比 20s 更早，热缓存/换机
-        //     时序更快的也不会错过）。--force 跳过（仅调试用）。
-        bool force = false;
-        for (int i = 0; i < args.Length; i++) if (args[i] == "--force") force = true;
-        if (!force) {
-            double ageNow = ProcAgeSeconds(pid);
-            if (ageNow >= 0 && ageNow < MIN_AGE_S) {
-                Log("[pin] age gate: target age " + ageNow.ToString("F1") + "s < " + MIN_AGE_S + "s — waiting");
-                while (ageNow >= 0 && ageNow < MIN_AGE_S) { Thread.Sleep(250); ageNow = ProcAgeSeconds(pid); }
-            }
-            Log("[pin] age gate passed: target age " + ageNow.ToString("F1") + "s");
-        }
+        // ★71346 修正：不再有任何年龄闸。上游 patcher.c:650-656 实锤：默认值在启动
+        //   ~759ms 注册后即被 StartupService 读走；12s 闸恰好错过整个决策窗。
+        //   写安全由三重校验保证：①进程/版本校验；②字节写目标固定且长度 1；
+        //   ③svc 归一化只校验 overrideArchive 名字后才碰。
         // 2) 句柄
         hProc = OpenProcess(0x1F0FFF, false, pid);
         int openErr = Marshal.GetLastWin32Error();
         Log("[pin] OpenProcess(0x1F0FFF) -> 0x" + hProc.ToString("x") + " err=" + openErr);
-        if (hProc == IntPtr.Zero) return;
+        if (hProc == IntPtr.Zero) {
+            // standby 模式碰到受保护/瞬时 pid 不自杀：回待机继续轮询；
+            // --any 指定目标失败仍退出（watcher 会 respawn）。
+            if (forcedPid != 0) return;
+            pid = 0; Thread.Sleep(100); goto retryFind;
+        }
         // 3) 模块基址（重枚举，不用缓存的旧值）
         baseAddr = IntPtr.Zero;
         for (int i = 0; i < 160 && baseAddr == IntPtr.Zero; i++) { baseAddr = GetModuleBase(pid); if (baseAddr == IntPtr.Zero) Thread.Sleep(50); }
         if (baseAddr == IntPtr.Zero) { Log("[pin] FAIL no module base"); return; }
         Log("[pin] module base=0x" + baseAddr.ToString("x"));
-        // 4) 就绪轮询（★71346：sig 单点签名废弃）——svc 槽有效且 overrideArchive
-        //    名字解引用匹配 = 客户端数据已初始化/解密，语义强于旧 sig。
-        bool sigOk = false;
-        var sw = Stopwatch.StartNew();
-        while (sw.ElapsedMilliseconds < 2500) {
-            IntPtr svc = (IntPtr)ReadQ((IntPtr)((long)baseAddr + SVC_RVA));
-            if (svc != IntPtr.Zero && SvcNameOk(svc)) { sigOk = true; break; }
-            Thread.Sleep(20);
+        // 3b) ★版本闸（防自动更新后旧 pin 往新 .data 盲写）：文件级微秒级，不挡 759ms 竞速。
+        var exePath = new System.Text.StringBuilder(1024); uint pathLen = 1024;
+        if (!QueryFullProcessImageNameW(hProc, 0, exePath, ref pathLen)) {
+            Log("[pin] SKIP cannot query exe path err=" + Marshal.GetLastWin32Error()); return;
         }
-        if (!sigOk) { Log("[pin] SKIP svc anchor not ready (build changed or still initializing)"); return; }
-        Log("[pin] svc anchor OK (overrideArchive via " + SVC_RVA.ToString("x") + ") — starting " + WRITERS + " writers");
-        // 5) 先解析 "0" 字面量（zeroStrAddr + zeroStrPtr）再写槽位 —— 顺序在
-        //    SvcNormalize 内部保证（Bug#1）。此处不再事后补填。
-        SvcNormalize();
-        // 6) 线程
+        string exeFile = exePath.ToString();
+        string fileVer = FileVersionInfo.GetVersionInfo(exeFile).FileVersion;
+        Log("[pin] exe=" + exeFile + " version=" + fileVer);
+        if (fileVer != "1.60.1.71346") {
+            Log("[pin] SKIP version mismatch (expected 1.60.1.71346) — offsets stale"); return;
+        }
+        // 4) ★立即开写：不再被 svc 锚/SvcNormalize 门控。字节写只碰已知 1 字节；
+        //    svc 对象未就绪时归一化早退，就绪后由第一个 writer 高频补零。
+        Log("[pin] starting " + WRITERS + " writers immediately (early-default race)");
         var threads = new Thread[WRITERS];
-        for (int i = 0; i < WRITERS; i++) { threads[i] = new Thread(WriterLoop); threads[i].Priority = ThreadPriority.Highest; threads[i].IsBackground = true; threads[i].Start(); }
-        var svcT = new Thread(SvcLoop); svcT.IsBackground = true; svcT.Start();
-        // 7) 主循环：窗口计时
-        sw.Restart();
+        for (int i = 0; i < WRITERS; i++) {
+            threads[i] = new Thread(WriterLoop);
+            threads[i].Priority = ThreadPriority.Highest;
+            threads[i].IsBackground = true;
+            threads[i].Start(i == 0);          // 只有 0 号 writer 做 svc normalize
+        }
+        // 5) 当前 svc 若已就绪，主线程立即做一次归一化（不含热循环）。
+        //    未就绪时安全早退，等 0 号 writer 每 256 次写入再试。
+        SvcNormalize();
+        // 6) 主循环：窗口计时
+        var sw = Stopwatch.StartNew();
         long last = 0;
         while (sw.ElapsedMilliseconds < DURATION_MS) {
             Thread.Sleep(10000);

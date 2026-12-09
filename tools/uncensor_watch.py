@@ -164,6 +164,14 @@ def proc_age_s(pid):
     return (time.time() * 10_000_000 + 116444736000000000 - created) / 10_000_000
 
 
+def pid_reused(prev_age, current_age):
+    """同 PID 是否已换成新进程：新实例年龄必须显著变小。
+
+    正常进程年龄只会增长，绝不能把 age 变大当复用（41728 曾因此每 30s 多一条 pin 链）。
+    """
+    return prev_age is not None and current_age < prev_age - 30
+
+
 def log(msg):
     print(time.strftime('%H:%M:%S ') + msg, flush=True)
 
@@ -482,8 +490,11 @@ def main():
             age = proc_age_s(pid)
             if age is None:
                 continue
-            if prev is not None and age > prev + 30:
-                # pid 复用：同 pid 但年龄变大了，当新进程处理
+            # ★pid 复用判据（2026-12-10 修正，41728 实锤）：真复用=新进程**更年轻**，
+            #   条件必须是 age < prev - 30。旧条件 age > prev + 30 把正常变老也当复用，
+            #   同一 pid 每 ~30s 被误判一次 → handled pop + 无条件重挂 --gens 3 自接力链，
+            #   写线程指数级累积。重挂路径也改为先 pin_alive() 收养，不再无条件 spawn。
+            if pid_reused(prev, age):
                 handled.pop(pid, None)
                 prev = None
             if prev is not None:
@@ -495,8 +506,11 @@ def main():
             #   崩溃区防护由 pin.cs MIN_AGE_S=12 自闸承担（挂早了它自己等）。
             handled[pid] = age
             current_wow = pid
-            log(f'[watch] pid={pid} age={age:.1f}s → 挂写环（pin 自闸 {12}s 后开写）')
-            spawn_pin(pid)
+            if pin_alive():
+                log(f'[watch] pid={pid} 已有健康 pin 链 → 收养，不重复挂')
+            else:
+                log(f'[watch] pid={pid} age={age:.1f}s → 挂写环（pin 自闸 {12}s 后开写）')
+                spawn_pin(pid)
         for dead in [p for p in handled if p not in alive]:
             del handled[dead]
         # pin 存活监视：pin 死且 Wow 还活着 → 立即 respawn（pin 设计寿命 15min，

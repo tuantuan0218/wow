@@ -1185,6 +1185,37 @@
   BPState 活值。用户已选「现在完整重登」；等待 PBRVER 出现 + 下一场战斗 [不切]/latency 对比。
 - **等待教训**：relog marker 不可看旧 General.log 的 LoadGameCVars 行（01:38 一次假阳性），
   必须过滤循环启动后的新行/直接看 PBRVER；pid 也可能变，禁止写死 24244。
+
+## 2026-12-10 01:5x-03:5x 71346 反和谐首读竞速修复：重登/普通冷启动均失败→挂起启动定案
+- **硬证伪链**：用户报仍和谐后，41728 三次 `LoadGameCVars`（02:01:16/02:09:29/02:20:10）
+  全部晚于写环开写且写集持续全零，画面仍和谐 → 「重登读点=LoadGameCVars」模型在 71346
+  不成立；上游 patcher.c/NGA 帖同源：StartupService 在出生 **~759ms** 读默认值。
+- **watcher/pin 修复**：①pid 复用判据改正为 `age < prev - 30`，并新增
+  `pid_reused()` + 测试（旧条件把正常变老当复用，同 pid 每 30s 多一条 --gens3 自接力链）；
+  ②discovery 分支先 `pin_alive()` 收养，不重复挂；③pin 拿到基址后立即 4 writers
+  盲写，svc 归一化由 0号 writer 每 256 次写入触发（不再独占 10ms 循环，也不再被
+  svc 锚 2.5s 就绪门挡住）；④FileVersion 闸=1.60.1.71346，客户端更新后不盲写；
+  ⑤svcNormalize 整函数 lock，消除 main/ writer0 并发把 NULL zeroStrPtr 写进槽的 Bug#1。
+- **standby 竞速失败**：no-arg pin 在 4 writers 高优先热写下完全沉默（无心跳日志），
+  `--gens 3` 还被旧参数解析当 pid=3；已修参数解析和 OpenProcess 失败回待机，
+  但发现路线仍是贴窗竞速 → 改确定性启动。
+- **确定性启动 `tools/launch_uncensor_suspended.py`**：Wow 主线程 CREATE_SUSPENDED
+  创建 → Popen pin `--any pid` → 等日志出现 `forcedPid=<pid>` +
+  `OpenProcess(0x1F0FFF) -> 0x非零` → Resume。不等 writer 开写（挂起态 Toolhelp/PEB
+  均不可靠；PEB+0x10 也拿不到 ImageBase），恢复后 pin 的 8s 基址轮询 ~100ms 内完成，
+  远早于 759ms。Intel 提示窗/优先级 High/30s truth/+10s 稳定性内建。
+- **42308 实测**：suspended create 03:40:37.136，pin handle ready 03:40:37.182，
+  Resume 03:40:37.203，pin module base/开写 03:40:37.229（+26ms）；03:40:38.237
+  truth `{byte:0,slots:['0','0'],ok:true}`；+10s Wow_alive/pin_alive=True。
+  角色面板截图 `.longtask/tmp/char-panel2.png`：暗夜女性面板未见明显和谐特征；
+  面板无和谐版参照，最终仍以用户对骨头/亡灵/尸体模型的目视为准。
+  General.log 停更/延迟落盘坑确认；旧 watcher 的 covered=false 警告不适用于 759ms 模型。
+- **文件句柄取证**：41728 持有根级 `D:\World of Warcraft\Data\data\*`，
+  对 `Data\wowf` 零句柄；wowf 是 .build.info Product/CASC 稀疏布局，不是外挂目录。
+  CASC VFS 清单 71309/71346 已换多层，若 759ms 修复后仍和谐才查这层。
+- **当前状态**：Wow=42308，pin=564（--gens 3），discovery watcher=35492；
+  `_drive_login` 曾误判 L=无但实际已在世界（已杀）。验证：pytest 179 绿；
+  preflight 6 绿。待用户尸体/亡灵模型视觉确认后 `--confirm 42308`。
 - **02:01 补账**：用户/另一对话完成重启加载。等待循环按动态 `wow_pid` 轮询，
   02:00 旧 pid=24244 消失（OpenProcess fail 读容错），02:01:03 新 pid=41728，
   **02:01:29 `PBRVER=v10.6-eventfreeze` + BPState=True 实测** → v10.6 已生效。

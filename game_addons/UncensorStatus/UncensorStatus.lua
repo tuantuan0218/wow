@@ -20,6 +20,10 @@ local function getVal()
     if not get then return nil, "no api" end
     local ok, v = pcall(get, "overrideArchive")
     if not ok then return nil, "pcall fail" end
+    -- ★2026-12-10：写入普通全局供外部只读探针（pbread）诊断，不改任何内存；
+    --   在 report() 里赋值，ENTERING_WORLD+5s / 5min ticker / /uncensor 都会跑。
+    UncensorStatusLast = v
+    UncensorStatusReadAt = GetTime()
     return v, nil
 end
 

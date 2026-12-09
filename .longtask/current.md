@@ -1,8 +1,8 @@
 # 当前长程任务：71309 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v2.7，2026-12-10 02:1x 更新：PBRVER 已确认加载，等完整战斗验收反应速度）。
+> 快照式 current.md（v2.9，2026-12-10 03:5x：反和谐确定性启动链路落地，当前 pid=42308）。
 > 单活节=本文件全部；历史见 `.longtask/archive/` 与 progress.md——旧节指令一概作废。
-> 专项文档：本轮标定全程见 progress.md 末三节（23:0x/23:5x/00:4x）。
+> 专项文档：反和谐最新证据见 progress.md「01:5x-03:5x 71346 首读竞速修复」。
 
 ## 最终目标
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
@@ -11,12 +11,15 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 ## 当前状态（2026-12-10 02:1x：v10.6 已加载；等完整战斗验收）
 - **客户端今晨 9:00 更新 71309→71346**（Wow.exe FileVersion 实测），全部硬编码偏移失效
   → pin SKIP + L=None 全链 no_game → 一键宏 18h 按 0 次。已全部重标定修复：
-- **pin 反和谐（commit 595a96c）**：svc_rva=**0x8351750**（.data 指针枚举 2s 唯一命中，
-  P+0x88 内联 overrideArchive，+0x120=float1.0+1+1，4 槽指 '1'，和谐态证据链完整）；
-  uncensor_rva=svc+0xB8=**0x8351808**（byte 实测 01→写 0 后 ok=True）；
-  sig 单点废弃（.text 0F94C3 达 301 处无法唯一定点）→ 改 svc 锚就绪判据（更健壮）。
-  watcher RVA 同步。**坑**：曾误判名字改指针间接（0x656469727265766f='override'
-  小端=内联字符串本身）→ SvcNameOk 走解引用版致 SKIP → 改回内联版一次过。
+- **反和谐首读竞速修复（2026-12-10 03:5x 定案）**：用户实测重登/普通冷启动仍和谐，
+  根因是 71346 的 StartupService 在出生 ~759ms 就读默认值，watcher/pin 晚于窗口。
+  新解法：`tools/launch_uncensor_suspended.py`——Wow 主线程 CREATE_SUSPENDED 创建，
+  先拉 pin 抢到 OpenProcess，再 Resume；pin 立即基址轮询并开写，不依赖挂起态
+  Toolhelp/PEB。实测 42308：resume=03:40:37.203，pin 开写=03:40:37.229（+26ms），
+  truth byte=0/slots=0/triple=0，+10s 稳定，角色面板截图见
+  `.longtask/tmp/char-panel2.png`（暗夜女性模型为原始形态，非和谐版本）。
+  pin 现带 FileVersion=1.60.1.71346 版本闸 + 立即开写 + svc 归一化锁防 NULL 竞态；
+  watcher 修 pid 复用判据（age 变小才重挂），不会再每 30s 叠链。
 - **L 锚槽（commit 39836cf 已入库）**：pbread._ANCHOR_RVAS 首位加 **0x7eef978**（71346 实测：
   _find_l2_fast 全扫 + 主 VM 对拍 + .data 单槽回查三重验证；主 VM 对拍=BPState 活值，
   另一候选 0x13a89e5f638 是登录 VM 已排除）。旧 71309 锚保留（q=0 自动跳过）。
@@ -47,9 +50,9 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   本体无恙，用户已告知别再点启动）；③4 条手动 pin 链并存已清，watcher 正式接管。
 
 ## 当前阻塞点（等用户下一场战斗的双确认）
-0. **反和谐等新登录读点/视觉确认**：watcher 02:08:16 已 deploy 重启并收养唯一
-  健康 pin（pid=38652，未新增第四条写环）；byte=0/pin_ok=true，startup_covered=null
-  只是读点尚未确认，**不要求用户再重登**。待视觉恢复后 --confirm。
+0. **反和谐已确定性覆盖，等用户确认模型**：当前 pid=42308，resume 前句柄就绪、
+  resume 后 26ms 开写；byte=0/pin_ok=true。若用户在任何尸体/亡灵模型处仍看到骷髅，
+  才需要继续查第二层；不要再普通重登或重启验证。
 1. **等一场完整战斗**：一键宏只自动按 6瘟疫/7拥抱/8心爆/9星辰/0填充/[灭；痛=手动。
    v10.6 已生效；看 `[不切]` 是否减少、nxt=0 是否只在 GCD/busy 内、冷却好不切是否消失。
    02:02 短战只够证明按键链通，不足证明“已不再慢”。
@@ -60,8 +63,9 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 4. 拍卖行 v0.4.0 分片实测仍欠（若冻结先 `tools/wow_freeze_dump.ps1` 抓 dump）。
 
 ## 下一条具体行动
-0. 反和谐视觉确认（无需再重登）：恢复了 → `python tools/uncensor_watch.py --confirm 41728`；
-   仍和谐则先问清失效对象（模型/名字/聊天/问号图标），不盲改 RVA/全量写集。
+0. 反和谐：用户看尸体/亡灵模型确认；恢复后 `python tools/uncensor_watch.py --confirm 42308`。
+   以后启动游戏一律 `python -X utf8 tools/launch_uncensor_suspended.py`，不要只靠
+   watcher/普通 launch_game_safe。仍和谐则保图+保留本链路，只查第二层机制。
 1. 用户打一场完整战斗（痛手动、保持 Wow 前台）→ 分段 `latency_audit` + 数 `[不切]` 行
 2. 仍慢则按 `[不切]`/拒绝文本定位（勿盲调本地闸）；达标后 prod_status+verify 并 commit
 3. 反和谐视觉恢复后 --confirm；若仍异常先问清失效对象，不再要求额外重登
@@ -71,8 +75,9 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 - 插件生效：pbread `PBRVER == 'v10.6-eventfreeze'`；`PBVER` 属 PixelBridge，不作本补丁验收
 - CD 滞后：分段 latency_audit——盲按率↓、<800ms 连击=0、无持续 `[不切]`、
   引导 FAILED/INTERRUPTED 后 nxt 不冻结满 6s
-- 反和谐：重登后用户视觉确认 + --confirm + check exit 0 + state covered/screen_ok=true；
-  同 pid 仅一条 `--gens 3` 写环。General 有读点只信它，gx-only 不允许判绿。
+- 反和谐：`launch_uncensor_suspended` 日志含 HANDLE READY→Resume→pin 开写（≤100ms）；
+  `_uncensor_check` exit 0；`--confirm` 销红；同 pid 仅一条 `--gens` 链。
+  旧 LoadGameCVars 读点模型在 71346 仅作辅助，不能用于否定 759ms 首读覆盖。
 - 终验：用户体感确认「不再慢/不再空按」
 
 ## 恢复顺序（新会话照做，勿依赖聊天记忆）
