@@ -36,6 +36,11 @@ _*.py
 _*.txt
 # 豁免：常备探针（第四轮考古 2026-12-09 定案入库，_aura3=双通道对拍常备）
 !tools/_aura3.py
+# 豁免：71346 标定复现链（2026-12-09 23:5x；npz 缓存忽略，生成器/扫描器源码入库）
+!tools/_find_l2_fast.py
+!tools/_scan_svc_71346.py
+!tools/_scan_svc_full.py
+!tools/_scan_svc_deref.py
 # 一次性运行产物（flash_tap/hook_arm2 会重写，忽略防脏树；2026-12-09 档0-2/0-3 定案）
 flash_tap_cands.json
 gt_closures2_now.json
@@ -87,7 +92,8 @@ cd_mem_era_*.json
 cd_mem_se_*.json
 cd_mem_small_*.json
 cd_mem_watch.jsonl
-tools/l2_fast_71309_cands.npz
+# 全扫候选缓存（可再生；通配含 71346 起新标定产物，勿入库）
+tools/l2_fast_*_cands.npz
 
 .longtask/backups/
 tools/_bak/
