@@ -63,6 +63,7 @@ CLAUDE.md
 tools/aura_data*.json
 tools/last_pool.json*
 tools/keymux.json
+tools/dot_autopress.lock
 # ★2026-12-02 运行时产物治理（三分类报告档0-5）：pid 文件是活链
 # （auto_recover 按它拉起进程），只忽略不删；canary.pid 已确认孤儿。
 tools/*.pid
