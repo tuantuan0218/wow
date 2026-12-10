@@ -500,7 +500,8 @@ def parse_diag(diag):
 
 def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
            star_left=None, swd_left=None, swd_ok=True, idle_gate=None,
-           mb_left=None, mb_sensor_failed=False, swd_sensor_failed=False):
+           mb_left=None, mb_sensor_failed=False, swd_sensor_failed=False,
+           star_sensor_failed=False):
     """纯函数：→ (action 或 None, reason)。action = 技能ID（589/2944/15286/8092）
     或伪 id（9009=按9星辰 / 9000=按0填充）。
 
@@ -551,6 +552,7 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
         # 时间基降级只表示「传感器不可用」，不伪称 CD；正常路径仍凭真值。
         mb_unavailable = mb_cd or mb_sensor_failed
         swd_unavailable = swd_cd or swd_sensor_failed
+        star_unavailable = star_cd or star_sensor_failed
         # 鞭笞的 GCD 视界约 1.5s：心爆整秒 CD=1 时不能填，否则心爆到点撞鞭笞 GCD。
         mb_fill_unavailable = (mb_left is not None and mb_left > 1) or mb_sensor_failed
         dp_ve_up = trio[1] > 0 and trio[2] > 0
@@ -559,10 +561,14 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
         # ★鞭笞回切不等额外 idle_gate：所有高优先级技能都已证明不可用，
         #   立即进入本地 GCD 闸/到期按压；DoT 剩余 ≤0.5s 时仍走原门。
         _fill_gate_ok = min(trio[1], trio[2]) > FILL_DOT_GUARD or nxt_zero_for >= _gate
-        if all_dots_up and mb_fill_unavailable and swd_unavailable and star_cd and _fill_gate_ok:
+        if all_dots_up and mb_fill_unavailable and swd_unavailable and star_unavailable and _fill_gate_ok:
+            _mb_txt = f'{mb_left:.0f}s' if mb_left is not None else '未建账'
+            _swd_txt = f'{swd_left:.0f}s' if swd_left is not None else '未建账'
+            _star_txt = f'{star_left:.0f}s' if star_left is not None else '未建账'
             return (FILL_PRESS_ID,
-                    f'心爆{mb_left}s/灭{swd_left}s/星辰{star_left}s 全冷却'
-                    f'（传感器降级 mb={mb_sensor_failed}/swd={swd_sensor_failed}）'
+                    f'心爆{_mb_txt}/灭{_swd_txt}/星辰{_star_txt} 全冷却'
+                    f'（传感器降级 mb={mb_sensor_failed}/swd={swd_sensor_failed}'
+                    f'/star={star_sensor_failed}）'
                     f' + 痛{trio[0]}s/瘟{trio[1]}s/拥{trio[2]}s → 按 0 精神鞭笞')
         if nxt_zero_for < _gate:
             return None, '插件未点名（nxt=0，GCD 中/决策待定）→ 等'
@@ -584,10 +590,12 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
         # 星辰必须同时满足：心爆冷却 + 瘟疫/拥抱在账 + 灭已冷却。
         if mb_unavailable and dp_ve_up and swd_unavailable:
             if star_left is not None and star_left <= STAR_READY_MAX:
+                _mb_txt = f'{mb_left:.0f}s' if mb_left is not None else '未建账'
+                _swd_txt = f'{swd_left:.0f}s' if swd_left is not None else '未建账'
                 return (STAR_PRESS_ID,
-                        f'心爆{mb_left}s/灭{swd_left}s + 瘟疫/拥抱在账 + 星辰就绪'
+                        f'心爆{_mb_txt}/灭{_swd_txt} + 瘟疫/拥抱在账 + 星辰就绪'
                         f'（剩 {star_left:.0f}s，传感器降级 mb={mb_sensor_failed}'
-                        f'/swd={swd_sensor_failed}）→ 按 9')
+                        f'/swd={swd_sensor_failed}/star={star_sensor_failed}）→ 按 9')
             if star_left is None:
                 # 星辰未建账也要先 bootstrap；只有确认星辰在 CD 后才轮到鞭笞。
                 return (STAR_PRESS_ID,
@@ -715,8 +723,8 @@ def main():
     # ★CD 真值推断层：最近一次真实导出 + 时间戳（infer_cd_left 用）。
     cd_track = {'star': [None, 0.0], 'swd': [None, 0.0], 'mb': [None, 0.0]}
     # ★CD 传感器时间基降级：战斗中连续 None >60s 才启用，恢复可读立即撤销。
-    cd_none_since = {'mb': [None], 'swd': [None]}
-    cd_sensor_logged = {'mb': [False], 'swd': [False]}
+    cd_none_since = {'mb': [None], 'swd': [None], 'star': [None]}
+    cd_sensor_logged = {'mb': [False], 'swd': [False], 'star': [False]}
 
     # ★2026-12-08 死亡可观测（本次实战 dot_autopress 静默消失、err.log 空的教训）：
     #   ①未捕获异常不再只进 stderr（GBK 环境可能吞掉），同步落 LOG+时间戳
@@ -779,7 +787,8 @@ def main():
         # 战斗中连续不可读才计降级时钟；脱战/恢复可读立即复位，防周期性闪烁。
         sensor_failed = {}
         for _key, _val, _label in (('mb', mbcd_dec, 'PBMBCD'),
-                                   ('swd', swd_dec, 'PBSWDCD')):
+                                   ('swd', swd_dec, 'PBSWDCD'),
+                                   ('star', star_dec, 'PBSTARCD')):
             if st and st.get('combat') and _val is None:
                 if cd_none_since[_key][0] is None:
                     cd_none_since[_key][0] = now
@@ -803,7 +812,8 @@ def main():
                             swd_ok=now >= swd_stall_until[0],
                             idle_gate=idle_gate, mb_left=mbcd_dec,
                             mb_sensor_failed=sensor_failed['mb'],
-                            swd_sensor_failed=sensor_failed['swd'])
+                            swd_sensor_failed=sensor_failed['swd'],
+                            star_sensor_failed=sensor_failed['star'])
         # ★全技能 GCD 门：PBGCD>0 → 推迟一拍，零盲按（见 gcd_blocked）。
         if gcd_blocked(skill, gcd_left):
             skill, why = None, f'GCD 剩 {gcd_left}s → 按压推迟一拍→ 等'

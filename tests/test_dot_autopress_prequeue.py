@@ -127,6 +127,16 @@ def test_sensor_degrade_unblocks_after_60s():
     assert skill is None
 
 
+    # 星辰传感器也坏时同机制降级，填充不再被单个坏信号锁死
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=0.1, star_left=None,
+                           swd_left=None, mb_left=None, idle_gate=0.4,
+                           mb_sensor_failed=True, swd_sensor_failed=True,
+                           star_sensor_failed=True)
+    assert skill == da.FILL_PRESS_ID, why
+    assert 'star=True' in why
+
+
 def test_filler_gcd_retry_is_short_not_1_3s():
     """鞭笞撞 GCD 的重试节拍必须 <0.3s，不吃通用 1.3s 拒绝底。"""
     assert da.FILL_GCD_RETRY <= 0.3

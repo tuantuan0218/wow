@@ -1322,3 +1322,9 @@
   日志备份 dot_autopress.log.bak-20261211-031829；prod_status PASS。
 - 待实弹验收（goal done-when）：下一场战斗逐按证据——按 0 前 reason 行可见
   心爆/灭/星辰剩余；全冷却窗口内按 0 相对 GCD 结束 ≤0.3s；无预按吞键晚补按。
+
+## 2026-12-11 03:3x 星辰传感器降级补齐
+- PBMBCD/PBSWDCD/PBSTARCD 三通道统一时间基降级：战斗中连续 None≥60s → 按
+  「传感器不可用」放行星辰/鞭笞（不谎称 CD），恢复可读复位。星辰建账失败
+  不再把填充整场锁死。降级 reason 打「未建账/传感器降级」，不打 Nones。
+- pytest 194 绿；dot_autopress 33836→新实例；日志备份 dot_autopress.log.bak-20261211-0333xx。
