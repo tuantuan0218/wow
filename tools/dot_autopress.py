@@ -148,6 +148,15 @@ LOCAL_GCD_AFTER_OK = 1.75   # 成功回执（按压时刻 pts）→ 全局闸到
 #   提前量控制在几百 ms：实测按→回执 128-396ms，早过这个窗口只会白拒
 #   （00:58:47 星辰提前 2s 按被拒实锤）。
 PREQUEUE_WINDOW = 0.30      # 本地 GCD 截止前 N 秒进入预按窗口
+# ★鞭笞特殊路径：不做 GCD 尾预按（用户验收=GCD 结束即发，≤0.3s）；
+#   真撞 GCD 被拒后只短等 0.25s 重试，不吃通用 1.3s 拒绝底/1.45s 全局闸。
+FILL_GCD_RETRY = 0.25
+# ★传感器坏点降级：战斗中 CD 值连续 None 超 60s → 按「传感器不可用」放行
+#   星辰/鞭笞（不谎称在 CD），防止灭/心爆建账失败把整场填充永久锁死。
+CD_SENSOR_DEGRADE_AFTER = 60.0
+# ★鞭笞免 idle_gate 只限 DoT 剩余 >0.5s：PBRotate 只在 DoT 过期才点名，
+#   0.5s 内到期的窗口仍走原 0.4s 门，避免鞭笞抢在刷新点名前按出。
+FILL_DOT_GUARD = 0.5
 REJECT_RETRY_FLOOR = 1.3    # CD 类拒绝 → 该技能重按下限（后移 1.3s）
 REJECT_GLOBAL_FLOOR = 1.45  # GCD 证据类拒绝 → 全局闸后移（见下）
 # ★GCD 证据类技能（2026-12-09 修后二战实测：盲按率仍 63.7%，痛 88%——
@@ -348,9 +357,12 @@ def press_gated(skill, now, cd_floor, local_gcd_until, prequeued_gcd_until=0.0,
 def prequeue_eligible(skill, star_left=None, swd_left=None, mb_left=None):
     """★预按资格（纯函数）：只有「无个人 CD」或「个人 CD 已归零」的技能
     才允许进 GCD 尾巴预按窗；其余技能等闸到期后正常按。
-    · DoT/填充（2944/15286/FILL）：无个人 CD，恒可预按；
-    · 心爆 8092：仅 mb_left==0；星辰/灭：仅 left==0（≤2 的就绪阈值太粗）。"""
-    if skill in REJECT_GCD_EVIDENCE_IDS:
+    · DoT（2944/15286）：无个人 CD，恒可预按；
+    · 心爆 8092：仅 mb_left==0；星辰/灭：仅 left==0（≤2 的就绪阈值太粗）；
+    · 鞭笞：不预按，严格等本地 GCD 到期后立即按（避免吞键补按拖延）。"""
+    if skill == FILL_PRESS_ID:
+        return False       # 鞭笞只在 GCD 到期后按，杜绝「预按吞键→晚补按」
+    if skill in (2944, 15286):
         return True
     if skill == 8092:
         return mb_left == 0
@@ -488,7 +500,7 @@ def parse_diag(diag):
 
 def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
            star_left=None, swd_left=None, swd_ok=True, idle_gate=None,
-           mb_left=None):
+           mb_left=None, mb_sensor_failed=False, swd_sensor_failed=False):
     """纯函数：→ (action 或 None, reason)。action = 技能ID（589/2944/15286/8092）
     或伪 id（9009=按9星辰 / 9000=按0填充）。
 
@@ -528,51 +540,59 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
     trio = parse_dotsecs(dotsecs)
     nx = int(nxt) if isinstance(nxt, (int, float)) else None
     if not nx:
-        # ★规则C v2（2026-12-08）：星辰（键9）优先于填充（键0）。
-        #   ★2026-12-09 门动态化：调用方按 PBGCD 传 idle_gate——GCD 真结束
-        #   （PBGCD==0）→ 0.4s（> 插件 TICK 0.25s，让插件先机会重新点名，
-        #   防星辰抢在 DoT 刷新前按下=优先级倒挂）；PBGCD 不可读 → None
-        #   → 回落 NINE_MIN_IDLE=1.6s 纯时间门兜底。
-        if nxt_zero_for >= (idle_gate if idle_gate is not None else NINE_MIN_IDLE):
-            # ★2026-12-10 用户定案：PBMBCD=000（震爆就绪）时，即使插件 nxt=0
-            #   也先按 8，不能让星辰/鞭子插队（04:14 实测心爆就绪却 14s 未点名）。
-            #   首按建账仍走原链；PBMBCD 不可判(None) 保持旧回退。
-            if mb_left == 0:
-                return (8092,
-                        f'震爆成品 CD=0 + 插件无技能可打 {nxt_zero_for:.1f}s'
-                        f' → 按 8（优先于星辰/鞭子）')
-            # ★2026-12-08 v4：可读信号优先于盲按引导（06:18 实战卡点：
-            #   灭 None-bootstrap 死占名额，星辰可读就绪整场轮不到）。
-            #   顺序：灭可读就绪 → 星辰可读就绪 → 灭盲按引导(带闸) → 填充。
-            #   灭18 无血量门（用户定案）。
-            if swd_left is not None and swd_left <= SWD_READY_MAX and mb_left != 0:
-                return (SWD_PRESS_ID,
-                        f'灭就绪（剩 {swd_left:.0f}s）'
-                        f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 [')
-            if star_left is not None and star_left <= STAR_READY_MAX and mb_left != 0:
+        # ★2026-12-11 用户定案：严格优先级，不允许填充技插队。
+        #   星辰：心爆 + 拥抱 + 瘟疫 + 灭都冷却/不可用才可打；
+        #   精神鞭笞：上述技能 + 星辰也都冷却才可打。
+        #   瘟疫/拥抱的「冷却」= 已在目标账上（trio>0，插件无可刷新对象）；
+        #   灭/星辰的「未建账」(None) ≠ 已冷却，必须先 bootstrap 确认真值。
+        mb_cd = mb_left is not None and mb_left > 0
+        swd_cd = swd_left is not None and swd_left > SWD_READY_MAX
+        star_cd = star_left is not None and star_left > STAR_READY_MAX
+        # 时间基降级只表示「传感器不可用」，不伪称 CD；正常路径仍凭真值。
+        mb_unavailable = mb_cd or mb_sensor_failed
+        swd_unavailable = swd_cd or swd_sensor_failed
+        # 鞭笞的 GCD 视界约 1.5s：心爆整秒 CD=1 时不能填，否则心爆到点撞鞭笞 GCD。
+        mb_fill_unavailable = (mb_left is not None and mb_left > 1) or mb_sensor_failed
+        dp_ve_up = trio[1] > 0 and trio[2] > 0
+        all_dots_up = trio[0] > 0 and dp_ve_up
+        _gate = idle_gate if idle_gate is not None else NINE_MIN_IDLE
+        # ★鞭笞回切不等额外 idle_gate：所有高优先级技能都已证明不可用，
+        #   立即进入本地 GCD 闸/到期按压；DoT 剩余 ≤0.5s 时仍走原门。
+        _fill_gate_ok = min(trio[1], trio[2]) > FILL_DOT_GUARD or nxt_zero_for >= _gate
+        if all_dots_up and mb_fill_unavailable and swd_unavailable and star_cd and _fill_gate_ok:
+            return (FILL_PRESS_ID,
+                    f'心爆{mb_left}s/灭{swd_left}s/星辰{star_left}s 全冷却'
+                    f'（传感器降级 mb={mb_sensor_failed}/swd={swd_sensor_failed}）'
+                    f' + 痛{trio[0]}s/瘟{trio[1]}s/拥{trio[2]}s → 按 0 精神鞭笞')
+        if nxt_zero_for < _gate:
+            return None, '插件未点名（nxt=0，GCD 中/决策待定）→ 等'
+        # 心爆就绪永远第一（即使插件 nxt=0 未点名）。
+        if mb_left == 0:
+            return (8092,
+                    f'震爆成品 CD=0 + 插件无技能可打 {nxt_zero_for:.1f}s'
+                    f' → 按 8（优先于星辰/鞭子）')
+        # 灭就绪优先于星辰；mb 不可判(None) 保持旧回退。
+        if swd_left is not None and swd_left <= SWD_READY_MAX and mb_left != 0:
+            return (SWD_PRESS_ID,
+                    f'灭就绪（剩 {swd_left:.0f}s）'
+                    f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 [')
+        # 灭未建账先建账：不知道灭是否冷却，就绝不能越级打星辰/鞭笞。
+        if swd_left is None and swd_ok and not swd_sensor_failed:
+            return (SWD_PRESS_ID,
+                    f'灭未建账（/reload 后首按建账）'
+                    f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 [')
+        # 星辰必须同时满足：心爆冷却 + 瘟疫/拥抱在账 + 灭已冷却。
+        if mb_unavailable and dp_ve_up and swd_unavailable:
+            if star_left is not None and star_left <= STAR_READY_MAX:
                 return (STAR_PRESS_ID,
-                        f'星辰就绪（剩 {star_left:.0f}s）+ 插件无技能可打'
-                        f' {nxt_zero_for:.1f}s → 按 9')
-            if swd_left is None and swd_ok:
-                return (SWD_PRESS_ID,
-                        f'灭未建账（/reload 后首按建账）'
-                        f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 [')
+                        f'心爆{mb_left}s/灭{swd_left}s + 瘟疫/拥抱在账 + 星辰就绪'
+                        f'（剩 {star_left:.0f}s，传感器降级 mb={mb_sensor_failed}'
+                        f'/swd={swd_sensor_failed}）→ 按 9')
             if star_left is None:
-                # ★星辰建账层（病根：PBSTARCD 被 998 遮罩时 star_left=None →
-                #   星辰分支永假 → 从未施放→账永不建立→死锁，06:14 后零提名实锤。
-                #   盲按一次，落点/落空都由建账确认与引导节流兜住。
+                # 星辰未建账也要先 bootstrap；只有确认星辰在 CD 后才轮到鞭笞。
                 return (STAR_PRESS_ID,
-                        f'星辰未建账（首按建账）'
-                        f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 9')
-            if (trio[0] > 0 and trio[1] > 0 and trio[2] > 0):
-                # ★2026-12-10 实锤：震爆=0（就绪）却 14s 未点名期间，星辰/鞭子
-                #   插队。就绪填充必须有「震爆不就绪」前提；首按建账不受影响。
-                if mb_left == 0:
-                    return None, '震爆账=0（就绪）→ 等插件点名，不按星辰/鞭子'
-                return (FILL_PRESS_ID,
-                        f'痛 {trio[0]}s / 瘟 {trio[1]}s / 拥 {trio[2]}s 都在位'
-                        f' + 插件无技能可打 {nxt_zero_for:.1f}s → 按 0 填充')
-        return None, '插件未点名（nxt=0，GCD 中/决策待定）→ 等'
+                        '心爆/拥抱/瘟疫/灭全不可用 + 星辰未建账（首按建账）→ 按 9')
+        return None, '高优先级技能未全部冷却/真值未建账 → 等（星辰/鞭笞不插队）'
     hit = SKILL_KEY.get(nx)
     if hit is None:
         if nx == 589:
@@ -694,6 +714,9 @@ def main():
     last_noswitch = None          # [不切] 仪器行去抖（同态不刷，变化再打）
     # ★CD 真值推断层：最近一次真实导出 + 时间戳（infer_cd_left 用）。
     cd_track = {'star': [None, 0.0], 'swd': [None, 0.0], 'mb': [None, 0.0]}
+    # ★CD 传感器时间基降级：战斗中连续 None >60s 才启用，恢复可读立即撤销。
+    cd_none_since = {'mb': [None], 'swd': [None]}
+    cd_sensor_logged = {'mb': [False], 'swd': [False]}
 
     # ★2026-12-08 死亡可观测（本次实战 dot_autopress 静默消失、err.log 空的教训）：
     #   ①未捕获异常不再只进 stderr（GBK 环境可能吞掉），同步落 LOG+时间戳
@@ -753,6 +776,24 @@ def main():
             cd_track['swd'][0], cd_track['swd'][1] = float(swd_left), now
         if mbcd_left is not None:
             cd_track['mb'][0], cd_track['mb'][1] = float(mbcd_left), now
+        # 战斗中连续不可读才计降级时钟；脱战/恢复可读立即复位，防周期性闪烁。
+        sensor_failed = {}
+        for _key, _val, _label in (('mb', mbcd_dec, 'PBMBCD'),
+                                   ('swd', swd_dec, 'PBSWDCD')):
+            if st and st.get('combat') and _val is None:
+                if cd_none_since[_key][0] is None:
+                    cd_none_since[_key][0] = now
+            else:
+                cd_none_since[_key][0] = None
+                cd_sensor_logged[_key][0] = False
+            _since = cd_none_since[_key][0]
+            sensor_failed[_key] = bool(
+                _since is not None and now - _since >= CD_SENSOR_DEGRADE_AFTER)
+            if sensor_failed[_key] and not cd_sensor_logged[_key][0]:
+                log(f'  [降级] {_label} 战斗中连续 None '
+                    f'≥{CD_SENSOR_DEGRADE_AFTER:.0f}s → 按传感器不可用放行星辰/鞭笞'
+                    '（不谎称在 CD）')
+                cd_sensor_logged[_key][0] = True
         # ★规则C门动态化（2026-12-09 latency_audit 基线：填充门值中位 1.9s/
         #   max 5.5s，>2s 26 次——PBGCD 可读时 1.6s 固定门纯属多等）。
         #   PBGCD==0（GCD 真结束）→ 门降 0.4s；不可读/仍 >0 → 1.6s 兜底。
@@ -760,7 +801,9 @@ def main():
         skill, why = decide(st, dotsecs, nxt, now=now, nxt_zero_for=zero_for,
                             star_left=star_dec, swd_left=swd_dec,
                             swd_ok=now >= swd_stall_until[0],
-                            idle_gate=idle_gate, mb_left=mbcd_dec)
+                            idle_gate=idle_gate, mb_left=mbcd_dec,
+                            mb_sensor_failed=sensor_failed['mb'],
+                            swd_sensor_failed=sensor_failed['swd'])
         # ★全技能 GCD 门：PBGCD>0 → 推迟一拍，零盲按（见 gcd_blocked）。
         if gcd_blocked(skill, gcd_left):
             skill, why = None, f'GCD 剩 {gcd_left}s → 按压推迟一拍→ 等'
@@ -917,25 +960,36 @@ def main():
                                           _due - COOLDOWN)
                     log('  [·] 预按被拒（按早了）→ 重按钉回 GCD 到期点')
                 elif is_cd_rejection(_why):
-                    if sid == 8092:
-                        mb_rejected_at[0] = time.time()
-                    # ★本地证据闸：CD 类拒绝 → 该技能 1.3s 内不重按
-                    # （服务器明确说了没准备好，127ms 连按刷屏的根源）；
-                    # GCD 证据类（无个人 CD）被拒 → 全局闸 1.45s：
-                    # 跨技能不再撞同一个 GCD（见 REJECT_GCD_EVIDENCE_IDS）。
-                    cd_floor[sid] = time.time() + REJECT_RETRY_FLOOR
-                    if sid in REJECT_GCD_EVIDENCE_IDS:
-                        # 引导/读条占用比 GCD 长（鞭子 ~3s）→ 单独加长
-                        _gfloor = (CHANNEL_BUSY_FLOOR
-                                   if '另外一个动作' in _why else REJECT_GLOBAL_FLOOR)
-                        local_gcd_until[0] = max(local_gcd_until[0],
-                                                 time.time() + _gfloor)
-                    # 冷却类 = 真实约束 → 让 blind 退避接管（下一步会翻倍）
-                    if sid in (STAR_PRESS_ID, SWD_PRESS_ID):
-                        blind_wait[sid] = min(blind_cap[sid], blind_wait[sid] * 2)
-                        log(f'  [·] 冷却未到 → 盲按间隔 {blind_wait[sid]:.0f}s')
+                    # ★鞭笞专用：它只在全冷却 strict 分支被选中，拒绝即 GCD 残余，
+                    #   0.25s 后重试并压回单键冷却；不吃 1.3s 技能底/1.45s 全局闸。
+                    #   通道类仍走通用逻辑（另一个动作 ~3s，不能短等连按）。
+                    if sid == FILL_PRESS_ID and '另外一个动作' not in _why:
+                        _retry = time.time() + FILL_GCD_RETRY
+                        cd_floor[sid] = _retry
+                        last_press[sid] = min(last_press.get(sid, time.time()),
+                                              _retry - COOLDOWN)
+                        log(f'  [·] 鞭笞撞 GCD → {FILL_GCD_RETRY:.2f}s 后重试'
+                            '（全冷却专用，不吃 1.3s 拒绝底）')
                     else:
-                        log('  [·] 冷却类拒绝 → 记为 CD 下界证据，不计失败')
+                        if sid == 8092:
+                            mb_rejected_at[0] = time.time()
+                        # ★本地证据闸：CD 类拒绝 → 该技能 1.3s 内不重按
+                        # （服务器明确说了没准备好，127ms 连按刷屏的根源）；
+                        # GCD 证据类（无个人 CD）被拒 → 全局闸 1.45s：
+                        # 跨技能不再撞同一个 GCD（见 REJECT_GCD_EVIDENCE_IDS）。
+                        cd_floor[sid] = time.time() + REJECT_RETRY_FLOOR
+                        if sid in REJECT_GCD_EVIDENCE_IDS:
+                            # 引导/读条占用比 GCD 长（鞭子 ~3s）→ 单独加长
+                            _gfloor = (CHANNEL_BUSY_FLOOR
+                                       if '另外一个动作' in _why else REJECT_GLOBAL_FLOOR)
+                            local_gcd_until[0] = max(local_gcd_until[0],
+                                                     time.time() + _gfloor)
+                        # 冷却类 = 真实约束 → 让 blind 退避接管（下一步会翻倍）
+                        if sid in (STAR_PRESS_ID, SWD_PRESS_ID):
+                            blind_wait[sid] = min(blind_cap[sid], blind_wait[sid] * 2)
+                            log(f'  [·] 冷却未到 → 盲按间隔 {blind_wait[sid]:.0f}s')
+                        else:
+                            log('  [·] 冷却类拒绝 → 记为 CD 下界证据，不计失败')
                 else:
                     # 环境类（被打断/距离/目标/移动/资源/死亡）
                     # → **不计失败、不降频**，下一拍自然重试

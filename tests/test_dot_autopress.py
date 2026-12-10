@@ -77,7 +77,8 @@ def test_wait_when_gcd_active():
 def test_star_pressed_when_ready_and_idle():
     """星辰就绪（PBSTARCD=0）+ nxt=0 持续超 GCD → 按 9（键 9=MAB6B5=星辰实锤）。"""
     skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
-                           nxt_zero_for=da.NINE_MIN_IDLE + 0.1, star_left=0, swd_left=30)
+                           nxt_zero_for=da.NINE_MIN_IDLE + 0.1, star_left=0, swd_left=30,
+                           mb_left=5)
     assert skill == da.STAR_PRESS_ID, why
     assert '按 9' in why
 
@@ -100,7 +101,7 @@ def test_swd_bootstrap_when_no_account():
 def test_swd_on_cd_falls_to_star():
     """灭在 CD（剩 10s）→ 轮到星辰。"""
     skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
-                           nxt_zero_for=5.0, star_left=0, swd_left=10)
+                           nxt_zero_for=5.0, star_left=0, swd_left=10, mb_left=5)
     assert skill == da.STAR_PRESS_ID, why
 
 
@@ -114,7 +115,7 @@ def test_swd_priority_over_filler():
 def test_star_priority_over_filler():
     """星辰就绪时优先于填充（旧版把星辰当填充乱放=用户投诉根源）。"""
     skill, _ = da.decide(base_state(), dotsecs='172321', nxt=0,
-                         nxt_zero_for=5.0, star_left=0, swd_left=30)
+                         nxt_zero_for=5.0, star_left=0, swd_left=30, mb_left=5)
     assert skill == da.STAR_PRESS_ID
 
 
@@ -123,7 +124,7 @@ def test_filler_key0_when_all_dots_up():
     star None 已归第④层建账盲按，由 test_star_bootstrap_when_no_account 覆盖。"""
     skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
                            nxt_zero_for=da.NINE_MIN_IDLE + 0.1,
-                           star_left=30, swd_left=30)
+                           star_left=30, swd_left=30, mb_left=5)
     assert skill == da.FILL_PRESS_ID, why
     assert '按 0' in why
 
@@ -227,17 +228,17 @@ def test_key_map_matches_bindings():
     for key in ('6', '7', '8', '9', '0'):
         assert key in da.VK
 
-def test_star_readable_wins_over_swd_bootstrap():
-    """星辰可读就绪 + 灭未建账 → 星辰（可读信号优先于盲按引导，06:18 卡点回归）。"""
+def test_swd_bootstrap_wins_over_star():
+    """灭未建账时不能证明灭在 CD → 先灭 bootstrap，不越级打星辰（12-11 严格优先级）。"""
     skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
-                           nxt_zero_for=5.0, star_left=0, swd_left=None)
-    assert skill == da.STAR_PRESS_ID, why
+                           nxt_zero_for=5.0, star_left=0, swd_left=None, mb_left=5)
+    assert skill == da.SWD_PRESS_ID, why
 
 
 def test_star_bootstrap_when_no_account():
     """星辰未建账（998遮罩→None）→ 建账盲按 9（死锁根治层）。"""
     skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
-                           nxt_zero_for=5.0, star_left=None, swd_left=10)
+                           nxt_zero_for=5.0, star_left=None, swd_left=10, mb_left=5)
     assert skill == da.STAR_PRESS_ID, why
 
 
@@ -350,15 +351,16 @@ def test_idle_gate_dynamic_ready_after_gcd():
     """GCD 真结束（PBGCD==0 → idle_gate=0.4s）→ nxt=0 仅 0.5s 即可按星辰。
 
     旧固定门 1.6s：填充门值中位 1.9s / max 5.5s（latency_audit C 段）。"""
-    skill, why = da.decide(base_state(), dotsecs='172300', nxt=0,
-                           nxt_zero_for=0.5, star_left=0, idle_gate=0.4)
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=0.5, star_left=0, swd_left=10, mb_left=5,
+                           idle_gate=0.4)
     assert skill == da.STAR_PRESS_ID, why
     skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
-                           nxt_zero_for=0.5, star_left=5, swd_left=10,
+                           nxt_zero_for=0.5, star_left=5, swd_left=10, mb_left=5,
                            idle_gate=0.4)
     assert skill == da.FILL_PRESS_ID, why      # 星辰未就绪、灭在 CD → 填充
     skill, why = da.decide(base_state(), dotsecs='172300', nxt=0,
-                           nxt_zero_for=0.5, star_left=0, swd_left=0,
+                           nxt_zero_for=0.5, star_left=0, swd_left=0, mb_left=5,
                            idle_gate=0.4)
     assert skill == da.SWD_PRESS_ID, why       # 灭就绪优先于星辰（v4 顺序）
 
@@ -368,8 +370,9 @@ def test_idle_gate_fallback_when_gcd_unreadable():
     skill, why = da.decide(base_state(), dotsecs='172300', nxt=0,
                            nxt_zero_for=0.5, star_left=0, idle_gate=None)
     assert skill is None, why
-    skill, _ = da.decide(base_state(), dotsecs='172300', nxt=0,
-                         nxt_zero_for=1.7, star_left=0, idle_gate=None)
+    skill, _ = da.decide(base_state(), dotsecs='172321', nxt=0,
+                         nxt_zero_for=1.7, star_left=0, swd_left=10, mb_left=5,
+                         idle_gate=None)
     assert skill == da.STAR_PRESS_ID
 
 
@@ -445,9 +448,10 @@ def test_mb_ready_preempts_star_and_filler():
     skill, _ = da.decide(base_state(), dotsecs='172321', nxt=0,
                          nxt_zero_for=5.0, star_left=0, swd_left=10, mb_left=5)
     assert skill == da.STAR_PRESS_ID
+    # mb 不可判(None) 不能证明心爆在 CD → 星辰不插队（12-11 严格优先级）。
     skill, _ = da.decide(base_state(), dotsecs='172321', nxt=0,
                          nxt_zero_for=5.0, star_left=0, swd_left=10, mb_left=None)
-    assert skill == da.STAR_PRESS_ID
+    assert skill is None
 
 
 def test_no_switch_hint_reports_local_ready_vs_plugin():
