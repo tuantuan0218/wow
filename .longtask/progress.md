@@ -1361,3 +1361,14 @@
   再由 synth 覆盖。重新部署 pid=28940，prod_status PASS。
 - 修复后日志：心爆连续 3 次无回执触发 10s 降频（MB_STALL_AFTER=3，正常机制）。
   read_cd_globals 2.49s SLOW 告警，需观察战斗中是否持续（若持续会伪造 CD=0 矛盾）。
+
+## 2026-12-11 05:2x PBMBCD 恒000根因修复：10793 是坐骑不是心爆
+- 用户质疑「为什么别的技能能读真值但心爆不行」→ 实测 PBCASTDBG=
+  'uscs id=10793,name=条纹夜刃豹'——10793 是坐骑，不是心爆！
+- 旧代码把 10793 当心爆 ID 写入 P.mbCastT 和 PBMBFAIL，用户骑马时
+  P.mbCastT 被坐骑刷新，心爆 CD 计算被污染，PBMBCD 恒=000。
+- 本服心爆真实 ID=10945/10946（PBSLOTMAP 实证 MB@6=10946）。
+- 修复：①pb_cast_left_str 传 sid=10945（PB_CASTTS 双键取史新）；
+  ②P.mbCastT 触发列表去掉 10793；③PBMBFAIL 判定去掉 10793。
+- 部署：PixelBridge.lua 已部署到游戏目录（hash 一致），需 /reload 生效。
+  备份 tools/_bak/PixelBridge.lua.bak-20261211-052846。

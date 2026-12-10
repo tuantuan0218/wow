@@ -2113,7 +2113,7 @@ local CELLS = {
         _G.PBGCD = string.format("%03d", math.floor(g + 0.999))
       end)
       local mbv = pb_mb_cd()
-      local cl3 = pb_cast_left_str("心灵震爆")
+      local cl3 = pb_cast_left_str("心灵震爆", 10945)
       if cl3 ~= nil then mbv = cl3 end
       -- ★2026-12-07 恢复：心爆 5.5s CD（用户二次确认），mbCastT 消费端回归。
       --   到期锁 000（不回退战斗遮罩 998）；mbCastT 未记录时回退法术层。
@@ -2520,7 +2520,7 @@ f:SetScript("OnEvent", function(_, ev, ...)
         --   FAILED 的 b 参数位=明文 spellID，SavedVariables hist 已证）。
         --   消费方 cd_channel 轮询 _G.PBMBFAIL，变化即打印，一场战斗即可
         --   区分「按了没施法」的具体拒绝原因（配合 PBUIERR 文本）。
-        if sid == 8092 or sid == 8102 or sid == 8103 or sid == 10793
+        if sid == 8092 or sid == 8102 or sid == 8103
            or (sid >= 10945 and sid <= 10948) or nmF == "心灵震爆" then
           _G.PBMBFAIL_N = (_G.PBMBFAIL_N or 0) + 1
           _G.PBMBFAIL = string.format("n=%d;t=%.1f;sid=%s",
@@ -2576,9 +2576,10 @@ f:SetScript("OnEvent", function(_, ev, ...)
           end
           -- ★MB 数据源修复：P.mbCastT 原 CLEU 路径已死（PBCLUEVT=0 实证），
           --   USCS 是唯一活路。MB ids：8092/8102/8103、10945-10948、
-          --   ★10793（2026-12-07 实弹 PBCASTDBG 实证的本服施法 id）；
+          --   ★10793 已排除（2026-12-11 PBCASTDBG 实证=坐骑条纹夜刃豹，非心爆！
+          --   旧注释误当心爆 id，导致 P.mbCastT 被坐骑刷新、PBMBCD 恒 000）；
           --   名字兜底：nm=="心灵震爆"（防未来再出新 rank id）。
-          if sid == 8092 or sid == 8102 or sid == 8103 or sid == 10793 or
+          if sid == 8092 or sid == 8102 or sid == 8103 or
              (sid >= 10945 and sid <= 10948) or nm == "心灵震爆" then
             P.mbCastT = GetTime()
           end
