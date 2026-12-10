@@ -1270,3 +1270,22 @@
 - **维护期 prod_status 口径**：05:1x 实测 FAIL（bp_tape/cd_channel 产物不新鲜 +
   uncensor byte=None）为**预期红**——游戏关服后无新读点/无内存真值，不算产线故障；
   开服重进世界后需转 PASS 全绿才算结案。
+
+## 2026-12-11 00:4x 开服验收准备 + keeper「不补buff」根因修复
+- 开服准备：launch_uncensor_suspended 拉起 Wow pid=31060（pin=37576，truth byte=0/slots=0，
+  resume 后 26ms 开写）；动态 pbread 实证 PBRVER=v10.7-why + PBMBCD/PBSTARCD/PBSWDCD='000'
+  可读 + BPState 活值（进世界）。旧样本已备份后重拉 latency_probe pid=8724
+  （-w 7200 --pid 31060，日志实证 [latency] pid=31060 采样 7200.0s，旧实例按
+  Name=python.exe 过滤确认不存在——pwsh 自匹配 16484 是检查命令自身，非旧 probe）。
+- **「不补buff」根因实锤与修复（用户 00:4x 报）**：_prod_logs/keeper.log 00:36:25→00:39:16，
+  心灵之火 T0→T2 全链路 170s，中间 ~15 连「frd=1 当前目标友善——本轮跳过」。
+  心灵之火是纯自身 buff（目标是谁都落在自己身上），被 12-08 的友善目标门误伤——
+  门本意是治「神圣之灵/韧/暗影防护落在友方目标身上」的连败，不该约束心火。
+- 修法：buff_keeper.py 新增 _FRD_GATE = {2791,19852,976}，frd 门只约束这三个
+  会落在目标身上的单体友善 buff；8914 心火豁免。新增 tests/test_buff_keeper.py 3 例
+  （门覆盖/心火豁免/成员都是真实 buff id）。pytest 184 全绿（原 181 + 3）。
+- 部署：旧 keeper 26100 → taskkill；日志先备份 keeper.log.bak-20261211-004807
+  → 新 keeper pid=25868（00:48:09 start hwnd=0xe260a6e pid=31060，数据源 probe，
+  当时四 buff 全在身所以静默——符合预期）。probe state fresh+healthy 实测 0.4s 新鲜。
+- 验收注意：frd 门豁免的实证要等下一场「目标友善+心火缺失」场景（用户战斗中
+  目标切自己/友方时心火应立即补，不再 170s）。
