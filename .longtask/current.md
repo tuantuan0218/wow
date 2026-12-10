@@ -1,6 +1,6 @@
 # 当前长程任务：71309 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v3.2，2026-12-10 05:1x：CD 真值/优先级补丁已部署并提交，游戏关服维护，等开服战斗验收）。
+> 快照式 current.md（v3.3，2026-12-11 02:0x：GCD 尾巴预按已部署，单实例 pid=19548，等下一场实弹验收）。
 > 单活节=本文件全部；历史见 `.longtask/archive/` 与 progress.md——旧节指令一概作废。
 > 专项文档：反和谐最新证据见 progress.md「01:5x-03:5x 71346 首读竞速修复」。
 
@@ -8,7 +8,16 @@
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-10 04:4x：PBMBCD 优先级补丁已部署；等最终战斗验收）
+## 当前状态（2026-12-11 02:0x：GCD 尾巴预按已部署；盲按率与预按效果待下场实弹）
+- **GCD 尾巴预按（用户定案：GCD 结束前就应按键，翻页延迟藏进 GCD）**：
+  dot_autopress 新增 `PREQUEUE_WINDOW=0.30`；本地 GCD 闸到最后 0.30s 内
+  放行一次（`prequeue_open`），资格门=无个人 CD 或个人 CD 已归零
+  （`prequeue_eligible`；心爆 mb=0，星辰/灭 left=0，DoT/填充恒可）。
+  预按被拒不惩罚、不翻盲按退避、不污染 CD 下界样本；重按钉回原 GCD 到期点
+  （`prequeue_reject_floor` + `last_press` 压回），通道类拒绝保持原推闸。
+  吞键早退在成功回执分支之后（0.5s 余量），防 pending 挂满拖慢重按。
+  成功回执后新 GCD 从原到期点起算（`_gate_base`），否则下一轮预按窗整窗落进真 GCD。
+  pytest 190 绿；单实例 pid=19548；prod_status PASS 全绿。
 - **客户端今晨 9:00 更新 71309→71346**（Wow.exe FileVersion 实测），全部硬编码偏移失效
   → pin SKIP + L=None 全链 no_game → 一键宏 18h 按 0 次。已全部重标定修复：
 - **反和谐首读竞速修复（2026-12-10 03:5x 定案）**：用户实测重登/普通冷启动仍和谐，
@@ -76,14 +85,13 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
    不算产线故障；开服重进世界后需转 PASS 全绿，才算结案。
 
 ## 下一条具体行动
-0. 反和谐：用户看尸体/亡灵模型确认；恢复后 `python tools/uncensor_watch.py --confirm 42308`。
-   以后启动游戏一律 `python -X utf8 tools/launch_uncensor_suspended.py`，不要只靠
-   watcher/普通 launch_game_safe。仍和谐则保图+保留本链路，只查第二层机制。
-1. 用户打一场（痛手动、保持 Wow 前台）→ 分段 `latency_audit` + 数 `[不切]` 行
+0. 用户下一场战斗后：分段审计 `dot_autopress_20261211_005742_segment.log` 同级新段，
+   查 [PRE] 行与 [PRESS]/[拒] 间隔（期望 ~0.3s 内到期重按，而非 +0.9s）；
+   若预按被拒/吞键占比高 → 收窄 PREQUEUE_WINDOW；若预按成功 → 观察盲按率下降。
+1. 反和谐：用户看尸体/亡灵模型确认；恢复后 `python tools/uncensor_watch.py --confirm 31060`。
+   以后启动游戏一律 `python -X utf8 tools/launch_uncensor_suspended.py`。
 2. 仍慢则按 `[不切]`/拒绝文本定位（勿盲调本地闸）；达标后 prod_status+verify 并 commit
-3. 反和谐视觉恢复后 --confirm；若仍异常先问清失效对象，不再要求额外重登
-4. 开服后：游戏一律用 `launch_uncensor_suspended.py` 拉起 → 动态 pid 验
-   `PBRVER=v10.7-why` + `PBMBCD/PBSTARCD/PBSWDCD` 可读 → 再打验收战
+3. keeper 心火豁免的前台复现仍欠：挂友善目标+删心火，frd=1 下 ≤15s 补上并贴日志行。
 
 ## 验收方法
 - 例行：pytest 181 绿 / preflight 绿 / prod_status PASS / verify-longtask exit 0

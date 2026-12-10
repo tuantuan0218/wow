@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """dot_autopress.py — 战斗中自动施放 DoT/心爆：完全跟随 PBRotate 的 nxt 决策。
 
 ══ 口径（2026-12-04 增量92，用户定案；2026-12-10 追加优先级例外）══
@@ -141,6 +141,13 @@ COOLDOWN = 1.2         # 单键最小间隔（<GCD，实际节奏由 nxt 变化�
 #   不重按（痛无个人 CD，其拒绝即全局 GCD 证据）。全部来源=本地日志
 #   事实，零游戏 API，战斗中可靠（SUCCEEDED 回执账已实证可用）。
 LOCAL_GCD_AFTER_OK = 1.75   # 成功回执（按压时刻 pts）→ 全局闸到 pts+此值
+# ★2026-12-11 GCD 尾巴预按（用户定案：GCD 结束前就应按键，翻页延迟藏进 GCD）。
+#   本地 GCD 闸到最后 PREQUEUE_WINDOW 内放行一次（prequeue_open 守门，
+#   同一 GCD 只预按一次）；被拒则不再吃 1.3/1.45s 惩罚，重按钉在
+#   原 GCD 到期点（prequeue_reject_floor）——「预按一次 + 到期一次」。
+#   提前量控制在几百 ms：实测按→回执 128-396ms，早过这个窗口只会白拒
+#   （00:58:47 星辰提前 2s 按被拒实锤）。
+PREQUEUE_WINDOW = 0.30      # 本地 GCD 截止前 N 秒进入预按窗口
 REJECT_RETRY_FLOOR = 1.3    # CD 类拒绝 → 该技能重按下限（后移 1.3s）
 REJECT_GLOBAL_FLOOR = 1.45  # GCD 证据类拒绝 → 全局闸后移（见下）
 # ★GCD 证据类技能（2026-12-09 修后二战实测：盲按率仍 63.7%，痛 88%——
@@ -310,15 +317,62 @@ def gcd_blocked(skill, gcd_left):
     return bool(skill) and isinstance(gcd_left, int) and gcd_left > 0
 
 
-def press_gated(skill, now, cd_floor, local_gcd_until):
+def prequeue_open(now, local_gcd_until, prequeued_gcd_until):
+    """★GCD 尾巴预按窗（纯函数）：
+    local_gcd_until 在未来且进入最后 PREQUEUE_WINDOW，且本 GCD 尚未预按过
+    → 放行一次（把按键/翻页延迟藏进 GCD 尾巴）。返回 bool。"""
+    return (isinstance(local_gcd_until, (int, float))
+            and local_gcd_until > now
+            and now >= local_gcd_until - PREQUEUE_WINDOW
+            and prequeued_gcd_until < local_gcd_until)
+
+
+def press_gated(skill, now, cd_floor, local_gcd_until, prequeued_gcd_until=0.0,
+                allow_prequeue=False):
     """★本地证据闸（纯函数，可单测）：
     · 任意成功施法回执后 LOCAL_GCD_AFTER_OK 内不按任何键（该施法开了 GCD）；
+      ★例外：GCD 尾巴 PREQUEUE_WINDOW 内允许一次预按（allow_prequeue=True
+      且 prequeue_open）；个人 CD 闸（cd_floor）永远先于预按窗，防止把
+      心爆/星辰/灭的个人 CD 当成 GCD 尾巴提前放行。
     · CD 类拒绝后 REJECT_RETRY_FLOOR 内不按该技能（服务器明确说了没准备好）。
     证据全部来自本地日志事实（账上账/回执增量/UIERR 文本），零战斗中被
     封锁的 API。无证据时（cd_floor 空、local_gcd_until 过去）恒放行。"""
-    if now < local_gcd_until:
+    if now < cd_floor.get(skill, 0.0):
         return True
-    return now < cd_floor.get(skill, 0.0)
+    if now < local_gcd_until:
+        return not (allow_prequeue and prequeue_open(
+            now, local_gcd_until, prequeued_gcd_until))
+    return False
+
+
+def prequeue_eligible(skill, star_left=None, swd_left=None, mb_left=None):
+    """★预按资格（纯函数）：只有「无个人 CD」或「个人 CD 已归零」的技能
+    才允许进 GCD 尾巴预按窗；其余技能等闸到期后正常按。
+    · DoT/填充（2944/15286/FILL）：无个人 CD，恒可预按；
+    · 心爆 8092：仅 mb_left==0；星辰/灭：仅 left==0（≤2 的就绪阈值太粗）。"""
+    if skill in REJECT_GCD_EVIDENCE_IDS:
+        return True
+    if skill == 8092:
+        return mb_left == 0
+    if skill == STAR_PRESS_ID:
+        return star_left == 0
+    if skill == SWD_PRESS_ID:
+        return swd_left == 0
+    return False
+
+
+def prequeue_reject_floor(gcd_due, now):
+    """★预按被拒后的重按下限（纯函数）：钉回原 GCD 到期点，不追加 1.3/1.45s。
+    gcd_due 无效/已在过去 → now（立即到期重试，由下一拍决定）。"""
+    if not isinstance(gcd_due, (int, float)) or gcd_due <= now:
+        return now
+    return float(gcd_due)
+
+
+def prequeue_pin_applies(preq_info, why):
+    """★预按拒是否走「钉回 GCD 到期点」例外（纯函数）。
+    通道类拒绝（另外一个动作=鞭子引导 ~3s）不吃例外，保持原推闸逻辑。"""
+    return bool(preq_info) and '另外一个动作' not in (why or '')
 
 
 def mb_cd_floor(pts, mb_learn):
@@ -635,6 +689,7 @@ def main():
     fg_logged = [False]           # 前台跳过提示去重（02:34:15-22 刷屏修复）
     # ★本地证据 GCD 闸（2026-12-09）：全局闸截止墙钟 + 各技能重按下限。
     local_gcd_until = [0.0]       # 任意成功回执后 pts+LOCAL_GCD_AFTER_OK
+    prequeued_gcd_until = [0.0]   # ★GCD 尾巴预按：已预按过的那轮 GCD 截止（防多次）
     cd_floor = {}                 # sid → CD 类拒绝后的重按下限墙钟
     last_noswitch = None          # [不切] 仪器行去抖（同态不刷，变化再打）
     # ★CD 真值推断层：最近一次真实导出 + 时间戳（infer_cd_left 用）。
@@ -747,6 +802,14 @@ def main():
         trio = parse_dotsecs(dotsecs or '')
         for sid in list(pending):
             pts, seg, rcpt = pending[sid]
+            # ★prequeue 预按元数据：被拒/吞键后冷却记账压回 GCD 到期点，
+            #   让「到期一次」真能落在到期点，而不是被 COOLDOWN 拖到 +0.9s。
+            _preq_info = (rcpt[2] if isinstance(rcpt, tuple) and len(rcpt) > 2
+                          and isinstance(rcpt[2], dict) and rcpt[2].get('preq')
+                          else None)
+            # ★预按成功后新 GCD 从原到期点起算（不是预按时刻 pts），
+            #   否则下一轮预按窗整窗落在真 GCD 里，每轮 3 按全废。
+            _gate_base = (_preq_info['gcd_due'] if _preq_info else pts)
             # ★超时窗口按 seg 区分：DoT = VERIFY_SEC（有 [OK] 早退路径，不受影响）；
             #   心爆 seg=-1 没有账可早退，若用 3.0s 会把 GCD 1.5s 的节奏压成 3s
             #   （插件每个 GCD 都点名 8092，白白浪费一半输出）。用 1.8s 刚好
@@ -764,7 +827,7 @@ def main():
                 log(f'  [OK] {SKILL_KEY[sid][1]} 已上账 {trio[seg]}s')
                 fail_streak[0] = 0        # 能上账 = 按键链路正常
                 local_gcd_until[0] = max(local_gcd_until[0],
-                                         pts + LOCAL_GCD_AFTER_OK)
+                                         _gate_base + LOCAL_GCD_AFTER_OK)
                 del pending[sid]
             elif (sid == STAR_PRESS_ID and star_left is not None
                   and isinstance(rcpt, tuple) and rcpt[0] == 's'
@@ -772,7 +835,7 @@ def main():
                 # ★星辰回执：PBSTARCD 跳涨（施法前 ≤2s → 施法后 ≈30）
                 log(f'  [OK] 星辰碎片 回执（剩 {star_left:.0f}s）')
                 local_gcd_until[0] = max(local_gcd_until[0],
-                                         pts + LOCAL_GCD_AFTER_OK)
+                                         _gate_base + LOCAL_GCD_AFTER_OK)
                 del pending[sid]
             elif (sid == SWD_PRESS_ID and swd_left is not None
                   and isinstance(rcpt, tuple) and rcpt[0] == 'w'
@@ -781,7 +844,7 @@ def main():
                 log(f'  [OK] 暗言术：灭 回执（剩 {swd_left:.0f}s）')
                 fail_streak[0] = 0
                 local_gcd_until[0] = max(local_gcd_until[0],
-                                         pts + LOCAL_GCD_AFTER_OK)
+                                         _gate_base + LOCAL_GCD_AFTER_OK)
                 del pending[sid]
             elif (sid == SWD_PRESS_ID and swd_left is not None
                   and rcpt is None):
@@ -792,7 +855,7 @@ def main():
                 fail_streak[0] = 0
                 blind_wait[SWD_PRESS_ID] = 5.0   # 建账成功 → 退避复位
                 local_gcd_until[0] = max(local_gcd_until[0],
-                                         pts + LOCAL_GCD_AFTER_OK)
+                                         _gate_base + LOCAL_GCD_AFTER_OK)
                 del pending[sid]
             elif (sid == STAR_PRESS_ID and star_left is not None
                   and rcpt is None):
@@ -800,7 +863,7 @@ def main():
                 log(f'  [OK] 星辰碎片 账已建立（剩 {star_left:.0f}s）')
                 blind_wait[STAR_PRESS_ID] = 5.0   # 建账成功 → 退避复位
                 local_gcd_until[0] = max(local_gcd_until[0],
-                                         pts + LOCAL_GCD_AFTER_OK)
+                                         _gate_base + LOCAL_GCD_AFTER_OK)
                 del pending[sid]
 
             elif (sid == 8092 and mbcast is not None
@@ -812,11 +875,23 @@ def main():
                 fail_streak[0] = 0
                 mb_fail_streak[0] = 0
                 local_gcd_until[0] = max(local_gcd_until[0],
-                                         pts + LOCAL_GCD_AFTER_OK)
+                                         _gate_base + LOCAL_GCD_AFTER_OK)
                 # ★个人 CD 闸：压满学习 CD，插件 mb 账滞后时不再每 1.5s 空按
-                _mfl = mb_cd_floor(pts, mb_learn)
+                _mfl = mb_cd_floor(_gate_base, mb_learn)
                 if _mfl > cd_floor.get(8092, 0.0):
                     cd_floor[8092] = _mfl
+                del pending[sid]
+            # ★prequeue 吞键早退（必须在所有成功回执分支之后）：
+            #   GCD 吐键不产生 UIERR 也不产生回执，不能挂满窗口把到期重按
+            #   拖到 +1.5s；也不计 fail_streak。0.5s 余量盖住慢回执尾部。
+            elif (_preq_info and time.time() > _preq_info.get('gcd_due', 0.0) + 0.5
+                  and not reject_reason(SKILL_KEY[sid][1], rcpt, uierr_n,
+                                        uierr_msg, mbfail_n, mbfail_sid)):
+                _due = prequeue_reject_floor(_preq_info.get('gcd_due'), time.time())
+                cd_floor[sid] = _due
+                last_press[sid] = min(last_press.get(sid, time.time()),
+                                      _due - COOLDOWN)
+                log('  [·] 预按无回执（可能被吞）→ 到期放行，冷却记账压回')
                 del pending[sid]
             elif reject_reason(SKILL_KEY[sid][1], rcpt, uierr_n, uierr_msg,
                                mbfail_n, mbfail_sid):
@@ -832,7 +907,16 @@ def main():
                                      mbfail_n, mbfail_sid)
                 _waited = (time.time() - pts) * 1000.0
                 log(f'  [拒] {SKILL_KEY[sid][1]} 按后 {_waited:.0f}ms 被拒（早退）：{_why}')
-                if is_cd_rejection(_why):
+                # ★prequeue：GCD 类预按被拒=「我按早了」，重按钉回原 GCD 到期点，
+                #   不计 CD 证据、不翻盲按退避、不污染 mb_rejected_at；
+                #   通道类（另外一个动作）不吃这个例外，保持原逻辑。
+                if prequeue_pin_applies(_preq_info, _why):
+                    _due = prequeue_reject_floor(_preq_info.get('gcd_due'), time.time())
+                    cd_floor[sid] = _due
+                    last_press[sid] = min(last_press.get(sid, time.time()),
+                                          _due - COOLDOWN)
+                    log('  [·] 预按被拒（按早了）→ 重按钉回 GCD 到期点')
+                elif is_cd_rejection(_why):
                     if sid == 8092:
                         mb_rejected_at[0] = time.time()
                     # ★本地证据闸：CD 类拒绝 → 该技能 1.3s 内不重按
@@ -974,9 +1058,20 @@ def main():
         # ★本地证据闸（2026-12-09）：成功回执后 1.75s 全局不按；CD 类拒绝后
         #   1.3s 该技能不重按。战斗中 PBGCD 不可靠（CLEU 机密 → gcdUntil
         #   停更），本地事实是唯一可靠闸。闸激活时用独立 reason（去抖后
-        #   只打一行），不复盖后续点名行。
+        #   ★2026-12-11：GCD 尾巴 PREQUEUE_WINDOW 内放行一次预按（用户定案：
+        #   翻页延迟藏进 GCD；被拒不惩罚，重按钉回 GCD 到期点）。资格门：
+        #   无个人 CD / 个人 CD 已归零才允许预按（prequeue_eligible）。
+        _prequeue = bool(skill) and prequeue_eligible(
+            skill, star_left=star_dec, swd_left=swd_dec, mb_left=mbcd_dec
+        ) and prequeue_open(time.time(), local_gcd_until[0],
+                            prequeued_gcd_until[0])
+        # 个人 CD 闸先于预按窗：cd_floor 未到期绝不标 prequeue（否则 diag 会
+        #   把一次普通 CD 拒绝误当「按早了」，把重按钉到过期点）。
+        if _prequeue and time.time() < cd_floor.get(skill, 0.0):
+            _prequeue = False
         if skill and press_gated(skill, time.time(), cd_floor,
-                                 local_gcd_until[0]):
+                                 local_gcd_until[0], prequeued_gcd_until[0],
+                                 allow_prequeue=_prequeue):
             _why = (f'本地GCD闸（成功回执后 {LOCAL_GCD_AFTER_OK}s / '
                     f'拒绝重按底 {REJECT_RETRY_FLOOR}s）→ 等')
             _sig = re.sub(r'[0-9.]+', 'N', _why)
@@ -1000,8 +1095,12 @@ def main():
                 continue
             key, name, seg = SKILL_KEY[skill]
             # 回执快照：心爆记 PBRMBCAST、星辰记 PBSTARCD（施法前值）
-            # 第三元素 = 诊断快照（UIERR/MBFAIL 计数），供 reject_reason 算增量
+            # 第三元素 = 诊断快照（UIERR/MBFAIL 计数），供 reject_reason 算增量；
+            #   ★prequeue 预按记 gcd_due，被拒后重按钉回 GCD 到期点（不吃 1.3s）。
             _diag_snap = {'uierr_n': uierr_n, 'mbfail_n': mbfail_n}
+            if _prequeue:
+                _diag_snap['preq'] = True
+                _diag_snap['gcd_due'] = local_gcd_until[0]
             rcpt = None
             # ★2026-12-08：每个技能都要带 diag 快照，否则「拒绝早退」只对
             #   m/s/w 三种生效，DoT 族（589/2944/15286，历史落空 154 次 ×
@@ -1031,6 +1130,12 @@ def main():
                 presses += 1
                 last_press[skill] = time.time()
                 fg_logged[0] = False
+                if _prequeue:
+                    # ★同一 GCD 只预按一次：登记本轮 GCD 截止，直到下一轮 GCD
+                    #   才重新开窗。即使被拒也不重复预按。
+                    prequeued_gcd_until[0] = local_gcd_until[0]
+                    log(f'  [PRE] GCD 尾巴预按 {key}（{name}，'
+                        f'剩 {(local_gcd_until[0]-time.time())*1000:.0f}ms）')
                 log(f'  [PRESS] #{presses} 按 {key}（{name}）')
                 log_press(key, skill, nxt, why)
                 # ★无条件登记 pending（含心爆/星辰）：nxt 不随按键即时变化，

@@ -1289,3 +1289,21 @@
   当时四 buff 全在身所以静默——符合预期）。probe state fresh+healthy 实测 0.4s 新鲜。
 - 验收注意：frd 门豁免的实证要等下一场「目标友善+心火缺失」场景（用户战斗中
   目标切自己/友方时心火应立即补，不再 170s）。
+
+## 2026-12-11 02:0x GCD 尾巴预按（用户定案：GCD 结束前就应按键）
+- 用户令「继续优化决策层，GCD 结束前就应该按键，因为是翻页的」。设计按 advisory 收敛：
+  预按=同一 GCD 有界一次，不是整场放开本地闸；资格门=无个人 CD 或个人 CD 已归零
+  （2944/15286/FILL 恒可，8092 仅 mb_left==0，星辰/灭仅 left==0）。
+- dot_autopress 新增：PREQUEUE_WINDOW=0.30 / prequeue_open / prequeue_eligible /
+  prequeue_reject_floor / prequeue_pin_applies（通道类拒绝不钉回）；
+  press_gated 增加 allow_prequeue 且个人 CD 闸永远先于预按窗。
+- 失败路径治理：预按被拒 → cd_floor=原 GCD 到期点 + last_press[sid]=min(..., due-COOLDOWN)
+  （否则 COOLDOWN=1.2s 会把到期重按拖到 +0.9s）；盲按退避/mb_rejected_at 不更新；
+  通道类（另外一个动作）保持原 +1.3s/推闸。吞键早退=now>gcd_due+0.5 且无 UIERR/MBFAIL
+  增量 → 结案放行 + 冷却记账压回；分支在所有成功回执之后，防慢回执误判。
+- 成功闸锚点：_gate_base=preq ? rcpt[2]['gcd_due'] : pts；6 处成功分支
+  local_gcd_until 与 mb_cd_floor 消费 _gate_base，否则下一轮预按窗整窗落进真 GCD。
+- 验证：pytest 190 绿（新增 tests/test_dot_autopress_prequeue.py 8 项）；py_compile 0。
+  部署：dot_autopress 29148→41416→19548（日志先备份 dot_autopress.log.bak-20261211-020135）；
+  --dry -w 12 自查 exit 0、0 按、无循环按压；活实例 prod_status PASS 全绿。
+- 待下一场实弹验收：[PRE] 行之后 ~0.3s 内出现 [PRESS]=钉回生效；若 +0.9s=COOLDOWN 未压回回归。
