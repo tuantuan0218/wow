@@ -163,6 +163,7 @@ REJECT_RETRY_FLOOR = 1.3    # CD 类拒绝 → 该技能重按下限（后移 1.
 #   连续 CD 类拒绝 → 退避 2s 起步、逐次翻倍、封顶 10s；收到 [OK] 回执立即清零。
 REJECT_BACKOFF_START = 2.0   # 首次 CD 类拒绝后的退避起点
 REJECT_BACKOFF_CAP = 10.0    # 退避封顶
+REJECT_STREAK_RESET = 30.0   # 距上次同技能 CD 拒绝超过此秒数 → 重新计连续次数
 REJECT_GLOBAL_FLOOR = 1.45  # GCD 证据类拒绝 → 全局闸后移（见下）
 # ★GCD 证据类技能（2026-12-09 修后二战实测：盲按率仍 63.7%，痛 88%——
 #   GCD 起点多为观测不到的施法（鞭子/keeper/手动），各技能各自 1.3s 循环
@@ -637,6 +638,18 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
     return nx, f'插件点名 {name}({nx}) → 按 {key}{tail}'
 
 
+def next_reject_backoff(streak, last, sid, now):
+    """★连续 CD 拒绝的下一档退避（纯函数）：2s 起步翻倍封顶 10s。
+    距上次同技能拒绝 >30s 重新计连续，避免跨 GCD/跨场次累计。"""
+    prev = last.get(sid)
+    n = 1 if prev is None or now - prev > REJECT_STREAK_RESET \
+        else streak.get(sid, 0) + 1
+    streak[sid] = n
+    last[sid] = now
+    return n, min(REJECT_BACKOFF_CAP,
+                  REJECT_BACKOFF_START * (2 ** (n - 1)))
+
+
 def clear_reject_backoff(streak, backoff, sid):
     """★[OK] 回执后清零拒绝退避：退避只防矛盾时空按，成功即退回插件真值。"""
     streak.pop(sid, None)
@@ -734,6 +747,7 @@ def main():
     # ★2026-12-11 拒绝回写退避：每技能连续 CD 类拒绝计数 + 退避截止墙钟。
     #   收到 [OK] 回执立即清零（退避只防矛盾时空按，不吞正常节奏）。
     reject_streak = {}            # sid → 连续 CD 类拒绝次数
+    reject_last = {}              # sid → 上次 CD 类拒绝墙钟（30s 连续窗）
     reject_backoff = {}           # sid → 退避截止墙钟（拒推定 CD 的依据）
     swd_stall_until = [0.0]       # ★灭降频：连续无回执 → 暂停盲按引导
     swd_fail_streak = [0]         # 连续按 [ 无回执次数
@@ -1037,30 +1051,37 @@ def main():
                     else:
                         if sid == 8092:
                             mb_rejected_at[0] = time.time()
-                        # ★2026-12-11 拒绝回写退避：连续 CD 类拒绝 → 递进退避
-                        #   2s 起步、逐次翻倍、封顶 10s；收到 [OK] 立即清零。
-                        #   同时写 reject_backoff 让合成 CD 顶掉插件假就绪读数。
-                        _streak = reject_streak.get(sid, 0) + 1
-                        reject_streak[sid] = _streak
-                        _wait = min(REJECT_BACKOFF_CAP,
-                                    REJECT_BACKOFF_START * (2 ** (_streak - 1)))
-                        _now = time.time()
-                        _floor = _now + _wait
-                        cd_floor[sid] = _floor
-                        reject_backoff[sid] = _floor
-                        log(f'  [·] {SKILL_KEY[sid][1]} 连续 CD 拒绝 {_streak} 次'
-                            f' → 退避 {_wait:.0f}s（拒推定 CD 顶掉插件读数）')
-                        # GCD 证据类（无个人 CD）被拒 → 全局闸后移：
-                        # 跨技能不再撞同一个 GCD（见 REJECT_GCD_EVIDENCE_IDS）。
-                        if sid in REJECT_GCD_EVIDENCE_IDS:
-                            _gfloor = (CHANNEL_BUSY_FLOOR
-                                       if '另外一个动作' in _why else REJECT_GLOBAL_FLOOR)
+                        # ★鞭笞通道忙无回执可清零：保持旧通道推闸，不进递进退避，
+                        #   否则连续 4 次后 cd_floor 钉死 10s，填充整场报废。
+                        if sid == FILL_PRESS_ID and '另外一个动作' in _why:
+                            _now = time.time()
+                            cd_floor[sid] = _now + REJECT_RETRY_FLOOR
                             local_gcd_until[0] = max(local_gcd_until[0],
-                                                     _now + _gfloor)
-                        # 冷却类 = 真实约束 → 让 blind 退避接管（下一步会翻倍）
-                        if sid in (STAR_PRESS_ID, SWD_PRESS_ID):
-                            blind_wait[sid] = min(blind_cap[sid], blind_wait[sid] * 2)
-                            log(f'  [·] 冷却未到 → 盲按间隔 {blind_wait[sid]:.0f}s')
+                                                     _now + CHANNEL_BUSY_FLOOR)
+                            log('  [·] 鞭笞通道忙 → 保留通道推闸，不进递进退避')
+                        else:
+                            # ★2026-12-11 拒绝回写退避：连续 CD 类拒绝 → 递进退避
+                            #   2s 起步、逐次翻倍、封顶 10s；收到 [OK] 立即清零。
+                            #   同时写 reject_backoff 让合成 CD 顶掉插件假就绪读数。
+                            _now = time.time()
+                            _streak, _wait = next_reject_backoff(
+                                reject_streak, reject_last, sid, _now)
+                            _floor = _now + _wait
+                            cd_floor[sid] = _floor
+                            reject_backoff[sid] = _floor
+                            log(f'  [·] {SKILL_KEY[sid][1]} 连续 CD 拒绝 {_streak} 次'
+                                f' → 退避 {_wait:.0f}s（拒推定 CD 顶掉插件读数）')
+                            # GCD 证据类（无个人 CD）被拒 → 全局闸后移：
+                            # 跨技能不再撞同一个 GCD（见 REJECT_GCD_EVIDENCE_IDS）。
+                            if sid in REJECT_GCD_EVIDENCE_IDS:
+                                _gfloor = (CHANNEL_BUSY_FLOOR
+                                           if '另外一个动作' in _why else REJECT_GLOBAL_FLOOR)
+                                local_gcd_until[0] = max(local_gcd_until[0],
+                                                         _now + _gfloor)
+                            # 冷却类 = 真实约束 → 让 blind 退避接管（下一步会翻倍）
+                            if sid in (STAR_PRESS_ID, SWD_PRESS_ID):
+                                blind_wait[sid] = min(blind_cap[sid], blind_wait[sid] * 2)
+                                log(f'  [·] 冷却未到 → 盲按间隔 {blind_wait[sid]:.0f}s')
                 else:
                     # 环境类（被打断/距离/目标/移动/资源/死亡）
                     # → **不计失败、不降频**，下一拍自然重试
@@ -1109,11 +1130,9 @@ def main():
                         if is_cd_rejection(_why):
                             mb_rejected_at[0] = time.time()
                             # ★2026-12-11 拒绝回写退避（同 pending 循环）。
-                            _streak = reject_streak.get(8092, 0) + 1
-                            reject_streak[8092] = _streak
-                            _wait = min(REJECT_BACKOFF_CAP,
-                                        REJECT_BACKOFF_START * (2 ** (_streak - 1)))
                             _now = time.time()
+                            _streak, _wait = next_reject_backoff(
+                                reject_streak, reject_last, 8092, _now)
                             cd_floor[8092] = _now + _wait
                             reject_backoff[8092] = _now + _wait
                             log(f'  [·] 心灵震爆 连续 CD 拒绝 {_streak} 次'

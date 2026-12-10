@@ -12,16 +12,22 @@ import dot_autopress as da
 
 
 def test_reject_backoff_progressive_and_capped():
-    """连续 CD 类拒绝：2s 起步、逐次翻倍、封顶 10s。"""
+    """连续 CD 类拒绝：2s 起步、逐次翻倍、封顶 10s；30s 空窗重新计次。"""
+    streak, last = {}, {}
+    seq = []
     now = 100.0
-    waits = []
-    for _ in range(1, 6):
-        w = min(da.REJECT_BACKOFF_CAP,
-                da.REJECT_BACKOFF_START * (2 ** (_ - 1)))
-        waits.append(w)
-    assert waits[:3] == [2.0, 4.0, 8.0]
-    assert waits[3] == 10.0
-    assert waits[4] == 10.0      # 封顶
+    for _ in range(5):
+        now += 1.0
+        n, w = da.next_reject_backoff(streak, last, 8092, now)
+        seq.append((n, w))
+    assert seq[0] == (1, 2.0)
+    assert seq[1] == (2, 4.0)
+    assert seq[2] == (3, 8.0)
+    assert seq[3] == (4, 10.0)
+    assert seq[4] == (5, 10.0)
+    # 30s 空窗 → 重新计次（不跨 GCD/场次累计）
+    n, w = da.next_reject_backoff(streak, last, 8092, now + 31.0)
+    assert n == 1 and w == 2.0
 
 
 def test_synth_cd_overrides_plugin_ready():
