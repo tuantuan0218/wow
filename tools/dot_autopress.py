@@ -154,9 +154,9 @@ FILL_GCD_RETRY = 0.25
 # ★传感器坏点降级：战斗中 CD 值连续 None 超 60s → 按「传感器不可用」放行
 #   星辰/鞭笞（不谎称在 CD），防止灭/心爆建账失败把整场填充永久锁死。
 CD_SENSOR_DEGRADE_AFTER = 60.0
-# ★鞭笞免 idle_gate 只限 DoT 剩余 >0.5s：PBRotate 只在 DoT 过期才点名，
-#   0.5s 内到期的窗口仍走原 0.4s 门，避免鞭笞抢在刷新点名前按出。
-FILL_DOT_GUARD = 0.5
+# ★鞭笞免 idle_gate 只限「近窗安全」：DoT 剩余 >1s（整秒桶，1s 内到期
+#   仍走原 0.4s 门，避免鞭笞抢在插件过期点名前按出）；心爆剩余 >1s。
+FILL_DOT_GUARD = 1
 REJECT_RETRY_FLOOR = 1.3    # CD 类拒绝 → 该技能重按下限（后移 1.3s）
 REJECT_GLOBAL_FLOOR = 1.45  # GCD 证据类拒绝 → 全局闸后移（见下）
 # ★GCD 证据类技能（2026-12-09 修后二战实测：盲按率仍 63.7%，痛 88%——
@@ -559,7 +559,7 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
         all_dots_up = trio[0] > 0 and dp_ve_up
         _gate = idle_gate if idle_gate is not None else NINE_MIN_IDLE
         # ★鞭笞回切不等额外 idle_gate：所有高优先级技能都已证明不可用，
-        #   立即进入本地 GCD 闸/到期按压；DoT 剩余 ≤0.5s 时仍走原门。
+        #   立即进入本地 GCD 闸/到期按压；DoT/心爆 ≤1s 内到期的近窗仍走原门。
         _fill_gate_ok = min(trio[1], trio[2]) > FILL_DOT_GUARD or nxt_zero_for >= _gate
         if all_dots_up and mb_fill_unavailable and swd_unavailable and star_unavailable and _fill_gate_ok:
             _mb_txt = f'{mb_left:.0f}s' if mb_left is not None else '未建账'

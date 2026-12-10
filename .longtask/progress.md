@@ -1328,3 +1328,9 @@
   「传感器不可用」放行星辰/鞭笞（不谎称 CD），恢复可读复位。星辰建账失败
   不再把填充整场锁死。降级 reason 打「未建账/传感器降级」，不打 Nones。
 - pytest 194 绿；dot_autopress 33836→新实例；日志备份 dot_autopress.log.bak-20261211-0333xx。
+
+## 2026-12-11 03:4x 鞭笞免门守卫纠偏（修假保护）
+- 纠偏：FILL_DOT_GUARD 由 0.5 改为 1。0.5 在整秒桶+all_dots_up 前提下恒真，
+  是死代码假保护；1s 桶（DoT/心爆剩余=1）现在走原 0.4s nxt 门，>1s 才免门。
+  注释/测试同步如实（172301 + nxt_zero 0.1 → None）。
+- pytest 194 绿；dot_autopress 换新 pid；日志备份 dot_autopress.log.bak-20261211-034x。

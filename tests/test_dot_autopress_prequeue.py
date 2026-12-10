@@ -82,6 +82,11 @@ def test_filler_strict_priority_and_fast_switch():
                          nxt_zero_for=0.1, star_left=20, swd_left=10,
                          mb_left=1, idle_gate=0.4)
     assert skill is None
+    # DoT 剩余 1s（近窗）且 nxt 门未到 → 不立即填，走 0.4s 门防抢刷新点名
+    skill, _ = da.decide(base_state(), dotsecs='172301', nxt=0,
+                         nxt_zero_for=0.1, star_left=20, swd_left=10,
+                         mb_left=3, idle_gate=0.4)
+    assert skill is None
     # 拥抱账已过期（00）→ 不是「都在冷却」的填充语境，等插件点名/到期处理
     skill, _ = da.decide(base_state(), dotsecs='172300', nxt=0,
                          nxt_zero_for=0.1, star_left=20, swd_left=10,
