@@ -799,17 +799,6 @@ def main():
             zero_since[0] = now
         zero_for = (now - zero_since[0]) if zero_since[0] else 0.0
 
-        # ★CD 真值推断：PBMBCD/PBSTARCD/PBSWDCD 在 CD 到期/机密态会回 None。
-        #   用最近一次真实导出 + 本地时钟推算；None 无历史不猜。
-        star_dec = synth.get('star') if synth.get('star') is not None else star_dec
-        swd_dec = synth.get('swd') if synth.get('swd') is not None else swd_dec
-        mbcd_dec = synth.get('mb') if synth.get('mb') is not None else mbcd_dec
-        if star_left is not None:
-            cd_track['star'][0], cd_track['star'][1] = float(star_left), now
-        if swd_left is not None:
-            cd_track['swd'][0], cd_track['swd'][1] = float(swd_left), now
-        if mbcd_left is not None:
-            cd_track['mb'][0], cd_track['mb'][1] = float(mbcd_left), now
         # ★合成 CD：每拍从拒绝退避算拒推定 CD（退避剩余），优先于插件 CD 读数。
         #   收到 [OK] 回执后清零，退回插件真值。
         synth = {}
@@ -820,6 +809,24 @@ def main():
                 synth[_sk] = max(0.0, min(_until - now, SYNTH_CD_TIMEOUT))
             else:
                 synth[_sk] = None
+        # ★CD 真值推断：PBMBCD/PBSTARCD/PBSWDCD 在 CD 到期/机密态会回 None。
+        #   用最近一次真实导出 + 本地时钟推算；None 无历史不猜。
+        _star_raw = infer_cd_left(star_left, cd_track['star'][0],
+                                  cd_track['star'][1], now)
+        _swd_raw = infer_cd_left(swd_left, cd_track['swd'][0],
+                                 cd_track['swd'][1], now)
+        _mb_raw = infer_cd_left(mbcd_left, cd_track['mb'][0],
+                                cd_track['mb'][1], now)
+        # ★合成 CD 顶掉插件假就绪读数：退避剩余优先，无退避用插件/推算真值。
+        star_dec = synth.get('star') if synth.get('star') is not None else _star_raw
+        swd_dec = synth.get('swd') if synth.get('swd') is not None else _swd_raw
+        mbcd_dec = synth.get('mb') if synth.get('mb') is not None else _mb_raw
+        if star_left is not None:
+            cd_track['star'][0], cd_track['star'][1] = float(star_left), now
+        if swd_left is not None:
+            cd_track['swd'][0], cd_track['swd'][1] = float(swd_left), now
+        if mbcd_left is not None:
+            cd_track['mb'][0], cd_track['mb'][1] = float(mbcd_left), now
         # 战斗中连续不可读才计降级时钟；脱战/恢复可读立即复位，防周期性闪烁。
         sensor_failed = {}
         for _key, _val, _label in (('mb', mbcd_dec, 'PBMBCD'),
