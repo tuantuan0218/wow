@@ -175,6 +175,7 @@ MB_CD_FALLBACK = 5.5        # 学习值不可读时的先验（用户二次确�
 MB_CD_EPS = 0.4             # 释放余量（与 PBRotate v16 cdEps 同值）
 VERIFY_SEC = 3.0       # DoT 按键后账确认窗口（超时打 [?]）
 MB_PENDING_SEC = 1.8   # 心爆无账可确认：只盖住 GCD(1.5s)+施法+读延迟，不拖慢节奏
+FILL_PENDING_SEC = 3.0 # 精神鞭笞是通道：无回执时至少盖住通道时长，防 1.8s 自打断
 # ★失败退避（2026-12-04 增量94）：04:19 实测连按 9 次痛全部未上账，而法力
 # 从 3268 涨到满 3520（痛若放出去必掉蓝）——按键根本没进游戏。根因候选：
 # ①聊天框/输入框吃掉了按键（那 9 个 "5" 会变成聊天内容）②动作条槽位不对
@@ -558,20 +559,22 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
         dp_ve_up = trio[1] > 0 and trio[2] > 0
         all_dots_up = trio[0] > 0 and dp_ve_up
         _gate = idle_gate if idle_gate is not None else NINE_MIN_IDLE
+        _mb_txt = f'{mb_left:.0f}s' if mb_left is not None else '未建账'
+        _swd_txt = f'{swd_left:.0f}s' if swd_left is not None else '未建账'
         # ★鞭笞回切不等额外 idle_gate：所有高优先级技能都已证明不可用，
-        #   立即进入本地 GCD 闸/到期按压；DoT/心爆 ≤1s 内到期的近窗仍走原门。
-        _fill_gate_ok = min(trio[1], trio[2]) > FILL_DOT_GUARD or nxt_zero_for >= _gate
+        #   立即进入本地 GCD 闸/到期按压；DoT/心爆 ≤1s 内到期的近窗不填，
+        #   等插件过期点名或下一拍自然接管。
+        _fill_gate_ok = min(trio[1], trio[2]) > FILL_DOT_GUARD and mb_fill_unavailable
         if all_dots_up and mb_fill_unavailable and swd_unavailable and star_unavailable and _fill_gate_ok:
-            _mb_txt = f'{mb_left:.0f}s' if mb_left is not None else '未建账'
-            _swd_txt = f'{swd_left:.0f}s' if swd_left is not None else '未建账'
             _star_txt = f'{star_left:.0f}s' if star_left is not None else '未建账'
             return (FILL_PRESS_ID,
                     f'心爆{_mb_txt}/灭{_swd_txt}/星辰{_star_txt} 全冷却'
                     f'（传感器降级 mb={mb_sensor_failed}/swd={swd_sensor_failed}'
                     f'/star={star_sensor_failed}）'
                     f' + 痛{trio[0]}s/瘟{trio[1]}s/拥{trio[2]}s → 按 0 精神鞭笞')
-        if nxt_zero_for < _gate:
-            return None, '插件未点名（nxt=0，GCD 中/决策待定）→ 等'
+        # ★2026-12-11 用户实锤：就绪技能不吃 nxt_zero 持续门。
+        #   插件 nxt=0 可能只是 GCD/待定；是否可按由本地 GCD 闸/预按闸决定，
+        #   是否该按由优先级真值决定。继续让就绪分支等 0.4-1.6s = 「CD好了不打」。
         # 心爆就绪永远第一（即使插件 nxt=0 未点名）。
         if mb_left == 0:
             return (8092,
@@ -582,6 +585,17 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
             return (SWD_PRESS_ID,
                     f'灭就绪（剩 {swd_left:.0f}s）'
                     f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 [')
+        # 星辰就绪也属于「已知真值」：strict 条件成立时不再等 nxt_zero 门。
+        if mb_unavailable and dp_ve_up and swd_unavailable \
+                and star_left is not None and star_left <= STAR_READY_MAX:
+            return (STAR_PRESS_ID,
+                    f'心爆{_mb_txt}/灭{_swd_txt} + 瘟疫/拥抱在账 + 星辰就绪'
+                    f'（剩 {star_left:.0f}s，传感器降级 mb={mb_sensor_failed}'
+                    f'/swd={swd_sensor_failed}/star={star_sensor_failed}）→ 按 9')
+        # ★bootstrap 必须保留 idle_gate：None 不等于就绪，nxt=0 刚开始时
+        #   可能只是 GCD/待定，不能把「灭/星辰未建账」当成可按信号盲打。
+        if nxt_zero_for < _gate:
+            return None, '插件未点名（nxt=0，GCD 中/决策待定）→ 等'
         # 灭未建账先建账：不知道灭是否冷却，就绝不能越级打星辰/鞭笞。
         if swd_left is None and swd_ok and not swd_sensor_failed:
             return (SWD_PRESS_ID,
@@ -589,13 +603,6 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
                     f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 [')
         # 星辰必须同时满足：心爆冷却 + 瘟疫/拥抱在账 + 灭已冷却。
         if mb_unavailable and dp_ve_up and swd_unavailable:
-            if star_left is not None and star_left <= STAR_READY_MAX:
-                _mb_txt = f'{mb_left:.0f}s' if mb_left is not None else '未建账'
-                _swd_txt = f'{swd_left:.0f}s' if swd_left is not None else '未建账'
-                return (STAR_PRESS_ID,
-                        f'心爆{_mb_txt}/灭{_swd_txt} + 瘟疫/拥抱在账 + 星辰就绪'
-                        f'（剩 {star_left:.0f}s，传感器降级 mb={mb_sensor_failed}'
-                        f'/swd={swd_sensor_failed}/star={star_sensor_failed}）→ 按 9')
             if star_left is None:
                 # 星辰未建账也要先 bootstrap；只有确认星辰在 CD 后才轮到鞭笞。
                 return (STAR_PRESS_ID,
@@ -874,6 +881,8 @@ def main():
                 limit = 2.5
             elif sid == SWD_PRESS_ID:
                 limit = 2.5
+            elif sid == FILL_PRESS_ID:
+                limit = FILL_PENDING_SEC
             else:
                 limit = MB_PENDING_SEC
             if seg >= 0 and trio and trio[seg] > 0:

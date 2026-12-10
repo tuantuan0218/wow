@@ -1334,3 +1334,12 @@
   是死代码假保护；1s 桶（DoT/心爆剩余=1）现在走原 0.4s nxt 门，>1s 才免门。
   注释/测试同步如实（172301 + nxt_zero 0.1 → None）。
 - pytest 194 绿；dot_autopress 换新 pid；日志备份 dot_autopress.log.bak-20261211-034x。
+
+## 2026-12-11 03:5x 就绪技能免 nxt_zero 门 + 鞭笞通道防自打断
+- 用户报「CD 完成冷却了却不打 / 5 技能全冷却不打鞭笞」：日志实锤 MB 成品 CD=0
+  但仍被 nxt_zero 0.4-1.6s 持续门拖住。修复：心爆/灭/星辰「已知真值就绪」
+  分支不再等 nxt_zero 门，直接走本地 GCD/预按闸；bootstrap（灭/星辰未建账）
+  仍保留 idle_gate，防 GCD 中误判盲按。
+- 鞭笞 pending 改 FILL_PENDING_SEC=3.0（通道时长），不再 1.8s 自打断；
+  撞 GCD 仍 0.25s 快速重试。
+- pytest 194 绿；dot_autopress 42188→新实例；prod_status PASS。
