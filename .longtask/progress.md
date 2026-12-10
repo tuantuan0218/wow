@@ -1343,3 +1343,14 @@
 - 鞭笞 pending 改 FILL_PENDING_SEC=3.0（通道时长），不再 1.8s 自打断；
   撞 GCD 仍 0.25s 快速重试。
 - pytest 194 绿；dot_autopress 42188→新实例；prod_status PASS。
+
+## 2026-12-11 04:0x 拒绝回写退避 + 合成 CD（矛盾空按循环根治）
+- 实锤：03:48 战斗 46 按 8 仅 1 次 [OK]，41 次「还没有准备好」拒绝，但插件
+  PBMBCD=000；固定 1.3s 重按底永不收敛。4 技能 [OK] 实绩：心爆1/星辰4/灭2。
+- 修法：连续 CD 类拒绝 → 退避 2s 起步、逐次翻倍、封顶 10s；退避剩余作为
+  「拒推定 CD」合成写回 decide（mb_synth/swd_synth/star_synth），顶掉插件
+  假就绪读数，让优先级/填充分支不假就绪、不整段冻住；收到 [OK] 回执立即
+  清零，退回插件真值。环境类（打断/距离/移动）不计次、不退避。
+- pytest 198 绿（新增 test_dot_autopress_reject_backoff.py 4 项）；dot_autopress
+  19732→新实例；日志备份 dot_autopress.log.bak-20261211-040x；prod_status PASS。
+- 待下一场战斗终验：4 高优先级技能均出现 [OK] 回执，拒绝循环在递进退避后收敛。

@@ -158,6 +158,11 @@ CD_SENSOR_DEGRADE_AFTER = 60.0
 #   仍走原 0.4s 门，避免鞭笞抢在插件过期点名前按出）；心爆剩余 >1s。
 FILL_DOT_GUARD = 1
 REJECT_RETRY_FLOOR = 1.3    # CD 类拒绝 → 该技能重按下限（后移 1.3s）
+# ★2026-12-11 拒绝回写退避：插件 CD 读数（PBMBCD=000 等）与客户端「还没有准备好」
+#   拒绝矛盾时（03:48 实锤：46 按 8 仅 1 次回执），固定 1.3s 底永不收敛。
+#   连续 CD 类拒绝 → 退避 2s 起步、逐次翻倍、封顶 10s；收到 [OK] 回执立即清零。
+REJECT_BACKOFF_START = 2.0   # 首次 CD 类拒绝后的退避起点
+REJECT_BACKOFF_CAP = 10.0    # 退避封顶
 REJECT_GLOBAL_FLOOR = 1.45  # GCD 证据类拒绝 → 全局闸后移（见下）
 # ★GCD 证据类技能（2026-12-09 修后二战实测：盲按率仍 63.7%，痛 88%——
 #   GCD 起点多为观测不到的施法（鞭子/keeper/手动），各技能各自 1.3s 循环
@@ -502,7 +507,8 @@ def parse_diag(diag):
 def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
            star_left=None, swd_left=None, swd_ok=True, idle_gate=None,
            mb_left=None, mb_sensor_failed=False, swd_sensor_failed=False,
-           star_sensor_failed=False):
+           star_sensor_failed=False, mb_synth=None, swd_synth=None,
+           star_synth=None):
     """纯函数：→ (action 或 None, reason)。action = 技能ID（589/2944/15286/8092）
     或伪 id（9009=按9星辰 / 9000=按0填充）。
 
@@ -547,26 +553,31 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
         #   精神鞭笞：上述技能 + 星辰也都冷却才可打。
         #   瘟疫/拥抱的「冷却」= 已在目标账上（trio>0，插件无可刷新对象）；
         #   灭/星辰的「未建账」(None) ≠ 已冷却，必须先 bootstrap 确认真值。
-        mb_cd = mb_left is not None and mb_left > 0
-        swd_cd = swd_left is not None and swd_left > SWD_READY_MAX
-        star_cd = star_left is not None and star_left > STAR_READY_MAX
+        # ★合成 CD 优先于插件读数：客户端连续拒绝 = 插件 CD 是假值，
+        #   用拒推定 CD 顶掉（mb/swd/star 各自），priority/填充分支才不假就绪。
+        mb_eff = mb_synth if mb_synth is not None else mb_left
+        swd_eff = swd_synth if swd_synth is not None else swd_left
+        star_eff = star_synth if star_synth is not None else star_left
+        mb_cd = mb_eff is not None and mb_eff > 0
+        swd_cd = swd_eff is not None and swd_eff > SWD_READY_MAX
+        star_cd = star_eff is not None and star_eff > STAR_READY_MAX
         # 时间基降级只表示「传感器不可用」，不伪称 CD；正常路径仍凭真值。
         mb_unavailable = mb_cd or mb_sensor_failed
         swd_unavailable = swd_cd or swd_sensor_failed
         star_unavailable = star_cd or star_sensor_failed
         # 鞭笞的 GCD 视界约 1.5s：心爆整秒 CD=1 时不能填，否则心爆到点撞鞭笞 GCD。
-        mb_fill_unavailable = (mb_left is not None and mb_left > 1) or mb_sensor_failed
+        mb_fill_unavailable = (mb_eff is not None and mb_eff > 1) or mb_sensor_failed
         dp_ve_up = trio[1] > 0 and trio[2] > 0
         all_dots_up = trio[0] > 0 and dp_ve_up
         _gate = idle_gate if idle_gate is not None else NINE_MIN_IDLE
-        _mb_txt = f'{mb_left:.0f}s' if mb_left is not None else '未建账'
-        _swd_txt = f'{swd_left:.0f}s' if swd_left is not None else '未建账'
+        _mb_txt = f'{mb_eff:.0f}s' if mb_eff is not None else '未建账'
+        _swd_txt = f'{swd_eff:.0f}s' if swd_eff is not None else '未建账'
         # ★鞭笞回切不等额外 idle_gate：所有高优先级技能都已证明不可用，
         #   立即进入本地 GCD 闸/到期按压；DoT/心爆 ≤1s 内到期的近窗不填，
         #   等插件过期点名或下一拍自然接管。
         _fill_gate_ok = min(trio[1], trio[2]) > FILL_DOT_GUARD and mb_fill_unavailable
         if all_dots_up and mb_fill_unavailable and swd_unavailable and star_unavailable and _fill_gate_ok:
-            _star_txt = f'{star_left:.0f}s' if star_left is not None else '未建账'
+            _star_txt = f'{star_eff:.0f}s' if star_eff is not None else '未建账'
             return (FILL_PRESS_ID,
                     f'心爆{_mb_txt}/灭{_swd_txt}/星辰{_star_txt} 全冷却'
                     f'（传感器降级 mb={mb_sensor_failed}/swd={swd_sensor_failed}'
@@ -576,34 +587,35 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
         #   插件 nxt=0 可能只是 GCD/待定；是否可按由本地 GCD 闸/预按闸决定，
         #   是否该按由优先级真值决定。继续让就绪分支等 0.4-1.6s = 「CD好了不打」。
         # 心爆就绪永远第一（即使插件 nxt=0 未点名）。
-        if mb_left == 0:
+        # ★合成 CD 非 None 时，拒推定 CD 顶掉插件 000 → 不假就绪，防空按循环。
+        if mb_eff == 0:
             return (8092,
                     f'震爆成品 CD=0 + 插件无技能可打 {nxt_zero_for:.1f}s'
                     f' → 按 8（优先于星辰/鞭子）')
         # 灭就绪优先于星辰；mb 不可判(None) 保持旧回退。
-        if swd_left is not None and swd_left <= SWD_READY_MAX and mb_left != 0:
+        if swd_eff is not None and swd_eff <= SWD_READY_MAX and mb_eff != 0:
             return (SWD_PRESS_ID,
-                    f'灭就绪（剩 {swd_left:.0f}s）'
+                    f'灭就绪（剩 {swd_eff:.0f}s）'
                     f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 [')
         # 星辰就绪也属于「已知真值」：strict 条件成立时不再等 nxt_zero 门。
         if mb_unavailable and dp_ve_up and swd_unavailable \
-                and star_left is not None and star_left <= STAR_READY_MAX:
+                and star_eff is not None and star_eff <= STAR_READY_MAX:
             return (STAR_PRESS_ID,
                     f'心爆{_mb_txt}/灭{_swd_txt} + 瘟疫/拥抱在账 + 星辰就绪'
-                    f'（剩 {star_left:.0f}s，传感器降级 mb={mb_sensor_failed}'
+                    f'（剩 {star_eff:.0f}s，传感器降级 mb={mb_sensor_failed}'
                     f'/swd={swd_sensor_failed}/star={star_sensor_failed}）→ 按 9')
         # ★bootstrap 必须保留 idle_gate：None 不等于就绪，nxt=0 刚开始时
         #   可能只是 GCD/待定，不能把「灭/星辰未建账」当成可按信号盲打。
         if nxt_zero_for < _gate:
             return None, '插件未点名（nxt=0，GCD 中/决策待定）→ 等'
         # 灭未建账先建账：不知道灭是否冷却，就绝不能越级打星辰/鞭笞。
-        if swd_left is None and swd_ok and not swd_sensor_failed:
+        if swd_eff is None and swd_ok and not swd_sensor_failed:
             return (SWD_PRESS_ID,
                     f'灭未建账（/reload 后首按建账）'
                     f'+ 插件无技能可打 {nxt_zero_for:.1f}s → 按 [')
         # 星辰必须同时满足：心爆冷却 + 瘟疫/拥抱在账 + 灭已冷却。
         if mb_unavailable and dp_ve_up and swd_unavailable:
-            if star_left is None:
+            if star_eff is None:
                 # 星辰未建账也要先 bootstrap；只有确认星辰在 CD 后才轮到鞭笞。
                 return (STAR_PRESS_ID,
                         '心爆/拥抱/瘟疫/灭全不可用 + 星辰未建账（首按建账）→ 按 9')
@@ -623,6 +635,12 @@ def decide(st, dotsecs=None, nxt=None, now=None, nxt_zero_for=0.0,
     else:
         tail = ''
     return nx, f'插件点名 {name}({nx}) → 按 {key}{tail}'
+
+
+def clear_reject_backoff(streak, backoff, sid):
+    """★[OK] 回执后清零拒绝退避：退避只防矛盾时空按，成功即退回插件真值。"""
+    streak.pop(sid, None)
+    backoff.pop(sid, None)
 
 
 def infer_cd_left(cur, prev, prev_ts, now):
@@ -713,6 +731,10 @@ def main():
     mb_stall_until = [0.0]        # ★心爆降频截止：连续无回执 ≥ MB_STALL_AFTER 后暂停点名
     mb_fail_streak = [0]          # 连续按 8 无 SUCCEEDED 回执次数
     mb_rejected_at = [0.0]        # ★2026-12-08：「冷却未到」拒绝时刻（CD 下界证据，供常数校准）
+    # ★2026-12-11 拒绝回写退避：每技能连续 CD 类拒绝计数 + 退避截止墙钟。
+    #   收到 [OK] 回执立即清零（退避只防矛盾时空按，不吞正常节奏）。
+    reject_streak = {}            # sid → 连续 CD 类拒绝次数
+    reject_backoff = {}           # sid → 退避截止墙钟（拒推定 CD 的依据）
     swd_stall_until = [0.0]       # ★灭降频：连续无回执 → 暂停盲按引导
     swd_fail_streak = [0]         # 连续按 [ 无回执次数
     # ★盲按动态退避（用户令「那你就换呀」）：建账盲按被拒一次 → 间隔翻倍，
@@ -779,18 +801,25 @@ def main():
 
         # ★CD 真值推断：PBMBCD/PBSTARCD/PBSWDCD 在 CD 到期/机密态会回 None。
         #   用最近一次真实导出 + 本地时钟推算；None 无历史不猜。
-        star_dec = infer_cd_left(star_left, cd_track['star'][0],
-                                 cd_track['star'][1], now)
-        swd_dec = infer_cd_left(swd_left, cd_track['swd'][0],
-                                cd_track['swd'][1], now)
-        mbcd_dec = infer_cd_left(mbcd_left, cd_track['mb'][0],
-                                 cd_track['mb'][1], now)
+        star_dec = synth.get('star') if synth.get('star') is not None else star_dec
+        swd_dec = synth.get('swd') if synth.get('swd') is not None else swd_dec
+        mbcd_dec = synth.get('mb') if synth.get('mb') is not None else mbcd_dec
         if star_left is not None:
             cd_track['star'][0], cd_track['star'][1] = float(star_left), now
         if swd_left is not None:
             cd_track['swd'][0], cd_track['swd'][1] = float(swd_left), now
         if mbcd_left is not None:
             cd_track['mb'][0], cd_track['mb'][1] = float(mbcd_left), now
+        # ★合成 CD：每拍从拒绝退避算拒推定 CD（退避剩余），优先于插件 CD 读数。
+        #   收到 [OK] 回执后清零，退回插件真值。
+        synth = {}
+        for _sk, _id in (('mb', 8092), ('swd', SWD_PRESS_ID),
+                         ('star', STAR_PRESS_ID)):
+            _until = reject_backoff.get(_id, 0.0)
+            if _until > now:
+                synth[_sk] = max(0.0, min(_until - now, SYNTH_CD_TIMEOUT))
+            else:
+                synth[_sk] = None
         # 战斗中连续不可读才计降级时钟；脱战/恢复可读立即复位，防周期性闪烁。
         sensor_failed = {}
         for _key, _val, _label in (('mb', mbcd_dec, 'PBMBCD'),
@@ -820,7 +849,10 @@ def main():
                             idle_gate=idle_gate, mb_left=mbcd_dec,
                             mb_sensor_failed=sensor_failed['mb'],
                             swd_sensor_failed=sensor_failed['swd'],
-                            star_sensor_failed=sensor_failed['star'])
+                            star_sensor_failed=sensor_failed['star'],
+                            mb_synth=synth.get('mb'),
+                            swd_synth=synth.get('swd'),
+                            star_synth=synth.get('star'))
         # ★全技能 GCD 门：PBGCD>0 → 推迟一拍，零盲按（见 gcd_blocked）。
         if gcd_blocked(skill, gcd_left):
             skill, why = None, f'GCD 剩 {gcd_left}s → 按压推迟一拍→ 等'
@@ -888,6 +920,7 @@ def main():
             if seg >= 0 and trio and trio[seg] > 0:
                 log(f'  [OK] {SKILL_KEY[sid][1]} 已上账 {trio[seg]}s')
                 fail_streak[0] = 0        # 能上账 = 按键链路正常
+                clear_reject_backoff(reject_streak, reject_backoff, sid)
                 local_gcd_until[0] = max(local_gcd_until[0],
                                          _gate_base + LOCAL_GCD_AFTER_OK)
                 del pending[sid]
@@ -896,6 +929,7 @@ def main():
                   and star_left >= rcpt[1] + 5):
                 # ★星辰回执：PBSTARCD 跳涨（施法前 ≤2s → 施法后 ≈30）
                 log(f'  [OK] 星辰碎片 回执（剩 {star_left:.0f}s）')
+                clear_reject_backoff(reject_streak, reject_backoff, STAR_PRESS_ID)
                 local_gcd_until[0] = max(local_gcd_until[0],
                                          _gate_base + LOCAL_GCD_AFTER_OK)
                 del pending[sid]
@@ -905,6 +939,7 @@ def main():
                 # ★灭回执：PBSWDCD 跳涨（施法前 ≤2s → 施法后 ≈18）
                 log(f'  [OK] 暗言术：灭 回执（剩 {swd_left:.0f}s）')
                 fail_streak[0] = 0
+                clear_reject_backoff(reject_streak, reject_backoff, SWD_PRESS_ID)
                 local_gcd_until[0] = max(local_gcd_until[0],
                                          _gate_base + LOCAL_GCD_AFTER_OK)
                 del pending[sid]
@@ -915,6 +950,7 @@ def main():
                 #   不再重按刷屏、不再挡星辰的名额。
                 log(f'  [OK] 暗言术：灭 账已建立（剩 {swd_left:.0f}s）')
                 fail_streak[0] = 0
+                clear_reject_backoff(reject_streak, reject_backoff, SWD_PRESS_ID)
                 blind_wait[SWD_PRESS_ID] = 5.0   # 建账成功 → 退避复位
                 local_gcd_until[0] = max(local_gcd_until[0],
                                          _gate_base + LOCAL_GCD_AFTER_OK)
@@ -923,6 +959,7 @@ def main():
                   and rcpt is None):
                 # ★星辰建账确认（镜像灭）：按压时 998/None，账出现=落地+建账
                 log(f'  [OK] 星辰碎片 账已建立（剩 {star_left:.0f}s）')
+                clear_reject_backoff(reject_streak, reject_backoff, STAR_PRESS_ID)
                 blind_wait[STAR_PRESS_ID] = 5.0   # 建账成功 → 退避复位
                 local_gcd_until[0] = max(local_gcd_until[0],
                                          _gate_base + LOCAL_GCD_AFTER_OK)
@@ -936,6 +973,7 @@ def main():
                 log('  [OK] 心灵震爆 回执（PBRMBCAST 增量）')
                 fail_streak[0] = 0
                 mb_fail_streak[0] = 0
+                clear_reject_backoff(reject_streak, reject_backoff, 8092)
                 local_gcd_until[0] = max(local_gcd_until[0],
                                          _gate_base + LOCAL_GCD_AFTER_OK)
                 # ★个人 CD 闸：压满学习 CD，插件 mb 账滞后时不再每 1.5s 空按
@@ -1056,10 +1094,16 @@ def main():
                         log(f'  [拒] 心灵震爆 被拒：{_why}')
                         if is_cd_rejection(_why):
                             mb_rejected_at[0] = time.time()
-                            # ★本地证据闸：CD 类拒绝 → 心爆 1.3s 内不重按
-                            #   （25:19-25:22 连按 4 次全被拒的根源）
-                            cd_floor[8092] = time.time() + REJECT_RETRY_FLOOR
-                            log('  [·] 冷却类拒绝 → 记为 CD 下界证据，不计失败')
+                            # ★2026-12-11 拒绝回写退避（同 pending 循环）。
+                            _streak = reject_streak.get(8092, 0) + 1
+                            reject_streak[8092] = _streak
+                            _wait = min(REJECT_BACKOFF_CAP,
+                                        REJECT_BACKOFF_START * (2 ** (_streak - 1)))
+                            _now = time.time()
+                            cd_floor[8092] = _now + _wait
+                            reject_backoff[8092] = _now + _wait
+                            log(f'  [·] 心灵震爆 连续 CD 拒绝 {_streak} 次'
+                                f' → 退避 {_wait:.0f}s（拒推定 CD 顶掉插件读数）')
                         elif is_transient_rejection(_why):
                             log('  [·] 瞬态拒绝（打断/移动/GCD）→ 下一拍直接重试')
                         else:
