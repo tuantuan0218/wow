@@ -1037,23 +1037,30 @@ def main():
                     else:
                         if sid == 8092:
                             mb_rejected_at[0] = time.time()
-                        # ★本地证据闸：CD 类拒绝 → 该技能 1.3s 内不重按
-                        # （服务器明确说了没准备好，127ms 连按刷屏的根源）；
-                        # GCD 证据类（无个人 CD）被拒 → 全局闸 1.45s：
+                        # ★2026-12-11 拒绝回写退避：连续 CD 类拒绝 → 递进退避
+                        #   2s 起步、逐次翻倍、封顶 10s；收到 [OK] 立即清零。
+                        #   同时写 reject_backoff 让合成 CD 顶掉插件假就绪读数。
+                        _streak = reject_streak.get(sid, 0) + 1
+                        reject_streak[sid] = _streak
+                        _wait = min(REJECT_BACKOFF_CAP,
+                                    REJECT_BACKOFF_START * (2 ** (_streak - 1)))
+                        _now = time.time()
+                        _floor = _now + _wait
+                        cd_floor[sid] = _floor
+                        reject_backoff[sid] = _floor
+                        log(f'  [·] {SKILL_KEY[sid][1]} 连续 CD 拒绝 {_streak} 次'
+                            f' → 退避 {_wait:.0f}s（拒推定 CD 顶掉插件读数）')
+                        # GCD 证据类（无个人 CD）被拒 → 全局闸后移：
                         # 跨技能不再撞同一个 GCD（见 REJECT_GCD_EVIDENCE_IDS）。
-                        cd_floor[sid] = time.time() + REJECT_RETRY_FLOOR
                         if sid in REJECT_GCD_EVIDENCE_IDS:
-                            # 引导/读条占用比 GCD 长（鞭子 ~3s）→ 单独加长
                             _gfloor = (CHANNEL_BUSY_FLOOR
                                        if '另外一个动作' in _why else REJECT_GLOBAL_FLOOR)
                             local_gcd_until[0] = max(local_gcd_until[0],
-                                                     time.time() + _gfloor)
+                                                     _now + _gfloor)
                         # 冷却类 = 真实约束 → 让 blind 退避接管（下一步会翻倍）
                         if sid in (STAR_PRESS_ID, SWD_PRESS_ID):
                             blind_wait[sid] = min(blind_cap[sid], blind_wait[sid] * 2)
                             log(f'  [·] 冷却未到 → 盲按间隔 {blind_wait[sid]:.0f}s')
-                        else:
-                            log('  [·] 冷却类拒绝 → 记为 CD 下界证据，不计失败')
                 else:
                     # 环境类（被打断/距离/目标/移动/资源/死亡）
                     # → **不计失败、不降频**，下一拍自然重试

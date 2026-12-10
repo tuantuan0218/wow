@@ -1372,3 +1372,15 @@
   ②P.mbCastT 触发列表去掉 10793；③PBMBFAIL 判定去掉 10793。
 - 部署：PixelBridge.lua 已部署到游戏目录（hash 一致），需 /reload 生效。
   备份 tools/_bak/PixelBridge.lua.bak-20261211-052846。
+
+## 2026-12-11 05:5x PBMBCD 真值修复实证 + 退避分支纠正
+- **心爆 CD 真值修复成功**：/reload 后 PBMBCD=006（真实倒计时），不再恒 000。
+  本场 [OK] 回执：心爆 8 次（之前 1 次）、星辰 21、灭 5、瘟疫 3、拥抱 1。
+  PBMBCD=000 的根因是 10793（坐骑）被误当心爆 ID，已排除。
+- **拒绝回写退避分支纠正**：退避代码原加在 MB timeout 路径（1.8s 无回执），
+  但 MB 拒绝走的是 reject_reason early-exit 路径（132ms UIERR 增量）→ 退避从未触发。
+  修：在 pending 循环 reject_reason 分支的 else 路径加递进退避（与 timeout 路径同逻辑）。
+  两条路径现在都有 reject_streak + reject_backoff + 递进退避。
+- pytest 198 绿；dot_autopress 换新实例；prod_status PASS。
+- 待下一场战斗终验：拒绝退避日志「连续 CD 拒绝 N 次 → 退避 Xs」应出现，
+  心爆 [OK] 回执应继续增长。
