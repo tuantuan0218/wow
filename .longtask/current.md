@@ -68,7 +68,7 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   本体无恙，用户已告知别再点启动）；③4 条手动 pin 链并存已清，watcher 正式接管。
 
 ## 当前阻塞点（等用户下一场战斗的双确认）
-0. **反和谐已确定性覆盖，等用户确认模型**：当前 pid=42308，resume 前句柄就绪、
+0. **反和谐已确定性覆盖，等用户确认模型**：当前 pid=31060，resume 前句柄就绪、
   resume 后 26ms 开写；byte=0/pin_ok=true。若用户在任何尸体/亡灵模型处仍看到骷髅，
   才需要继续查第二层；不要再普通重登或重启验证。
 1. **等最终战斗确认**：PBMBCD=000 时必须先按 8，不再星辰/鞭子插队；
@@ -85,8 +85,9 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
    不算产线故障；开服重进世界后需转 PASS 全绿，才算结案。
 
 ## 下一条具体行动
-0. 用户下一场战斗后：分段审计 `dot_autopress_20261211_005742_segment.log` 同级新段，
-   查 [PRE] 行与 [PRESS]/[拒] 间隔（期望 ~0.3s 内到期重按，而非 +0.9s）；
+0. 用户下一场战斗后：以 `tools/_prod_logs/dot_autopress.log`（pid=19548 段）为锚点，
+   查 [PRE]/[拒] 行与 [PRESS]/[拒] 间隔（期望 ~0.3s 内到期重按，而非 +0.9s）；
+   需要毫秒配对时跑 `python tools/latency_audit.py` 生成新分段（勿引用不存在的旧分段文件）；
    若预按被拒/吞键占比高 → 收窄 PREQUEUE_WINDOW；若预按成功 → 观察盲按率下降。
 1. 反和谐：用户看尸体/亡灵模型确认；恢复后 `python tools/uncensor_watch.py --confirm 31060`。
    以后启动游戏一律 `python -X utf8 tools/launch_uncensor_suspended.py`。
@@ -94,7 +95,7 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 3. keeper 心火豁免的前台复现仍欠：挂友善目标+删心火，frd=1 下 ≤15s 补上并贴日志行。
 
 ## 验收方法
-- 例行：pytest 181 绿 / preflight 绿 / prod_status PASS / verify-longtask exit 0
+- 例行：pytest 190 绿 / preflight 绿 / prod_status PASS / verify-longtask exit 0
 - 插件生效：pbread `PBRVER == 'v10.7-why'`；`PBVER` 属 PixelBridge，不作本补丁验收；
   CD 真值以 `PBMBCD/PBSTARCD/PBSWDCD` + `infer_cd_left` + SUCCEEDED/PBMBCAST 交叉
 - CD 滞后：分段 latency_audit——盲按率↓、<800ms 连击=0、无持续 `[不切]`、
