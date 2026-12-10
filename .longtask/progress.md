@@ -1354,3 +1354,10 @@
 - pytest 198 绿（新增 test_dot_autopress_reject_backoff.py 4 项）；dot_autopress
   19732→新实例；日志备份 dot_autopress.log.bak-20261211-040x；prod_status PASS。
 - 待下一场战斗终验：4 高优先级技能均出现 [OK] 回执，拒绝循环在递进退避后收敛。
+
+## 2026-12-11 04:15 修复 synth 定义顺序（部署时发现 UnboundLocalError）
+- 首次部署 pid=42404 立即崩：synth 在 star_dec 之后定义。修复：synth 计算移到
+  infer_cd_left 之前，star_dec/swd_dec/mbcd_dec 先用 infer_cd_left 算原始值，
+  再由 synth 覆盖。重新部署 pid=28940，prod_status PASS。
+- 修复后日志：心爆连续 3 次无回执触发 10s 降频（MB_STALL_AFTER=3，正常机制）。
+  read_cd_globals 2.49s SLOW 告警，需观察战斗中是否持续（若持续会伪造 CD=0 矛盾）。
