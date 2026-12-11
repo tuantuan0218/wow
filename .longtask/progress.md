@@ -1736,3 +1736,12 @@
 - 修复：PBRotate 导出 _G.PBRGCDLEFT（GCD 剩余，false 路径清 000）；
   cd_channel GCD 读数换源（PBRGCDLEFT 优先）；PBRVER v10.9-gcdswap。
 - 已部署；待 /reload 后 dot_autopress 的 cd_mem.gcd 自动吃到新值。
+
+## 2026-12-12 04:1x GCD 换源部署确认（v10.9-gcdswap 加载）
+- PBRVER=v10.9-gcdswap 实证加载；PBRGCDLEFT 导出工作（脱战=000）；
+  cd_mem gcd 走新源（0.0s 新鲜）。
+- PBMBCD=003、PBRMBCAST=3（reload 后心爆链路正常）。
+- 用户 reload 后战斗样本少——GCD 门实战终验（战斗中 PBRGCDLEFT 递减）
+  待下一场完整战斗。
+- pin 卡死事件定性：pin 15min 自接力瞬时双开+watcher 补链高峰=瞬时卡顿，
+  现单 pin（3 代链尾）1 小时内不再 spawn。
