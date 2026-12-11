@@ -157,7 +157,9 @@ def main():
             # ★真值锚记账：当前页帧真值 → 对应技能（rem>0 才记；rem=0 无持锚价值）
             if _pbct_slot in SLOT_TO_SPELL and _fr is not None and _fr > 0:
                 truth[SLOT_TO_SPELL[_pbct_slot]] = {'rem_ms': _fr, 'ts': time.time()}
-            gcd_raw = gr.read_string('PBGCD')
+            # ★2026-12-12 03:3x GCD 换源：PBRGCDLEFT（PBRotate 干净帧）优先，
+            #   PBGCD（PixelBridge，USCS 污染下恒 000）兜底
+            gcd_raw = gr.read_string('PBRGCDLEFT') or gr.read_string('PBGCD')
             gcd = int(gcd_raw) if gcd_raw and str(gcd_raw).isdigit() and len(str(gcd_raw)) == 3 else None
             # ★2026-12-07 战斗尾迹 5s + stale 保持：
             #   combat 来源 = UnitAffectingCombat("player")（BuffProbe L75）——

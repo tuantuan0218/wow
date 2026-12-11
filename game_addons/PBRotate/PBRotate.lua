@@ -27,7 +27,7 @@
 local TICK = 0.25
 -- ★v10.6：PBRotate 自版本探针（castts-* PBVER 属 PixelBridge，勿混用；
 --   /reload/重登后 pbread.read_string('PBRVER') 读到本值 = 新代码已加载）
-_G.PBRVER = "v10.8-mbclean"
+_G.PBRVER = "v10.9-gcdswap"
 
 local ENABLED = true
 local MACRO_NAME = "PBRNEXT"
@@ -772,10 +772,15 @@ local function gcdActive()
   local now = GetTime()
   if now - lastSelfCastT < SELFCAST_GCD_S then
     _G.PBRWhy = "selfcast-GCD"
+    -- ★2026-12-12 03:3x：干净 GCD 剩余导出（dot_autopress 的 GCD 门换源——
+    --   PixelBridge 的 PBGCD 依赖其被污染的 USCS handler，战斗中恒 000 假就绪）
+    _G.PBRGCDLEFT = string.format("%03d", math.floor(
+      math.min(SELFCAST_GCD_S, SELFCAST_GCD_S - (now - lastSelfCastT)) + 0.999))
     return true
   end
   if busyUntil > 0 and now < busyUntil and (now - busyFrom) < BUSY_MAX_S then
     _G.PBRWhy = string.format("busy-%.1fs", busyUntil - now)
+    _G.PBRGCDLEFT = "000"
     return true
   end
   if type(C_Spell) ~= "table"
@@ -804,6 +809,7 @@ local function gcdActive()
       end
     end
   end
+  _G.PBRGCDLEFT = "000"
   return false
 end
 
