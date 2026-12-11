@@ -1435,3 +1435,11 @@
   PBRTDBG=swdbtns=3 全恢复；网格不上屏（once=CAL_MISSING）；BPState v12 活值。
 - 产线 7 组件 ALIVE（21:33 部署）；cd_channel「页漂移 slot=19」为提示非故障；
   uncensor ⚠ 为时序说明（本局由 launch_uncensor_suspended 启动，pin 26ms 开写验证过）。
+
+## 2026-12-11 21:5x SYNTH_CD_TIMEOUT NameError 地雷修复（首次实战触发）
+- 21:46 战斗：一键宏首次真实触发「连续 CD 拒绝退避」→ dot_autopress 崩
+  （synth 计算引用未定义名 SYNTH_CD_TIMEOUT；698648c 埋雷，该路径无测试覆盖）。
+- 修正：改 REJECT_BACKOFF_CAP（10s，退避封顶，语义一致）；185 绿+preflight 6 绿；
+  21:52 重新部署恢复按压（心爆降频按设计工作）。
+- 教训：退避新机制只测了纯函数（next_reject_backoff），没测 synth 集成路径——
+  「测试绿 ≠ 真实分支全绿」，实战首战必看日志。
