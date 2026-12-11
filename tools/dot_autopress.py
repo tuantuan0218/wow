@@ -1026,6 +1026,12 @@ def main():
             if _now_s < _star_rej:
                 skill = None
                 why = '星辰缓冲地板: 退避余 %.1fs' % (_star_rej - _now_s)
+        if skill == SWD_PRESS_ID:
+            _now_s2 = time.time()
+            _swd_rej = reject_backoff.get(SWD_PRESS_ID, 0.0)
+            if _now_s2 < _swd_rej:
+                skill = None
+                why = '灭缓冲地板: 退避余 %.1fs' % (_swd_rej - _now_s2)
         #   避免给每拍热路径再叠一次 read_string（SLOW 打点已证明读耗时敏感）。
         _pbrwhy = None
         if skill is None and not nx_now and gr_box[0] is not None:
