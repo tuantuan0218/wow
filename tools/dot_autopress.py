@@ -120,6 +120,7 @@ SWD_PRESS_ID = 9001    # 按 [ = 暗言术：灭（MAB6B9；灭18 无血量门�
 SKILL_KEY[STAR_PRESS_ID] = ("9", "星辰碎片", -2)   # seg=-2：回执=PBSTARCD 跳涨
 SKILL_KEY[FILL_PRESS_ID] = ("0", "填充技(键0)", -1)  # 通道无 CD 账，不做回执
 SKILL_KEY[SWD_PRESS_ID] = ("[", "暗言术：灭", -3)   # seg=-3：回执=PBSWDCD 跳涨
+STAR_FLOOR_SEC = 1.2  # star: PBSTARCD=000 首见后缓冲（整秒截断 ~1s 误差，02:5x 实弹 244ms 拒）
 STAR_READY_MAX = 0     # ★2026-12-12 02:5x 用户实弹：剩 2s 提前按 → 服务器拒
                        #   「技能还没有准备好」→ 退避浪费 4s+。真就绪（000）才按。
 SWD_READY_MAX = 0      # ★同上：灭剩 2s 提前按同样被拒（02:5x 实弹）。
@@ -1016,7 +1017,15 @@ def main():
         # ★全技能 GCD 门：PBGCD>0 → 推迟一拍，零盲按（见 gcd_blocked）。
         if gcd_blocked(skill, gcd_left):
             skill, why = None, f'GCD 剩 {gcd_left}s → 按压推迟一拍→ 等'
-        # ★PBRWhy（v10.7）只在日志归因，不参与按压判断；nxt=0 时才惰性读，
+        # ★2026-12-12 02:5x 星辰缓冲地板：PBSTARCD 整秒导出截断（剩 0.9s 显示
+        #   000）→ decide 判就绪 → 服务器拒（244ms 实锤）。星辰被拒后 1.2s 内
+        #   主循环拦截（decide 是纯函数拿不到 reject_backoff，在此层做）。
+        if skill == STAR_PRESS_ID:
+            _now_s = time.time()
+            _star_rej = reject_backoff.get(STAR_PRESS_ID, 0.0)
+            if _now_s < _star_rej:
+                skill = None
+                why = '星辰缓冲地板: 退避余 %.1fs' % (_star_rej - _now_s)
         #   避免给每拍热路径再叠一次 read_string（SLOW 打点已证明读耗时敏感）。
         _pbrwhy = None
         if skill is None and not nx_now and gr_box[0] is not None:
