@@ -896,8 +896,11 @@ def main():
         try:
             _cm = json.load(open(CD_MEM_PATH, encoding='utf-8'))
             _cm_ok = time.time() - _cm.get('ts', 0) < 8.0
-        except Exception:
+        except Exception as _e:
             _cm_ok = False
+            if not getattr(main, '_cm_err_logged', False):
+                main._cm_err_logged = True
+                log(f'[!] cd_mem 快速路径异常（一次性记录）: { _e!r }')
         if _cm_ok:
             _sp = _cm.get('spells', {})
             def _cl(name):
