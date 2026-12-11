@@ -1453,3 +1453,14 @@
   [OK] 分支上账，0 回执 → 地板永不上。修法候选：拒绝路径用 PBRMBCD_LEARN 上地板。
 - ⚠ 灭同款（11按9拒1OK，PBSWDCD=998 机密态）
 - 待办：拒绝路径上 CD 地板（下一轮补丁）
+
+## 2026-12-11 22:2x 心爆假就绪三重根因闭环（用户追问「为什么别的CD能看到」触发深挖）
+- 用户质疑后深挖，推翻「duration 对象对 10945 失效」的中间结论，实锤三重叠加：
+  ① PBRotate MB.ids 仍含 10793（12-07 误加；12-11 05:2x 只清了 PixelBridge 侧）→
+     PBRMBCAST 被坐骑施法污染（实锤：PBCASTDBG=uscs id=10793,name=条纹夜刃豹；
+     PBRMBCAST 脱战骑马时段 27→32 仍在涨）
+  ② 学习值被污染：PBRMBCD_LEARN=5.5s 偏小（拒绝间隔 7s 仍被拒实证；PixelBridge
+     PB_MB_CD=8.0 是 11-19 独立实测，两处矛盾）
+  ③ PBMBCD 真值链完整存在（2118-2136：PBRMBCD_LEARN-(GetTime-mbCastT)），
+     05:5x 的 006 即此链产出；恒 000 是学习值偏小 → 5.5s 一过即假就绪
+- 修复清单：①PBRotate MB.ids 移除 10793 ②学习值重置/钉 8.0 ③拒绝路径上 CD 地板
