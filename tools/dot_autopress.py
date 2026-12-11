@@ -337,7 +337,7 @@ def read_cd_globals(gr_box):
             mb_learn = float(_mls) if _mls else None
         except (TypeError, ValueError):
             mb_learn = None
-        diag = {'PBUIERR': _tk('PBUIERR', lambda: gr.read_string('PBUIERR')),
+        diag = {'PBUIERR': _slow_key_read(gr, 'PBUIERR'),
                 'PBMBFAIL': _slow_key_read(gr, 'PBMBFAIL')}
         _dt_all = time.time() - _t_all
         if _dt_all > 2.0:
