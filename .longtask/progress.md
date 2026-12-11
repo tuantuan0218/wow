@@ -1592,3 +1592,12 @@
 - 剩余 6.5s 未定位（节流后仍 SLOW）——冷缓存实测 11 键 12-16s vs cd_channel
   同键 0.25s，疑读者竞争/nil 死磕路径差异。SLOW-decomp 打点已部署。
 - 心爆换源修复（PBRMBLASTSUCC）本场仍未验证（用户战斗短/无目标）。
+
+## 2026-12-12 00:51 SLOW 架构修复生效（6.5s→1.7s，按压恢复）
+- cd_mem 快速路径生效（首次部署后忘了重启，00:51 重启后生效）
+- read_cd_globals 6.5s→1.72s；combat=True 时 PRESS 恢复（[PRESS] #1 按 8）
+- 战斗判定活了：插件点名/按键流转正常
+- 架构定案：CD 读数主路=cd_mem.json（cd_channel 产出），pbread 只保留
+  PBRMBCAST/mb_learn/diag（节流 2s）——消除 PixelBridge 字符串每拍重建导致的
+  节点地址漂移全表走查。
+- 待验证：换源修复（PBRMBLASTSUCC）需心爆成功一次；SLOW 剩余 1.7s 待观察。
