@@ -1678,3 +1678,10 @@
   同目录快捷方式「启动魔兽(反和谐).lnk」可复制到任意位置。
 - 出生竞速从根上消掉（pin 必先到）；pin --gens 3 再兜 ~45min 重登窗口。
 - 双保险仍建议：pm_monitor2 看护 watcher（治「双击路径被绕过」），待用户点头再做。
+
+## 12-12 01:0x 反和谐启动方式定案（用户拍板）
+- 用户定案：以后游戏一律用挂起启动（launch_uncensor_suspended.py）反和谐，不做看护方案。
+- pm_monitor2 看护补丁已试做后**撤销**，文件还原原版（备份 pm_monitor2_20261209.py.bak-20261212；
+  补丁副本存 pm_monitor2_20261209.py.patched-20261212 备查）。
+- 教训：watcher_alive 探测必须用完整脚本路径匹配，通配符 '*uncensor_watch*' 会自匹配查询进程。
+- 重启流程（本次实测）：/logout 只退到角色选择不退进程 → Stop-Process 强杀 → 挂起启动器。
