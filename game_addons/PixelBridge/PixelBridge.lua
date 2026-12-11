@@ -711,7 +711,7 @@ local PB_SWP_IDS = { 589, 594, 970, 992, 2767, 10892, 10893, 10894 }
 local PB_DP_IDS  = { 2944, 19276, 19277, 19278, 19279, 19280 }
 local PB_VE_IDS  = { 15286, 15290 }
 local PB_MB_IDS  = { 8092, 8102, 8103, 8104, 8105, 8106,
-                     10945, 10946, 10947 }
+                     10945, 10946, 10947, 10948, 10951 }
 local PB_SWP_NAMES = { "暗言术：痛", "暗言术:痛", "Shadow Word: Pain" }
 local PB_DP_NAMES  = { "噬灵瘟疫", "Devouring Plague" }
 local PB_VE_NAMES  = { "吸血鬼拥抱", "Vampiric Embrace" }
