@@ -74,7 +74,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
-_G.PBVER = "castts-39"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "grid-retire-1"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2483,7 +2483,18 @@ f:SetScript("OnEvent", function(_, ev, ...)
         end
       end)
     elseif ev == "PLAYER_LOGIN" then
-      host:Show()  -- 防止任何 Hide 状态残留
+      -- ★2026-12-11 色格退役（档2-1）：网格不再上屏——启动即移出屏幕+全透明。
+      -- OnUpdate 在 host 上，hide 不停拍：_G 成品串导出（PBSWDCD/PBMBCD/PBCT/
+      -- PBRT_*/PBRDotSecs 消费链）照常运行（12-02 实证 hide 后 cd_channel 仍可读）。
+      -- Python 截屏解码端已零消费（keeper grid 死亡门禁/unlocker read_combat 均已换道
+      -- probe BPState）。需要视觉调试时 /pixelbridge show 临时恢复。
+      pcall(function()
+        host:Hide()
+        host:ClearAllPoints()
+        host:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -4000, -4000)
+        host:SetAlpha(0)
+        host:EnableMouse(false)
+      end)
       local okI, rI = pcall(pb_slotsInit)
       print("|cff00ff00[PixelBridge v2]|r AuraSlot 容器 = "
             .. tostring(rI) .. " / 帧 = " .. tostring(pb_slotFrames)
@@ -2492,7 +2503,7 @@ f:SetScript("OnEvent", function(_, ev, ...)
       -- 2026-11-12：登录干净态建容器（战斗/污染态建出来的是毒化代理，== nil 误判真）
       pcall(pb_enum)
       print("|cff00ff00[PixelBridge v2]|r 已加载：" .. (#CELLS - 1)
-            .. " 格锚点 @ 屏幕左上角。")
+            .. " 格锚点（★色格退役：默认收起不上屏，成品串导出照跑；/pixelbridge show 临时恢复）。")
       print("|cff00ff00[PixelBridge v2]|r 标签字体 = " .. tostring(LAB_FONT))
     elseif ev == "COMBAT_LOG_EVENT_UNFILTERED" then
       _G.PBCLUEVT = (_G.PBCLUEVT or 0) + 1   -- ★插桩：CLEU 触发计数

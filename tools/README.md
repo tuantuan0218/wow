@@ -15,7 +15,7 @@
 | `wowtap_precheck.py` | 靶预检：实测白名单为主 + 静态 div 扫描；只有 OK 可进产线 | `python wowtap_precheck.py <pid> <API名>` |
 | `keymux.py` | 跨进程发键互斥（库）：pixelbridge ↔ keeper stamp/free | 库 |
 | `wininput.py` | SendInput 硬件级发键共享层（库）：x64 INPUT 结构体 40B + 尺寸自检 + 返回值检查 | 库 |
-| `buff_keeper.py` | 自动补 buff：**唯一真值 = buffprobe_state.json（BPState v9）**，probe 不可用即静默（reader 兜底已退役）。前台 PostMessage 优先 + SendInput 兑底；只在游戏前台发键。地图门禁、双风暴熔断、第4键 ' 暗影防护 | 常驻 |
+| `buff_keeper.py` | 自动补 buff：**唯一真值 = buffprobe_state.json（BPState v9）**，probe 不可用即静默（reader 兜底已退役）。死亡/蓝量门禁同源 BPState（色格退役，2026-12-11）。前台 PostMessage 优先 + SendInput 兑底；只在游戏前台发键。地图门禁、双风暴熔断、第4键 ' 暗影防护 | 常驻 |
 | `auto_recover.py` | 游戏/tap 看门狗：崩溃→relaunch→盲驱→arm→strlen 复验；看护 keeper/probe | 常驻 |
 | `../game_addons/FlashTapDriver/` | 哨兵驱动 v2.9：每帧 pcall(strfind, SENT, SENT)，驱动 tap 通道 | 游戏内插件 |
 | `../game_addons/PBRotate/` | 决策状态机：decide() → `_G.PBRNextSpellID`（v13 冻结区） | 游戏内插件 |
@@ -34,14 +34,15 @@ keeper 的 reader 兜底分支、auto_recover 看护、deploy_prod/prod_status �
 | 文件 | 作用 |
 |---|---|
 | `preflight.py` | **产线改动后先跑这个**：串起全部离线自测（语法/结构体/keeper 回归/shellcode），全绿再上游戏。已挂 pre-commit |
-| `selftest_buff_keeper.py` | buff_keeper 回归 87 项断言（GCD 硬约束/真值两层/门禁/发键/编码） |
+| `selftest_buff_keeper.py` | buff_keeper 回归 82 项断言（GCD 硬约束/真值两层/门禁/发键/编码） |
 | `_verify_v46.py` | shellcode v4.6 离线验证（不需游戏进程）：长度/特征/capstone 跳转边界 |
 
 ## 运行时产物（勿手编）
 
 `buffprobe_state.json`、`cd_mem.json`、`flash_tap_state.json`、`keymux.json`、`*.log` —
 运行时生成/覆盖，进程占用中的日志不要删。
-（`aura_data.json` 随 reader 退役不再产出，历史副本可删。）
+（`aura_data.json` 随 reader 退役不再产出，历史副本可删。
+  色格截屏解码随档2-1 退役（2026-12-11）：网格默认不上屏，`pixelbridge.py once/contract` 仅存档备用。）
 
 ## 已归档
 

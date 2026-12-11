@@ -17,7 +17,6 @@
 #   _state_from_memory/PROBE_WINS_GRACE 冲突宽限全部删除。probe 不可用 = 静默
 #   （breakers 兑底），不再退回 reader。真值两层：probe → 静默。
 import ctypes, ctypes.wintypes as wt, json, time, sys, os
-import subprocess
 from typing import NamedTuple
 import sys as _sys
 try:
@@ -304,62 +303,17 @@ def read_state() -> State:
         _last_reason[0] = 'probe_unavailable'
     return State(None, False, [], {}, False)
 
-# ══ 死亡门禁（2026-11-30，接手待办「死亡/蓝量门禁」落地）══════════
+# ══ 死亡门禁（2026-11-30 立项 → 2026-12-11 色格退役换源）══════════
 # 考古定案：UnitHealth/UnitIsDead 经 flash_tap 直调双双 stage=0x20（触发即
 # 抛错，argmode=3 假 TString 通道从未活体验证过、RunScript 又被门2封禁）
-# → API 直调路死。唯一活路 = 色块网格：死亡 ⇔ HP 格=0（死亡时
-# UnitHealth('player')=0，网格明文透传，9a5989d 锚劫持修复后可靠）。
-# fail-open 语义（重要，勿误读）：读不到（CAL_MISSING/游戏后台）≠死亡，
-# 是「宁误补不漏补」——漏补 buff 代价低于误判死亡永不补；死亡期的按键
-# 风暴由既有 4 道护栏（退避/震荡熔断/地图门禁/未确认风暴熔断）兑底。
-# 蓝量门禁：网格无蓝格、API 直调不可行 → 暂缺数据源，挂起（见交接）。
-_DEAD_TTL = 10.0      # 死亡判定缓存秒（死亡态不会瞬时消失）
-_ALIVE_TTL = 5.0      # 存活判定缓存秒（防子进程每按键都拉起）
-
-def grid_dead_check(cache):
-    """死亡判据（色块网格）：hp==0 → True；明确活 → False；读不到 → None。
-
-    数据源 = 子进程 `pixelbridge.py once`（截屏→CAL 多候选→格解码），
-    与 unlocker.read_combat 同款通道（CONTRACT §0 铁律范围：纯截屏零内存）。
-    cache: main 局部 dict，死亡/存活双 TTL 缓存（子进程 ~0.3-1s，不能每轮拉）。
-    """
-    now = time.time()
-    if now < cache.get('until', 0):
-        return True
-    if cache.get('alive_until', 0) > now:
-        return False
-    try:
-        here = os.path.dirname(os.path.abspath(__file__))
-        r = subprocess.run(
-            [sys.executable, os.path.join(here, '..', 'pixelbridge.py'), 'once'],
-            capture_output=True, text=True, timeout=20,
-            encoding='utf-8', errors='replace',
-            cwd=os.path.join(here, '..'),
-            creationflags=0x08000000)  # CREATE_NO_WINDOW：keeper 常驻后台，
-            # 不加这个每次死亡检测都给用户弹一个黑框（2026-12-08 用户投诉）
-        line = [l for l in (r.stdout or '').splitlines() if l.startswith('{')]
-        if not line:
-            return None
-        vals = (json.loads(line[-1]) or {}).get('values')
-        hp = vals.get('hp') if isinstance(vals, dict) else None
-        # ★2026-11-30 增量 48：蓝量门禁数据源（MANA 格）。/reload 前旧布局
-        # 无此格 → mana=None → 门禁 dormant（fail-open，宁误补不漏补不变）；
-        # /reload 后 MANA 格上线，低于 MANA_MIN 拒发键（蓝不够施法必败）。缓存
-        # 10s（蓝量回复慢，10s 内的读数足够门禁用）。
-        if isinstance(vals, dict):
-            m = vals.get('mana')
-            if isinstance(m, (int, float)):
-                cache['mana'] = float(m)
-                cache['mana_ts'] = now
-        if hp == 0:
-            cache['until'] = now + _DEAD_TTL
-            return True
-        if isinstance(hp, int) and hp > 0:
-            cache['alive_until'] = now + _ALIVE_TTL
-            return False
-        return None
-    except Exception:
-        return None
+# → API 直调路死。原方案=色块网格 HP 格（2026-11-30）。
+# ★2026-12-11 色格退役（档2-1）：网格被 hide 后 once 恒 CAL_MISSING（12-02 实测
+# 品红锚 0 像素），grid_dead_check 全史「网格 HP=0」拦截 0 次（💀 全是 probe 报的）、
+# MANA 格兑底 0 次。死亡/蓝量真值现役来源=BPState v9（st.dead/st.mana，已在
+# _state_from_probe 内核验版本门）——死亡时 read_state 直接返回 missing=None 静默，
+# 不再需要独立的网格死亡门禁。fail-open 语义不变：probe 不可用=静默不按键
+# （宁漏补不误按，比原网格 fail-open 更安全）。
+# 蓝量门禁：只认 BPState.mana（网格 MANA 兑底已删，历史 0 次使用）。
 
 def log(msg):
     """毫秒级时间戳（2026-11-28：秒级精度不足以定位延迟）
@@ -408,7 +362,6 @@ def main():
     _osc = {sid: 0 for sid in ORDER}   # ★2026-11-30 震荡计数：补上后 OSCTT 秒内又缺失的次数
     map_gate_until = 0.0   # ★2026-11-30 地图门禁：≥2 同时真缺失 → 暂停发键（过地图指纹）
     map_gate_armed = True  # 门禁一次性武装：用掉后须等全员在身才重新武装（防门禁死循环）
-    _dead_cache = {}       # 死亡门禁缓存（grid_dead_check 传参，见上方 _DEAD_TTL）
     last_target = None      # 公平轮转游标：上次尝试的键（修 2026-11-28 饿死 bug）
     while time.time() - t0 < dur:
         st = read_state()                 # 具名结构：改字段不再怕解包错位
@@ -436,17 +389,14 @@ def main():
             # ★2026-12-08：数据源恢复即清 fail_streak——盲区期的未确认不算
             #   按键失败（02:02:19 那种 4 连败接 60s 退避的误诊链从源头剪断）。
             fail_streak = 0
-        # ★2026-11-30 蓝量门禁：双数据源——①v9 BPState.mana（reload 后即有）；
-        # ②网格 MANA 格（grid_dead_check 子进程顺手带回，10s 缓存）。两者都无
-        # （v9 未激活 + /reload 前旧布局）→ dormant fail-open，绝不因无数据停摆。
+        # ★2026-11-30 蓝量门禁 ★2026-12-11 色格退役：单数据源 v9 BPState.mana
+        # （原网格 MANA 格兑底删——历史 0 次使用）。无数据 → dormant fail-open，
+        # 绝不因无数据停摆。
         _mana = st.mana
-        if _mana is None and time.time() - _dead_cache.get('mana_ts', 0) < 10:
-            _mana = _dead_cache.get('mana')
         if isinstance(_mana, (int, float)) and _mana < MANA_MIN:
             if now - main._last_mana_log > 60:
                 main._last_mana_log = now
-                _src = 'BPState' if st.mana is not None else '网格MANA格'
-                log(f'⚡ 蓝量不足（{_mana:.0f} < {MANA_MIN:.0f}，源 {_src}）——本轮不发键')
+                log(f'⚡ 蓝量不足（{_mana:.0f} < {MANA_MIN:.0f}，源 BPState）——本轮不发键')
             time.sleep(SCAN_INTERVAL)
             continue
         if pool_empty:
@@ -556,11 +506,9 @@ def main():
             log('让路 pixelbridge（1.4s 内有发键），稍后重试')
             time.sleep(SCAN_INTERVAL)
             continue
-        # ★2026-11-30 死亡门禁：hp==0（死亡/幽灵）停补；unknown → fail-open 放行。
-        if grid_dead_check(_dead_cache):
-            log('💀 网格 HP=0（死亡/幽灵）——暂停补 buff（死亡门禁）')
-            time.sleep(SCAN_INTERVAL)
-            continue
+        # ★2026-11-30 死亡门禁 ★2026-12-11 色格退役：死亡判定随 read_state 走——
+        # probe BPState 报 dead → missing=None 静默（💀 probe 报死亡日志），此处
+        # 不再需要独立的网格 hp==0 门（全史 0 次拦截实证）。
         # ★2026-11-29 关键修复：记录按键前的剩余时间，用于「续期」类补挂的真实确认。
         # 旧确认判据是「target not in missing」——但快到期续期时它本来就在 present 里，
         # 死亡时残留记录也在 present 里 → 按键根本没生效也立即判「确认成功」。
