@@ -1628,3 +1628,12 @@
 - 重要定性：cd_channel「快」是假象（无打点；CPU 满核+cd_mem 5s 不新鲜实证它一拍也 5s+）。
   pbread 走查慢是所有读者的共态。根治需 pbread 批量节点收集/RPM 超时——后续立项。
 - 心跳自愈是止血方案：卡死 45s 自动退出，prod_status 红报警。
+
+## 2026-12-12 01:2x 读路重构完成 + 「卡死」重新定性
+- 终极读路已部署：dot_autopress 主循环一次 cd_mem.json 拿全部输入（nxt/dotsecs/
+  CD 全套/mbcast/mblearn/diag）——零 pbread；cd_mem>8s 才回退 pbread。
+- cd_channel 配套补 nxt/pbrwhy/mblearn 入盘（实证：nxt=0.0/pbrwhy=脱战/mblearn=8.0）。
+- 「卡死」重新定性：心跳探针（01:1x 加）显示 0.1s 新鲜=主循环活着——
+  之前 46s/104s 零日志可能是脱战静默（当时无心跳无法区分）。存疑待战斗实证。
+- rd 线程超时包装实验失败回滚（线程创建开销放大 walk 10 倍）。
+- 验收待战斗：SLOW 消失（快速路径零 pbread）+ 心爆假就绪（PBRMBLASTSUCC 换源）。
