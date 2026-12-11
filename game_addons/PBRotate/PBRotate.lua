@@ -27,7 +27,7 @@
 local TICK = 0.25
 -- ★v10.6：PBRotate 自版本探针（castts-* PBVER 属 PixelBridge，勿混用；
 --   /reload/重登后 pbread.read_string('PBRVER') 读到本值 = 新代码已加载）
-_G.PBRVER = "v10.9-gcdswap"
+_G.PBRVER = "v10.9-succt"
 
 local ENABLED = true
 local MACRO_NAME = "PBRNEXT"
@@ -258,6 +258,9 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
         --   CLEU 战斗中死（PBCLUEVT=0），SUCCEEDED 是唯一活路。
         if sp.cd and sp.cd > 0 then
           sp.cdUntil = GetTime() + sp.cd
+          -- ★2026-12-12 04:2x：全技能成功时刻导出（dot_autopress 地板用，
+          --   与 PBRMBLASTSUCC 同款——PBSTARCD 整秒跳变不可靠，回执账才稳）
+          _G.PBRSUCCT = string.format("%s@%.1f", sp.label, GetTime())
         end
         return
       end
