@@ -1263,7 +1263,8 @@ def main():
                 if seg >= 0 and not _ooc:
                     fail_streak[0] += 1
                     log(f'  [?] {SKILL_KEY[sid][1]} 按后 {VERIFY_SEC:.0f}s 账仍缺'
-                        f'（连续 {fail_streak[0]} 次）')
+                        f'（连续 {fail_streak[0]} 次）→ 1.5s 单键退避')
+                    cd_floor[sid] = time.time() + 1.5  # star/病灶B: 账缺 1.5s 单键退避（防 0.5s 密集重按）
                 elif seg >= 0 and _ooc:
                     log(f'  [·] {SKILL_KEY[sid][1]} 核对窗撞上脱战清账 → 不计失败')
                     if fail_streak[0] >= FAIL_BACKOFF_AFTER:
