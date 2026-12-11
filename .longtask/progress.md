@@ -1582,3 +1582,13 @@
   UIERR 最后=「无效的目标」——本场可能没打怪/目标无效，数据不足。
 - 换源修复（PBRMBLASTSUCC → PBMBCD）待有目标战斗验证。
 - 验证标准：心爆成功后 PBRMBLASTSUCC 有值 + PBMBCD 真倒计时 + 自动按命中。
+
+## 2026-12-12 00:4x SLOW 根因第一层：三慢键节流
+- 用户「没判断进战斗/没按 8」的机制：read_cd_globals 战斗中 6-8s/拍
+  （正常 <0.5s）→ 状态全部过期 → 战斗判定/按键全瞎。
+- 实测三键战斗中单读 2.2-2.7s：PBRMBCAST/PBRMBCD_LEARN/PBMBFAIL
+  （string 每拍重建 → 节点地址漂移 → pbread 缓存 miss → 全表走查）。
+- 修复：_slow_key_read 2s 节流（三值均低频消费）。
+- 剩余 6.5s 未定位（节流后仍 SLOW）——冷缓存实测 11 键 12-16s vs cd_channel
+  同键 0.25s，疑读者竞争/nil 死磕路径差异。SLOW-decomp 打点已部署。
+- 心爆换源修复（PBRMBLASTSUCC）本场仍未验证（用户战斗短/无目标）。
