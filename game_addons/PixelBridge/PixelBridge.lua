@@ -74,7 +74,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
-_G.PBVER = "grid-retire-2"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "mb-srcswap-1"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
