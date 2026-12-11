@@ -1508,3 +1508,18 @@
   3) 鞭笞「传感器降级」下 cd_track 全失真（mb=False/swd=False/star=False），
      填充判断退化到 DoT 账。
 - 待办：插件点名刷屏应加去重节流（纯日志问题）；观察学习值几场后收敛到真值。
+
+## 12-11 21:2x-12-12 00:0x 反和谐第三次失效与远程重登闭环（会话代操作）
+- 现象：游戏 21:28 普通启动（pid=17476），LoadGameCVars 读点 21:30:39（initCounter=1），
+  watcher 21:33:47 才挂上→本局和谐。且 watcher/pin 链 22:08 后又全死（state 停更），
+  22:35 由会话重新拉起（pythonw 分离式 watcher pid=28296 + pin pid=35268）。
+- 用户令「你来重新登录」→ 首次 send_key.py chat 注入 /logout 失败：VK 逐字被 IME 劫持
+  （老坑，已记 memory wow-chat-input-channels 追加段）+ Git Bash 把 /logout 转
+  D:/Git/logout（MSYS_NO_PATHCONV=1 可避）。改用 ah_driver.send_command（剪贴板+Ctrl+V）
+  一次成功。General.log 实证 initCounter 1→7（22:32/23:22/23:26 多次重登全被写环覆盖），
+  最终 startup_covered=true + screen_ok=true，--confirm 17476 销红。用户视觉待确认。
+- ★截屏判界面学：模型收不了图时用像素分析（中央非黑率<20%=登录/加载类界面；
+  聊天行+右上小地图非黑=在世界中；两帧差 49%=画面在动）。
+- ★附发现：dot_autopress 22:37:32 崩（NameError: SYNTH_CD_TIMEOUT，GCD 预按部署残留），
+  bp_tape/cd_channel/keeper/latency_probe 全死（仅 uncensor 链活）——与 12-08 23:13
+  产线集体死同型第三次，待立案。pm_monitor2 看护 watcher 的长期修法仍未做。
