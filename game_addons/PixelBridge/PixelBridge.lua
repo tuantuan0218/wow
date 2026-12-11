@@ -2593,7 +2593,8 @@ f:SetScript("OnEvent", function(_, ev, ...)
           --   旧注释误当心爆 id，导致 P.mbCastT 被坐骑刷新、PBMBCD 恒 000）；
           --   名字兜底：nm=="心灵震爆"（防未来再出新 rank id）。
           if sid == 8092 or sid == 8102 or sid == 8103 or
-             (sid >= 10945 and sid <= 10948) or nm == "心灵震爆" then
+             (sid >= 10945 and sid <= 10948) or sid == 10951
+             or nm == "心灵震爆" then
             P.mbCastT = GetTime()
           end
         end
