@@ -1760,3 +1760,12 @@
 - 修复：spell_rem_sec floor→ceil（三键法术层统一 ceil）。
 - PBVER ceil-cd-1→ceil-cd-2；已部署，待 /reload。
 - 教训：同一修法要覆盖全部数据路径（槽层+法术层），漏一路=修不干净。
+
+## 2026-12-12 04:2x 星辰假就绪第二层根因 + 回执时刻导出
+- ceil-cd-2 后星辰仍 1 拒（04:16:09「剩 0s」→123ms 拒）。
+- 深挖：03:1x ceil 只修了 pb_cd_left_sec（槽层）——星辰真值走 spell_rem_sec
+  （法术层 GetRemainingDuration）的 math.floor 漏改 → ceil-cd-2（三键法术层统一）。
+- PBSTARCD 读数跳变实证（25→22→20→18，2s 采样掉 2-3s）——整秒读数不可靠。
+- 配套：PBRotate 全技能成功时刻导出 _G.PBRSUCCT（label@GetTime）——
+  回执账 cdUntil 才是稳判据（dot_autopress 地板可改用）。
+- PBRVER v10.9-succt；已部署；待 /reload。
