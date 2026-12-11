@@ -1727,3 +1727,12 @@
 - 首场：心爆 5 按 0 次「冷却未到」拒（修复前同期 3-5 拒）——floor→ceil 根治生效！
 - PBMBCD=008 真倒计时、星辰 1 OK、震爆真值显示 359/883 拍。
 - 心爆假就绪五层案全部闭环：10793坐骑/10951心火/污染分歧换源/pbread走查/整秒截断ceil。
+
+## 2026-12-12 03:3x GCD 门换源（「判断不了」最后一环）
+- 实弹：PBGCD=000/cd_mem gcd=0 但服务器拒「法术还没有准备好」——GCD 门失效。
+- 根因：PBGCD 依赖 PixelBridge gcdUntil（其被污染的 USCS handler 不刷新）→
+  战斗中恒 000 假就绪 → GCD 内按键全拒。
+- PBRotate 干净帧知道 GCD（PBRWhy=selfcast-GCD 判定正确）。
+- 修复：PBRotate 导出 _G.PBRGCDLEFT（GCD 剩余，false 路径清 000）；
+  cd_channel GCD 读数换源（PBRGCDLEFT 优先）；PBRVER v10.9-gcdswap。
+- 已部署；待 /reload 后 dot_autopress 的 cd_mem.gcd 自动吃到新值。
