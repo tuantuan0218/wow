@@ -1472,3 +1472,15 @@
 - 187 绿+preflight 6 绿；Lua 双插件部署 hash 一致；dot_autopress 已重启
 - 待 /reload 验证：PBRVER=v10.8-mbclean；骑马后 PBRMBCAST 不涨；下一场战斗心爆
   空按次数（期望 ≤1 次/CD 周期）
+
+## 2026-12-11 23:1x 战后数据盘点 + 产线集体死第3次
+- 用户本场（23:0x 前后）产线已死，自动施法零参与——数据全来自插件侧：
+  ✅ PBMBCD 真倒计时复活（002→000 递减跳变，mbCastT 链工作）
+  ✅ PBRMBCD_LEARN=8.0 已导出（先验回显，待后续战斗收敛）
+  ✅ PBRotate v10.8 决策活着（PBRWhy=脱战）
+  ❌ PBRMBCAST=None：/reload 后 PBRotate 侧未命中心爆 USCS（PixelBridge 侧 mbCastT
+     命中了——两插件 USCS 监听行为不一致，待用户按一次心爆实证）
+- ⚠ 产线 22:07 集体死（第3次同型：12-08 23:05 / 12-09 23:13 / 本次），游戏未退出，
+  err 全空=被外部杀。与游戏退出的关联假设被本次打破（游戏 17476 存活）。
+  已重新拉起 6 组件 ALIVE（23:1x）。
+- 遗留：①集体死根因（3 次）②PBRotate USCS 心爆未命中
