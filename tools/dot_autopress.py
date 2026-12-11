@@ -275,7 +275,7 @@ def read_cd_globals(gr_box):
     #   pbread 只保留 cd_mem 没有的：PBRMBCAST/mb_learn/diag（节流）。
     try:
         _cm = json.load(open(CD_MEM_PATH, encoding='utf-8'))
-        if time.time() - _cm.get('ts', 0) < 3.0:
+        if time.time() - _cm.get('ts', 0) < 8.0:   # cd_channel 一拍 ~5s（pbread 同样走查），门槛放宽
             _sp = _cm.get('spells', {})
             def _left(name):
                 _e = _sp.get(name) or {}
@@ -814,6 +814,9 @@ def main():
     last_reason = None
     pending = {}                  # 技能ID → (press_ts, 账段, 回执快照|None)
     gr_box = [None, 0]            # [GlobalReader, pid] 跨拍复用（见 bp_tape）
+    _HB_PATH = os.path.join(HERE, 'dot_autopress.hb')
+    _last_hb = [time.time()]
+    HEARTBEAT_STALE_S = 45.0      # 超过此秒数无心跳进展 → 判卡死自杀
     zero_since = [None]           # nxt 连续为 0 的起点（规则C 持续门）
     fail_streak = [0]             # 连续「按了但账没上」次数
     backoff_until = [0.0]         # 退避截止墙钟
@@ -866,6 +869,19 @@ def main():
     while True:
         if a.watch > 0 and time.time() - t0 > a.watch:
             break
+        # ★2026-12-12 01:1x 心跳自愈：pbread RPM 战斗中偶发挂起（实测单调用
+        #   >100s 无返回，进程活着但循环停摆）→ 每拍写心跳时间戳；
+        #   上拍心跳距今 >HEARTBEAT_STALE_S → 自杀退出（prod_status 红 +
+        #   用户/看护重拉）。卡死从「永久停摆」降级为「30s 自愈」。
+        try:
+            with open(_HB_PATH, 'w') as _f:
+                _f.write(str(time.time()))
+        except Exception:
+            pass
+        if _last_hb[0] and time.time() - _last_hb[0] > HEARTBEAT_STALE_S:
+            log(f'[!] 主循环卡死 {time.time()-_last_hb[0]:.0f}s → 自杀退出（看护重拉）')
+            break
+        _last_hb[0] = time.time()
         _t = time.monotonic()
         st = read_state()
         _dt = time.monotonic() - _t
