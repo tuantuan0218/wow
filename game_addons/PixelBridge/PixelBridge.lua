@@ -2596,6 +2596,10 @@ f:SetScript("OnEvent", function(_, ev, ...)
              (sid >= 10945 and sid <= 10948) or sid == 10951
              or nm == "心灵震爆" then
             P.mbCastT = GetTime()
+            -- ★2026-12-12 插桩：mbCastT 刷新事件（id/name/时刻），定案
+            --   「PBMBCD 8s→0 七秒跳变」矛盾（23:58:18→25 实录）
+            _G.PBMBTDBG = string.format("mbT@%.1f sid=%s nm=%s",
+              GetTime(), tostring(sid), tostring(nm))
           end
         end
         _G.PBCASTN = (_G.PBCASTN or 0) + 1
