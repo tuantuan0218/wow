@@ -1575,3 +1575,10 @@
   PixelBridge PBMBCD 优先读该值（回退本帧 mbCastT），兜底 5.5→8.0。
 - 双侧部署 hash 一致，待 /reload 终验：心爆成功后 PBMBCD 真倒计时 +
   自动按命中率恢复正常。
+
+## 2026-12-12 00:36 换源后首场数据不足（待再战）
+- PBRCASTALL=27 == PBCASTN=27（两插件视野一致 ✅ 插桩生效）
+- PBRMBLASTSUCC=None + PBRMBCAST=None：reload 后心爆 0 次成功命中。
+  UIERR 最后=「无效的目标」——本场可能没打怪/目标无效，数据不足。
+- 换源修复（PBRMBLASTSUCC → PBMBCD）待有目标战斗验证。
+- 验证标准：心爆成功后 PBRMBLASTSUCC 有值 + PBMBCD 真倒计时 + 自动按命中。
