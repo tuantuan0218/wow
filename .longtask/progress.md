@@ -1495,3 +1495,16 @@
 - 修复：PBRotate MB.ids + PixelBridge PB_MB_IDS 双侧同步补 10951（+10948 对齐）。
 - 附产：USCS 全局读 None 假象=pbread 旧 L 槽缓存（/reload 后 L 换槽），refresh 后现形。
 - 已部署双侧 hash 一致；待 /reload 后 PBRMBCAST 应开始计数。
+
+## 2026-12-11 23:5x 10951 补表验证 + 心爆空按深度分析
+- ✅ 10951 补表生效：/reload 后 PBRMBCAST=13（read_number 读出——read_string 对
+  number 全局返 None 是我的诊断工具坑，产线 cd_channel/dot_autopress 用 read_number 不受影响；
+  此前「PBRotate 丢事件」部分结论系该坑误判，id 表确实漏 10951 是真的）
+- ✅ CD 地板工作：9 条「CD 地板 8.0s」日志，拒后 8s 静默期内零重按
+- ⚠ 新发现（23:28 段日志）：
+  1) 「✓ 插件点名 心灵震爆(8092) → 按 8」每秒刷屏——PBRotate decide 点名 8092 但
+     本地闸全挡住了（GCD闸），没实际按键。刷屏是指令级噪声非按键；
+  2) 心爆拒绝里混入「另外一个动作正在进行中」——那是引导类拒绝；
+  3) 鞭笞「传感器降级」下 cd_track 全失真（mb=False/swd=False/star=False），
+     填充判断退化到 DoT 账。
+- 待办：插件点名刷屏应加去重节流（纯日志问题）；观察学习值几场后收敛到真值。
