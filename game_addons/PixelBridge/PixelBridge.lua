@@ -711,7 +711,7 @@ local PB_SWP_IDS = { 589, 594, 970, 992, 2767, 10892, 10893, 10894 }
 local PB_DP_IDS  = { 2944, 19276, 19277, 19278, 19279, 19280 }
 local PB_VE_IDS  = { 15286, 15290 }
 local PB_MB_IDS  = { 8092, 8102, 8103, 8104, 8105, 8106,
-                     10945, 10946, 10947, 10948, 10951 }
+                     10945, 10946, 10947, 10948 }
 local PB_SWP_NAMES = { "暗言术：痛", "暗言术:痛", "Shadow Word: Pain" }
 local PB_DP_NAMES  = { "噬灵瘟疫", "Devouring Plague" }
 local PB_VE_NAMES  = { "吸血鬼拥抱", "Vampiric Embrace" }
@@ -2593,7 +2593,7 @@ f:SetScript("OnEvent", function(_, ev, ...)
           --   旧注释误当心爆 id，导致 P.mbCastT 被坐骑刷新、PBMBCD 恒 000）；
           --   名字兜底：nm=="心灵震爆"（防未来再出新 rank id）。
           if sid == 8092 or sid == 8102 or sid == 8103 or
-             (sid >= 10945 and sid <= 10948) or sid == 10951
+             (sid >= 10945 and sid <= 10948)
              or nm == "心灵震爆" then
             P.mbCastT = GetTime()
             -- ★2026-12-12 插桩：mbCastT 刷新事件（id/name/时刻），定案
