@@ -1662,3 +1662,12 @@
   但现行 Config.wtf 无此行=该 CVar 不持久化（被客户端每次启动强制重设默认），
   文件级无解。Data/ 49G 纯 CASC（idx/index），无 MPQ 挂载点，老 patch-x 法不可用。
 - 结论：永驻唯一可行=常驻抢跑员+保姆（pm_monitor2 看护方案），无「一次打完」的点。
+
+## 2026-12-12 01:5x PermissionError 根因+修复（诊断日志命中）
+- cd_mem 快速路径偶发整拍回退的根因：读 cd_mem.json 撞上 cd_channel 的
+  os.replace 窗口 → PermissionError(13)（诊断日志实锤）。
+- 修复：读失败重试 3 次（间隔 10ms，replace 窗口 <10ms 基本必中）。
+- SLOW 修复链至此完整：慢键节流（PBRMBCAST/学习值/PBMBFAIL/PBUIERR 四键）+
+  快速路径零 pbread + PermissionError 重试 + 45s 心跳自愈。
+- 实战验证（01:33-01:51）：心爆 33 成功、PBMBCD 真倒计时、SLOW 大幅下降、
+  空蓝期降频护栏正常、零卡死。
