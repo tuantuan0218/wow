@@ -1396,3 +1396,17 @@
   （跨 GCD/跨场次不累计），新增 next_reject_backoff 纯函数复用两条路径。
 - pytest 198 绿；dot_autopress 换新实例；prod_status PASS。
 - **下一场才是新退避的首场实战验收**，日志必须出现「连续 CD 拒绝 N 次 → 退避 Xs」。
+
+## 2026-12-11 19:4x 档2-2 reader 退役（定案执行）
+- 考古定性：aura_reader_v12 熔断实证——reader.log 362 行全为「sweep 0 热点→熔断」循环
+  （47 次连续 0 命中、冷却 60min）；12-11 当天 keeper 恢复数据源 probe=195 / reader=0；
+  全史（含 bak）probe 1417 : reader 35，且那 35 次全是 probe 死亡窗口的应急（12-11 00:02-00:31，
+  同窗 reader 自身也在判据失效刷屏）。
+- 执行：aura_reader_v12.py + cd_mem_dbl.py（已被 cd_channel 整链取代）+ test_cd_mem_dbl/
+  test_cd_mem_epoch 移档 archive/tools_probes/retired_20261209/ 与 archive/；
+  buff_keeper 删 _state_from_memory/reader 兜底/PROBE_WINS_GRACE 冲突宽限等（read_state
+  改两层真值：probe 唯一→不可用静默 probe_unavailable，fail-safe）；auto_recover 看护表、
+  deploy_prod/prod_status 组件表（8→7）摘 reader；reader.pid 删除。
+- selftest_buff_keeper 同步改真值口径（87 项 ALL PASS）；tools/README 现役 9→8 Python。
+- 验收：pytest 185 绿 + preflight 6 绿 + read_state 三分支冒烟 + prod_status 7 组件。
+- 遗留：0b.6 第1步（probe 崩溃重启实测）开服后补做；色格退役（档2-1）未动。
