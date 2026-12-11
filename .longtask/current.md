@@ -83,12 +83,9 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
    「同一 CD 周期内不重复首按」，勿把首场建账误判成回归。
    ★维护期 prod_status 必然 FAIL（bp_tape/cd_channel 产物不新鲜 + uncensor byte=None）=预期红，
    不算产线故障；开服重进世界后需转 PASS 全绿，才算结案。
-6. **SIO(M03) 逆向转向（用户 05:5x 定案）**：卡密→授权态内存 dump 明文战斗 Lua → 反哺我方
-   战斗系统。dump 工具已就绪+未授权基线 0 命中实测（tools/sio_lua_dump.py，commit 40fef20）。
-   **等用户**：QQ 群 55367485 问价/购卡密 → 启动 SIO 引擎（不是 updater stub！）输卡密 →
-   引擎进程上 `python -X utf8 tools/sio_lua_dump.py --pid <引擎pid> --count-only` >0 即解锁
-   → 战斗中+脱战各 dump → 对碰 1135 路径映射 → 产出 sio_combat_analysis.md（重点：
-   服务器 CD 偏移判据，我方星辰/灭未修好问题的现成答案）。兜底：hook luaL_loadbuffer。
+6. **SIO 线终结（用户 06:0x 裁定不买卡密）**：明文战斗 Lua 不可得（未授权 0 命中三度实证）。
+   dump 工具 sio_lua_dump.py 留库备用；替代资产=报告 10.2 行动清单（待点名）。战斗系统
+   回归 71309 自研线：等开服实弹验收 A(busy抢占)/B(DoT退避)/C(按压无回执定位)。
 
 ## 下一条具体行动
 0. 用户下一场战斗后：以 `tools/_prod_logs/dot_autopress.log`（pid=19548 段）为锚点，
