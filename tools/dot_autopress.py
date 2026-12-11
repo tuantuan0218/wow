@@ -275,7 +275,7 @@ def read_cd_globals(gr_box):
     #   pbread 只保留 cd_mem 没有的：PBRMBCAST/mb_learn/diag（节流）。
     try:
         _cm = json.load(open(CD_MEM_PATH, encoding='utf-8'))
-        if time.time() - _cm.get('ts', 0) < 8.0:   # cd_channel 一拍 ~5s（pbread 同样走查），门槛放宽
+        if time.time() - _cm.get('ts', 0) < 15.0:  # cd_channel 一拍 ~8s（实测锯齿 0-8s），门槛随实际拍速放宽
             _sp = _cm.get('spells', {})
             def _left(name):
                 _e = _sp.get(name) or {}
