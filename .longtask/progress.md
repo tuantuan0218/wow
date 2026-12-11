@@ -1545,3 +1545,12 @@
   - PBRCASTALL 涨 + 无 err + PBRMBCAST 不涨 → spellID 匹配逻辑问题
 - 旁证：心爆 id 仍在 10946/10951 间摇摆（FAILED=10946 / 某些成功=10951），
   两 id 均已在触发列表，非当前卡点。
+
+## 2026-12-12 00:5x 全案重定性 + PBMBTHIST 历史化
+- 定案 1：PBRotate USCS 通道从未断过——「丢事件」= read_string 工具坑（number 读成
+  None）+ id 表缺 10951 的混合误判。PBRMBCAST=6 在涨（read_number 实证）。
+- 定案 2：PBRCASTALL=None 是时序问题（用户最近一次 reload 在该插桩部署前），非故障。
+- 残留唯一问题：PBMBCD 假就绪跳变（23:58:18=8s → 23:58:25=000，8s CD 7s 走完不可能）。
+  本场心爆 112 按 82 拒 1 OK——地板工作但每轮首次按仍打在 CD 内（假就绪引发）。
+- PBMBTHIST 历史化部署（mbCastT 最近 5 次刷新 时刻/id），下场战斗取间隔样本定跳变根因。
+- 学习值 8.0 恒定原因：拒绝分支只在 lb>learnedCd 时增长，缺「成功后>8s 被拒」样本。
