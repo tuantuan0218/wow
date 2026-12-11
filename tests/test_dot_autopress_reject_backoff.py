@@ -63,3 +63,38 @@ def test_clear_reject_backoff_on_ok():
     streak, backoff = {8092: 3}, {8092: 105.0}
     da.clear_reject_backoff(streak, backoff, 8092)
     assert streak == {} and backoff == {}
+
+
+def test_learn_floor_sec_uses_runtime_learn_value():
+    """修复③：CD 拒绝地板时长——心爆用学习值，缺失兜底 8.0，其它技能不上地板。"""
+    # 有学习值 → 用它
+    assert da.learn_floor_sec(8092, 5.5) == 5.5
+    assert da.learn_floor_sec(8092, 8.0) == 8.0
+    # 学习值缺失/坏值 → 兜底 8.0（PixelBridge PB_MB_CD 11-19 实测）
+    assert da.learn_floor_sec(8092, None) == 8.0
+    assert da.learn_floor_sec(8092, '') == 8.0
+    assert da.learn_floor_sec(8092, 'bad') == 8.0
+    # 非心爆技能无学习通道 → None（只走退避）
+    assert da.learn_floor_sec(1309633, 5.5) is None
+    assert da.learn_floor_sec(179, None) is None
+
+
+def test_reject_floor_at_least_learn_cd():
+    """拒绝分支的地板合成：floor = max(退避, now+学习值)——退避短时学习值兜住，
+    退避长时（连续拒绝 10s > 8s）取退避。"""
+    now = 100.0
+    # 首次拒绝：退避 2s，学习地板 8s → 地板应取 8s（now+8 > now+2）
+    _, wait = da.next_reject_backoff({}, {}, 8092, now)
+    assert wait == 2.0
+    learn = da.learn_floor_sec(8092, 8.0)
+    floor = now + max(wait, learn)
+    assert floor == now + 8.0
+    # 连续第 4 次拒绝：退避 10s > 学习 8s → 退避兜住
+    streak, last = {}, {}
+    for _ in range(3):
+        da.next_reject_backoff(streak, last, 8092, now)
+    now2 = now + 1.0
+    _, wait4 = da.next_reject_backoff(streak, last, 8092, now2)
+    assert wait4 == 10.0
+    floor2 = now2 + max(wait4, learn)
+    assert floor2 == now2 + 10.0

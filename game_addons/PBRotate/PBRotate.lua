@@ -27,7 +27,7 @@
 local TICK = 0.25
 -- ★v10.6：PBRotate 自版本探针（castts-* PBVER 属 PixelBridge，勿混用；
 --   /reload/重登后 pbread.read_string('PBRVER') 读到本值 = 新代码已加载）
-_G.PBRVER = "v10.7-why"
+_G.PBRVER = "v10.8-mbclean"
 
 local ENABLED = true
 local MACRO_NAME = "PBRNEXT"
@@ -392,11 +392,15 @@ DOTS = {
 --   cd 必须非 0，否则 SUCCEEDED 分支不会上 cdUntil → decide 视心爆恒就绪
 --   → 每个 GCD 都点名 8092（本轮「567890 循环有问题」的第二案）。
 MB = { label = "心爆", name = "心灵震爆", ids = { 8092, 8102, 8103, 8104,
-  8105, 8106, 10793, 10945, 10946, 10947, 10948 }, cd = 5.5, cdUntil = 0,
-  cdEps = 0.4, learnedCd = 5.5, lastSucc = nil, rejSince = false }
--- ★id 表修正（2026-12-07）：加 10793 —— 本服实弹 PBCASTDBG 实证的施法 id
---   （PixelBridge.lua:2437-2441 同一发现、同一注释）。缺它 = SUCCEEDED 回执
---   永远不命中 → 上不了 cdUntil → 心爆永远“就绪”（本轮连按 4 发的主因）。
+  8105, 8106, 10945, 10946, 10947, 10948 }, cd = 5.5, cdUntil = 0,
+  cdEps = 0.4, learnedCd = 8.0, lastSucc = nil, rejSince = false }
+-- ★id 表修正（2026-12-07）：加 10793 ——（2026-12-11 22:2x 推翻）10793 实为
+--   坐骑「条纹夜刃豹」施法 id（PBCASTDBG 二次实证：uscs id=10793,name=条纹夜刃豹）。
+--   留它 = PBRMBCAST/学习值被骑马污染：脱战骑马时段计数 27→32 仍在涨实锤。
+--   真心爆 id=10945/10946（PBMBFAIL sid=10946 实证；PixelBridge 05:2x 已同步排除）。
+--   ★learnedCd 5.5→8.0：5.5 是被 10793 污染的间隔夹逼出来的偏小值（7s 间隔仍被
+--   服务器拒实证）；8.0 对齐 PixelBridge PB_MB_CD（11-19 独立实测）。v17 自适应
+--   会从干净数据重新收敛，8.0 只是重启先验。
 
 -- ═ v10 DoT 确定性状态机（DoTimer Forever 同款，单目标先行）══════════════
 -- 架构（DoTimerForever.lua :1663-1703）：施法成功 → dots[baseID] =

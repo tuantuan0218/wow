@@ -650,6 +650,24 @@ def next_reject_backoff(streak, last, sid, now):
                   REJECT_BACKOFF_START * (2 ** (n - 1)))
 
 
+MB_FALLBACK_CD = 8.0    # 心爆学习值缺失时的兜底 CD（PixelBridge PB_MB_CD，11-19 实测）
+
+
+def learn_floor_sec(sid, mb_learn_val):
+    """★2026-12-11 修复③：CD 拒绝路径的个人 CD 地板时长（纯函数）。
+
+    服务器拒绝「还没有准备好」= 真 CD 没走完 → 此刻起整个 CD 时长内必然仍不可用。
+    心爆用运行时学习值（PBRMBCD_LEARN，PBRotate 在线更新）；缺失兜底 8.0。
+    其它技能暂无学习值通道 → None（只走退避，不上地板）。
+    """
+    if sid == 8092:
+        try:
+            return float(mb_learn_val) if mb_learn_val else MB_FALLBACK_CD
+        except (TypeError, ValueError):
+            return MB_FALLBACK_CD
+    return None
+
+
 def clear_reject_backoff(streak, backoff, sid):
     """★[OK] 回执后清零拒绝退避：退避只防矛盾时空按，成功即退回插件真值。"""
     streak.pop(sid, None)
@@ -1067,10 +1085,22 @@ def main():
                             _streak, _wait = next_reject_backoff(
                                 reject_streak, reject_last, sid, _now)
                             _floor = _now + _wait
+                            # ★2026-12-11 修复③：CD 拒绝即「服务器说真 CD 没走完」
+                            #   → 此刻起整个学习时长内必然仍不可用 → 用学习值上
+                            #   个人 CD 地板（与 [OK] 回执分支的 mb_cd_floor 对称）。
+                            #   堵住「0 成功 → 地板永不上 → 30s 衰减后重蹈」死锁。
+                            #   学习值缺失（None）不上——那种技能只有退避。
+                            #   取 max(退避, 学习地板)：退避可能更长（连续拒绝）。
+                            _learn = learn_floor_sec(sid, mb_learn)
+                            if _learn:
+                                _lfloor = _now + _learn
+                                if _lfloor > _floor:
+                                    _floor = _lfloor
                             cd_floor[sid] = _floor
-                            reject_backoff[sid] = _floor
+                            reject_backoff[sid] = _now + _wait
                             log(f'  [·] {SKILL_KEY[sid][1]} 连续 CD 拒绝 {_streak} 次'
-                                f' → 退避 {_wait:.0f}s（拒推定 CD 顶掉插件读数）')
+                                f' → 退避 {_wait:.0f}s（拒推定 CD 顶掉插件读数）'
+                                + (f'；CD 地板 {_learn:.1f}s' if _learn else ''))
                             # GCD 证据类（无个人 CD）被拒 → 全局闸后移：
                             # 跨技能不再撞同一个 GCD（见 REJECT_GCD_EVIDENCE_IDS）。
                             if sid in REJECT_GCD_EVIDENCE_IDS:
