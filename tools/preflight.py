@@ -11,8 +11,8 @@
 #   · 全 tools/*.py 语法编译
 #   · wininput INPUT 结构体尺寸（x64=40B）
 #   · selftest_buff_keeper（16 项：GCD/比例/具名返回/轮转/发键/编码）
-#   · selftest_pbrotate_tap（11 项门禁逻辑）
 #   · _verify_v46（shellcode 长度/跳转边界）
+# （selftest_pbrotate_tap 已随 pbrotate_tap.py 移档 archive/tools_probes/retired_20261209/，2026-12-11）
 #
 # 用法: python preflight.py            # 全跑，任一失败退出码非 0
 #       python preflight.py --fast     # 跳过较慢的 shellcode 反汇编
@@ -73,9 +73,7 @@ run('buff_keeper 导入冒烟', ['-c',
     'st = bk.read_state(); assert hasattr(st,"missing"); print("smoke OK")'])
 run('selftest_buff_keeper', ['selftest_buff_keeper.py'])
 
-# 4. pbrotate_tap 门禁
-print('[4/5] pbrotate_tap 门禁')
-run('selftest_pbrotate_tap', ['selftest_pbrotate_tap.py'])
+# 4.（pbrotate_tap 门禁已移档，段位空缺，编号保留避免全文件改号）
 
 # 5. shellcode（较慢，--fast 可跳）
 print('[5/5] shellcode 校验')
