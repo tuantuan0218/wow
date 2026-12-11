@@ -54,6 +54,7 @@ if os.name == 'nt':
     import msvcrt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+CD_MEM_PATH = os.path.join(HERE, 'cd_mem.json')
 sys.path.insert(0, HERE)
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
@@ -268,17 +269,50 @@ def read_cd_globals(gr_box):
     gr = gr_box[0]
     if gr is None:
         return None, None, None, None, {}, None, None
+    # ★2026-12-12 00:5x SLOW 架构修复：CD 读数主路改读 cd_mem.json
+    #   （cd_channel 已在产出，文件读 ~0ms；pbread 战斗中每键 0.6s 全表走查
+    #   —— PixelBridge 每 0.2s 重写字符串 → 节点地址漂移 → 缓存必然 miss）。
+    #   pbread 只保留 cd_mem 没有的：PBRMBCAST/mb_learn/diag（节流）。
+    try:
+        _cm = json.load(open(CD_MEM_PATH, encoding='utf-8'))
+        if time.time() - _cm.get('ts', 0) < 3.0:
+            _sp = _cm.get('spells', {})
+            def _left(name):
+                _e = _sp.get(name) or {}
+                _l = _e.get('left')
+                return int(_l) if isinstance(_l, (int, float)) else None
+            _mls = _slow_key_read(gr, 'PBRMBCD_LEARN')
+            try:
+                _learn = float(_mls) if _mls else None
+            except (TypeError, ValueError):
+                _learn = None
+            _n = _slow_key_read(gr, 'PBRMBCAST', read_number=True)
+            _diag = {'PBUIERR': _slow_key_read(gr, 'PBUIERR'),
+                     'PBMBFAIL': _slow_key_read(gr, 'PBMBFAIL')}
+            return (_left('星辰碎片'), (int(_n) if isinstance(_n, (int, float)) else None),
+                    _cm.get('gcd'), _left('灭'), _diag, _learn, _left('震爆'))
+    except Exception:
+        pass  # cd_mem 不可用 → 回退 pbread 全路径
     try:
         _t_all = time.time()
         _slow_keys = []
-        sc = gr.read_string('PBSTARCD')
+
+        def _tk(key, fn):
+            _t = time.time()
+            _v = fn()
+            _dt = time.time() - _t
+            if _dt > 0.8:
+                _slow_keys.append(f'{key}={_dt:.2f}s')
+            return _v
+
+        sc = _tk('PBSTARCD', lambda: gr.read_string('PBSTARCD'))
         star = None
         if sc and str(sc).isdigit() and len(str(sc)) == 3 \
                 and str(sc) not in ('998', '999'):
             star = int(sc)
         # ★2026-12-10 用户实锤「震爆就绪却星辰/鞭子插队」：读取震爆成品 CD 账
         #   PBMBCD（PixelBridge 法术层，cd_channel 同源；000=就绪，998/999=不可判）。
-        mbc = gr.read_string('PBMBCD')
+        mbc = _tk('PBMBCD', lambda: gr.read_string('PBMBCD'))
         mbcd = None
         if mbc and str(mbc).isdigit() and len(str(mbc)) == 3 \
                 and str(mbc) not in ('998', '999'):
@@ -288,9 +322,9 @@ def read_cd_globals(gr_box):
         #   全表走查），三键合计 ~6.7s = 主循环 SLOW 6-8s 的全部来源。
         #   三值均为低频消费（回执计数/学习值/诊断），2s 节流无感。
         n = _slow_key_read(gr, 'PBRMBCAST', read_number=True)
-        g = gr.read_string('PBGCD')
+        g = _tk('PBGCD', lambda: gr.read_string('PBGCD'))
         gcd = int(g) if g and str(g).isdigit() and len(str(g)) == 3 else None
-        wd = gr.read_string('PBSWDCD')
+        wd = _tk('PBSWDCD', lambda: gr.read_string('PBSWDCD'))
         swd = None
         if wd and str(wd).isdigit() and len(str(wd)) == 3 \
                 and str(wd) not in ('998', '999'):
@@ -303,12 +337,12 @@ def read_cd_globals(gr_box):
             mb_learn = float(_mls) if _mls else None
         except (TypeError, ValueError):
             mb_learn = None
-        diag = {'PBUIERR': gr.read_string('PBUIERR'),
+        diag = {'PBUIERR': _tk('PBUIERR', lambda: gr.read_string('PBUIERR')),
                 'PBMBFAIL': _slow_key_read(gr, 'PBMBFAIL')}
         _dt_all = time.time() - _t_all
         if _dt_all > 2.0:
-            log(f'  [SLOW-decomp] read_cd_globals 总 {_dt_all:.2f}s（节流后剩余，'
-                f'慢键待查：三慢键已节流）')
+            log(f'  [SLOW-decomp] 总 {_dt_all:.2f}s 慢键: '
+                f'{", ".join(_slow_keys) or "无单键>0.8s（合计慢）"}')
         return (star, (int(n) if isinstance(n, (int, float)) else None),
                 gcd, swd, diag, mb_learn, mbcd)
     except Exception:
