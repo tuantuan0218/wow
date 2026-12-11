@@ -1752,3 +1752,11 @@
 - 本场心爆 5 次成功（PBRMBCAST 3→8）、零 GCD 内空按。
 - 「判断不了」全案闭环：判断链每一环（技能CD/GCD/战斗状态/回执账）全部
   走干净数据。五层根因+GCD 第六层全部修复实证。
+
+## 2026-12-12 04:1x 星辰假就绪真根因：spell_rem_sec floor 漏改
+- 用户症状 2（星辰没按规则出）实锤：04:01:38/02:11/48/04:30 星辰剩 0s
+  连按连拒——03:1x 的 ceil 只修了 pb_cd_left_sec（槽层），星辰真值走
+  spell_rem_sec（法术层 GetRemainingDuration）的 math.floor 漏改！
+- 修复：spell_rem_sec floor→ceil（三键法术层统一 ceil）。
+- PBVER ceil-cd-1→ceil-cd-2；已部署，待 /reload。
+- 教训：同一修法要覆盖全部数据路径（槽层+法术层），漏一路=修不干净。
