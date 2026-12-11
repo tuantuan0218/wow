@@ -1817,3 +1817,15 @@
 - 未修好：星辰/灭的客户端-服务器 CD 偏移（客户端转圈完≠服务器 CD 完，
   偏移零点几秒）——客户端无法根治，靠被拒后退避消化（现有 2s→4s）。
 - 可选：退避起步压短 1s（快 vs 省的取舍），待用户定。
+
+## 2026-12-12 05:5x SIO(M03) 逆向转向：卡密→内存 dump 管线就绪
+- 用户定案：通过逆向 SIO 解决我方战斗系统（M03 分析收口后唯一路径=购卡密授权态 dump）。
+- 新工具 tools/sio_lua_dump.py（副本 D:/sio_analysis/sio_lua_dump.py）：VirtualQueryEx 全内存扫
+  Lua chunk 头(1b4c7561)+local function 明文段+关键词行，--count-only 解锁判定，index.json 落盘。
+- 未授权基线实测（SIO.Client updater stub pid=46124）：exit=0，361 区域 0.5s，lua命中=0，
+  关键词命中全为系统 DLL 误报——工具健康，基线=0 符合「未授权不解密」已知结论。
+- 注意：更新器 stub ≠ 引擎。引擎（WinForms Construct.Breakfast / Tauri webview，~300-400MB）
+  启动后才扫引擎进程；只扫 SIO.Client stub 永远 0 命中。
+- 待用户：QQ 群 55367485 问价/购卡密 → 启动引擎输卡密 → 引擎进程上 --count-only>0 即解锁
+  → 战斗中+脱战各 dump 一次 → 按 1135 路径映射对碰 → sio_combat_analysis.md。
+- 兜底预案（若授权态仍 0 命中）：hook luaL_loadbuffer/lua_load 抓加载瞬间源码串。
