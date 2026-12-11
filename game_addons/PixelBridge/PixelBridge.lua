@@ -2118,14 +2118,15 @@ local CELLS = {
       -- ★2026-12-07 恢复：心爆 5.5s CD（用户二次确认），mbCastT 消费端回归。
       --   到期锁 000（不回退战斗遮罩 998）；mbCastT 未记录时回退法术层。
       pcall(function()
-        if P.mbCastT then
-          -- ★时长单一真值源 v2（castts-33）：优先 PBRotate 在线学习值
-          --   （_G.PBRMBCD_LEARN，从成功/拒绝回执双向夹逼收敛的服务器真值），
-          --   本表只作 /reload 后首拍兑底——03:0x 实测 121 次施法最小间隔
-          --   4s，证明 5.5s 先验本身偏大，静态表永远错半拍。
+        -- ★2026-12-12 01:2x 换源：成功时刻优先读 PBRotate 的 _G.PBRMBLASTSUCC
+        --   （其 USCS handler 干净、spellID 明文可匹配）；本帧 handler 被污染时
+        --   spellID 机密 → mbCastT 不刷新（PBMBTHIST 全场 0 次实证）→ 假就绪。
+        --   PBRMBLASTSUCC 缺失（PBRotate 未跑/未 reload）才回退本帧 mbCastT。
+        local lastSucc = tonumber(_G.PBRMBLASTSUCC) or P.mbCastT
+        if lastSucc then
           local DUR = tonumber(_G.PBRMBCD_LEARN)
-                      or PB_CD_DUR["心灵震爆"] or 5.5
-          local l = DUR - (GetTime() - P.mbCastT)
+                      or PB_CD_DUR["心灵震爆"] or 8.0
+          local l = DUR - (GetTime() - lastSucc)
           if l <= 0 then
             mbv = "000"
           else

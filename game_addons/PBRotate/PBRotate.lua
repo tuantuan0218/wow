@@ -290,6 +290,10 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
       MB.lastSucc = nowL
       MB.rejSince = false
       _G.PBRMBCD_LEARN = string.format("%.1f", MB.learnedCd or 5.5)
+      -- ★2026-12-12 01:2x：心爆成功时刻权威导出——PixelBridge 的 USCS handler
+      --   被污染（spellID 机密 → MB_SET 查不到 → mbCastT 不刷新 → PBMBCD 假就绪），
+      --   本帧干净（PBRCASTALL/PBRMBCAST 实证）。PBMBCD 改读本值。
+      _G.PBRMBLASTSUCC = string.format("%.1f", nowL)
       if MB.cd and MB.cd > 0 then
         MB.cdUntil = nowL + (MB.learnedCd or MB.cd)
       end
