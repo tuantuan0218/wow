@@ -1710,3 +1710,14 @@
   在 GCD 门后按 reject_backoff 拦）。READY_MAX 已先行 2→0。
 - 187 绿+preflight 6 绿；已部署重启。
 - 待实弹：下一场验证星辰/灭按出去即命中（无 244ms 拒）。
+
+## 2026-12-12 03:1x 整秒截断根治：pb_cd_left_sec floor→ceil
+- 本场 cd_channel 金矿数据（03:11:55-59）：灭剩 1-3s 时系统提前按 → 连拒
+  → CD 走完后放出（03:11:56 灭=18 重置=成功）——「提前按→拒→重按」循环
+  最终能放但浪费 3-5 发空按+体感差。
+- 根因：pb_cd_left_sec 用 math.floor——剩 0.9s 显示 000 → READY_MAX=0 也拦不住
+  （显示层面已是 0）。castts 通道（mbCastT 分支）本就是 ceil(+0.999) 不受影响。
+- 修复：floor→ceil。000 时真 CD<0.0x s，「全冷却才放」严格成立。
+  副作用：CD 显示多 1s（8s 显示 9→8→…→1→000）——可接受。
+- PBVER mb-srcswap-1→ceil-cd-1；已部署 hash 一致；Python 侧无需改（READY_MAX=0）。
+- 待 /reload 终验：星辰/灭按出去即命中。
