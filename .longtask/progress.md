@@ -1484,3 +1484,14 @@
   err 全空=被外部杀。与游戏退出的关联假设被本次打破（游戏 17476 存活）。
   已重新拉起 6 组件 ALIVE（23:1x）。
 - 遗留：①集体死根因（3 次）②PBRotate USCS 心爆未命中
+
+## 2026-12-11 23:4x 心爆 id 定案：10951（服务器热更）+ PBRLASTSUCC 插桩
+- 用户按心爆实证：PBRLASTSUCC="uscs id=10951,secret=ERR"——PBRotate USCS 活着，
+  但 10951 不在 MB.ids → == 全 miss → PBRMBCAST 恒 None。
+- 心爆施法 id 演化：8092(官服) → 10793(12-07 误认=坐骑) → 10945/10946(12-11 05:2x)
+  → **10951(23:3x 现行)**。服务器热更换 id 第 N 次（灭换过 3 次同款先例）。
+- PixelBridge 靠名字兜底「心灵震爆」单撑 PBMBCD 真值链（004→001 递减实证）；
+  PBRotate 无名字兜底 → 丢事件。
+- 修复：PBRotate MB.ids + PixelBridge PB_MB_IDS 双侧同步补 10951（+10948 对齐）。
+- 附产：USCS 全局读 None 假象=pbread 旧 L 槽缓存（/reload 后 L 换槽），refresh 后现形。
+- 已部署双侧 hash 一致；待 /reload 后 PBRMBCAST 应开始计数。
