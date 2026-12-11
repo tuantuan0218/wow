@@ -1532,3 +1532,16 @@
 - 插桩 PBMBTDBG（mbCastT 刷新事件：id/name/时刻）已部署，待 /reload 后下场战斗定案。
 - PBRotate MB.ids 的 10951 生效（PBRMBCAST 0→1 计到了那次成功）。
 - 旁证：DoT 回执账活着（痛/拥抱递减正常），USCS 通道本身通。
+
+## 2026-12-12 00:3x 插桩收窄：USCS 分歧「没进 handler」vs「进了没匹配」
+- 本场铁证：PBMBTDBG="mbT@21783.5 sid=10946 nm=心灵震爆"——PixelBridge USCS 收到
+  心爆成功（id=10946，nm 明文）并刷新 mbCastT ✅
+- 同一事件 PBRotate 侧：PBRLASTSUCC 停在骑马（10793），PBRMBCAST=None——**没收到**。
+- 两插件监听同一 USCS 一收一丢 → PBRotate 的 castEvents 注册/handler 有问题。
+- 新插桩：PBRERR（handler pcall 异常导出）+ PBRCASTALL（USCS 入口计数）。
+  下场战斗读数判定：
+  - PBRCASTALL 不涨 → 事件没进 handler（注册断）
+  - PBRCASTALL 涨 + PBRERR 有值 → handler 抛错
+  - PBRCASTALL 涨 + 无 err + PBRMBCAST 不涨 → spellID 匹配逻辑问题
+- 旁证：心爆 id 仍在 10946/10951 间摇摆（FAILED=10946 / 某些成功=10951），
+  两 id 均已在触发列表，非当前卡点。
