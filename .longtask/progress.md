@@ -1671,3 +1671,10 @@
   快速路径零 pbread + PermissionError 重试 + 45s 心跳自愈。
 - 实战验证（01:33-01:51）：心爆 33 成功、PBMBCD 真倒计时、SLOW 大幅下降、
   空蓝期降频护栏正常、零卡死。
+
+## 12-12 00:4x 反和谐「永驻」定案：启动入口统一到挂起脚本
+- 用户拍板：以后游戏一律用反和谐启动。入口落地 tools/start_wow_uncensored.cmd
+  （双击 → launch_uncensor_suspended.py：挂起创建→pin 抢句柄→resume→验证写集），
+  同目录快捷方式「启动魔兽(反和谐).lnk」可复制到任意位置。
+- 出生竞速从根上消掉（pin 必先到）；pin --gens 3 再兜 ~45min 重登窗口。
+- 双保险仍建议：pm_monitor2 看护 watcher（治「双击路径被绕过」），待用户点头再做。
