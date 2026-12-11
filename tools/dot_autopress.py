@@ -820,7 +820,7 @@ def main():
                          ('star', STAR_PRESS_ID)):
             _until = reject_backoff.get(_id, 0.0)
             if _until > now:
-                synth[_sk] = max(0.0, min(_until - now, SYNTH_CD_TIMEOUT))
+                synth[_sk] = max(0.0, min(_until - now, REJECT_BACKOFF_CAP))
             else:
                 synth[_sk] = None
         # ★CD 真值推断：PBMBCD/PBSTARCD/PBSWDCD 在 CD 到期/机密态会回 None。
