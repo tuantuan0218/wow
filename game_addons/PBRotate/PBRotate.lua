@@ -213,6 +213,8 @@ end
 function onSpellcastSucceeded(unit, castGUID, spellID)
   if unit ~= "player" then return end
   stats.castAll = (stats.castAll or 0) + 1
+  -- ★2026-12-12 插桩：USCS 入口计数（区分「事件没进 handler」vs「进来没匹配」）
+  _G.PBRCASTALL = stats.castAll
   -- ★v18：SUCCEEDED 是战斗中唯一明文的玩家自施法回执（castts 链已实证），
   --   刷 lastSelfCastT 给 gcdActive 兜底（API 通道战斗中会被机密值吞）。
   pcall(function() lastSelfCastT = GetTime() end)
@@ -1051,6 +1053,8 @@ castEvents:SetScript("OnEvent", function(_, event, unit, a, b, c)
   if not ok then
     lastErr = tostring(err):sub(1, 70)
     stats.err = stats.err + 1
+    -- ★2026-12-12 插桩：handler 异常导出（定案 USCS 断注/抛错分歧）
+    _G.PBRERR = "evt=" .. tostring(event) .. " err=" .. tostring(err):sub(1, 60)
   end
 end)
 
