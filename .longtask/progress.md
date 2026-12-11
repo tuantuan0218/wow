@@ -1565,3 +1565,13 @@
   真心爆=10946。双侧部署 hash 一致，代码级 10951 零残留。
 - 铁律入 memory：技能 id 实证必须带 nm 对照；心火/坐骑是两大污染源（10793/10951）。
 - 待 /reload 终验：PBMBCD 心爆成功后真倒计时 + 心火补挂不再引发假就绪。
+
+## 2026-12-12 01:2x 终极分歧定案 + mbCastT 换源修复
+- 铁证对齐：PBRCASTALL=15 == PBCASTN=15——两插件 USCS 视野一致（15 次全收）。
+  但 PBRotate 心爆命中 1 次、PixelBridge mbCastT 分支 0 次（PBMBTHIST=None）。
+- 定案：同一事件两 handler 污染状态不同——PBRotate 帧干净（spellID 明文可匹配），
+  PixelBridge 帧被污染（spellID 机密 → MB_SET 查找失败 → mbCastT 不刷新）。
+- 修复：PBRotate 心爆命中导出 _G.PBRMBLASTSUCC（干净成功时刻）；
+  PixelBridge PBMBCD 优先读该值（回退本帧 mbCastT），兜底 5.5→8.0。
+- 双侧部署 hash 一致，待 /reload 终验：心爆成功后 PBMBCD 真倒计时 +
+  自动按命中率恢复正常。
