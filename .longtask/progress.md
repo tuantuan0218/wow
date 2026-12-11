@@ -1852,3 +1852,22 @@
   仍有效的替代资产（报告 10.2 行动清单，待用户点名才做）：Recast 68图网格寻路、
   装备权重换装、Cron 时段调度、GLM 私聊回复。dump 工具 sio_lua_dump.py 留库
   （若未来购卡密可即刻复用）。战斗系统继续走 71309 自研线（等开服实弹验收 A/B/C）。
+
+## 2026-12-12 05:3x-06:3x SIO M03 挖掘（T3 线程接管，专项文档 sio_m03_20261212.md）
+- UUID c9723386 定位：T3 Code 线程 statev2.sqlite（orchestration_v2_projection_threads），
+  「查看uupan网盘M03项目」，dump 到 .longtask/tmp/t3_c9723386_{messages,items}.json。
+- battle.dat/SIO.Client.exe = 同体：0x31000 起 62 个明文 PE 程序集平铺，全部提取
+  （sio_extract_assemblies.py → D:\sio_analysis\assemblies，ILSpy 批量反编译 → decomp\）。
+- 主程序集 = 43_anon43_f72e2ba9aa.dll（SIO.Client.dll v2.0.9840.395，ConfuserEx 1.6
+  anti-tamper+constants，ilspy Illegal tables 拒读，AsmResolver 可读 types=1253）。
+- CAS 定性：tag 分组（Drk+/ebe//LUNI//PJl/cXQ8），同组 keystream 固定（LUNI 17 块密文头
+  13B 全同实证；ebe crib 8B 跨块命中），分叉后 ks 不共享 = CFB8 类自同步 + FIXEDIV。
+  MTP 全组统计攻击失败（符合 CFB8 预期），two-time pad 仅公共前缀区有效。
+- 明文库 69 块（38 profile JSON + 31 [world]）：8 脚本包任务清单全文在手，本体 Drk+ 加密。
+- 引擎启动链实锤：stub→%random%.tmp→rundll32 nv.dat,BattleRun→battle.dat 壳+overlay→
+  SIO.Client.dll；config=%TEMP%\41646D696E6973747261746F72.bin 已手工构造。
+- 卡点：stub 20MB 冻结（无 UI/网络/DNS）；CAS key 仍在 ConfuserEx 内。
+- 工具沉淀：tmp\sio_{cas_inventory,peek,cas_taxonomy,ebe_attack,ebe_pair,ebe_verify,
+  drk_mtp,dat_inspect,nv_client,memdump,memdump2,mem_urls,bundle_extract,
+  extract_assemblies,memory(dump)}*.py + asmname(AsmResolver 读 asm 名)。
+- 下一步：修 stub 启动→运行时 dump 主程序集；或 AsmResolver 逆 anti-tamper .cctor 静态脱。
