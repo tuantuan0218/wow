@@ -887,16 +887,51 @@ def main():
         _dt = time.monotonic() - _t
         if _dt > 0.5:
             log(f'  [SLOW] read_state {_dt:.2f}s（>0.5s，可能错过 nxt 窗口）')
+        # ★2026-12-12 01:2x 终极读路：一次 cd_mem.json 文件读拿全部决策输入
+        #   （nxt/dotsecs/CD 全套 + mbcast/mblearn/diag，cd_channel 0.25s 级产出）。
+        #   pbread 战斗中全表走查 0.6-2.7s/键 × 10 键 = 6-9s/拍 的根源整段绕开。
+        #   cd_mem 不新鲜（>8s）才回退 pbread 老路（保底不瞎）。
         _t = time.monotonic()
-        dotsecs, nxt, _harm = read_ledger(gr_box)
-        _dt = time.monotonic() - _t
-        if _dt > 0.5:
-            log(f'  [SLOW] read_ledger {_dt:.2f}s（>0.5s，可能错过 nxt 窗口）')
-        _t = time.monotonic()
-        star_left, mbcast, gcd_left, swd_left, diag, mb_learn, mbcd_left = read_cd_globals(gr_box)
-        _dt = time.monotonic() - _t
-        if _dt > 0.5:
-            log(f'  [SLOW] read_cd_globals {_dt:.2f}s（>0.5s，可能错过 nxt 窗口）')
+        _cm_ok = False
+        try:
+            _cm = json.load(open(CD_MEM_PATH, encoding='utf-8'))
+            _cm_ok = time.time() - _cm.get('ts', 0) < 8.0
+        except Exception:
+            _cm_ok = False
+        if _cm_ok:
+            _sp = _cm.get('spells', {})
+            def _cl(name):
+                _e = _sp.get(name) or {}
+                _l = _e.get('left')
+                return int(_l) if isinstance(_l, (int, float)) else None
+            def _dot2(pos):
+                _ds = _cm.get('raw_dotsecs') or ''
+                if isinstance(_ds, str) and len(_ds) >= pos + 2 and _ds[pos:pos+2].isdigit():
+                    return int(_ds[pos:pos+2])
+                return None
+            nxt = _cm.get('nxt')
+            nxt = int(nxt) if isinstance(nxt, (int, float)) else 0
+            _harm = None
+            dotsecs = _cm.get('raw_dotsecs')
+            mbcast = _cm.get('mbcast')
+            mb_learn = _cm.get('mblearn')
+            _dg = _cm.get('diag') or {}
+            diag = {'PBUIERR': _dg.get('PBUIERR'), 'PBMBFAIL': _dg.get('PBMBFAIL')}
+            gcd_left = _cm.get('gcd')
+            star_left = _cl('星辰碎片')
+            swd_left = _cl('灭')
+            mbcd_left = _cl('震爆')
+            _dt = time.monotonic() - _t
+        else:
+            dotsecs, nxt, _harm = read_ledger(gr_box)
+            _dt = time.monotonic() - _t
+            if _dt > 0.5:
+                log(f'  [SLOW] read_ledger {_dt:.2f}s（>0.5s，可能错过 nxt 窗口）')
+            _t = time.monotonic()
+            star_left, mbcast, gcd_left, swd_left, diag, mb_learn, mbcd_left = read_cd_globals(gr_box)
+            _dt = time.monotonic() - _t
+            if _dt > 0.5:
+                log(f'  [SLOW] read_cd_globals {_dt:.2f}s（>0.5s，可能错过 nxt 窗口）')
         uierr_n, uierr_msg, mbfail_n, mbfail_sid = parse_diag(diag)
         now = time.time()
         # nxt 连续为 0 的时长（用于区分「GCD 中」与「真的无技能可打」）

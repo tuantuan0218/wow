@@ -199,6 +199,9 @@ def main():
                 _mblearn = float(gr.read_string('PBRMBCD_LEARN') or 0) or None
             except (TypeError, ValueError):
                 _mblearn = None
+            # ★2026-12-12 01:2x：决策值/原因入盘（dot_autopress 零 pbread 配套）
+            _nxt = gr.read_number('PBRNextSpellID')
+            _pbrwhy = gr.read_string('PBRWhy')
             # ★2026-12-08 页漂移告警：R=ACTIONBUTTON7 只在页 1 才是灭
             #   （03:38 用户报「灭不好使」实锤：页漂到 4 → R=震爆）。页漂移与
             #   按键通道无关（键 5-0 已证非翻页键），只能提示用户手动翻回。
@@ -216,6 +219,8 @@ def main():
                    # ★2026-12-12：心爆学习值入盘（dot_autopress SLOW 修复——
                    #   它不再自己 pbread，全走本文件）
                    'mblearn': _mblearn if isinstance(_mblearn, (int, float)) else None,
+                   'nxt': _nxt if isinstance(_nxt, (int, float)) else None,
+                   'pbrwhy': _pbrwhy,
                    'raw_dotsecs': gr.read_string('PBRDotSecs')}
             # ★2026-12-07 真值锚合并：活锚（推算仍在 CD）优先于账本 left——
             #   账本假 0（目标切换/旧时间戳/ID 热换）被真值否决；锚自然过期
