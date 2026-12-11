@@ -1410,3 +1410,17 @@
 - selftest_buff_keeper 同步改真值口径（87 项 ALL PASS）；tools/README 现役 9→8 Python。
 - 验收：pytest 185 绿 + preflight 6 绿 + read_state 三分支冒烟 + prod_status 7 组件。
 - 遗留：0b.6 第1步（probe 崩溃重启实测）开服后补做；色格退役（档2-1）未动。
+
+## 2026-12-11 20:1x 档2-1 色格退役（定案执行）
+- 证据链：网格 12-02 被 hide 后 once 恒 CAL_MISSING（品红锚 0 像素）；grid 死亡门禁
+  全史「网格 HP=0」拦截 0 次（💀 全是 probe 报的）、MANA 格兑底 0 次；
+  unlocker read_combat 12-02 已换道 BPState；cd_channel/dot_autopress 走 pbread GT
+  直读 → Python 截屏解码端零消费。
+- 执行：buff_keeper 删 grid_dead_check/_dead_cache/subprocess（死亡=BPState dead →
+  read_state 静默；蓝量单源 BPState.mana）；Lua PLAYER_LOGIN 即 hide（OnUpdate 不停拍，
+  _G 成品串导出照跑——12-02 实证）；PBVER castts-39→grid-retire-1；CONTRACT.md
+  头部退役横幅+铁律五实现侧引用改 pbread.luaenv；双侧备份 _bak；已部署游戏目录 hash 一致。
+- 验收：pytest 185 绿 + preflight 6 绿 + selftest 82 项 ALL PASS + 死亡静默/蓝量
+  单源冒烟 OK + luaparser 语法 OK + repo/deploy hash 一致。
+- 待用户 /reload：验证 PBVER=grid-retire-1 + cd_channel 仍读到 PBSWDCD/PBMBCD/PBCT
+  （成品串通道不受影响）+ 屏幕上无色格。
