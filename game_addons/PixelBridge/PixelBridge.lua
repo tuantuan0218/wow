@@ -74,7 +74,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
-_G.PBVER = "grid-retire-1"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "grid-retire-2"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -2488,8 +2488,10 @@ f:SetScript("OnEvent", function(_, ev, ...)
       -- PBRT_*/PBRDotSecs 消费链）照常运行（12-02 实证 hide 后 cd_channel 仍可读）。
       -- Python 截屏解码端已零消费（keeper grid 死亡门禁/unlocker read_combat 均已换道
       -- probe BPState）。需要视觉调试时 /pixelbridge show 临时恢复。
+      -- ★grid-retire-2 修正：不得调 host:Hide()——WoW 隐藏帧的 OnUpdate 不触发
+      --   （grid-retire-1 实锤：登录期 Hide → PBSWDCD/PBMBCD/PBCT 全部停导）。
+      --   只移出屏幕+全透明：Frame 仍 Shown → OnUpdate 照跑 → 截屏截不到。
       pcall(function()
-        host:Hide()
         host:ClearAllPoints()
         host:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -4000, -4000)
         host:SetAlpha(0)
@@ -3781,8 +3783,8 @@ SlashCmdList["PIXELBRIDGE"] = function(msg)
   if msg == "hide" then
     -- 单靠 Hide() 实测无效：OnUpdate 每帧仍在给子 FontString 写 SetText，
     -- 区域刷新会把它们拉回可见。所以移出屏幕 + 全透明，双保险。
+    -- ★grid-retire-2：Hide() 会停 OnUpdate（杀成品串导出），只移位+透明
     pcall(function()
-      host:Hide()
       host:ClearAllPoints()
       host:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -4000, -4000)
       host:SetAlpha(0)
