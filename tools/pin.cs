@@ -36,6 +36,7 @@ static class Pin {
     static IntPtr baseAddr;
     static byte[] zero1 = new byte[1];
     static byte[] zero4 = new byte[4];
+    static byte[] zero8 = new byte[8];   // 71346 svc+0x158 当前值字段（2026-12-12）
     static byte[] zeroStrPtr = new byte[8];
     static long writerCount = 0;
     static int lastWriteErr = 0;
@@ -240,10 +241,16 @@ static class Pin {
         if (zeroStrAddr == IntPtr.Zero) return;
         // 照挬 CNWoW_Patcher 原版写集：值字符串槽位 + 数值字段。此刻 zeroStrPtr
         //   已是合法指针，不再产生 NULL。
+        // ★2026-12-12 71346 新增 +0x158（qword 当前值，实测出生即 1，写集外漏写=坟包根因）：
+        //   GetCVar("overrideArchive") 在 71346 返回 nil（CVar 从 Lua 层移除），渲染层改读
+        //   服务对象内偏移 0x158 的当前值；旧写集（0x08/0x50/0x118/0x160+0x10/0x14/0x18+
+        //   0x120..0x12B）不覆盖它 → svc 全 0 但画面仍和谐。写 0 后游戏不回写（2s 实测）。
+        //   改写集必须过用户视觉确认（e47b9d5 铁律）。
         uint[] valSlots = { 0x08, 0x50, 0x118, 0x160 };
         foreach (var s in valSlots) WriteBytes((IntPtr)((long)svc + s), zeroStrPtr);
         uint[] zoffs = { 0x10, 0x14, 0x18, (uint)SVC_VOFF, (uint)SVC_VOFF+4, (uint)SVC_VOFF+8 };
         foreach (var o in zoffs) WriteBytes((IntPtr)((long)svc + o), zero4);
+        WriteBytes((IntPtr)((long)svc + 0x158), zero8);
         }
     }
 
