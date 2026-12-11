@@ -59,13 +59,10 @@ def _alive(pid, want_exe='python.exe'):
     return _enum_pys().get(int(pid)) == want_exe
 
 
-# ★2026-11-30 看护补盲区（体检 §2.8）：reader/keeper 挂了无人拉起。
-# 口径：pid 文件（reader.pid/keeper.pid）存在但进程死 → 重拉；文件不存在 →
-# 首启也拉（reader/keeper 起来后自己写 pid 文件）。每组件 60s 防抖。
-_helpers = {'reader': {'pid_file': os.path.join(TOOLS, 'reader.pid'),
-                       'args': [sys.executable, '-u', os.path.join(TOOLS, 'aura_reader_v12.py')],
-                       'last': 0.0},
-            'keeper': {'pid_file': os.path.join(TOOLS, 'keeper.pid'),
+# ★2026-11-30 看护补盲区（体检 §2.8）：keeper 挂了无人拉起。
+# 口径：pid 文件存在但进程死 → 重拉；文件不存在 → 首启也拉（组件自己写 pid 文件）。
+# 每组件 60s 防抖。★2026-12-11 reader 退役（档2-2）：aura_reader_v12 移出看护表。
+_helpers = {'keeper': {'pid_file': os.path.join(TOOLS, 'keeper.pid'),
                        'args': [sys.executable, '-u', os.path.join(TOOLS, 'buff_keeper.py'), '1e18'],
                        'last': 0.0},
             # ★2026-11-30：BuffProbe 真值通道看护（同口径 pid 文件+防抖）

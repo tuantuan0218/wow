@@ -12,11 +12,11 @@
     · 产物不新鲜 = 该组件负责的状态产物龄 > STALE_STATE
   提示（不算红）
     · CPU 增量：3~5s 窗口只有 ~15.6ms 时钟粒度，低负载循环会读到 0
-      （实测 cd_channel/keeper/aura_reader 大量 0）→ 只作参考列，不判死
+      （实测 cd_channel/keeper 大量 0）→ 只作参考列，不判死
 
 状态产物归属（谁写谁负责）：
   buffprobe_state.json ← buffprobe    bp_tape.jsonl  ← bp_tape
-  cd_mem.json          ← cd_channel   aura_data.json ← reader
+  cd_mem.json          ← cd_channel
   keeper / auto_rotator / dot_autopress 不落状态文件 → 只判存活+无错（日志静默属正常）
 
 用法：
@@ -48,7 +48,7 @@ PROCS = {
     'cd_channel':    ('cd_channel.py',     'cd_channel',     'cd_mem.json',          'ts'),
     'auto_rotator':  ('auto_rotator.py',   'auto_rotator',   None,                   None),
     'keeper':        ('buff_keeper.py',    'keeper',         None,                   None),
-    'reader':        ('aura_reader_v12.py', 'reader',        'aura_data.json',       'ts'),
+    # ★2026-12-11 reader 退役（档2-2）：aura_reader_v12 移出体检表
     'dot_autopress': ('dot_autopress.py',  'dot_autopress',  None,                   None),
     # ★2026-12-08 22:xx：反和谐链路此前完全不在监控里 → 死了只能等用户肉眼
     #   发现「怎么又掉了」（21:12 裸启实锤）。uncensor_watch 每拍落 uncensor_state.json。

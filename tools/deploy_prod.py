@@ -23,8 +23,7 @@ LOGS = {
                      r'D:\tdsh\wow\tools\_prod_logs\probe.err.log'],
     'keeper':       [r'D:\tdsh\wow\tools\_prod_logs\keeper.log',
                      r'D:\tdsh\wow\tools\_prod_logs\keeper.err.log'],
-    'reader':       [r'D:\tdsh\wow\tools\_prod_logs\reader.log',
-                     r'D:\tdsh\wow\tools\_prod_logs\reader.err.log'],
+    # ★2026-12-11 reader 退役（档2-2）：aura_reader_v12 移出产线组件表
     'dot_autopress': [r'D:\tdsh\wow\tools\_prod_logs\dot_autopress.log',
                      r'D:\tdsh\wow\tools\_prod_logs\dot_autopress.err.log'],
     # ★2026-12-08：反和谐链路入产线（此前无监控、死了靠用户肉眼发现）
@@ -42,8 +41,6 @@ START = {
                      r'D:\tdsh\wow\tools\_prod_logs\probe.log', r'D:\tdsh\wow\tools\_prod_logs\probe.err.log'),
     'keeper':       (['-X', 'utf8', '-u', r'D:\tdsh\wow\tools\buff_keeper.py', '1e18'],
                      r'D:\tdsh\wow\tools\_prod_logs\keeper.log', r'D:\tdsh\wow\tools\_prod_logs\keeper.err.log'),
-    'reader':       (['-X', 'utf8', '-u', r'D:\tdsh\wow\tools\aura_reader_v12.py'],
-                     r'D:\tdsh\wow\tools\_prod_logs\reader.log', r'D:\tdsh\wow\tools\_prod_logs\reader.err.log'),
     # ★无参数常驻（跟 PBRotate nxt 决策；依赖 probe fresh+BPState）
     'dot_autopress': (['-X', 'utf8', '-u', r'D:\tdsh\wow\tools\dot_autopress.py'],
                      r'D:\tdsh\wow\tools\_prod_logs\dot_autopress.log', r'D:\tdsh\wow\tools\_prod_logs\dot_autopress.err.log'),
