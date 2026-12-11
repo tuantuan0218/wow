@@ -230,6 +230,10 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
       .. " type=" .. type(spellID)
       .. " secret=" .. tostring(okSec and isSec or "ERR")
       .. " guid=" .. tostring(castGUID)
+    -- ★2026-12-11 插桩：PBRotate 侧 USCS 明文 id（与 PixelBridge PBCASTDBG 对称），
+    --   定案「同一 USCS 事件 PixelBridge 收到/PBRotate 没收到」的分歧点。
+    _G.PBRLASTSUCC = "uscs id=" .. tostring(spellID)
+      .. ",secret=" .. tostring(okSec and isSec or "ERR")
   end)
   if not spellID then return end
   for _, sp in ipairs(DOTS) do
