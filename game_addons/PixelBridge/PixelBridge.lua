@@ -2600,6 +2600,10 @@ f:SetScript("OnEvent", function(_, ev, ...)
             --   「PBMBCD 8s→0 七秒跳变」矛盾（23:58:18→25 实录）
             _G.PBMBTDBG = string.format("mbT@%.1f sid=%s nm=%s",
               GetTime(), tostring(sid), tostring(nm))
+            -- ★历史化：保留最近 5 次刷新（定案跳变需要多次样本的间隔）
+            _G.PBMBTHIST = (_G.PBMBTHIST or "")
+            _G.PBMBTHIST = (_G.PBMBTHIST .. "|" .. string.format("%.1f/%s",
+              GetTime(), tostring(sid))):sub(-160)
           end
         end
         _G.PBCASTN = (_G.PBCASTN or 0) + 1
