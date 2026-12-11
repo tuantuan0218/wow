@@ -74,7 +74,7 @@ local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 13096
 --   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
 local PB_CASTTS = {}             -- spellName -> last cast GetTime()
 local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
-_G.PBVER = "mb-srcswap-1"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBVER = "ceil-cd-1"            -- ★插桩：非 nil = 本补丁已加载
 _G.PBCASTN = 0
 _G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
 _G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
@@ -212,7 +212,10 @@ local function pb_cd_left_sec(st, du)
   local ok, left = pcall(function()
     if type(st) == "number" and type(du) == "number" and du > 0 then
       local l = st + du - GetTime()
-      if l > 0 then return math.floor(l) end
+      if l > 0 then return math.ceil(l) end
+      -- ★2026-12-12 floor→ceil：整秒截断让「剩 0.9s」显示 000 → 消费端提前按
+      --   → 服务器拒（02:5x 实弹 244ms）。ceil 使 000 时真 CD<0.0x s，
+      --   「全冷却才放」语义严格成立（多显示 1s 可接受）。
       return 0
     end
     return 0
