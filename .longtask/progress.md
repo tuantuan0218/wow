@@ -1464,3 +1464,11 @@
   ③ PBMBCD 真值链完整存在（2118-2136：PBRMBCD_LEARN-(GetTime-mbCastT)），
      05:5x 的 006 即此链产出；恒 000 是学习值偏小 → 5.5s 一过即假就绪
 - 修复清单：①PBRotate MB.ids 移除 10793 ②学习值重置/钉 8.0 ③拒绝路径上 CD 地板
+
+## 2026-12-11 22:3x 心爆假就绪三件修复
+- ① PBRotate MB.ids 去 10793（坐骑）②learnedCd 5.5→8.0（污染值修正）PBRVER=v10.8-mbclean
+- ③ dot_autopress learn_floor_sec：CD 拒绝路径上个人 CD 地板（心爆=学习值/兜底 8.0，
+  floor=max(退避,now+学习)），堵「0成功→地板永不上」死锁；+2 回归测试
+- 187 绿+preflight 6 绿；Lua 双插件部署 hash 一致；dot_autopress 已重启
+- 待 /reload 验证：PBRVER=v10.8-mbclean；骑马后 PBRMBCAST 不涨；下一场战斗心爆
+  空按次数（期望 ≤1 次/CD 周期）
