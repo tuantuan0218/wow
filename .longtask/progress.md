@@ -1840,3 +1840,10 @@
 - 上游 issue 17（adavak/CNWoW_Patcher #17）佐证 12.1.7 机制大改；v1.32.4 注入版对正式服有效，
   但无限服 71346 的 CVar 移除层上游未见处理。
 - 修复方向：pin.cs 写集补 +0x158（启动窗口+持续环都加）。改写集须过用户视觉确认（e47b9d5 铁律）。
+- 工具加固（第二轮）：①protect 掩码补 WRITECOPY(0x08/0x80)+排除 GUARD（原 readprocess.py
+  4 值集会漏页）；②index.json 记跳过大区/其他区/跳过字节（覆盖度自查，防 >0 判定建立在漏扫）；
+  ③--list-pids 按 D:\sio_analysis 路径前缀枚举全部相关进程（Tauri 宿主+webview 子进程都要扫）；
+  ④EnumProcesses 改走 K32EnumProcesses/psapi。注意：SIO.Client(pid 46124) 已自行退出，
+  46124 是 updater stub 别再当引擎验；正式抓取目标=引擎主进程（Construct.Breakfast 窗口）
+  + msedgewebview2，逐个 --count-only。旧 lua_0000.lua 是 .NET EventSource 假阳性，
+  验收以 1135 映射 hash+字节数对碰为准，落盘走全新子目录。
