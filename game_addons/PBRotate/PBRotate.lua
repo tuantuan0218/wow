@@ -27,7 +27,7 @@
 local TICK = 0.25
 -- ★v10.6：PBRotate 自版本探针（castts-* PBVER 属 PixelBridge，勿混用；
 --   /reload/重登后 pbread.read_string('PBRVER') 读到本值 = 新代码已加载）
-_G.PBRVER = "v10.9-succt"
+_G.PBRVER = "v10.9-mbpreempt"
 
 local ENABLED = true
 local MACRO_NAME = "PBRNEXT"
@@ -782,6 +782,13 @@ local function gcdActive()
     return true
   end
   if busyUntil > 0 and now < busyUntil and (now - busyFrom) < BUSY_MAX_S then
+    -- ★2026-12-12 04:4x 病灶 A 修复：busy（引导）挡住最高优先级心爆 4s 实测
+    --   （快照帧 51-54）——心爆 cdUntil 已过（瞬发可打断引导）→ 不挡，放行。
+    local mbReady = ((MB.cdUntil or 0) + (MB.cdEps or 0)) <= now
+    if mbReady then
+      _G.PBRWhy = "busy- MB 抢占（引导打断放心爆）"
+      return false
+    end
     _G.PBRWhy = string.format("busy-%.1fs", busyUntil - now)
     _G.PBRGCDLEFT = "000"
     return true
