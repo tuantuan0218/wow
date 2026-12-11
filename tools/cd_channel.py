@@ -194,6 +194,11 @@ def main():
                     _v = gr.read_string(_dk)
                 _diag[_dk] = _v
             _mbcast = gr.read_number('PBRMBCAST')
+            # ★2026-12-12：心爆学习值（dot_autopress 消费；SLOW 修复配套）
+            try:
+                _mblearn = float(gr.read_string('PBRMBCD_LEARN') or 0) or None
+            except (TypeError, ValueError):
+                _mblearn = None
             # ★2026-12-08 页漂移告警：R=ACTIONBUTTON7 只在页 1 才是灭
             #   （03:38 用户报「灭不好使」实锤：页漂到 4 → R=震爆）。页漂移与
             #   按键通道无关（键 5-0 已证非翻页键），只能提示用户手动翻回。
@@ -208,6 +213,9 @@ def main():
                    'gcd': gcd, 'frame': _fr, 'pbct': pbct,
                    'spells': spells, 'raw': raws, 'diag': _diag,
                    'mbcast': _mbcast if isinstance(_mbcast, (int, float)) else None,
+                   # ★2026-12-12：心爆学习值入盘（dot_autopress SLOW 修复——
+                   #   它不再自己 pbread，全走本文件）
+                   'mblearn': _mblearn if isinstance(_mblearn, (int, float)) else None,
                    'raw_dotsecs': gr.read_string('PBRDotSecs')}
             # ★2026-12-07 真值锚合并：活锚（推算仍在 CD）优先于账本 left——
             #   账本假 0（目标切换/旧时间戳/ID 热换）被真值否决；锚自然过期

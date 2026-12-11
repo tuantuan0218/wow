@@ -281,14 +281,14 @@ def read_cd_globals(gr_box):
                 _e = _sp.get(name) or {}
                 _l = _e.get('left')
                 return int(_l) if isinstance(_l, (int, float)) else None
-            _mls = _slow_key_read(gr, 'PBRMBCD_LEARN')
-            try:
-                _learn = float(_mls) if _mls else None
-            except (TypeError, ValueError):
-                _learn = None
-            _n = _slow_key_read(gr, 'PBRMBCAST', read_number=True)
-            _diag = {'PBUIERR': _slow_key_read(gr, 'PBUIERR'),
-                     'PBMBFAIL': _slow_key_read(gr, 'PBMBFAIL')}
+            # ★2026-12-12 01:3x：mbcast/mblearn/diag 也从 cd_mem 拿
+            #   （cd_channel 0.25s 一拍产出；dot_autopress 自读这些键战斗中
+            #   单键 2s+ → 节流后仍周期性阻塞主循环 6-9s = 「没按 8」根因）。
+            #   快速路径现在零 pbread 调用。
+            _n = _cm.get('mbcast')
+            _learn = _cm.get('mblearn')
+            _dg = _cm.get('diag') or {}
+            _diag = {'PBUIERR': _dg.get('PBUIERR'), 'PBMBFAIL': _dg.get('PBMBFAIL')}
             return (_left('星辰碎片'), (int(_n) if isinstance(_n, (int, float)) else None),
                     _cm.get('gcd'), _left('灭'), _diag, _learn, _left('震爆'))
     except Exception:
