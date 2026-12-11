@@ -1523,3 +1523,12 @@
 - ★附发现：dot_autopress 22:37:32 崩（NameError: SYNTH_CD_TIMEOUT，GCD 预按部署残留），
   bp_tape/cd_channel/keeper/latency_probe 全死（仅 uncensor 链活）——与 12-08 23:13
   产线集体死同型第三次，待立案。pm_monitor2 看护 watcher 的长期修法仍未做。
+
+## 2026-12-12 00:1x 战后数据：心爆仍异常（108按76拒1OK）+ PBMBCD 跳变矛盾
+- 本场（23:52-00:07）心爆自动按 108 次：76 拒 + 1 OK + ~31 无回执。PBRMBCAST=1。
+- CD 地板在工作（9 条日志，拒后 8s 静默零重按）——但每轮重新开始后仍大量被拒。
+- 铁证矛盾：23:58:18 PBMBCD=8s（真值）→ 23:58:25 PBMBCD=000（7 秒走完 8s CD 不可能）
+  → mbCastT/PB_CASTTS 链存在未知跳变源。
+- 插桩 PBMBTDBG（mbCastT 刷新事件：id/name/时刻）已部署，待 /reload 后下场战斗定案。
+- PBRotate MB.ids 的 10951 生效（PBRMBCAST 0→1 计到了那次成功）。
+- 旁证：DoT 回执账活着（痛/拥抱递减正常），USCS 通道本身通。
