@@ -1424,3 +1424,14 @@
   单源冒烟 OK + luaparser 语法 OK + repo/deploy hash 一致。
 - 待用户 /reload：验证 PBVER=grid-retire-1 + cd_channel 仍读到 PBSWDCD/PBMBCD/PBCT
   （成品串通道不受影响）+ 屏幕上无色格。
+
+## 2026-12-11 21:4x grid-retire-2 修正（OnUpdate 停摆事故）
+- 实弹发现：grid-retire-1 登录期 host:Hide() → WoW 隐藏帧不触发 OnUpdate →
+  PixelBridge 全部成品串导出死（PBSWDCD/PBMBCD/PBCT/PBRT_* 全 None）。
+  12-02「hide 后导出照跑」记录定性为误导：hide 不持久化，/reload 重置后无人复验。
+- 修正：去掉 host:Hide()（登录块+手动 hide 命令两处），只移出屏幕+全透明
+  （帧仍 Shown → OnUpdate 照跑 → 截屏截不到）；PBVER grid-retire-1→2。
+- 实弹验收（用户 /reload）：PBSWDCD=000/PBMBCD=000/PBSTARCD=000/PBCT=slot=19.../
+  PBRTDBG=swdbtns=3 全恢复；网格不上屏（once=CAL_MISSING）；BPState v12 活值。
+- 产线 7 组件 ALIVE（21:33 部署）；cd_channel「页漂移 slot=19」为提示非故障；
+  uncensor ⚠ 为时序说明（本局由 launch_uncensor_suspended 启动，pin 26ms 开写验证过）。
