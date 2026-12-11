@@ -1769,3 +1769,9 @@
 - 配套：PBRotate 全技能成功时刻导出 _G.PBRSUCCT（label@GetTime）——
   回执账 cdUntil 才是稳判据（dot_autopress 地板可改用）。
 - PBRVER v10.9-succt；已部署；待 /reload。
+
+## 2026-12-12 04:3x ceil-cd-2/v10.9-succt 部署确认（战斗样本待采集）
+- 双版本加载实证：PBVER=ceil-cd-2 + PBRVER=v10.9-succt。
+- PBRGCDLEFT=None=脱战正常（gcdActive 只在战斗中走，951 行脱战提前 return）。
+- 上一场（04:1x）在 ceil-cd-2 部署前打的，星辰数据无效。
+- 待下一场战斗：星辰 000 后首按命中（法术层 ceil 生效）+ PBRGCDLEFT 递减实证。
