@@ -111,10 +111,14 @@ def test_star_requires_mb_swd_and_dots_on_cd():
     skill, _ = da.decide(base_state(), dotsecs='170021', nxt=0,
                          nxt_zero_for=5.0, star_left=0, swd_left=10, mb_left=5)
     assert skill is None
-    # 灭在就绪阈值内 → 灭优先
+    # 灭真就绪（000）→ 灭优先（★2026-12-12 READY_MAX 2→0：剩 1s 提前按会被服务器拒）
     skill, _ = da.decide(base_state(), dotsecs='172321', nxt=0,
-                         nxt_zero_for=5.0, star_left=0, swd_left=1, mb_left=5)
+                         nxt_zero_for=5.0, star_left=0, swd_left=0, mb_left=5)
     assert skill == da.SWD_PRESS_ID
+    # 灭剩 1s（未真就绪）→ 不按灭（等真就绪），按星辰（全冷却语义以真值为准）
+    skill, why = da.decide(base_state(), dotsecs='172321', nxt=0,
+                           nxt_zero_for=5.0, star_left=0, swd_left=1, mb_left=5)
+    assert skill == da.STAR_PRESS_ID, why
 
 
 def test_sensor_degrade_unblocks_after_60s():

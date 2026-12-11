@@ -120,8 +120,9 @@ SWD_PRESS_ID = 9001    # 按 [ = 暗言术：灭（MAB6B9；灭18 无血量门�
 SKILL_KEY[STAR_PRESS_ID] = ("9", "星辰碎片", -2)   # seg=-2：回执=PBSTARCD 跳涨
 SKILL_KEY[FILL_PRESS_ID] = ("0", "填充技(键0)", -1)  # 通道无 CD 账，不做回执
 SKILL_KEY[SWD_PRESS_ID] = ("[", "暗言术：灭", -3)   # seg=-3：回执=PBSWDCD 跳涨
-STAR_READY_MAX = 2     # PBSTARCD ≤ 2s 视为就绪（整秒导出）
-SWD_READY_MAX = 2      # PBSWDCD ≤ 2s 视为就绪；None=/reload 未建账 → 引导施法建账
+STAR_READY_MAX = 0     # ★2026-12-12 02:5x 用户实弹：剩 2s 提前按 → 服务器拒
+                       #   「技能还没有准备好」→ 退避浪费 4s+。真就绪（000）才按。
+SWD_READY_MAX = 0      # ★同上：灭剩 2s 提前按同样被拒（02:5x 实弹）。
 MB_STALL_AFTER = 3     # 连续 N 次按 8 无 SUCCEEDED 回执 → 心爆暂停点名
 MB_STALL_SEC = 10.0    # 暂停时长（降频，不是永久封禁——用户要的是能放出来）
 
