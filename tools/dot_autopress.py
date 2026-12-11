@@ -235,6 +235,26 @@ def read_state():
     return None
 
 
+_SLOW_KEY_CACHE = {}          # key -> (ts, value)
+_SLOW_KEY_TTL = 2.0           # 慢键节流窗口
+
+
+def _slow_key_read(gr, key, read_number=False):
+    """★2026-12-12 SLOW 修复：战斗中单读 2.2s+ 的键节流 2s（跨拍缓存）。
+    慢因：这些 _G 值每拍重建（string 拼接），Lua 节点地址漂移 → pbread
+    缓存每拍 miss → 全表走查。三键合计 ~6.7s/拍，节流后归零。"""
+    now = time.time()
+    hit = _SLOW_KEY_CACHE.get(key)
+    if hit and now - hit[0] < _SLOW_KEY_TTL:
+        return hit[1]
+    try:
+        v = gr.read_number(key) if read_number else gr.read_string(key)
+    except Exception:
+        v = None
+    _SLOW_KEY_CACHE[key] = (now, v)
+    return v
+
+
 def read_cd_globals(gr_box):
     """复用 read_ledger 已建的 GlobalReader 顺带读 PBSTARCD/PBRMBCAST/PBGCD/PBSWDCD。
     gr 未建（read_ledger 失败/游戏未找到）→ 全 None，不自行建句柄
@@ -249,6 +269,8 @@ def read_cd_globals(gr_box):
     if gr is None:
         return None, None, None, None, {}, None, None
     try:
+        _t_all = time.time()
+        _slow_keys = []
         sc = gr.read_string('PBSTARCD')
         star = None
         if sc and str(sc).isdigit() and len(str(sc)) == 3 \
@@ -261,7 +283,11 @@ def read_cd_globals(gr_box):
         if mbc and str(mbc).isdigit() and len(str(mbc)) == 3 \
                 and str(mbc) not in ('998', '999'):
             mbcd = int(mbc)
-        n = gr.read_number('PBRMBCAST')
+        # ★2026-12-12 00:4x SLOW 根因修复：PBRMBCAST/PBRMBCD_LEARN/PBMBFAIL 三键
+        #   战斗中单次读 2.2-2.3s（string 节点每拍重建 → pbread 缓存每拍 miss →
+        #   全表走查），三键合计 ~6.7s = 主循环 SLOW 6-8s 的全部来源。
+        #   三值均为低频消费（回执计数/学习值/诊断），2s 节流无感。
+        n = _slow_key_read(gr, 'PBRMBCAST', read_number=True)
         g = gr.read_string('PBGCD')
         gcd = int(g) if g and str(g).isdigit() and len(str(g)) == 3 else None
         wd = gr.read_string('PBSWDCD')
@@ -272,17 +298,17 @@ def read_cd_globals(gr_box):
         # ★2026-12-09 心爆个人 CD 闸：v17-mblearn 学习值（castts-33 导出，
         #   string "%.1f" 格式——read_number 只认 tt=3 必须走 read_string），
         #   成功回执后压满整个 CD 用（见 mb_cd_floor）。
+        _mls = _slow_key_read(gr, 'PBRMBCD_LEARN')
         try:
-            _mls = gr.read_string('PBRMBCD_LEARN')
             mb_learn = float(_mls) if _mls else None
         except (TypeError, ValueError):
             mb_learn = None
-        diag = {}
-        for dk in ('PBUIERR', 'PBMBFAIL'):
-            try:
-                diag[dk] = gr.read_string(dk)
-            except Exception:
-                diag[dk] = None
+        diag = {'PBUIERR': gr.read_string('PBUIERR'),
+                'PBMBFAIL': _slow_key_read(gr, 'PBMBFAIL')}
+        _dt_all = time.time() - _t_all
+        if _dt_all > 2.0:
+            log(f'  [SLOW-decomp] read_cd_globals 总 {_dt_all:.2f}s（节流后剩余，'
+                f'慢键待查：三慢键已节流）')
         return (star, (int(n) if isinstance(n, (int, float)) else None),
                 gcd, swd, diag, mb_learn, mbcd)
     except Exception:
