@@ -2418,3 +2418,12 @@
   3. 或静态：用 impl 列新模型提取 rid735 MoveNext 完整主体再读验签逻辑
 - 现场保留：引擎 4pjrxoxu.tmp(39688) 活；mitm 24024(旧代码)在 443；变体=v26_token_uuid。
   收尾：杀 *.tmp + 恢复 hosts（hosts.bak_probe 有备份）。
+
+## 2026-12-13 续：client-settings.dat 已解密；CAS 仍未解
+- 静态 FUN_14033a510/FUN_14047f640 证实：client-settings.dat = **AES-256-GCM**，
+  key=ASCII `SIO_TASK_PROFILE_DATA_AES_KEY_32`，nonce=ASCII `SIOP1FIXEDIV`，
+  密文从文件 offset 17 起，末 16B 为 tag。已验 tag 并落盘
+  `D:/sio_analysis/decrypted/client-settings.json`（258348B，完整 JSON）。
+- CAS 战斗 Lua 尚未解：对 6 个标签原文+sha/md5 派生，固定/文件 nonce ×
+  GCM/CTR/CBC 全矩阵，标题头校验零命中；不是 client-settings 的同一把钥匙/同一格式。
+- H2 六分片已全结束，零命中；mitm v3/引擎仍有其他会话在跑，未动。
