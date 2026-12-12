@@ -1921,3 +1921,7 @@
 - 09:2x 复核纠错：SIO 服务器 TCP+TLS 全正常（/status=200 OK，证书 ZeroSSL DV 默认校验通过），
   撤回「卡密门坏了/买了也过不了」结论；仍成立的是内存 JWT 签名段=fake-signature-for-mitm（桩 token）。
   SSL 失败在引擎内部本地代理链路，不是外网故障。结论已更正入 docs/SIO_KEYS_FOUND.md。
+- 09:4x 重大勘误：smart-linemshk:443 应答=本机旧 MITM 实验自答（hosts 127.0.0.1 条目 +
+  .longtask/tmp/sio_mitm_server.py 桩），非 SIO 服务器。已杀 pid 352、删 hosts 条目（有备份）、
+  刷 DNS。「auth 200+token」是假象，未绕过授权；买卡密仍是拿战斗 Lua 明文的唯一路径。
+  教训入 docs/SIO_KEYS_FOUND.md 勘误节。

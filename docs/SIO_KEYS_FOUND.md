@@ -77,3 +77,22 @@ P1 = dump 内明文 JSON 第 2 块 `0DED4BC59C541311`）。多份副本：0x1294
    iv=405QaEEQe3Q8hw0c) + ws://localhost:5000/ws + {"cmd":"run",...} → setVal/runexe/PLAY。
 3. 剩未解：client-settings.dat / nv.dat / loader.dll / CAS Lua 块（另一密钥族，
    且 client-settings.dat 当前根本未被加载——引擎改为内联拉取）。
+
+## ★★★ 重大勘误（09:4x）：「POST auth 返回 200+token」是本机实验假象，非绕过授权
+
+实测链：
+- `smart-linemshk.veloxen-nice.com` 解析到 **127.0.0.1**——hosts 文件里有
+  `127.0.0.1 smart-linemshk.veloxen-nice.com` 条目；
+- 443 监听者 pid 352 = `I:\Python314\python.exe D:\tdsh\wow\.longtask\tmp\sio_mitm_server.py`
+  ——**之前会话留下的伪造 auth 服务器**（返回 A3654B5F… 桩 token，签名段
+  `fake-signature-for-mitm` 与内存 JWT 同源）。
+- 因此「auth 返回 full 授权 token」= 自己环境的历史实验在自答，**没有绕过任何授权**。
+
+已清理：hosts 条目已删（备份 D:/sio_analysis/hosts.bak-*）、pid 352 已杀、DNS 缓存刷新。
+
+**最终正确结论**：
+1. 真服务器 = `linemshk/linemsktw/lineryhk01/…:56569`（ZeroSSL 证书，TCP/TLS 实测正常）。
+2. 内存中的桩 token 是本地伪造实验产物，不可当授权。
+3. 战斗 Lua 的 CAS 层钥匙仍只能由真授权下发——**买卡密仍是唯一路径**。
+4. `SIO-MITM-CA` 自签证书即这份本地实验的产物（srv.pem），非厂商组件。
+5. 教训：做 MITM 实验必须记录并在收尾拆除 hosts 改动；本轮差点被自己的旧实验骗过。
