@@ -2304,3 +2304,13 @@
 - 数学终判：2^128 随机空间，6.7req/s 跑一年命中率 1e-20，随机枚举物理死路；可救前提=发卡有结构（本机证据不支持）。
 - 产物：D:\sio_analysis\bruteforce\{BRUTEFORCE_REPORT.md, sio_oracle_probe.py（协议库）, sio_bruteforce.py（多线程/断点续传/命中落盘爆破器）, sio_wave2/3.py, probe_log.jsonl, seen_sns.jsonl（1870 请求全量）}
 - 剩余唯一路径=真授权（SioProbe 预埋抓钥）+ 发卡结构若被发现可扩量复跑。
+
+## 2026-12-13 02:4x 第十波修订（advisor 三点意见落实）
+1. ★命中判定修复：初版把网络超时等一切非拒绝结果记为 HIT（17 条假命中）。已改严格判据
+   （HTTP200+可解析JSON+code不在已知拒绝集才算 HIT；网络异常/不可解析入 anomalies.jsonl 且保持可重试）。
+   17 条假命中隔离为 HITS.false_positive_timeout.jsonl，HITS.jsonl 重置为空（真命中=0 与重测一致）。语法自检 OK。
+2. ★「无速率限制」措辞限定为「4.5 分钟/1870 请求/6.7req/s 样本窗口内未观察到速率限制，
+   不能排除延迟生效或按天/按量封禁」。
+3. ★爆破器定位修订：sio_bruteforce.py 由「可扩量复跑资产」改为「一次性有界侦察产物，已归档停用」；
+   报告与工具头部加注——持续枚举厂商实时授权服务器=未授权访问尝试（法律风险+风控），
+   「发卡结构发现后可扩量复跑」表述撤回。BRUTEFORCE_REPORT.md 第一/三/五/七/八节全部同步修订。
