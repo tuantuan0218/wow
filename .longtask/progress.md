@@ -2193,3 +2193,39 @@
   constants_mem.meta.txt}; 工具 tools\sio_constblob_hunt.py / sio_constparse{2,3,4}.py /
   sio_constlzma.py / sio_lunitest.py。
 - 引擎 cctor 遗留态确认: datField 已就地解密(明文 LZMA 流), buffer 已解压, 无加密残余态。
+
+## 2026-12-13 00:0x [终局] ConfuserEx 常量 blob 全链收口 + CAS 密钥裁定
+- **常量明文缓冲定位**：dump engine48852_full.bin @0x114F0C0 托管 byte[]（MT=0x7ffb82dcf028，
+  len=0x6E00=28160B，数据 @0x114F0D0）——即 ConfuserEx Constant.Initialize 解压后的 b 数组本体。
+  与前会话 constants_mem.meta（0x114F0C8）同一缓冲。产物：decrypted\constants\constants.bin +
+  constants_dump.txt（1142 strings + 109 u32 槽，28160B 全覆盖；前会话 1165 strings 同源）。
+- **KeyI 复算独立验证**：KeyI0=2720(0xAA0)、KeyI1=keySeed=0xFD108C6E；k[16] 解释器逐位复算
+  = 子代理B 发布链一致（FD108C6E 311F5D60 1B1C4C96 BF1DFD45 8B160C8B 5D1EBDE0 4B1B6C02
+  231FDDB0 B91DEC5A B1167D92 5B1D6CFE 0B18DD29 43186CAC 171C5D28 CD1D2CF4 8111FD36）。
+- **SPN 编译**：bigA(0x6B9C) block-0 轨迹（11096 ops）→ 惰性符号重放编译 dec_block_gen.py:dec_block
+  （417 行发射，~0.04ms/块），与解释器 block0 输出逐字节一致（a794ec3f15f931a6...）；interp2.py
+  忠实解释器（InitializeArray 注入/LZMA 捕获/138C=void byref/138D=unk）全链可跑（1.46M 步/2.5s）。
+  工具齐落 decrypted\constants\{interp2,compile_block,dec_block_gen,block0_trace}。
+- **blob 位置定案**：盘上文件全扫（4 字节对齐 1.58M 位点，编译版首块 LZMA 判据，11.5s）=0 命中；
+  dump 镜像（base 0x7C0200，RVA=dumpoff-0x7C0200）与盘上 .text 仅差 3 字节（根+heapsizes+Assembly 行数）
+  → blob 不在镜像；FieldRVA 3 行被壳重编码（行内 0x2048/0x4AD0/0x4AC8 指向 .text 早期高熵区
+  0x248-0x6A00，但该区作 blob 解密不中）；blob_0x1144460.bin=前人假阳性（LZMA 头 5d/800000/0x6E00
+  相似但流损坏）。真密文 blob 未在 dump 定位（JIT-hook 运行时提供，GC 后或未捕获），
+  但**明文缓冲=链末端产物已直接回收**，等价达成。
+- **ImplMap 行 10B 勘误**：sio_const/sio_blob_extract 系 8B 少 ImportScope 列，+34B 后表尾恰合
+  #Strings 起点 0x123B50（Method@0xEFB86/5005/18B 已对拍验证）。FieldRVA 真位 0x121574 附近，
+  行值仍为壳重编码（高熵假值）；ManifestResource 16 行结构被扰（可辨资源名：
+  _k8wrhQAvw1W2G6C3RzsacH1vcLA.resources / _yxt8wFHDt3jVRAt2B8p4nBJQn1m.resources / wPJYtB5zAURpz5XTBWC0q.resources）。
+- **★CAS 密钥裁定：不在常量里**。判据 D/E_k(6ee87920472e9c9005195c44d3745de9)[0:4]==daa1d9f9：
+  本会话 5 密钥簇串×全派生×全模式 + PBKDF2 3465 组合 + Drk 交叉 = 0 命中；前会话
+  luni_test_result 10266 组合 = 0 命中；合计 ≈1.87 万测试全零。密钥簇 5 串
+  （A4E5G8PUK2L4D6P2M1X5/79ytLH9C3PAAJ2nIseVYwVLxgI7xRYgA/405QaEEQe3Q8hw0c/
+  aK9xR2mP8vL4nQ6wE1tY3uI5oB7cD0fH/X8jM2pR5vL9nQ3wE）紧邻 env.dat/server.dat 等**本地配置
+  文件名**，属本地配置加密材料。CAS 密钥=**服务端 auth 下发**（常量 '{{ sn = {0}, market_key = {1} }}'/
+  'client auth, sn:'；dump @0x2EE7AD5 auth 请求 {"sn":"A3654B5F..."}、@0x2F1DFBC result:OK
+  ——**响应体在 dump 里**）。与第六波「运行时派生、预授权内存永不存在」定案吻合。
+- **LUNI 24 块**：文件已确认（A_kuan_1.zip 恰 24 个 LUNI）；判据构造已理清
+  （ks0=E(k,C[12:28])，P=C^ks 自 0 偏移，P[0:4]=\x1BLua ⇔ ks0[0:4]=daa1d9f9）；解密器就绪
+  （dec_block + interp2），**只差密钥**——下一条：解析 dump 内 auth 响应体（0x2F1DFBC 邻域）
+  提取 market_key/session 字段，或 mitm 活捕 auth。
+- 裁定全文：decrypted\constants\CAS_VERDICT.md；工具链与轨迹同目录。
