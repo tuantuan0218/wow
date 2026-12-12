@@ -58,15 +58,17 @@ P1 = dump 内明文 JSON 第 2 块 `0DED4BC59C541311`）。多份副本：0x1294
   issuer 同样是 `SIO-MITM-CA` → **客户端自带私有 CA，用本地 MITM 代理拦截自己的 HTTPS**。
 - API 面全部指向本地：`api://127.0.0.1/api/sio/client/{market,buy,setting,code,beat,notify,rename}`。
 - 内存里的 JWT 三段签名解出 **`fake-signature-for-mitm`** → 本地桩 token，服务端不认。
-- 因此 `The SSL connection could not be established` 的根因 = 系统信任库没有这张私有 CA，
-  而不是网络问题；许可证校验必须在 MITM 代理 + 自签信任下才能通过。
+- （假设，未证实）曾推断 SSL 失败 = 系统信任库缺该私有 CA；09:2x 实测已推翻，见下。
 
 **纠正（09:2x 实测推翻上稿）**：
--  **TCP 通**；→；→405（需 POST，端点存在）。
-- 证书是 **ZeroSSL ECC DV** 签发（CN=linemshk…，有效期 2026-11-09→2027-02-07），**默认校验通过**。
-- 所以真实服务器在线、TLS 正常； 只出现在客户端内部（本地代理/兼容层），并非访问外网的必经路径。
-- 仍成立的：内存 JWT 签名段是  桩。结论=**本地桩 token 不能当有效授权**，
-  但「买卡也过不了校验」说法**已撤回**：只要该客户端能连上真服务器走正常登录，卡密在本机应可用。
+- 服务器 `linemshk.veloxen-nice.com:56569` / `us.veloxen-nice.com:56569` **TCP 通**；
+  `GET https://host:56569/status` → `200 OK`；`/api/sio/client/beat` → 405（需 POST，端点存在）。
+- 证书 = **ZeroSSL ECC DV**（CN=linemshk.veloxen-nice.com，2026-11-09→2027-02-07），
+  **Python 默认信任校验通过**。
+- 故：真实服务器在线、TLS 正常。`SIO-MITM-CA` 只是客户端内部（本地代理/兼容层）产物，
+  不是访问外网的必经路径。
+- 仍成立：内存 JWT 签名段 = `fake-signature-for-mitm`（桩 token，非有效授权）。
+- **撤回**「买了也过不了校验」：客户端若走正常登录通道，卡密在本机可用。
 - SSL 失败发生在引擎内部（它的本地代理链路），不是外网故障。
 
 ## 最终可交付面（不需要授权）
