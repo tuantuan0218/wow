@@ -2022,3 +2022,10 @@
   实测吞吐 ~40μs/窗（托管 AES），预计单判据 ~50 分钟。job pwsh-3716(LUNI)/3720(Drk+)。
 - 命中后续脚本就绪：sio_lunidec.py（解 24 块 LUNI+验 Lua 头）；unluac.jar 下载中。
 - 引擎 48852 存活（登录墙未破）；mitm v2 在 443。
+
+## 2026-12-12 05:2x 游戏重启（40192→25896）+ 版本号澄清
+- dot_autopress 曾 DEAD（游戏重启连带）→ 已拉起。
+- PBRotate 部署内容完整（succt+mbpreempt 改动全在），PBRVER 字面量被
+  病灶 A 部署覆盖成 mbpreempt（误导）→ 修正 succt2；待 /reload 加载。
+- 回答「现在还判断不了真值么」：代码层修复全部在位，当前脱战无战斗样本。
+  下一场战斗是最终验证。
