@@ -27,7 +27,7 @@
 local TICK = 0.25
 -- ★v10.6：PBRotate 自版本探针（castts-* PBVER 属 PixelBridge，勿混用；
 --   /reload/重登后 pbread.read_string('PBRVER') 读到本值 = 新代码已加载）
-_G.PBRVER = "v10.9-mbpreempt"
+_G.PBRVER = "v10.9-succt2"
 
 local ENABLED = true
 local MACRO_NAME = "PBRNEXT"
