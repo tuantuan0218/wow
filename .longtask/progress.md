@@ -2229,3 +2229,26 @@
   （dec_block + interp2），**只差密钥**——下一条：解析 dump 内 auth 响应体（0x2F1DFBC 邻域）
   提取 market_key/session 字段，或 mitm 活捕 auth。
 - 裁定全文：decrypted\constants\CAS_VERDICT.md；工具链与轨迹同目录。
+
+## 2026-12-13 00:1x-00:4x [插桩] SIO.Client.dll 插桩实证（第九波·子代理）：CAS 解密路径场景窗口零执行
+- ★命题实证（限定措辞）：00:30:06-00:35:00 窗口（启动+自动 auth+手动验证登录+更新检查+空闲）
+  内，CAS 块解密路径零执行特征：无非 NLog 的 Aes CreateDecryptor（key 全零仅 selftest）、
+  FromBase64String(>=32) 零命中（伪造 token 在 b64 解码前被拒签）、data\files 写零、
+  CAS 下载零、beat 零。与第六/九波「密钥随真授权下发」定性收敛。
+- ★插桩候选集定位：体扫描 5005 方法（sio_body_scan.py）→ 554 方法 call 0x0600138D、
+  468 call 0x0600138C（460 双调），去重 562 token = 常量消费方法全集；rid1=模块 .cctor
+  （运行时反射确认）。产物 instrumented\{body_scan.json, targets_bulk.txt}。
+- ★路线判死与换路：①容器替换判死——17MB exe 自绘打包（63 PE，分片程序集+密文内嵌，
+  nVFF/隐藏表字节零命中），见 sio_container_triage.py；②dnlib 写盘 dll 放弃——堆打乱+
+  引擎不从盘加载；③★v1 探针 Harmony detour 0x0600138D 两次实证自杀：引擎自加载
+  System.Reflection.Metadata（壳自检）后 ~2s 无声退出（pid 48476/40728，
+  probe\probe_run1_dead.log）→ nVFF 壳带运行时完整性自检，受保护程序集禁止 detour；
+  ④★Plan B 成功：DOTNET_STARTUP_HOOKS + 框架层探针（SioProbe v2，crypto/b64/File/HttpClient
+  钩子 + caller-token 链标注），引擎存活全窗观测。
+- ★启动链实锤：17MB SIO.Client.exe 本身是 .NET 8 app（SIO.Client 2.0.9840.395），自拷贝为
+  runtime\<rand>.tmp 再 exec（unwmly1o.tmp 模式），env 继承→双进程均被探针覆盖。
+  auth 实锤：引擎启动即用记忆卡号（vars\run\<SN>\0）自动 POST /api/sio/client/auth；
+  更新源=腾讯 COS hk-1551735199.cos.ap-hongkong.myqcloud.com。
+- 坑：上一轮残留引擎实例（2gxaapyz.tmp, Photo.Disease 窗口）持单实例互斥→新引擎秒退；
+  清场后正常。收尾已杀引擎+mitm、hosts 恢复（hosts.bak_probe）、443 无监听、tmp 已清。
+- 报告：D:\sio_analysis\instrumented\REPORT.md；复跑：tmp\sio_probe_run.py {launch|inject|teardown}。
