@@ -1,0 +1,31 @@
+# SIO 数据层密钥（2026-12-12 08:5x 实证）
+
+## 已确认密钥
+`0be7a3c715e35b995c448d943d0c9b84`  (AES-128)
+
+来源：327MB 引擎全量内存 dump 中 16B 滑窗穷举，判据 = setting.dat 纯 CBC 布局
+块方程 `D_k(C1) ^ C0 == P1`（C0/C1 = memdump_race/setting_old_1332112.bin，
+P1 = dump 内明文 JSON 第 2 块 `0DED4BC59C541311`）。多份副本：0x129406a 等。
+
+## 加密格式（已解密证实）
+`[16B IV][AES-128-CBC 密文(PKCS7)]`，无魔数。
+
+## 用该密钥成功解密
+| 文件 | 结果 |
+|---|---|
+| setting.dat | {"key":"A3654B5F...","start_type":2,...} |
+| server.dat | **真服务器地址** vmkcn1/bgvnce/ychk01/linemsktw/linebg1...veloxen-nice.com:56569 |
+| app.dat | 文件清单+版本 2.0.9840.395，update 2026-12-12 08:09 |
+| res.dat | 资源清单（forever.lst / loader.dll / addons.zip / client-settings.dat...） |
+| eg.dat | WoW 版本清单（wow_classic_titan/anniversary...） |
+| battle.dat | **注入 webview 的 JS 源码**（11万字：调试面板/WebSocket/run队列/页面交互） |
+
+## 未用该密钥解开（另一个密钥族）
+- `client-settings.dat`（SIOP1+SIOP1FIXEDIV+12B nonce + 密文；GCM/CBC 均不符）
+- `nv.dat` / `loader.dll`（同前缀 CBC 解出高熵=其他密钥）
+- CAS 块（base64 包装的 `cb1f2ff6...` 等，输出循环 Lua 所在）
+
+## 下一步
+同法穷举这些目标的密钥：nv.dat 若为 CBC 且其明文结构已知即可；CAS 需先拿任一
+明文 Lua。另：decrypted/battle.bin 揭示了 battle webview 的 run/setVal/runexe 通道，
+值得先读——它可能就是无卡密驱动引擎的合法入口。

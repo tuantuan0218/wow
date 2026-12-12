@@ -1894,3 +1894,12 @@
   memdump_race/setting_old_1332112.bin。E1/E2/E3 已定（c015d2a1…/f498000d…/a9bafa30…）。
   sio_keyhunt2.py 三块判据全 dump 穷举（16B+AES-256 32B 滑窗）进行中。
 - 卡号/server 派生密钥族（66 个）+ 4 种布局矩阵：全不中（sio_layouttest.py）。
+
+## 2026-12-12 08:5x ★SIO 数据层密钥已找到并解密成功
+- 密钥 `0be7a3c715e35b995c448d943d0c9b84`（AES-128），格式 [16B IV]+CBC。
+- 327MB dump 16B 滑窗穷举（6 进程分片，单块判据 D_k(C1)^C0==P1）命中，多份副本。
+- 解密成功：setting.dat / server.dat(真服务器地址 veloxen-nice.com) / app.dat /
+  res.dat / eg.dat / **battle.dat(注入 webview 的 11 万字 JS：WebSocket、run 队列、
+  setVal/runexe 通道)**。产出在 D:/sio_analysis/decrypted/。
+- 未解：client-settings.dat / nv.dat / loader.dll / CAS 块（另一密钥族）。
+- 详见 docs/SIO_KEYS_FOUND.md（副本 D:/sio_analysis/SIO_KEYS_FOUND.md）。
