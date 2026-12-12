@@ -2427,3 +2427,15 @@
 - CAS 战斗 Lua 尚未解：对 6 个标签原文+sha/md5 派生，固定/文件 nonce ×
   GCM/CTR/CBC 全矩阵，标题头校验零命中；不是 client-settings 的同一把钥匙/同一格式。
 - H2 六分片已全结束，零命中；mitm v3/引擎仍有其他会话在跑，未动。
+
+## 2026-12-13 续 2：CAS 密钥闭环（全矩阵零命中 → 结论定案）
+- 静态 FUN_140355100 证实 profile_dat 解密全链：AES-256-GCM，key=32B ASCII 标签
+  （key selector FUN_1404fe8a0 按 key index 返回），IV=文件头内 SIOP1FIXEDIV，
+  ct=offset 17 起，tag=末 16B。该路径仅覆盖 client-settings.dat 与 icon pack，
+  **CAS Drk+/ebe 块不在 scheduler.dat 的解密面内**（在 .NET 引擎侧）。
+- 最终矩阵：8 raw 密钥（6 标签+SN+服务器串）× nonce ∈ {文件头 6 个偏移取 12B,
+  固定 SIOP1FIXEDIV} × ct 起点对齐 × GCM/CTR/CFB8-H1/H2 = **零命中**。
+  加上此前：650MB×2 dump 全滑窗 H1/H2 零命中、64 候选描述性密钥零命中。
+- **定案：CAS/战斗 Lua 密钥不在本机任何静态位置，仅随有效授权（真卡登录）下发。**
+  授权后路径已就绪：dump 引擎 → keyhunt（H1 寄存器判据，自检已通过）→ 全库解密。
+- 判据自检：植入已知密钥的 CFB8 检测命中 ✓（工具正确，零命中=真零）。
