@@ -1973,3 +1973,19 @@
 - hnuL 组 6 块 1805/1837B 头全同（0e97bddf...），lua51 crib ks=15dbc8be7e5de763dbcc118a，与 drk/ 小块同族。
 - ebe_values/descs 提取仍限 5117 字符（4 value）——修复需逐块 crib（下轮）。
 - commit 41952e0 + 本轮。
+
+## 2026-12-12 18:5x-19:2x 引擎启动链修复 + ConfuserEx 脱壳尝试
+- ★stub 冻结根因：DOTNET_ROOT 未设（runtime\1 = apphost 日志实锤 hostfxr 找不到）。
+  修复：DOTNET_ROOT=D:\dotnet 启动 → 引擎 48852 (unwmly1o.tmp) 正常起。
+- 卡号框修复链：模态「卡号必须32字符」实为卡号框仅 'A'（WM_SETTEXT 跨进程截断）+
+  keybd_event 被拼音 IME 吃掉（A3654→爱654呗）。**WM_CHAR 直发** 成功写入 32 位卡号。
+- auth 触发成功（18:58:57 带 sn 到 mitm v2，hosts 已加 127.0.0.1 smart-linemshk）→
+  Success 弹窗再现 → 引擎 token 本地验签失败 → UI 仍 '-'。强开 UpdateButton/StartButton
+  被 handler 内 license gate 静默拦截。**结论：引擎路线被验签死锁，需脱壳拿验签逻辑。**
+- ConfuserEx 工具链：clone wwh1004/ConfuserExTools（AntiTamperKiller 构建成功）+
+  MadMin3r/UnconfuserEx + dr4k0nia/Unscrambler（备选）。ToolLoader 跑 net35 插件崩。
+  自写 net8 宿主 atkhost（LoadFile+RunModuleConstructor+内存抓 .text）→
+  **CLR BadImageFormat 拒载**：mkaring 1.6 metadata 保护深于原版，静态加载路线堵死。
+- **下一步正路：从 48852 活进程提取解密后 IL**（ClrMD MethodDesc ILHeader 逐方法读 /
+  或内存 fat-header 结构扫描）。
+- hosts 现有条目：127.0.0.1 smart-linemshk.veloxen-nice.com（事后可清）。
