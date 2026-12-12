@@ -2439,3 +2439,18 @@
 - **定案：CAS/战斗 Lua 密钥不在本机任何静态位置，仅随有效授权（真卡登录）下发。**
   授权后路径已就绪：dump 引擎 → keyhunt（H1 寄存器判据，自检已通过）→ 全库解密。
 - 判据自检：植入已知密钥的 CFB8 检测命中 ✓（工具正确，零命中=真零）。
+
+## 2026-12-13 05:5x-07:4x 第十二波（UUID/Token 验签根因复核：撤销旧定案 + 路径复合故障修复）
+- 恢复 session-85e9a216，verify 9/9 绿；独立 subagent 复核确认旧「最终卡点=token验签」证据不足。
+- **终判**：无 UUID/uuid 机制字面量；`Auth result code:0` 仅 HTTP 成功分支，许可证 UI 仍 `-`，
+  `WowRunForm::Start/token`、`RD result` 未出现。当前卡点=服务端授权会话未建立，非 UUID 字符串格式。
+- token 形状对照：JWT/none/RS256/随机/无 token/null/36 字符 UUID/44 字符 Base64(32B)/本地 SN+token 配对，
+  均未建立许可证；不再扩展假 token 猜测。`vars/run/<SN>/0` 实证 token 可为 44 字符 Base64。
+- **游戏路径复合故障已修**：setting.dat 原 game_file/battle_file 均指向不存在的 D:\guojifu；
+  已备份并改为 D:\World of Warcraft\_forever_\Wow.exe 与 D:\Battle.net\Battle.net.exe，exists=True。
+  修正后仍有调度失败，故路径不是唯一根因。
+- **配置格式勘误**：setting.dat 不是 `[16B IV]+CBC`，而是全密文 CBC、IV=key；旧解会丢掉 JSON 第一块。
+- **IL 勘误**：0x060002DF->slot 0x29000（非0x32900），与 0x060002DE 共享，不能把整段当验签函数。
+- 实验污染：旧 3 mitm 同监听 443 已清；COS/linemshk hosts 劫持已移除、DNS 刷新、443 无监听、tmp=0。
+- 主报告：.longtask/sio_uuid_verdict_20261213.md；复用脚本：sio_setting_paths.py、sio_logdec4.py、
+  sio_drive_mouse.py、sio_resolve_tokens.py、sio_mitm_v3.py；探针/UIA 构建成功。

@@ -112,18 +112,9 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 - 终验：用户体感确认「不再慢/不再空按」
 
 ## 恢复顺序（新会话照做，勿依赖聊天记忆）
-1. `D:\tdsh\wow\AGENTS.md` → 本文件
-2. `Get-Content D:\tdsh\wow\.longtask\progress.md -Tail 150`
-3. `pwsh -File D:\tdsh\wow\tools\verify-longtask.ps1`（期望 exit 0）
-4. 执行「下一条具体行动」
-- 历史全文：`.longtask/archive/`；第二大脑交接 `02-Projects/wow-*.md`（独立 git）
+1. `AGENTS.md` → 本文件 → `progress.md -Tail 150` → `tools\verify-longtask.ps1` →「下一条具体行动」。
+- 历史全文：`.longtask/archive/`；第二大脑交接 `02-Projects/wow-*.md`（独立 git）。
 
 ## 硬约束/铁律（违者返工）
-- 不写 C 盘；不做计划任务/启动项/服务/WMI；删除/覆盖前先备份到 tools/_bak/。
-- 改插件两步走：repo(game_addons) → 部署 Interface\AddOns → 升 PBVER → 用户手敲 /reload。
-- 键位口径以 bindings-cache.wtf + 行为实锤为准（今晚 5=翻页宏事故即违此铁律的教训）。
-- 客户端更新 = 全部硬编码偏移失效：pin 三 RVA + pbread 锚槽 + 任何 .data 偏移都要重标；
-  复现链工具已入库（tools/_scan_svc_deref.py / _find_l2_fast.py）。
-- 长命令一律 Start-Process 分离+重定向，前台只跑 ≤10s 短命令轮询产物。
-- 战斗中 PBGCD/PBGCD 派生信号不可靠 → CD 判断以本地证据（回执账/拒绝文本/毫秒节拍）为真值。
-- 每步 git commit（含失败记录）；不信交接文字，用 verify 实测复核。
+- 全文以 `AGENTS.md` 为准；补充：长命令 Start-Process 分离+重定向，前台只跑 ≤10s 轮询。
+- 战斗中 PBGCD 派生信号不可靠 → CD 以本地回执/拒绝文本/毫秒节拍为真值；每步 commit 并以 verify 复核。
