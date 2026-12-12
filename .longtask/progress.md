@@ -1942,3 +1942,10 @@
   内存 IL 指纹 0 命中（JIT 按需解密不持久）→ 静态脱壳降级为备选。
 - 未竟：Drk+ 指令流 ks（off 203+）、LUNI 24 块全解（ks[:12] 已有）、/PJl/cXQ8/wLvm/hdhu/o6lm 盘点。
 - 引擎 token blob（vars/token/0, 304B）引擎自有加密，未解。
+
+## 2026-12-12 18:4x 第二波（CFB8 定性+清单映射）
+- Drk+ CFB8 自同步实锤（明文分叉=ks 分叉）；2292 块共享 126B 头+909B 模板后分叉。
+- ks 扩至 215B（decrypted/drk_ks_215.bin）。
+- 58 个数字 tag 明文 [world] 清单；hash=块文件名 943/1124 命中；明文 PE 8.2MB/RIFF/PK/SIOP 块。
+- ebe_dec JSON 有效止于 5117 字符，需渐进截断修复后提取全路径库（下轮首步）。
+- 引擎 11052 仍在（UI 未登录门控）；mitm v2 pid 34752 服务中。
