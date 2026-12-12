@@ -2064,3 +2064,17 @@
 - ★路线收口：CAS 密钥=运行时派生/动态常量，预授权内存永不存在（与 docs/SIO_KEYS_FOUND.md
   定案一致）。转攻 ConfuserEx 常量解密器离线还原（<Module>::.cctor seed=0x6911A810 →
   call 0x138D → xor → newarr；解密器 IL 明文可读）。
+
+## 2026-12-12 21:3x 第七波续（AntiDump 假元数据 + ConfuserEx 常量链）
+- ★SIO.Client.dll 有伪 BSJB 元数据根（file 0xDFE74）：.find(BSJB) 命中伪根 →
+  上会话「RVA 打乱/头抹零/节外 RVA」全部为解析伪根的 artifact。
+  真元数据（PE 数据目录 14 / dnlib）：907 类型 ~12.4 万方法 模块名 nVFF #US 空。
+- 全部方法体 RVA=编码值（rva>>8=文件偏移）；运行时方法在 <Module> 不可见名嵌套类型
+  （rid8: 0x0600138E-91 4 方法；rid10: 12 方法；rid484=1328 方法平坦化转储）。
+- tools/constdump（dnlib net8）inventory.txt=12.4 万行全量清单；body 解析会挂（勿在
+  主线程枚举 Body）。
+- ConfuserEx 源码就位：Constant.cs/Mutation.cs/NormalMode.cs/EncodePhase.cs 全链读毕。
+  常量 blob=FieldRVA InitialValue；k[16]=xoshiro(keySeed)；块解密=16-uint XOR+明文反馈；
+  LZMA(FORMAT_ALONE)；每常量=(id^k2)*k1（NormalMode）。
+- 下一步与验收详见 sio_m03_20261212.md「第七波·下一条具体行动」6 步。
+- commit 3db5963 + 本轮。
