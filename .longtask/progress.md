@@ -2097,3 +2097,99 @@
 - 未竟：/reload + /df 实测需用户手敲（前台当时=微信，注入铁律不允时代按）；
   SavedVariables(DungeonsForeverDB) 未动，由插件自行迁移
 - 不涉及 71309：PB* 产线插件与 python 组件全程未动
+
+## 2026-12-12 22:xx-23:5x [子代理A] SIO anti-tamper 表路线：证伪 + 真模型闭合
+- 任务前提证伪：三个 dump（48852/11052/upd42812，341/343/334MB）向量化全扫
+  （sio_findtable2/5.py：len∈[20000,260000] 与 [100,6000]，严格升序 tok + off-diff
+  自洽 + off>=2*len）= **0 命中**；185 张 PE 镜像无 0xE0000040 随机名节 → 无 JIT 附加节。
+- 受保护模块实为 assemblies\SIO.Client.dll（nVFF，1.64MB，5005 方法声明行）+
+  ildec\pe48852\pe_p48852_nat_7ffb89400000_*.dll（13MB，34,513 方法）。
+- ★dump 内 SIO.Client 镜像 .text 与盘上逐字节一致（200/200）→ 无原地解密；
+  dump 元数据根 = 盘上 + 2 字节（nstreams 5→9、heapsizes 5→45）。
+- ★真 Method 表 = 盘 0xEFB86，5005 行×18B，RVA 列编码 slot=rva>>8（256B 对齐，
+  rid1=真 RVA 0x10EC）。与 inventory 逐 rid 对比 4985/4989 一致，例外 rid
+  1785-1788=运行时 init（slot 0x53C00/0x53D00）→ 第八波 tok 0x0600138E-91 为
+  ghost 漂移错标，真 tok=0x060006F9-0x060006FC。
+- ★inventory 13.1 万方法 = dnlib 幽灵枚举（MethodList 范围损坏把同一张 ~5009 行表
+  重复枚举 ~26 遍：rid5026 序列与 rid17 重启；1,392 唯一 slot）。「12.4 万受保护
+  方法」前提作废；无体加密、无 KeyI0、无 (tok,off) 表。
+- ★slot 0x7F200 = 常量保护运行时（dup;ldc.i4 id;ldloca;ldc.i4 len;ldc.i4 seed;
+  call 0x0600138D;xor）——ConfuserEx Constants 而非 anti-tamper；0x53C00/0x53D00
+  = Mutation 控制流平坦化 init（明文可读）。尾部 1754 行共享桩体 0x7F200 属正常。
+- ConfuserEx 源码对勘备查：体解密按 u32 字（dec=enc^state; state+=dec^counter;
+  counter^=ror(state,5)）；fieldLayout 随机置换 MethodData 6 字段顺序；
+  dataLen 可由表内 off-diff 免密钥推出（后续若遇真 JIT 表直接用此配方）。
+- 产物：decrypted\ATK_FINDINGS.md；atk_bodies\slot_XXXXX.il（1,407 slot 全量明文体）；
+  atk_bodies_sample.bin（50 体）；atk_body_slots.json；atk_runtime_1785_1788\
+  （3 个 init 全量反汇编 + ldc.i4 常量清单 180/184/134 个）；inv_rids/inv_offs.npy；
+  工具 tmp\sio_findtable2-5, sio_cmp_mtable, sio_findcopies, sio_md_real,
+  sio_hidtable, sio_extract_bodies, sio_atk_decrypt.py。
+- 下一条：①常量链落地（KeyI0/KeyI1 从 0x7F200+0x53C00 的 ldc.i4 对提取，
+  seed=0x6911A810 线索；blob=FieldRVA 3 行按 6B 行重解析；xoshiro→XOR+明文反馈→
+  LZMA→grep CAS key）；②0x53C00 平坦化按 switch case 复原；③未决线索：
+  #Blob 区 0x8BD2F8 处 1,198 条 36B 记录数组（编码 RVA 0x07E00000-0x07F30000 +
+  f2=0xD8604→0xE18AC 递增，疑第二个模块方法目录，偏移落 13MB nat 镜像范围）。
+
+## 2026-12-12 22:5x [子代理B] SIO runtime 明文体全解（anti-tamper/常量链静态提取）
+- **产出目录**：D:\sio_analysis\decrypted\runtime_il\（bigA/bigB 全量反汇编、trace、walk、
+  body_census、body_chain_7F、signatures）；工具在 D:\sio_analysis\tools\runtime_il\。
+- **全文件方法体地图**：2901 个 fat 头。runtime blob 区=0x6000-0x17000（124 体）+
+  getter 区 0x7F200-0x82400（29 fat 体）。0x138C/0x138D 的体不在任何明文区（JIT hook 保护）。
+- **★bigA=0x6B9C（len 0x1C81，177-case CFG）= ConfuserEx Constant.InitMethod**：
+  q=new uint[2720]（blob）、o=new byte[10880]、k/w=uint[16]、xoshiro k 生成段
+  （字面常量 12/25/27 全在 IL：n^=n>>12; n^=n<<25; n^=n>>27）、
+  输出循环 o[d++]=(byte)(e>>0/8/16/24) + k[j]^=e 反馈（IL+0x83F3 段实证）。
+  解释器（tools/runtime_il/interp.py）具体执行走通 171/177 case、41238 步。
+- **★KeyI 恢复（执行链自洽验证）**：
+  KeyI0=2720（0xAA0，=encryptedBuffer.Length/4，EncodePhase.InjectKeys 配方吻合）；
+  KeyI1=keySeed=0xFD108C6E（k[1]=xoshiro(k[0])…全链迭代验证）；
+  k[16]=FD108C6E,311F5D60,1B1C4C96,BF1DFD45,8B160C8B,5D1EBDE0,4B1B6C02,231FDDB0,
+        B91DEC5A,B1167D92,5B1D6CFE,0B18DD29,43186CAC,171C5D28,CD1D2CF4,8111FD36。
+- **0x7F094=Mutation.cctor**（0 参，13 次 call 0x138C/0x138D，stsfld 0x04000638/639=KeyI 字段；
+  上会话「0x7F200 ldarg.2 开头」实为此体中部错位——fat 头在 0x7F088）。
+- **getter 模式定案**：`dup; ldc.i4 A; ldloca.s 0; ldc.i4.s N; ldc.i4 B; call 0x138D; xor;
+  call MethodSpec(泛型); callvirt; pop` —— 0x138D=Decrypt(A,&state,N,B) 4 参 id 解码器；
+  0x138C=1 参变体。**两体被 JIT-hook 加密，明文区无**（需内存 dump 或 token*KeyI0 暴力=父代 A 线）。
+- **Crypt 定案**：ConfuserEx DynamicMode（DynCipher 解密网络**内联在 bigA**，IL+0xE30-0x18xx
+  case 块群，常量=具体 ldc.i4：如 0x3FF55470/0xC00AAB8F/0x56781F65 掩码乘对）；
+  非 NormalMode（XOR 扫描 LZMA 头零命中）。
+  编码配方（源码 EncodePhase/DynamicMode）：id=(buffIndex|typeID<<30)，常量值=(id^k2)*k1，
+  blob=LZMA(FORMAT_ALONE) 后 16-uint 分块 DynamicMode.Encrypt+key 明文反馈。
+- **blob 载体**：Field 0x04000001（FieldRVA 被壳掏空 rva=0；文件无 10880B 高熵区→
+  blob 随加密节进 JIT 表，内存 dump 路线才能拿到）。
+- **LZMA 组件定位**：0x1338C(outWindow ctor)/0x14C5C(probs[16]×2+RangeDecoder)/0x13470(range decode)
+  等 0x1311C-0x17000 区；rid48 平坦类型 1780 方法=业务+runtime（rva 编码 off<<8 规律实证：
+  rid 递增→off 递增 0x100-0x200）。
+- **bigB=0x110D4（len 0x2048，204-case CFG）**=第二 Initialize（疑似 AntiTamper/AntiDump 变体，
+  0 参+stind/ldind 各 1+285 ldelem），未深挖——0x3DBB2819 不在明文（其常量也被收编）。
+- **可复用引擎**：interp.py（IL 解释器+unknown 传播+CFG 分派）可直连内存 dump blob 重放全解密。
+
+## 2026-12-12 23:0x-23:2x [终局2] ConfuserEx 常量 blob 全解 + CAS 密钥终判
+- ★blob 双态定位（engine48852_full.bin, 341MB）:
+  - 压缩态(datField 解密后 LZMA 流) @0x1144460 len=10880 (byte[], MT=0x7FFB82DCF028),
+    head=5d 00008000 + size字段 0x00006E00(=28160 明文大小); props=0x5D(lc3/lp0/pb2) dict=8MB。
+    13B 头模型 RAW 解压失败(size 高 4B 非 0: 00 0b 00 33)——疑 ConfuserEx 自定义头, 未再纠缠。
+  - ★明文态(buffer) @0x114F0C0(len字段=28160)/data@0x114F0C8: [u32 0x6E00][u32 0] 头 +
+    记录流。MT 指针过滤(byte[] MT=0x7FFB82DCF028, 全 dump 3838 处)锁定。
+- ★记录格式定案: [4B len][utf8][pad->4B](因 offset=id<<2 强制对齐)。
+  '1'-"COR_ENABLE_PROFILING"-"{{ task = {0}... }}" 链式验证通过; 严格 pad4 解析器
+  残差=0 精确走完 28160B → 1173 记录 = 1165 字符串 + 8 尾部零 u32。#US 空堆闭环
+  (全部字符串经 ConfuserEx→buffer, getter 桩引用 id=off>>2)。
+- ★CAS 密钥终判: 无。全量证据:
+  - 1165 串 0 个 hex(16-64 位) 0 个密钥样高熵串; grep key/aes/token/license/veloxen
+    全部命中=模板/URL/UI 控件名(cas_candidates.txt)。
+  - 唯一密钥样资产: 本地文件加密组 5 串(紧邻 env.json/env.dat/server.dat/server.json/
+    setting.dat/plugin.dat): A4E5G8PUK2L4D6P2M1X5 / 79ytLH9C3PAAJ2nIseVYwVLxgI7xRYgA /
+    405QaEEQe3Q8hw0c / aK9xR2mP8vL4nQ6wE1tY3uI5oB7cD0fH / X8jM2pR5vL9nQ3wE +
+    base62 生成表 + API 加密层错误码(invalid_encrypted_request/invalid_payload/url_invalid)
+    —— 用途=本地配置文件加密与 API 通信加密, 非 CAS。
+- LUNI 实测(zip A_kuan_1 08cb..d, blob=[3B 2d4348][12B IV=c1edac98..][密文],
+  C12@15:31=6ee87920..): 常量全集 1165+5 串 × {utf8[:16],[-16:],md5,sha1,sha256} ×
+  {CBC,ECB} + 25 组合拼接 = 10266 组合, 判据 D_k(C12)[0:4]==daa1d9f9 → 0 命中。
+  → CAS 密钥与常量集无交集, 与第六波定性(授权下发/预授权内存不可得)完全收敛。
+- 产物: D:\sio_analysis\decrypted\constants\{constants_mem.bin(28160B),
+  constants_dump.txt(1165 串全量), constants_values.txt, constants_arrays.bin,
+  cas_candidates.txt, luni_test_result.txt, hunt_report.txt, blob_0x1144460.bin,
+  constants_mem.meta.txt}; 工具 tools\sio_constblob_hunt.py / sio_constparse{2,3,4}.py /
+  sio_constlzma.py / sio_lunitest.py。
+- 引擎 cctor 遗留态确认: datField 已就地解密(明文 LZMA 流), buffer 已解压, 无加密残余态。
