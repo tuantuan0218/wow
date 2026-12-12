@@ -2340,3 +2340,26 @@
   更多 CAS 下载 / beat 首次出现；UIA 遍历引擎主功能界面（任务树/调度器）。
 - 现场保留：引擎 6188 (yvdhyoed.tmp) 活+Success 弹窗待点；mitm v3 pid 21304 在 443；
   hosts 劫持 smart-linemshk 生效；探针 hook 全套在。**未清现场（实验继续态）**。
+
+## 2026-12-13 05:3x-05:5x 第十一波续（启动链全走通★最终卡点=token 验签）
+- UIA 驱动跑通完整启动链（05:05 轮）：点「开始」→ 引擎批量下载 **100+ 资源文件**（GET /sio/files/<sha1>，
+  mitm 全部用本地 data/files 密文正确伺服）→ rd3.json → auth 重跑 → Auth result code:0。
+  引擎完整日志序列：手动指定服务器 ST-04 → client auth → post result:OK → **Auth result, code:0, desc:Success**
+  → UpgradeManager::Upgrade(Kernel) → 开始更新 1.APP(OK) → **MainForm::StartSchedule（调度器启动）**
+  → Upgrade(Resource/Engine) → 2.RES/3.CORE/4.PROFILE/5.ENGINE 全部下载。
+- ★最终卡点精确定位：引擎弹「更新或验证未完成，计划任务未启动。」——**更新已完成（100+ 文件全部
+  伺服+下载成功），「验证」=token 验签失败** → 授权状态不建立 → 计划任务不启动。
+- 验签情报：常量无 RSAKeyValue/PUBLIC KEY（已搜）；HMAC 猜测 6 密钥（密钥簇5+数据层）全失败；
+  验签在自实现托管代码（无框架调用）；'RD result, code:' 证实 rd3.json 也走 code 判定（已修 code=0）。
+- 下一会话路线（按优先级）：
+  1. 读 auth 响应处理 IL（#0x060002DF MoveNext await 后段）——token 验签算法就在那
+     （slot 0x32900=API post 主体 2341B，50-case 平坦化，常量解密调用 call 5005 可用
+     interp2.py 离线解出全部字符串常量→定位验签逻辑）
+  2. 或验签公钥/密钥提取（若 HMAC/ECDSA 公钥在常量 blob 外的嵌入资源）
+  3. 或 UIA 继续遍历：清弹窗后「基本设置」页有游戏路径配置——先配好游戏路径再点开始
+     （更新或验证未完成弹窗可能是游戏路径未配置的复合提示，需排除）
+- 资产：uia.exe（dump/click/setkey/select-tab）、sio_drive.py（close/click/status）、
+  sio_full_run.py（全自动启动链）、sio_mitm_v3.py（变体+files/rd3 路由）、sio_matrix_restart.py、
+  sio_ui_matrix.py、sio_logdec3.py（日志解密 gb18030）、applog_decrypted.txt（明文日志）。
+- 实验现场：引擎 8ff0748 (Testify.Noise.Square tmp) 活+弹窗待清；mitm 28124 在 443（rd3 code=0 版）；
+  hosts 劫持生效。**收尾命令：python tmp\sio_full_run.py 的 teardown 逻辑/杀 tmp+恢复 hosts**。
