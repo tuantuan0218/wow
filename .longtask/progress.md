@@ -2078,3 +2078,22 @@
   LZMA(FORMAT_ALONE)；每常量=(id^k2)*k1（NormalMode）。
 - 下一步与验收详见 sio_m03_20261212.md「第七波·下一条具体行动」6 步。
 - commit 3db5963 + 本轮。
+
+## 2026-12-12 21:xx-22:3x 副线：DungeonsForever（无限副本手册）2.1.128→2.2.52 更新
+- 上游定位：github.com/ayuanbro/DungeonsForever（无 release，master v2.2.52；本地旧 2.1.128）
+- 上游结构变化：+DungeonsForeverSearch（新），-DungeonsForeverQuest（已删）；DF_CNLocale 仍需
+- 网络战实录（复用价值）：github 直连/codeload 全死；mihomo 7897 代理 ~11-21KB/s 且间歇死相；
+  **fastly.jsdelivr.net IPv6 直连是唯一稳定通道**（-6 强制，v4 会死）；api.github.com git/blobs
+  直连可用但匿名 60/h 限额（撞墙后仅 raw2 目录已下 54 个）。最终：bloblist.tsv(sha+size) +
+  dl_round.ps1（探针成功才启动，fastly v6 + ForEach-Object -Parallel，size 全量对拍）。
+- 坑清单：①URL 拼接 +/-join 左结合产生空格 URL（exit 3 秒败）；②curl 不自动建目录(exit 23)；
+  ③并行块共享 2>>日志文件撞锁（改 2>$null）；④gh-proxy.com 不支持 Range 续传（-C - 无效）；
+  ⑤大文件改 256KB 分块 Range 拉取（dl_chunk.ps1，Sources.lua 1.9MB 靠它收工）；
+  ⑥死相期 runner 空烧 218 个 FAIL——先探针后启动是铁律。
+- 下载完整性：472 blob 全部 200 + size 逐字节对拍通过（bad=0 missing=0）
+- 备份：tools/_bak/df_update_2.1.128_20261212/（10 模块 442 文件，src/bak 计数一致 OK）
+- 部署：Interface\AddOns 删旧 10 目录（含 DungeonsForeverQuest）→ 装 raw2 10 目录
+  （472 文件 src=dep 全 OK，Quest 残留=False）；TOC 实测 Version: 2.2.52
+- 未竟：/reload + /df 实测需用户手敲（前台当时=微信，注入铁律不允时代按）；
+  SavedVariables(DungeonsForeverDB) 未动，由插件自行迁移
+- 不涉及 71309：PB* 产线插件与 python 组件全程未动
