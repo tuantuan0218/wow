@@ -2011,3 +2011,14 @@
   327MB，step 4 快速版已后台启动（pwsh-3678），命中落盘 decrypted/luni_key.bin。
 - 明文资产补充：engine bundle 非 .NET bundle 格式（native 壳容器）；MZ\x90 8.2MB PE 明文块 =
   eg.dat common 注入模块；RIFF/PK/SIOP 明文块在册。
+
+## 2026-12-12 19:2x-20:2x 第五波（aesnhunt 穷举器 + 双判据扫描）
+- 自写 C# 穷举器 aesnhunt（托管 AES + 16 线程分片）。调试三坑全修：
+  ①SIMD 链轮数错（9x aesdec+DecryptLast(rk0) 为标准惯用法）②key expansion 缺 RotWord
+  ③**判据笔误 daa1d9f9 → 实为 daa0d9f9**（Python 实测 dec[0:4] 证实）。self-test HIT 通过。
+- 双判据并行扫描 engine_full.dmp（step 4，8200 万窗）：
+  LUNI: D_k(C[12:28])[0:4]==daa0d9f9（[12B IV][CBC(luac)] 布局）
+  Drk+: D_k(C[12:28])[0:4]==52ae24d4（title[0:4]=5be5b7ab ^ IV[0:4]=094b937f）
+  实测吞吐 ~40μs/窗（托管 AES），预计单判据 ~50 分钟。job pwsh-3716(LUNI)/3720(Drk+)。
+- 命中后续脚本就绪：sio_lunidec.py（解 24 块 LUNI+验 Lua 头）；unluac.jar 下载中。
+- 引擎 48852 存活（登录墙未破）；mitm v2 在 443。
