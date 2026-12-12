@@ -2384,3 +2384,37 @@
 - **排除项**：多 svc 实例（全内存仅 1 份真 svc；另一 overrideArchive 字符串属
   UncensorStatus 插件 Lua 字节码区，含 SCRAP_SELL/pcall fail，零指针引用）；
   OpenProcess 权限掩码（Python 全掩码可开）；可执行文件名（改名同拒）。
+
+## 2026-12-13 06:0x-07:0x 第十二波（UUID验签根因定位★常量解密缓存取证法）
+- 接续：定位「更新或验证未完成，计划任务未启动」的 token 验签拒绝根因。
+- ★方法突破——常量解密缓存取证：ConfuserEx Constants 惰性解密，字符串常量
+  只有被执行到才会解密并在内存留 UTF16 副本。对 engine48852_full.bin(341MB)
+  逐常量比对「常量堆 UTF8 位置 ↔ 运行时 UTF16 副本数」= 精确判定代码路径走过与否。
+- ★★决定性结果（auth 流程常量副本数）：
+  - 有副本(已执行)：client auth, sn:(4) / Auth result, code:(4)
+  - **无副本(从未执行)：Auth success(id1108) / check:{0}(1110) / 验证失败:(1140) /
+    WowRunForm::Start, token:(1147) / RD result, code:(1156) / WowRunForm::StartFor*(1145/1160)**
+  - need_activate/need_select_activate 有副本（比较用，非分支走证）
+- ★根因判定固化：**auth code==0 分支在打印 'Auth result' 后、写授权状态前静默终止**。
+  'Auth success' 永不打印 → 授权状态对象不建立 → UI 全'-'(Unknow Ed.) →
+  StartSchedule 走完 100+ 下载后最终弹「更新或验证未完成」。
+  静默终止最可能=token 验签(JWT)失败静默 return 或响应字段业务校验失败 return。
+- 配套证据：dump 会话仅 auth+/status+/sio/client.json 请求（beat/market/setting 从未发出）；
+  mitm 响应 JSON 在引擎内存完整缓存（token 24+ 副本、全字段字典化缓存）=解析侧全通过。
+- IL 侧排障记录（勿重复）：slot 0x29000(rid734/735 共享)走查 fail(badop)，slot 页仅 256B
+  装不下 MoveNext 主体；**impl 列=真实 body 文件偏移低16位（可回绕）**新模型
+  （rid896@0xE310 实证合法入口；rid736@0x29100+0x3E4 亦证）但未全量验证。
+  方法表 name 列=真名偏移<<8（0x9100='9TUsSNaSDeV5A40v0Dl0YJE' 实证）。
+  常量 id→串映射已建立（constants_mem.bin 顺序计数，1108='Auth success' 等）。
+- 实验变体进展（并行会话操作）：v2_tokennull 轮=code:0 照常走全链+同弹窗（token=null 也过
+  code 判定）；v26_token_uuid(36位UUID token)轮=同样「更新或验证未完成」。v27/v30_ablate_*
+  变体已写入 sio_mitm_v3.py（v30=auth 字段消融矩阵，需重启 mitm 生效）。
+- 引擎点击问题：BM_CLICK/PostMessage 对「开始/验证登录」无效（WinForms 需真鼠标），
+  mouse_event 真坐标点击有时也无效——引擎在最终失败后进入不响应状态，需重启。
+- 下一会话路线：
+  1. 重启 mitm（pid 24024 为旧代码）→ 跑 v30_ablate_<field> 消融矩阵
+     （逐字段删：token/expires/limit/type/plan…，观察哪次「更新或验证未完成」变成成功）
+  2. 或插桩 hook：在授权状态写入点/异常处下钩（探针 v3 加 Newobj/Throw 监控）
+  3. 或静态：用 impl 列新模型提取 rid735 MoveNext 完整主体再读验签逻辑
+- 现场保留：引擎 4pjrxoxu.tmp(39688) 活；mitm 24024(旧代码)在 443；变体=v26_token_uuid。
+  收尾：杀 *.tmp + 恢复 hosts（hosts.bak_probe 有备份）。
