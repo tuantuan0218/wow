@@ -263,6 +263,11 @@ static class Pin {
             if (WriteProcessMemory(hProc, addr, zero1, (IntPtr)1, out w)) Interlocked.Increment(ref writerCount);
             else lastWriteErr = Marshal.GetLastWin32Error();
             n++;
+            // ★2026-12-12 降频：原裸循环 4 线程 ~30 万次/秒盲写，每次 WriteProcessMemory
+            //   都进内核抢游戏进程 VM 锁 → 掉帧元凶。Sleep(1) 后 ~1000 次/秒/线程，
+            //   仍远高于客户端翻回和谐态的频率，反和谐语义不变；首次写入仍是拿到基址
+            //   后立即盲写（竞速窗口在主线程 StartWriters 前后，不受此循环节拍影响）。
+            Thread.Sleep(1);
             // ★对齐上游 UncensorPinThread：svc 归一化不再独占 10ms 循环，
             //   由第一个 writer 每成功写 256 次触发一次（~亚毫秒~几毫秒一次），
             //   归一化内部自带 svc 名字/三元组校验，svc 未就绪时安全早退。
