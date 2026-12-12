@@ -2252,3 +2252,44 @@
 - 坑：上一轮残留引擎实例（2gxaapyz.tmp, Photo.Disease 窗口）持单实例互斥→新引擎秒退；
   清场后正常。收尾已杀引擎+mitm、hosts 恢复（hosts.bak_probe）、443 无监听、tmp 已清。
 - 报告：D:\sio_analysis\instrumented\REPORT.md；复跑：tmp\sio_probe_run.py {launch|inject|teardown}。
+
+## 2026-12-13 01:1x [猎钥] dump auth 响应体全清单 + market_key 角色判定 + LUNI 实测
+- **auth 响应体 = 仅 mitm 假 JSON**（18:58:57 + 19:00:23 两次 result:OK，同一假 JWT，
+  签名段 b64="fake-signature-for-mitm"）；响应字段 code/token/description/sn/type/
+  expires/limit（+别名组），**无 market_key**；真服务器响应与 card_invalid 全文 0 命中。
+  @0x1260200 后 hex 串已排除（Castle DynamicProxyGenAssembly2 PublicKeyToken 尾部）。
+- **market_key 全 dump 仅 2 处标识符、无值**：#Strings 堆 @0x90F3ED（与 marketKey/
+  decryptKey/encryptKey 同堆）+ 常量模板 @0x114F525（id 273）。market 端点
+  （/api/sio/client/market）仅见于常量区，dump 生命周期从未调用。
+- **代码层角色（元数据实证）**：手写解析 SIO.Client.dll（MethodDef @0xEFB86/5005×18B、
+  Param @0x105B74/2036×8B、#Strings @0x123B50）：A 组日志格式化方法参数
+  (sn)/(sn,market_key)/(task)/(sns)/(sessions)/(key)/(auto) 与常量模板一一对应
+  （方法 535=slot 0x1A200）；B 组 API 客户端方法 (card_sn, market_key[Optional|
+  HasDefault=0x1010]) 与 (token, marketKey) —— **market_key=客户端→服务端请求字段
+  （市场/激活 API 可选参数），非 auth 响应下发密钥**，不支持「market_key=CAS 钥」假设。
+- **LUNI 判据**：无 market_key 值可测；完备性测 dump 候选（SN/JWT/full/2027-12-31/
+  Success/sio/fake-signature-for-mitm）×全派生×{CBC,ECB,CFB8,OFB,CTR}=160 组合 0 命中。
+- 产物：decrypted\auth_hunt\{AUTH_HUNT_REPORT.md, scan_hits.txt, core_neighborhoods.txt,
+  market_key_hits.txt, wide_neighborhoods.txt, real_server_traces.txt, md_final2.pkl,
+  disasm_1A200.txt, luni_dump_candidates.txt} + 工具 11 个。
+- 下一步：a) mitm 透传活捕真 auth/market 响应；b) 13MB nat/JIT-hook 体挖 market 响应 DTO；
+  c) marketKey 若为用户输入/配置项，查 env.dat/server.dat 本地配置加密产物。
+
+## [拆解] 2026-12-13 凌晨 SIO.Client.dll 重建+ILSpy 全量反编译（子代理）
+- 目标：重建可反编译程序集+全量 C#，逆向 CAS 解密与密钥派生；market_key 角色定案
+- 模型修正：slot=共享 Mutation 平坦化大体入口块（调度器可在 slot 前，0x6BA6/基址0x6B92/7.3KB）；
+  尾部 1754 行=共享桩（rid5004/5005=常量解密器本体）；0x7F2E8 起 18 个带头 fat 体（运行时辅助）
+- 管线：sio_rebuild4(递归走查+IL重定位+新节.ilre+RVA回写) → sio_sanitize2(SRM索引消毒)
+  → sio_attach(5005方法/3453字段重挂1253类型+Flags归一) → sio_fixsig(签名合成1205池+Module GUID/Assembly名消毒)
+  → sio_fix_srm2(SRM手术：去ENC/ManifestResource/CustomAttribute/NestedClass 52,284B+Property 10B→8B行)
+- 产出：D:\sio_analysis\decomp_full\src\（ILSpy 48文件/1.48MB，仅1方法失败@060007DD）
+  + SIO.Client.rebuilt.dll + bodies_all.il(937 slot全量IL) + DECOMP_REPORT.md
+- 走查 937/1407 slot（badop 417=加密/乱码体→桩）；SRM 体解析 5005/5005
+- CAS 判定复核：market_key=auth 流程 server 许可/市场字段（`{{ sn = {0}, market_key = {1} }}`
+  =结构化日志格式串家族；/api/sio/client/market+buy/recharge/activate 端点；
+  MarketComboBox/KeyAuthButton UI），非 CAS/LUNI 解密钥、非本地派生输入；
+  CAS 密钥=随真授权下发（与波次 9 定案一致）；服务器组 veloxen-nice.com:56569 全表入常量
+- 失败路线：dnlib 行宽(Property.Type=4B)≠SRM(2B) 差 880B；SRM 拒绝 ENC/MRes/垃圾CA/NC 四表；
+  FE 前缀指令长度错算致走查漂移；手写 hex 常量多次错（改 dnlib 十进制实测/程序化推导）；
+  中间产物污染→引入 .presurg.dll 干净中间件
+- 验证：ilspycmd -p 产出 1.48MB；mdcheck SRM bodies ok=5005 fail=0；rvacheck new-section=5005
