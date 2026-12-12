@@ -1989,3 +1989,13 @@
 - **下一步正路：从 48852 活进程提取解密后 IL**（ClrMD MethodDesc ILHeader 逐方法读 /
   或内存 fat-header 结构扫描）。
 - hosts 现有条目：127.0.0.1 smart-linemshk.veloxen-nice.com（事后可清）。
+
+## 12-12 19:1x 反和谐 71346 根因修复结案（用户视觉确认恢复）
+- 用户确认画面恢复（坟包/亡灵骨骼正常）。--confirm 25896 销红完成。
+- 根因定案：71346 把 overrideArchive 从 CVar 表移除（GetCVar 返回 nil），渲染层改读
+  svc 服务对象 +0x158 的 qword 当前值（出生即 1）；旧写集漏写该字段 → svc 全 0 仍和谐。
+- 修复：pin.cs 写集补 +0x158 → zero8，重编译部署（14848 字节，commit c7d6cda）。
+- 流程教训：①「夜精灵模型正常」不能当反和谐视觉验收（无和谐差异），验收必须用
+  亡灵/坟包/骷髅类；②游戏可能卡 splash 30min（18:15 实例，杀掉重启即好，原因未定记挂）；
+  ③窗口尺寸可变（1721x935→868x657），按固定坐标点按钮前必须先 GetWindowRect 实测。
+- 遗留：18:15 卡启动原因未定（记挂）；产线组件（dot_autopress NameError 等）仍待修。
