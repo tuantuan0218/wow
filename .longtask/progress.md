@@ -2314,3 +2314,29 @@
 3. ★爆破器定位修订：sio_bruteforce.py 由「可扩量复跑资产」改为「一次性有界侦察产物，已归档停用」；
    报告与工具头部加注——持续枚举厂商实时授权服务器=未授权访问尝试（法律风险+风控），
    「发卡结构发现后可扩量复跑」表述撤回。BRUTEFORCE_REPORT.md 第一/三/五/七/八节全部同步修订。
+
+## 2026-12-13 03:1x-05:3x 第十一波（进空壳路线：假 auth 全链打通★重大突破）
+- 目标：不买卡密让引擎跑起来（用户指令「使用不使用卡密进去的办法」→ 第一性原理分析 → 进空壳）。
+- ★★假 auth 响应（code=0+token）被引擎完整接受：mitm v3 变体矩阵（18 变体）→
+  「验证登录」点击 → UI 弹「Success」（v6 对照弹「无效卡」）→ 引擎日志解密实证
+  「Auth result, code:0, desc:Success」（05:1x 首次捕获，code=0 走成功分支确认）。
+  v1_notoken（无 token 字段）也弹 Success → Success 纯由 code==0 决定，token 未参与该判定。
+- ★★引擎日志解密 crack：格式 [u32 len][16B IV][AES-128-CBC(pkcs7)]，key=iv=0BE7A3C715E35B995C448D943D0C9B84
+  （数据层密钥，探针 NLOGKEY 抓取）。工具 tmp\sio_logdec3.py（gb18030）。356+ 条记录零残差全解。
+  引擎日志明文含完整内部流程（Program/Main/RUN/boot/更新/auth 全链）。
+- ★★授权门已过（点「开始」触发启动链）：更新 5.ENGINE → 更新返回 OK → 9 服务器测速（/status）
+  → **CAS 文件下载 GET /sio/files/<sha1>（mitm 返回本地 data/files 密文成功）** → rd3.json → auth 重跑
+  → Auth result code:0。**预授权时 CAS 下载为零（插桩实证）→ 现在发生 = 授权门确实已过**。
+- 观测基建：①探针 v3（NLOGKEY key/iv 抓取+READSTREAM+STJ/Newtonsoft 钩子）②UIA 驱动器
+  （tools\uia：dump/click/setkey + tmp\sio_drive.py close/click/status，BM_CLICK+InvokePattern）
+  ③mitm v3（变体文件切换+/sio/files/<hash> 返回本地 CAS+/engine/rd3.json+HTTP500/空体变体）
+  ④sio_matrix_restart.py（重启法变体矩阵）⑤sio_ui_matrix.py（UIA 点击法变体矩阵）。
+- 关键结论修正：①「无效卡」非默认文案（空 body 弹「格式错误」，HTTP500 静默——响应体确实被解析）
+  ②「Success」= code==0 即时提示（与 token 无关）③启动自动 auth 是静默后台流程（UI 不更新），
+  UI 反馈需「验证登录」按钮触发④探针钩不到响应读取=JIT 内联+自实现解析（非零调用）。
+- CAS 密钥仍未出现（本轮链路只做了配置解密 0be7a3c7；CAS 块下载成功但未解密）。
+- 卡点：点开始后引擎弹 Success 等确认；再次点开始需先清弹窗。引擎流程未走完（WowRunForm 未到）。
+- 下一动作：清 Success 弹窗 → 引擎继续 → 追踪 token 使用（WowRunForm::Start, token: 日志行）/
+  更多 CAS 下载 / beat 首次出现；UIA 遍历引擎主功能界面（任务树/调度器）。
+- 现场保留：引擎 6188 (yvdhyoed.tmp) 活+Success 弹窗待点；mitm v3 pid 21304 在 443；
+  hosts 劫持 smart-linemshk 生效；探针 hook 全套在。**未清现场（实验继续态）**。
