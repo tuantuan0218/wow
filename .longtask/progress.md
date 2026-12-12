@@ -1925,3 +1925,20 @@
   .longtask/tmp/sio_mitm_server.py 桩），非 SIO 服务器。已杀 pid 352、删 hosts 条目（有备份）、
   刷 DNS。「auth 200+token」是假象，未绕过授权；买卡密仍是拿战斗 Lua 明文的唯一路径。
   教训入 docs/SIO_KEYS_FOUND.md 勘误节。
+
+## 2026-12-12 17:5x-18:4x SIO CAS 击穿（接续 session-7fc9040a，专项 sio_m03_20261212.md）
+- ebe 组 206 块全解：D:/sio_analysis/decrypted/ 无关，实际在 .longtask/tmp/ebe_dec/（任务树 JSON 全文）。
+- ★Drk+ 组 2532 块 = luac 容器击穿：明文头 = [标题65B][路径.luac 61B][Lua5.1头][srclen=61][src=路径]，
+  keystream 203B 已恢复落盘 D:/sio_analysis/decrypted/drk_ks_203.bin，
+  2310/2532 块头 126B 完美解码（drk_heads.json，2310=同一 luac 副本，26 标题族）。
+- 攻法（可复用）：跨块 16B 窗共享→OFB 定性； crib 退化陷阱（主群共享明文自证）→
+  真验证=全组解码+异群判别+链式扩展跨块多样性；.luac 尾巴触发 Lua 头 crib 链。
+- 工具新增：tmp/sio_drk_*.py（crib/groups/scan/verify/disc/chain/extend/luac/persist）、
+  tmp/sio_ildasm.py（mini IL 反汇编）、tmp/sio_md_methods.py（纯 Python metadata 表解析）、
+  tmp/sio_mitm_server.py v2（auth/beat 全 200）。
+- 引擎 11052 活体：UI 全按钮 disabled（未登录门控实锤，UIAutomation 全树 dump）；
+  18:08:22 引擎第二网络栈自动会话恢复（status/auth{}/beat{}）；mitm v2 已部署等重试。
+- ConfuserEx 1.6 JIT 模式定性：静态 43 号 2917 垃圾 RVA+553 rand+250 zero-head（.cctor 明文），
+  内存 IL 指纹 0 命中（JIT 按需解密不持久）→ 静态脱壳降级为备选。
+- 未竟：Drk+ 指令流 ks（off 203+）、LUNI 24 块全解（ks[:12] 已有）、/PJl/cXQ8/wLvm/hdhu/o6lm 盘点。
+- 引擎 token blob（vars/token/0, 304B）引擎自有加密，未解。
