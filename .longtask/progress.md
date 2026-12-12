@@ -2043,3 +2043,6 @@
 - 19:4x 假 MITM 现场彻底拆除（防真买卡被劫持）：删 hosts 劫持行（备份 hosts.bak-final-teardown）、
   杀 mitm v2(41888)、DNS 刷新、443 无监听复核、smart-linemshk 已解析回 Cloudflare 真实 IP。
   此为防止用户买真卡后 auth 被劫持的必要清理。
+- 19:5x 收尾复核：hosts 曾被 Set-Content 截空，已从 hosts.bak-final-teardown 恢复注释行
+  （984B，0 veloxen）；实验引擎 48852/38328 已关；aesnhunt 两进程已退（无结果文件）。
+  现场全净：无 SIO 进程、无 443 监听、hosts 无劫持、DNS 已刷。
