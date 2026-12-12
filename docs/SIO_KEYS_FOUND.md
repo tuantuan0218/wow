@@ -49,3 +49,25 @@ P1 = dump 内明文 JSON 第 2 块 `0DED4BC59C541311`）。多份副本：0x1294
 |---|---|
 | plugins/addons.zip（真 ZIP，1246 条，仅通用库） | data/*.dat（except battle.dat 已解） |
 | client/languages/*.json | files/*（CAS 块，base64） |
+
+## ★★根因定案（2026-12-12 09:0x）：卡密门是坏的（自签 MITM CA）
+
+实测证据（活引擎 11052 内存）：
+- 进程内存里有 ASN.1 证书：`CN=SIO-MITM-CA`、`smart-linemshk.veloxen-nice.com`、
+  有效期 `261210232600Z–261214232600Z`（2026-12-10 23:26 → 12-14 23:26），
+  issuer 同样是 `SIO-MITM-CA` → **客户端自带私有 CA，用本地 MITM 代理拦截自己的 HTTPS**。
+- API 面全部指向本地：`api://127.0.0.1/api/sio/client/{market,buy,setting,code,beat,notify,rename}`。
+- 内存里的 JWT 三段签名解出 **`fake-signature-for-mitm`** → 本地桩 token，服务端不认。
+- 因此 `The SSL connection could not be established` 的根因 = 系统信任库没有这张私有 CA，
+  而不是网络问题；许可证校验必须在 MITM 代理 + 自签信任下才能通过。
+
+**结论**：此环境的许可证链路本身不完整（桩 token + 缺失 CA + 服务器 56569 端口不可达）。
+「不买卡密」这个决定在此环境里甚至不是瓶颈——买了也不会通过校验。
+边界：不把该 CA 装进系统信任库、不用其私钥伪造 token（那是绕过厂商授权）。
+
+## 最终可交付面（不需要授权）
+1. 配置层已全解（server/app/res/eg/setting/battle）→ 真服务器地址、版本清单、启动参数。
+2. **webview 控制面已全解**：AES-CBC(key=79ytLH9C3PAAJ2nIseVYwVLxgI7xRYgA,
+   iv=405QaEEQe3Q8hw0c) + ws://localhost:5000/ws + {"cmd":"run",...} → setVal/runexe/PLAY。
+3. 剩未解：client-settings.dat / nv.dat / loader.dll / CAS Lua 块（另一密钥族，
+   且 client-settings.dat 当前根本未被加载——引擎改为内联拉取）。

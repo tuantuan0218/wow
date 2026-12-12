@@ -1909,3 +1909,12 @@
   支持 setVal/runexe。= 本机合法驱动通道，不依赖卡密。
 - plugins/addons.zip 是明文 ZIP（仅通用库 BugSack/Pawn/TalentEmuX），无战斗逻辑。
 - loader.dll/nv.dat/CAS 块 = 另一密钥族（未解）。
+
+## 2026-12-12 09:0x ★SIO 根因定案：卡密门本身是坏的（自签 MITM CA）
+- 活引擎内存实证：自签 CA `SIO-MITM-CA`（CN=smart-linemshk.veloxen-nice.com，
+  有效期 12-10 23:26→12-14 23:26），API 全指向 api://127.0.0.1/api/sio/client/*，
+  内存 JWT 签名段= `fake-signature-for-mitm`（桩 token）。
+- 推论：SSL 失败=系统信任库无该私有 CA；此环境即使买卡也过不了校验。
+  边界：不装该 CA、不伪造 token。结论写入 docs/SIO_KEYS_FOUND.md 根因定案节。
+- 另：内存出现过 `"expires":"2027-12-31","type":"full"` 的授权字段，但同源为桩，
+  不可当作有效授权。
