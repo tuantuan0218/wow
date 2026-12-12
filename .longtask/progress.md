@@ -2046,3 +2046,21 @@
 - 19:5x 收尾复核：hosts 曾被 Set-Content 截空，已从 hosts.bak-final-teardown 恢复注释行
   （984B，0 veloxen）；实验引擎 48852/38328 已关；aesnhunt 两进程已退（无结果文件）。
   现场全净：无 SIO 进程、无 443 监听、hosts 无劫持、DNS 已刷。
+
+## 2026-12-12 20:0x-21:0x 第六波（接续 1fc5a7c0；幻影判据纠正 + SIMD 猎手 + 定性收口）
+- ★上会话双 hunter 的判据是幻影（c12=76c71635.../IV=c1ecac98 在 zip/全部 dump 中不存在），
+  12 分钟 CPU 白烧；杀掉是对的。真参数：LUNI c12=6ee87920472e9c9005195c44d3745de9、
+  目标 daa1d9f9（=c1edac98^1bLua）；Drk c12=5313fb53b3e9f020331670c2f081e2ee、目标 52ae24d4。
+- aesnhunt2（D:\sio_analysis\tools\aesnhunt2）：正确 AES-NI SIMD（NIST 双向+8/8 托管对拍+
+  合成扫描 selftest PASS），修了上版 3 坑：分区重复 4 倍、每窗 CreateDecryptor、
+  判据张冠李戴。10 判据×3 dump（327+343+341MB）×step1 = 21.6s 全零。
+- 追加 CFB8 12 假设（raw/u16hex/hexstr/b64 四键源 × 密文反馈/LSB输出/明文反馈）= 23.4s 全零，
+  stage1=294万 stage2=11562（=随机预期，判据链自洽）。
+- ★CFB8 定性铁证升级：2530 个 Drk+ 分叉块 agree_to==Cdiv 全部成立（0 越界）——
+  标准字节自同步 CFB 无疑；上会话「ks 分叉」结论正确。
+- 新 CAS 下载疑云排除：8cf0c795@20:15 是另一会话从 cas_backup 恢复（非引擎下载）；
+  引擎「更新完成」(08:09/19:00) 走真服务器 56569（非 mitm 443）。
+- 引擎 48852 已退出（另一会话收尾）；mitm v2 已死（443 无监听）。
+- ★路线收口：CAS 密钥=运行时派生/动态常量，预授权内存永不存在（与 docs/SIO_KEYS_FOUND.md
+  定案一致）。转攻 ConfuserEx 常量解密器离线还原（<Module>::.cctor seed=0x6911A810 →
+  call 0x138D → xor → newarr；解密器 IL 明文可读）。
