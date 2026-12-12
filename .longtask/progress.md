@@ -2029,3 +2029,14 @@
   病灶 A 部署覆盖成 mbpreempt（误导）→ 修正 succt2；待 /reload 加载。
 - 回答「现在还判断不了真值么」：代码层修复全部在位，当前脱战无战斗样本。
   下一场战斗是最终验证。
+
+## 2026-12-12 19:2x ★UUID 定案：包内 SN=死卡（真服务器 card_invalid）
+- POST linemshk:56569 /api/sio/client/auth + activate（sn=A3654B5F…）
+  → `{"code":"card_invalid","description":"无效卡"}`。任何 MITM/假 token 无意义。
+- 战斗 Lua CAS 密钥=仅随有效授权下发；买有效卡密=唯一路径。
+- CFB8 寄存器判据全库穷举（全部二进制+325/327MB dump，16B+32B）零命中；
+  瞬时密钥池零命中。即 CAS 密钥非静态、不在预授权内存。
+- 并行会话（DSH session-1fc5a7c0）资产已接续：drk_heads.json(2532 标题)、
+  drk_ks_215.bin、ebe_dec2/（206 profile 部分明文）。其 mitm 实验现场未动。
+- 更新器缺 DOTNET_ROOT 会报「必须安装 .NET Desktop Runtime」——启动需
+  `$env:DOTNET_ROOT='D:\dotnet'`（Desktop 8.0.10 已装）。

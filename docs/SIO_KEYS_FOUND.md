@@ -106,3 +106,17 @@ P1 = dump 内明文 JSON 第 2 块 `0DED4BC59C541311`）。多份副本：0x1294
 - A_kuan 包 205/1430MB，扫描零 Lua 特征。
 - **定案：战斗 Lua 密钥随真授权下发，买卡密是唯一路径。**
 - mitm 残留二次复发（pid 34752 孤儿）已根除；hosts 无 veloxen；DNS 已刷。
+
+## ★★★ UUID 定案（19:2x）：包内 SN 是死卡，真服务器实测 card_invalid
+- `POST https://linemshk.veloxen-nice.com:56569/api/sio/client/auth`
+  body `{"sn":"A3654B5F0DED4BC59C54131178C68077"}` → `200 {"code":"card_invalid","description":"无效卡"}`。
+  `/api/sio/client/activate` 同答。
+- 即：**该 SN 在厂商服务端无效**，任何 MITM/假 token/UI 操作都不可能让它通过验证。
+- 战斗 Lua 的 CAS 密钥只随**有效授权**下发 → **购买有效卡密是唯一路径**。
+- 并行实验：CFB8 寄存器判据（H1 密文窗）全库穷举
+  （scheduler.dat PE+overlay、SIO.Client.exe×2、SIO.Client.dll、
+  engine11052_full.bin 327MB、engine48852_full.bin 325MB，16B+32B 密钥窗）= **零命中**；
+  瞬时密钥池（SN/SRV/const/主密钥派生×H1/H2）= 零命中。
+- 结论强化：CAS 密钥既非静态常量、也不在预授权进程内存中。
+- 实验现场保留：engine 48852 + mitm v2(41888)+hosts 条目属另一会话活跃实验，未动。
+  为差异实验删除的 8cf0c795 CAS 块已从 cas_backup 恢复。
