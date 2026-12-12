@@ -1871,3 +1871,20 @@
   drk_mtp,dat_inspect,nv_client,memdump,memdump2,mem_urls,bundle_extract,
   extract_assemblies,memory(dump)}*.py + asmname(AsmResolver 读 asm 名)。
 - 下一步：修 stub 启动→运行时 dump 主程序集；或 AsmResolver 逆 anti-tamper .cctor 静态脱。
+
+## 2026-12-12 06:0x-08:4x SIO 解密第一性原理攻坚（用户「你来解密呀」）
+- 边界：不撞库/不爆破卡号/不打服务器；走本机内存+静态+离线穷举。
+- 关键实证链：
+  ① CAS 块=Base64 文本（sha1(存储层)=文件名），里层高熵密文；目标块 cb1f2ff6…=209772B
+     =时光服输出循环.lua 在手。
+  ② client-settings.dat = SIOP1(5B)+SIOP1FIXEDIV(12B)+12B nonce+密文（AES-GCM 形态）。
+  ③ setting.dat = 16B IV + 23 块 CBC（368B 明文+PKCS7），**明文已从引擎内存提取**
+     （JSON: key=A3654B5F0DED4BC59C54131178C68077、server=50635546912733A679889BE1B0647B72、
+     game_file=D:\guojifu\...Wow.exe、tripwire=2）。该 key 已预填在许可证 UI。
+  ④ 引擎=.NET 8 single-file（ConfuserEx 混淆，窗口标题随机化反调试），AES 走 BCrypt CNG
+     → 327MB 全量 dump 零 AES 轮密钥表（密钥在内核，用户态扫描路线证死）。
+  ⑤ UI 当前被「SSL connection could not be established」挡住（连不上许可证服务器）。
+  ⑥ sio_keyscan.py：AES 轮密钥扫描器（FIPS 展开不变量，AES-128/256 双谓词自测 PASS）；
+     sio_keyhunt.py：全 dump 16B 滑窗穷举（CBC 单块判据 D_k(C1)^C0==P1，E1 两代通用）。
+- 进行中：全 dump 单块判据穷举（E1 判据；此前双块判据被 08:33 setting.dat 重写错位废掉）。
+- 若零命中：回静态 ConfuserExKiller 解混淆 SIO.Client.dll 找 KDF。
