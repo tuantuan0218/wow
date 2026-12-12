@@ -2040,3 +2040,6 @@
   drk_ks_215.bin、ebe_dec2/（206 profile 部分明文）。其 mitm 实验现场未动。
 - 更新器缺 DOTNET_ROOT 会报「必须安装 .NET Desktop Runtime」——启动需
   `$env:DOTNET_ROOT='D:\dotnet'`（Desktop 8.0.10 已装）。
+- 19:4x 假 MITM 现场彻底拆除（防真买卡被劫持）：删 hosts 劫持行（备份 hosts.bak-final-teardown）、
+  杀 mitm v2(41888)、DNS 刷新、443 无监听复核、smart-linemshk 已解析回 Cloudflare 真实 IP。
+  此为防止用户买真卡后 auth 被劫持的必要清理。
