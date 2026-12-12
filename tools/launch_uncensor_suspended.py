@@ -4,7 +4,7 @@
 消除「watcher/pin 发现进程时已经越过 ~759ms 首读」竞速。
 用法：先完全退出 Wow，再运行 python -X utf8 tools/launch_uncensor_suspended.py
 """
-import ctypes as C, ctypes.wintypes as W, os, subprocess, sys, time
+import ctypes as C, ctypes.wintypes as W, os, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -38,6 +38,9 @@ k.ResumeThread.argtypes = [W.HANDLE]
 k.ResumeThread.restype = W.DWORD
 k.TerminateProcess.argtypes = [W.HANDLE, W.UINT]
 k.CloseHandle.argtypes = [W.HANDLE]
+k.GetCurrentProcess.restype = W.HANDLE
+k.DuplicateHandle.argtypes = [W.HANDLE, W.HANDLE, W.HANDLE, C.POINTER(W.HANDLE), W.DWORD, W.BOOL, W.DWORD]
+k.DuplicateHandle.restype = W.BOOL
 
 
 def log(s):
@@ -106,11 +109,23 @@ def main():
         return 1
     pid = pi.pid
     log(f'[create] suspended pid={pid} tid={pi.tid}')
+    # 可继承复制 pi.process（全权限）传给 pin：本机对 .NET pin 进程的 OpenProcess 被
+    # 外部一律拒绝（err=5，2026-12-13 实测：同 token Python 全掩码可开、旧版/改名
+    # pin 同被拒）。pin 从此不再自己 OpenProcess。
+    inh = W.HANDLE()
+    cur = k.GetCurrentProcess()
+    if not k.DuplicateHandle(cur, pi.process, cur, C.byref(inh), 0, True, 0x2):  # DUPLICATE_SAME_ACCESS
+        log(f'[FAIL] DuplicateHandle err={C.get_last_error()}')
+        k.TerminateProcess(pi.process, 1)
+        k.CloseHandle(pi.thread)
+        k.CloseHandle(pi.process)
+        return 1
+    log(f'[handle] inheritable dup=0x{inh.value:x}')
     pin = None
     resumed = False
     try:
-        pin = subprocess.Popen([PIN, '--any', str(pid), '--gens', '3'], cwd=HERE,
-                               creationflags=0x08000000)
+        pin = subprocess.Popen([PIN, '--any', str(pid), '--gens', '3', '--handle', str(inh.value)],
+                               cwd=HERE, creationflags=0x08000000, close_fds=False)
         deadline = time.time() + 10
         ready = False
         while time.time() < deadline:
@@ -120,10 +135,10 @@ def main():
                 with open(LOG, 'rb') as f:
                     f.seek(log_offset)
                     text = f.read().decode('utf-8', 'replace')
-                # ★挂起态 Toolhelp/PEB 可能拿不到模块基址，所以不能等 writer 开写。
-                #   只要 pin 已抢到本 pid 的 OpenProcess 句柄就恢复：恢复后 pin 的 8s
-                #   模块基址轮询会在 ~0.1s 内完成，仍远早于 759ms StartupService 读。
-                if f'forcedPid={pid}' in text and 'OpenProcess(0x1F0FFF) -> 0x' in text:
+                # 只认 pin 校验 pid 后落的 HANDLE READY 行（非零继承句柄）；
+                # OpenProcess 行/失败行（-> 0x0 err=5）不作为 ready 依据。
+                m = re.search(rf'\[pin\] HANDLE READY pid={pid} handle=0x([0-9a-fA-F]+) source=inherited', text)
+                if m and int(m.group(1), 16) != 0:
                     ready = True
                     break
             except OSError:

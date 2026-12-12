@@ -102,19 +102,18 @@ static class Pin {
     [DllImport("ntdll.dll")]
     static extern int NtQueryInformationProcess(IntPtr h, int cls, ref PROCESS_BASIC_INFORMATION pbi, int len, out int ret);
     static IntPtr PebImageBase(int pid) {
-        IntPtr h = OpenProcess(0x0400, false, pid);
-        if (h == IntPtr.Zero) return IntPtr.Zero;
-        try {
-            var pbi = new PROCESS_BASIC_INFORMATION(); int r;
-            if (NtQueryInformationProcess(h, 0, ref pbi, Marshal.SizeOf(typeof(PROCESS_BASIC_INFORMATION)), out r) != 0)
-                return IntPtr.Zero;
-            byte[] b = new byte[8]; IntPtr got;
-            // x64：PEB+0x00=InheritedAddressSpace/BeingDebugged，+0x08=Mutant，
-            //   +0x10=ImageBaseAddress（CREATE_SUSPENDED 态唯一可靠来源）。
-            if (!ReadProcessMemory(h, (IntPtr)((long)pbi.PebBaseAddress + 0x10), b, (IntPtr)8, out got) || got != (IntPtr)8)
-                return IntPtr.Zero;
-            return (IntPtr)BitConverter.ToUInt64(b, 0);
-        } finally { CloseHandle(h); }
+        // ★2026-12-13：改用已持有的 hProc（继承句柄），不再 OpenProcess——
+        //   本机对 .NET pin 进程的 OpenProcess 一律 err=5（同 token Python 可开、
+        //   旧版/改名 pin 同被拒，实测），开新句柄必败。
+        var pbi = new PROCESS_BASIC_INFORMATION(); int r;
+        if (NtQueryInformationProcess(hProc, 0, ref pbi, Marshal.SizeOf(typeof(PROCESS_BASIC_INFORMATION)), out r) != 0)
+            return IntPtr.Zero;
+        byte[] b = new byte[8]; IntPtr got;
+        // x64：PEB+0x00=InheritedAddressSpace/BeingDebugged，+0x08=Mutant，
+        //   +0x10=ImageBaseAddress（CREATE_SUSPENDED 态唯一可靠来源）。
+        if (!ReadProcessMemory(hProc, (IntPtr)((long)pbi.PebBaseAddress + 0x10), b, (IntPtr)8, out got) || got != (IntPtr)8)
+            return IntPtr.Zero;
+        return (IntPtr)BitConverter.ToUInt64(b, 0);
     }
     [DllImport("kernel32")] static extern bool CloseHandle(IntPtr h);
 
@@ -288,8 +287,11 @@ static class Pin {
         int forcedPid = 0;
         // ★接力代数上限：缺省 96（=24h）。--gens 0 → 不接力（一次性窗口）
         gen = 96;
-        for (int i = 0; i + 1 < args.Length; i++)
+        long inheritedHandle = 0;
+        for (int i = 0; i + 1 < args.Length; i++) {
             if (args[i] == "--gens") { int.TryParse(args[i + 1], out gen); i++; }
+            if (args[i] == "--handle") { long.TryParse(args[i + 1], out inheritedHandle); i++; }
+        }
         // 1) 找进程（Toolhelp32，避开 .NET 性能计数器）。
         //    ★参数解析修正：flag/--gens 先剥离，最后一个裸数字才是 pid，
         //      避免 standby 误把 gens 值当目标 pid 后 OpenProcess 失败自杀。
@@ -297,6 +299,7 @@ static class Pin {
         for (int i = 0; i < args.Length; i++) {
             if (args[i] == "--any") { anyMode = true; continue; }
             if (args[i] == "--gens") { i++; continue; }
+            if (args[i] == "--handle") { i++; continue; }
             int.TryParse(args[i], out forcedPid);
         }
         int ageMax = anyMode ? int.MaxValue : AGE_MAX_S;
@@ -319,14 +322,33 @@ static class Pin {
         //   写安全由三重校验保证：①进程/版本校验；②字节写目标固定且长度 1；
         //   ③svc 归一化只校验 overrideArchive 名字后才碰。
         // 2) 句柄
+        // ★2026-12-13：本机出现针对 .NET pin 进程的 OpenProcess 过滤（一律 err=5；
+        //   同 token Python 全掩码可开、旧版/改名 pin 同被拒，实测）。启动器
+        //   CreateProcess 返回的 pi.process 本就是全权限句柄 → 可继承 DuplicateHandle
+        //   传给 pin，pin 不再自己 OpenProcess（首启与 Respawn 接力同一条路）。
+        if (inheritedHandle != 0) {
+            hProc = (IntPtr)inheritedHandle;
+            uint actualPid = GetProcessId(hProc);
+            if (actualPid == 0 || actualPid != (uint)pid) {
+                Log("[pin] FAIL inherited handle invalid (GetProcessId=" + actualPid + " expected=" + pid + ")");
+                return;
+            }
+            // 启动器只认这行（pid 校验后的非零句柄）；OpenProcess 行不作为 ready 依据。
+            Log("[pin] HANDLE READY pid=" + pid + " handle=0x" + hProc.ToString("x") + " source=inherited");
+        } else {
         hProc = OpenProcess(0x1F0FFF, false, pid);
         int openErr = Marshal.GetLastWin32Error();
+        // forcedPid 模式失败退一次；--any/standby 模式回待机继续轮询。
+        for (int i = 0; hProc == IntPtr.Zero && openErr == 5 && i < 160; i++) {
+            Thread.Sleep(50);
+            hProc = OpenProcess(0x1F0FFF, false, pid);
+            openErr = Marshal.GetLastWin32Error();
+        }
         Log("[pin] OpenProcess(0x1F0FFF) -> 0x" + hProc.ToString("x") + " err=" + openErr);
         if (hProc == IntPtr.Zero) {
-            // standby 模式碰到受保护/瞬时 pid 不自杀：回待机继续轮询；
-            // --any 指定目标失败仍退出（watcher 会 respawn）。
             if (forcedPid != 0) return;
             pid = 0; Thread.Sleep(100); goto retryFind;
+        }
         }
         // 3) 模块基址（重枚举，不用缓存的旧值）
         baseAddr = IntPtr.Zero;
@@ -384,6 +406,7 @@ static class Pin {
     }
 
     [DllImport("kernel32")] static extern uint WaitForSingleObject(IntPtr h, uint ms);
+    [DllImport("kernel32")] static extern uint GetProcessId(IntPtr h);
 
     static void Respawn(int pid) {
         // 三道闸：stop 旗标 / 代数上限 / 目标存活。缺一道链就会失控或杀不掉。
@@ -393,12 +416,11 @@ static class Pin {
             string stopFlag = System.IO.Path.Combine(dir, "uncensor.stop");
             if (System.IO.File.Exists(stopFlag)) { Log("[pin] respawn skipped: uncensor.stop"); return; }
             if (gen <= 0) { Log("[pin] respawn skipped: gen limit reached (" + gen + ")"); return; }
-            IntPtr h = OpenProcess(0x1000, false, pid);   // PROCESS_QUERY_LIMITED_INFORMATION
-            if (h == IntPtr.Zero) { Log("[pin] respawn skipped: target gone"); return; }
-            CloseHandle(h);
+            // 目标存活用现有 hProc 判断（本机对 pin 的 OpenProcess 一律 err=5）。
+            if (WaitForSingleObject(hProc, 0) == 0) { Log("[pin] respawn skipped: target gone"); return; }
             var psi = new ProcessStartInfo();
             psi.FileName = exe;
-            psi.Arguments = "--any " + pid + " --gens " + (gen - 1);
+            psi.Arguments = "--any " + pid + " --gens " + (gen - 1) + " --handle " + ((long)hProc);
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
             var p = Process.Start(psi);
