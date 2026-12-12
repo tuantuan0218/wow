@@ -1999,3 +1999,15 @@
   亡灵/坟包/骷髅类；②游戏可能卡 splash 30min（18:15 实例，杀掉重启即好，原因未定记挂）；
   ③窗口尺寸可变（1721x935→868x657），按固定坐标点按钮前必须先 GetWindowRect 实测。
 - 遗留：18:15 卡启动原因未定（记挂）；产线组件（dot_autopress NameError 等）仍待修。
+
+## 2026-12-12 19:1x 第四波（ClrMD 墙 + LUNI 穷举启动）
+- ClrMD 4.2 路线确认死墙：DacLibrary.CopiedDacFile.Create 的 CreateDirectory(path,sd) 被系统级
+  拒绝（ACL 诊断 NOT_THIS_CLASS，技能证实权限正常，系 minifilter/SD 参数层拦截），verifySignature:false
+  与 ignoreMismatch 均绕不开。**降级 ClrMD 2.x 为备选。**
+- 48852 内存取证：主程序集无连续映像（single-file 页映射+壳解密）；fat-header 链式扫描 0 命中
+  （JIT 模式解密不留持久 IL）。宽 PE 扫描 144 个 PE 无主程序集完整体。
+- **LUNI 布局闭合**：[12B IV][CBC(luac)]，判据 D_k(C[12:28])[0:4] == daa1d9f9（=IV[0:4]^1bLua，与
+  lua51 crib 交叉一致）。sio_lunihunt.py 多进程 AES 单块穷举（16 分片）扫 engine_full.dmp
+  327MB，step 4 快速版已后台启动（pwsh-3678），命中落盘 decrypted/luni_key.bin。
+- 明文资产补充：engine bundle 非 .NET bundle 格式（native 壳容器）；MZ\x90 8.2MB PE 明文块 =
+  eg.dat common 注入模块；RIFF/PK/SIOP 明文块在册。
