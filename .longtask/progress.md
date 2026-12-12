@@ -1888,3 +1888,9 @@
      sio_keyhunt.py：全 dump 16B 滑窗穷举（CBC 单块判据 D_k(C1)^C0==P1，E1 两代通用）。
 - 进行中：全 dump 单块判据穷举（E1 判据；此前双块判据被 08:33 setting.dat 重写错位废掉）。
 - 若零命中：回静态 ConfuserExKiller 解混淆 SIO.Client.dll 找 KDF。
+- 布局定案（08:5x）：setting.dat 384B=24 块 CBC **无 IV 前缀**；明文精确 377B
+  （`{"key":...` 到 `"auto_upgrade":true}`，dump 内 3 份完整副本 0x1334af2/0x1336c32/0x2d3e5e2）
+  +7B PKCS7。块方程 P_i=D_k(C_i)^C_{i-1}(i>=1)，C 取同代副本
+  memdump_race/setting_old_1332112.bin。E1/E2/E3 已定（c015d2a1…/f498000d…/a9bafa30…）。
+  sio_keyhunt2.py 三块判据全 dump 穷举（16B+AES-256 32B 滑窗）进行中。
+- 卡号/server 派生密钥族（66 个）+ 4 种布局矩阵：全不中（sio_layouttest.py）。
