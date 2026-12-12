@@ -1918,3 +1918,6 @@
   边界：不装该 CA、不伪造 token。结论写入 docs/SIO_KEYS_FOUND.md 根因定案节。
 - 另：内存出现过 `"expires":"2027-12-31","type":"full"` 的授权字段，但同源为桩，
   不可当作有效授权。
+- 09:2x 复核纠错：SIO 服务器 TCP+TLS 全正常（/status=200 OK，证书 ZeroSSL DV 默认校验通过），
+  撤回「卡密门坏了/买了也过不了」结论；仍成立的是内存 JWT 签名段=fake-signature-for-mitm（桩 token）。
+  SSL 失败在引擎内部本地代理链路，不是外网故障。结论已更正入 docs/SIO_KEYS_FOUND.md。
