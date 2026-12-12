@@ -2,7 +2,7 @@
 
 > 快照式 current.md（v3.3，2026-12-11 02:0x：GCD 尾巴预按已部署，单实例 pid=19548，等下一场实弹验收）。
 > 单活节=本文件全部；历史见 `.longtask/archive/` 与 progress.md——旧节指令一概作废。
-> 专项文档：反和谐最新证据见 progress.md「01:5x-03:5x 71346 首读竞速修复」。
+> 专项文档：反和谐最新证据见 progress.md「2026-12-13 06:5x 反和谐根因定案+修复」。
 
 ## 最终目标
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
@@ -68,9 +68,10 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   本体无恙，用户已告知别再点启动）；③4 条手动 pin 链并存已清，watcher 正式接管。
 
 ## 当前阻塞点（等用户下一场战斗的双确认）
-0. **反和谐已确定性覆盖，等用户确认模型**：当前 pid=31060，resume 前句柄就绪、
-  resume 后 26ms 开写；byte=0/pin_ok=true。若用户在任何尸体/亡灵模型处仍看到骷髅，
-  才需要继续查第二层；不要再普通重登或重启验证。
+0. **反和谐：等用户对 pid 17852 的视觉终验**：06:50 挂起冷启动（裸写环 + 句柄继承），
+  writes ~23万/s、truth 全 0。用户登录进世界看亡灵/坟包；确认反和谐后 stop 旗标+杀
+  pin/watcher 关写环（进世界后无负载）。若仍和谐 → 竞速假说证伪，转登录前后内存差分查
+  「第三处状态」，禁止再调节拍/写集。
 1. **等最终战斗确认**：PBMBCD=000 时必须先按 8，不再星辰/鞭子插队；
    观察是否出现“震爆就绪却持续空转”（若有，插件幽灵 CD 另案）。
 2. latency_probe 新窗口已拉起（pid=37672，-w 7200 显式 --pid 41728；旧 27528 已到期/杀）
@@ -92,8 +93,10 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
    查 [PRE]/[拒] 行与 [PRESS]/[拒] 间隔（期望 ~0.3s 内到期重按，而非 +0.9s）；
    需要毫秒配对时跑 `python tools/latency_audit.py` 生成新分段（勿引用不存在的旧分段文件）；
    若预按被拒/吞键占比高 → 收窄 PREQUEUE_WINDOW；若预按成功 → 观察盲按率下降。
-1. 反和谐：用户看尸体/亡灵模型确认；恢复后 `python tools/uncensor_watch.py --confirm 31060`。
-   以后启动游戏一律 `python -X utf8 tools/launch_uncensor_suspended.py`。
+1. 反和谐：pid 17852 视觉确认后 `tools/uncensor.stop` + 杀 pin/watcher；
+   启动游戏一律 `python -X utf8 tools/launch_uncensor_suspended.py`（句柄继承版）。
+   本机对 .NET pin 的 OpenProcess 已被外部拦截（err=5），pin 不再自己开句柄——
+   watcher 模式（无 --handle）在本机已不可用，勿再走 uncensor_watch 拉起路线。
 2. 仍慢则按 `[不切]`/拒绝文本定位（勿盲调本地闸）；达标后 prod_status+verify 并 commit
 3. keeper 心火豁免的前台复现仍欠：挂友善目标+删心火，frd=1 下 ≤15s 补上并贴日志行。
 

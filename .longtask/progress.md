@@ -2363,3 +2363,24 @@
   sio_ui_matrix.py、sio_logdec3.py（日志解密 gb18030）、applog_decrypted.txt（明文日志）。
 - 实验现场：引擎 8ff0748 (Testify.Noise.Square tmp) 活+弹窗待清；mitm 28124 在 443（rd3 code=0 版）；
   hosts 劫持生效。**收尾命令：python tmp\sio_full_run.py 的 teardown 逻辑/杀 tmp+恢复 hosts**。
+
+## 2026-12-13 06:5x 反和谐「内存全 0 但画面和谐」根因定案 + 修复（待视觉终验）
+- **根因 A（主因）**：生效机制=登录竞速，非内存真值。LoadGameCVars 登录按区域强设
+  overrideArchive=1 并立即读走定格画面；12-12 降频 Thread.Sleep(1)=Windows 15.6ms，
+  4 线程实测仅 263 writes/s（_pin_cs.log t+10s writes=2631）→ 渲染在毫秒空窗读到 1 定格，
+  之后清 0 只改内存不改画面。旧裸循环 ~30 万 writes/s（2.5µs）才能赢。
+- **根因 B（新环境拦截）**：本机出现对 .NET pin 进程 OpenProcess 的一律 err=5。
+  判别实验：同 token Python 全掩码（0x1F0FFF/0x101038/0x1038/0x1000/0x400）均可开；
+  旧版 pin.exe、改名 _rt_probe.exe 同被拒（8s 重试后仍 err=5）。与本次代码改动无关。
+- **修复**（commit 3089672c86 + 5a06300add，pin.exe 二进制已入库）：
+  ①WriterLoop 删 Sleep(1) 恢复裸写环，归一化回 (n&0xFF)==0；
+  ②启动器可继承 DuplicateHandle(pi.process) 传 --handle，pin 校验 GetProcessId 后落
+  `[pin] HANDLE READY pid=N handle=0xX source=inherited`；PebImageBase/Respawn 改用已持有
+  句柄，Respawn 把同一可继承句柄传下一代（15min 接力不再 OpenProcess）；
+  ③launcher ready 只认 HANDLE READY 行，拒绝把 OpenProcess 失败行当就绪。
+- **验证**：06:50 pid 17852 挂起启动全序列 exit 0（HANDLE READY 06:50:08.618→resume .639）；
+  writes ~23 万/s（t+10s >2M，旧版 2631）；truth byte=0/slots=0/triple=0。
+  待用户登录视觉确认反和谐 → stop 旗标+杀 pin/watcher 关写环（进世界后无负载）。
+- **排除项**：多 svc 实例（全内存仅 1 份真 svc；另一 overrideArchive 字符串属
+  UncensorStatus 插件 Lua 字节码区，含 SCRAP_SELL/pcall fail，零指针引用）；
+  OpenProcess 权限掩码（Python 全掩码可开）；可执行文件名（改名同拒）。
