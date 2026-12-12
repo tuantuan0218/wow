@@ -1903,3 +1903,9 @@
   setVal/runexe 通道)**。产出在 D:/sio_analysis/decrypted/。
 - 未解：client-settings.dat / nv.dat / loader.dll / CAS 块（另一密钥族）。
 - 详见 docs/SIO_KEYS_FOUND.md（副本 D:/sio_analysis/SIO_KEYS_FOUND.md）。
+- 第二层突破：battle.dat 解出注入 webview 的 JS，内含**明文 WS 密钥**
+  AES-CBC key=79ytLH9C3PAAJ2nIseVYwVLxgI7xRYgA iv=405QaEEQe3Q8hw0c，
+  ws://localhost:5000/ws，协议 {"cmd":"run",context:{game,sub,region,task,data}}，
+  支持 setVal/runexe。= 本机合法驱动通道，不依赖卡密。
+- plugins/addons.zip 是明文 ZIP（仅通用库 BugSack/Pawn/TalentEmuX），无战斗逻辑。
+- loader.dll/nv.dat/CAS 块 = 另一密钥族（未解）。

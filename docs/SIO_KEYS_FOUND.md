@@ -29,3 +29,23 @@ P1 = dump 内明文 JSON 第 2 块 `0DED4BC59C541311`）。多份副本：0x1294
 同法穷举这些目标的密钥：nv.dat 若为 CBC 且其明文结构已知即可；CAS 需先拿任一
 明文 Lua。另：decrypted/battle.bin 揭示了 battle webview 的 run/setVal/runexe 通道，
 值得先读——它可能就是无卡密驱动引擎的合法入口。
+
+## ★第二层：battle.dat 解出的控制面（含明文 WS 密钥）
+
+**WS 加密（明文写在 JS 里，第 1295-1302 行）**
+- 算法 `AES-CBC`（WebCrypto）
+- key  `79ytLH9C3PAAJ2nIseVYwVLxgI7xRYgA`（32B ASCII）
+- iv   `405QaEEQe3Q8hw0c`（16B ASCII，固定）
+- 地址 `ws://localhost:5000/ws`（可由 `window.__battle_ws_url__` 覆盖）
+
+**消息协议**（`handleWebSocketMessage`）
+- 只认 `{"cmd":"run", ...}`；`cmd:"pd"` 是引擎回包
+- `run` 字段语义：`context:{game,sub,region,task,data}`、`task`/`data` 直投 `window.__g.setVal(key,value)`
+- 分支：`quickPlan`(subs/accounts+interval 批量启动) / `runExeRequest`→`runexe(exePath,args)` / 常规 setVal+点 PLAY
+- 即：**本机开着引擎时，连 ws://localhost:5000/ws 发一条 AES-CBC 加密的 run 消息即可驱动启动器**
+
+**存储层加密分布（实证）**
+| 明文（无需密钥） | 加密（需密钥） |
+|---|---|
+| plugins/addons.zip（真 ZIP，1246 条，仅通用库） | data/*.dat（except battle.dat 已解） |
+| client/languages/*.json | files/*（CAS 块，base64） |
