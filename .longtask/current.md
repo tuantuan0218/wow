@@ -8,7 +8,7 @@
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-13 12:5x：游戏 pid=27220 已在世界，6 组件 ALIVE，prod_status PASS，pytest 201 绿）
+## 当前状态（2026-12-13 13:1x：游戏 pid=27220 已在世界，6 组件 ALIVE，prod_status PASS，pytest 201 绿；pin 已自关）
 - **12-13 10:0x 停摆恢复（读内存全空 ≠ 组件坏了）**：角色停在**角色选择界面** →
   全局表空 → buffprobe_state/cd_mem/bp_tape 全不新鲜、dot_autopress 每拍 `[SLOW]`。
   进程全 ALIVE，所以光看 prod_status 进程列会误判为「组件还活着」。截图才是判据。
@@ -19,6 +19,11 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   _drive_login 9s 进世界 → deploy_prod 6 组件 → prod_status PASS。
   latency_probe 新窗口（proc pid 49628，-w 7200 --pid 27220）。坑：该 launcher 不能管道 tail
   （pin 继承 stdout 致 tail 永不 EOF），用 nohup>log 或看 _pin_cs.log。
+  **pin 13:06:03 单代 900s 窗口到期自关**（`window closed, total writes=349147907` /
+  `respawn skipped: gen limit reached`），**当前无 pin**。内存仍 0 只因进世界走 /reload 未重跑
+  LoadGameCVars；**下次登出/重登前必须重跑 launch_uncensor_suspended.py**，否则静默变和谐。
+  （12:06 进世界至今 13:1x 零输入仍 PBVER 可读/角色在世界 → 「30 分钟 AFK 掉线」假说不成立；
+  11:13 那次更像服务端踢线/断线。不要据此写 keepalive。）
 - **附带修复**：prod_status.py uncensor 分支 `notes_unc` 在 pin 存活时未初始化 →
   UnboundLocalError 崩表（STATUS 行之前异常）。已改为每行开头置 None。
 - **12-13 修①：`_drive_login` 致命误判（今晨实测根因）**
@@ -67,7 +72,7 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 0. **战斗实弹**：角色已在世界（脱战，pid=27220）。需要用户拉怪打一场——验收
    「PBMBCD=000 时先按 8、星辰/鞭子不插队」「`[不切]` 不持续出现」
    「<800ms 连击=0」。当前 dot_autopress 累计按 0 次（脱战，属正常）。
-1. **反和谐视觉终验**：pid=22136 内存真值全绿（写环已自关，见上），但画面是否恢复
+1. **反和谐视觉终验**：pid=27220 内存真值全绿（写环已于 13:06 自关，见上），但画面是否恢复
    需用户肉眼确认（助手截图可拍到画面，模型/亡灵/坟包判定仍需用户一句确认）。
 2. latency 新窗口已开（-w 7200 --pid 27220）；打完用 `latency_audit.py` 跑分段，
    勿混入 12-09 03:5x 旧样本。
