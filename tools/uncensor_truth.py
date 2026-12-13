@@ -17,10 +17,9 @@ from __future__ import annotations
 import ctypes
 import ctypes.wintypes as wt
 
-UNCENSOR_RVA = 0x8351808
-SVC_RVA = 0x8351750
-SLOTS = (0x08, 0x50)
-TRIPLE_OFF = 0x10
+# 偏移常量单一来源：_uncensor_check.py（同目录）。两套判据各存一份常量正是
+# 客户端更新后「只改一边 → 静默错判」的起点。该模块只做 ctypes 声明，无副作用。
+from _uncensor_check import SVC_RVA, SLOTS, TRIPLE_OFF, UNCENSOR_RVA  # noqa: F401
 
 _k32 = ctypes.WinDLL('kernel32', use_last_error=True)
 _k32.OpenProcess.argtypes = [wt.DWORD, wt.BOOL, wt.DWORD]

@@ -31,12 +31,17 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   新增 `tools/uncensor_truth.py`（现场只读内存：byte=0 + svc 0x08/0x50='0' + 三元组 0
   = 绿）；prod_status 进程列改 TRUTH/HARMED/N/A，无游戏不算红。
   实测 pid=37192 byte=0/slots=0/triple_zero=True；红态判据用合成数据自测通过。
+- **负缓存口径（决定下个会话别改坏）**：只对 5 个「脱战恒 None」键启用
+  （`_NEG_KEYS`）；PBCT/PBRDotSecs/PBCDPROBE 等战斗中才有值的键**直读**，
+  一次瞬时失败也不会被锁。TTL 按战斗态分档：脱战 60s、战斗 10s，
+  另在战斗边沿与 `GlobalReader` 重建时 `_MISS_CACHE.clear()`。
+  缺键单读恒定 2.1-2.4s（不是只慢首次），故 TTL 必须远大于单拍耗时。
 - **今晨启动链实证**：`launch_uncensor_suspended.py` 08:03 拉起 pid=37192，
   HANDLE READY→Resume +26ms，+10s writes 2.9M，truth 全 0；pin 15min 窗口
   09:03:24 自然关闭（`gen limit reached`），内存真值仍 0、`_uncensor_check` exit 0。
 - **在跑的产线**：buffprobe 50560 / bp_tape 51980 / cd_channel 49816 /
   auto_rotator 10936 / keeper 19668 / dot_autopress 46116（单实例）；
-  latency_probe 9876（-w 7200 --pid 37192）。插件实测
+  latency_probe 31128（-w 7200 --pid 37192）。插件实测
   `PBVER=ceil-cd-2` / `PBRVER=v10.9-succt2` / `PBRWhy=脱战` / `PBMBCD=000`。
 - 历史关键结论（仍有效）：CD 真值=ActionButton7Cooldown 帧直读 + 施法回执账
   （`infer_cd_left`）；DoT 真值=`PBRDotSecs` 回执账（勿用目标光环通道）；
@@ -48,7 +53,7 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
    「<800ms 连击=0」。当前 dot_autopress 累计按 0 次（脱战，属正常）。
 1. **反和谐视觉终验**：pid=37192 内存真值全绿，但画面是否恢复需用户肉眼确认
    （助手截图可拍到画面，模型/亡灵/坟包判定仍需用户一句确认）。
-2. latency 新窗口已开（pid=9876）；打完用 `latency_audit.py` 跑分段，
+2. latency 新窗口已开（pid=31128）；打完用 `latency_audit.py` 跑分段，
    勿混入 12-09 03:5x 旧样本。
 3. 遗留观察：UIERR 归因噪声；战斗中 `[?]` 退避分支 bug；keeper 心火豁免
    前台复现仍欠；AHDriver v0.4.0 实测仍欠。
@@ -65,7 +70,7 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 3. 收工：`prod_status` PASS + `verify-longtask` exit 0 + commit。
 
 ## 验收方法
-- 例行：`prod_status.py` PASS / `verify-longtask.ps1` exit 0 / pytest + preflight 绿
+- 例行：`prod_status.py` PASS / `verify-longtask.ps1` exit 0 / `pytest tests -q`（当前 194）全绿 + preflight 绿
 - 数据通路：`cd_mem.json` 龄 <2s（>15s=慢读回退）；`[SLOW-decomp]` 不应常规出现
 - 插件生效：`PBRVER`（PBRotate）与 `PBVER`（PixelBridge）分别读，勿混
 - 反和谐：`uncensor_truth.py` exit 0（内存）+ 用户视觉确认（画面）

@@ -92,11 +92,26 @@ def probe_combat():
     except Exception:
         return None
 
-_MISS_TTL = 60.0    # 缺失键负缓存窗口（秒）。★实测：每个缺键单读 2.1-2.4s，
-                    #   5 键合计 ~11s > 3s TTL → 每拍全部重走查（cd_mem 龄仍涨到
-                    #   10s+）。TTL 必须显著长于单拍耗时；战斗边沿/重建句柄时清空，
-                    #   保证开战首拍立即重读（见 main 内 _MISS_CACHE.clear()）。
+# 缺失键负缓存窗口（秒），★按战斗态分档（2026-12-13 实测两次迭代）：
+#   脱战：5 键（PBRGCDLEFT/PBMBFAIL/PBUIERR/PBRMBCAST/PBRMBCD_LEARN）恒 None，
+#     且每次都是 2.1-2.4s 全表走查（不是只慢首次）→ 合计 ~11s/拍。固定短 TTL
+#     （3s）撑不住：单拍 11s > TTL，每拍全部重新走查，cd_mem 龄仍 10.1s。
+#   战斗：这些键会陆续出现（PBRMBCAST 在首次心爆后才有），缓存太久会丢回执增量
+#     并让缺键重新出现时滞后 → 战斗期用短 TTL（10s）把对账延迟上限压住。
+#   另配两处 _MISS_CACHE.clear()：战斗边沿 False→True、GlobalReader 重建。
+_MISS_TTL_IDLE = 60.0
+_MISS_TTL_COMBAT = 10.0
+_MISS_TTL = _MISS_TTL_IDLE      # 当前生效值（main 按战斗态切换；测试读它）
 _MISS_CACHE = {}    # key -> ts（只记 None；非 None 命中走 pbread 自身缓存）
+_MISS_CACHE = {}    # key -> ts（只记 None；非 None 命中走 pbread 自身缓存）
+
+
+# 只对这些「实测确认脱战恒 None」的键启用负缓存。其余键（PBCT/PBRDotSecs/
+# PBCDPROBE/PBAPINAMES/PBSLOTMAP/PBRNextSpellID/PBRWhy/PBVER/CD_STRS）战斗中
+# 必须每拍读真值：它们单读 0.05-0.6s 且能命中 pbread 缓存，若因一次瞬时失败
+# 被锁进负缓存，会让 CD 真值整段空白（比慢更糟）。
+_NEG_KEYS = frozenset({'PBRGCDLEFT', 'PBMBFAIL', 'PBUIERR',
+                       'PBRMBCAST', 'PBRMBCD_LEARN'})
 
 
 def _rs(gr, key):
@@ -107,6 +122,8 @@ def _rs(gr, key):
     合计 11s+ → cd_channel 拍 20s → cd_mem 超 dot_autopress 新鲜门 →
     全链回退 pbread 慢路径（SLOW-decomp 20s 根因）。None 负缓存 60s 后
     脱战每拍 ~0.6s；键从无到有最多延迟一个 TTL（战斗边沿清缓存兜住）。"""
+    if key not in _NEG_KEYS:
+        return gr.read_string(key)
     now = time.time()
     if _MISS_CACHE.get(key, 0) and now - _MISS_CACHE[key] < _MISS_TTL:
         return None
@@ -119,6 +136,8 @@ def _rs(gr, key):
 
 
 def _rn(gr, key):
+    if key not in _NEG_KEYS:
+        return gr.read_number(key)
     now = time.time()
     if _MISS_CACHE.get(key, 0) and now - _MISS_CACHE[key] < _MISS_TTL:
         return None
@@ -142,6 +161,7 @@ def main():
     last_change = time.time()
     last_refresh = 0.0
     main._last_ver = None   # ★reload 自愈 v2：PBVER 比对基线
+    print('[cd_channel] 成品串 provider 启动（0.25s/拍；停=新建 cd_channel.stop）', flush=True)
     _prev_cb = False       # 上一拍战斗态（战斗边沿清负缓存用；纯局部变量）
     while True:
         if os.path.exists(STOP):
@@ -226,6 +246,8 @@ def main():
             if cb and not _prev_cb:
                 _MISS_CACHE.clear()
             _prev_cb = cb
+            # ★战斗态分档 TTL：战斗期 10s（对账延迟有界），脱战 60s（零走查）
+            globals()['_MISS_TTL'] = _MISS_TTL_COMBAT if cb else _MISS_TTL_IDLE
             # ★castts-31 诊断通道：心爆失败/客户端报错/OOC 真 CD/施法回执。
             #   变化即随 sig 打印（一场战斗即可拿到 MB 落空的具体拒绝原因）。
             # ★castts-34 诊断键 nil 防卡：reload 瞬间读到 nil 会被 _cache 锁死
@@ -234,7 +256,11 @@ def main():
             _diag = {}
             for _dk in ('PBMBFAIL', 'PBUIERR', 'PBCDPROBE', 'PBAPINAMES', 'PBSLOTMAP'):
                 _v = _rs(gr, _dk)
-                if _v is None and gr._cache.get(_dk.encode('utf-8', 'replace')):
+                # ★2026-12-13：负缓存键（PBMBFAIL/PBUIERR）不得走这条特例重读——
+                #   它们脱战恒 None，每拍重读 = 每拍多一次 2.2s 全表走查，把
+                #   负缓存的意义全部抵消。特例只保留给确实会出现的诊断键。
+                if (_v is None and _dk not in _NEG_KEYS
+                        and gr._cache.get(_dk.encode('utf-8', 'replace'))):
                     del gr._cache[_dk.encode('utf-8', 'replace')]
                     _v = gr.read_string(_dk)
                 _diag[_dk] = _v

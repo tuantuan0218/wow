@@ -2558,3 +2558,23 @@
 - 用明文清单 hash/size 作新密钥源对本地 CAS 块爆破：662,144 测试，0 命中（AES/CBC/CFB/OFB/CTR + known-key 上下文派生）。
 - 结论：资源层可下载/校验，但 CAS 解密密钥仍未出现在任何明文协议或清单中。
 - 产物：tmp\sio_cas_manifest_key_brute.py、offline\cas_manifest_key_brute.json；现场已清（tmp=0，443/5000 无监听）。
+
+### 12-13 09:3x 负缓存收口：只对 5 键 + TTL 按战斗态分档 + banner 复原
+- 审计出的三处真问题（前一轮遗留）：
+  ① `_rs/_rn` 是全键共用，PBCT/PBRDotSecs 等战斗中才有值的键一次瞬时失败就会被锁
+     → CD 真值整段空白；② 固定 60s TTL 在战斗中会延迟 PBRMBCAST 等「开战后才出现」
+     的键；③ 启动 banner `print('[cd_channel] 成品串 provider 启动…')` 在碎 edit 中
+     被删并已入库（运行实例也不打）——它是交接/运维判「是否启动过」的固定信号。
+- 修法：
+  ① `_NEG_KEYS = {PBRGCDLEFT, PBMBFAIL, PBUIERR, PBRMBCAST, PBRMBCD_LEARN}`，
+     `_rs/_rn` 对非集合键直读；
+  ② `_MISS_TTL_IDLE=60s` / `_MISS_TTL_COMBAT=10s`，main 每拍按 `cb` 切换
+     `_MISS_TTL`；配套战斗边沿 + `GlobalReader` 重建两处 `_MISS_CACHE.clear()`；
+  ③ 诊断键特例重读（`del gr._cache[...]` 再直读）加 `_dk not in _NEG_KEYS` 守卫，
+     否则 PBUIERR/PBMBFAIL 每拍多一次 2.2s 全表走查，把负缓存意义抵消；
+  ④ banner 复原到 `main._last_ver = None` 之后、while 之前。
+- 验证：deploy 后日志出现 `[cd_channel] 成品串 provider 启动（0.25s/拍…）`；
+  cd_mem 龄 8 点采样 0.15-0.20s；err.log 0B；prod_status PASS；
+  `tests/test_cd_channel_miss_cache.py` 重写为 7 例（5 键各自缓存 / 非集合键直读
+  11 个键逐一断言 / 非 None 不缓存 / TTL 到期重读 / 分档不变式 / 战斗边沿清空）；
+  全量 pytest 194 绿 + preflight 6 绿。
