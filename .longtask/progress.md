@@ -2773,3 +2773,4 @@
 - 验证：`sio_injection_verify.py` 53 项 PASS；`sio_combat_verify.py` 109 项 PASS；相关 Python `py_compile=0`。
 - 结论：`BattleRun` 注入链=CreateProcessW(0x404) + VirtualAllocEx + WriteProcessMemory + CreateRemoteThread(LoadLibraryW) + initialize 远线程 + ResumeThread；`OriginalRun` 和 CEF `runexe` 均为普通 CreateProcessW，不注入。
 - 边界：WoW 引擎/CAS Lua 另行分析；本报告为静态取证，未运行注入，未构造可复制注入器。
+- 收口：wow commit `043b283`；pytest 230 绿；preflight 5 项绿；verify-longtask PASS 9/9。
