@@ -2692,3 +2692,27 @@
   `--tail 4000`/默认 exit=2（末段无按压，语义正确）、`--since 12:00 --all-segments` exit=1
   （段5 C1 同段真命中 1 处——决策按 8 后按了填充，历史段）。
 - 待用户：拉怪打一场 + 反和谐画面肉眼确认。commit 313f329→578a8cf→14f14e1→936246f→108b489→581590c。
+
+## 2026-12-13 17:3x-17:4x 接续：实弹验收前置链恢复（无代码改动）
+- 恢复核验：verify-longtask PASS 9/9、git 工作区净；初始无游戏（维护期），prod_status
+  仅 bp_tape/cd_mem 陈旧两项红，combat_acceptance 默认 exit=2（末段无按压）。
+- 第一次 launch（pid=51860/pin=16684）日志已 truth 全绿，但工具后台作业设了 10s
+  deadline，进程树被回收；随后 _drive_login 报 EnumProcessModulesEx 空，psutil 复核两进程均无。
+  **教训：launcher 的后台 job 不能带短 timeout；须 timeout=0 或分离 Start-Process。**
+- 第二次无 deadline 启动 exit 0：Wow pid=45816 / pin=36124，恢复后 byte=0、slots=0、
+  triple=0，+10s Wow/pin 均 ALIVE；_drive_login 9s 进世界 L=0x1e0390152c8。
+- deploy_prod 6 组件完成：buffprobe 29580 / bp_tape 48620 / cd_channel 44108 /
+  auto_rotator 43644 / keeper 11416 / dot_autopress 9128；prod_status PASS 全绿，
+  uncensor_truth exit 0（pid 45816，triple_zero=True）。
+- latency_probe selfcheck=48.6 读/s（≥40）；旧样本备份
+  `tools/_bak/latency_samples.jsonl.bak-20261213-174057`，新窗口 pid=38724
+  （-w 21600 --pid 45816）流式落盘，prod_status 显示 ALIVE/样本 1 条。
+- 本轮未改生产/测试代码，不重复全量 pytest（最近 230 绿）。待用户打一场后依次跑
+  `combat_acceptance.py`、`latency_audit.py`；另需用户肉眼确认反和谐画面。
+
+## 2026-12-13 18:0x 第十六轮（Drk+ many-time-pad 复用判别：禁止 crib-drag 扩 215B）
+- 2542 Drk+ 块：同/不同尺寸初始零段中位数均 909B，最大 1325B；909B 后零比例 ~0.4%=随机。
+- anchor crib：1327/2051/4099 最佳命中率 70.083%/66.623%/64.652%，但随机 keystream 对照最高值完全相同；
+  理论合法 opcode 基线=40/64=62.5%，随机中位数 61.76%-62.81%。无 pad 复用统计信号。
+- 结论：drk_ks_215 仅覆盖公共头，不能 crib-drag 扩函数体； pivot 到主程序集 key schedule 或运行态 luac 明文 dump。
+- 报告 .longtask/sio_drk_pad_reuse_20261213.md；结果 offline\drk_pad_reuse_test.json / drk_crib_stats.json。
