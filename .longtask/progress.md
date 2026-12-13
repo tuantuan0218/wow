@@ -2802,3 +2802,13 @@
 - 结论：`OriginalRun` 普通启动与 CEF `nativeValue` 分支 81/81 项 PASS。
 - 边界：本轮只做静态证据对照，未执行 `OriginalRun`，未注入，未结束任何现有进程。
 - 修正记录：首跑 3 项 FAIL 均为 checker 笔误/匹配串不完整——`0x10010848` 实为 `pop ecx`，改核 `0x1001083e`；`0x10010888` 无该行，改核 `0x1001088e`；`script-status` 报告匹配串补回 Markdown 反引号与「不写共享值」后半句。修正后再跑 81/81 PASS，详见 `originalrun_cef_chain_review.md` 的「首跑失败与修正记录」。
+
+## 2026-12-14 01:2x 第二十一轮：runexe 普通启动分支离线复核
+- 产物：`docs/sio_combat/runexe_normal_launch_review.{json,md}`；工具 `.longtask/tmp/sio_runexe_normal_launch_review.py`。
+- 结论：`nativeValue("runexe") → 0x1001676C → 0x10016DBD` 为普通启动；`dwCreationFlags=0`，
+  成功后 CloseHandle；runexe 捕获体内无 `VirtualAllocEx / WriteProcessMemory / CreateRemoteThread / ResumeThread` 边。
+- 样本一致性：`nv.dat` SHA256=945eb4…3944、367,616B 与第十八轮基线一致；复核 44/44 PASS，`py_compile=0`。
+- 工作区治理：`tools/_downloads/` 加入 `.gitignore`（外部调查下载暂存，0B zip 可重取）。
+- 边界：本轮只做静态证据对照，未执行 runexe、未启动战网/SIO.Client、未注入、未结束任何现有进程；
+  真实启动效果仍「未观测」。
+- 收口：wow commit `d7c1f5d`；preflight 5 项绿。
