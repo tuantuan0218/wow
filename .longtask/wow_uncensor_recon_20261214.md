@@ -1,5 +1,22 @@
 # 国服魔兽反和谐工具侦察(2026-12-14)
 
+> **更正(02:4x,用户:「这个不是装了么?」)**:本项目**早已建成自研反和谐栈**(挂起启动
+> `launch_uncensor_suspended.py` + pin 写环 + `uncensor_truth.py` 真值体检 + UncensorStatus 插件,
+> 12-12 用户拍板统一入口 `tools/start_wow_uncensored.cmd`)。官方 exe 此前只下载校验过 v1.24.1
+> 从未运行(%LOCALAPPDATA% 无缓存目录实证)。实测当前游戏 pid=32964:
+> `uncensor_truth.py` → `{ok:true, byte:0, slots:[0,0], triple_zero:true}` exit 0,反和谐在。
+> 本侦察仅为上游参考,官方 v1.36.5 留作备件,**不启动、不替换自研栈**。
+
+## 「能不能用 FA/插件解决」(用户追问,02:4x)
+
+**没有,且不可能有** —— 沿用 12-09 定案(progress.md:935-939):
+① 杀写环后 `/console overrideArchive 1` 内存零变化(Lua/控制台写保护);
+② 登录 LoadGameCVars 按区域强设回 1,能写也被覆盖;
+③ 插件加载晚于档案/模型决定;
+④ GitHub 全网插件方案 0 结果(2026-12-14 复测 `weakauras 反和谐` 仍 0)。
+插件唯一可用形态 = 只读监控(UncensorStatus 已部署);/reload 换档致部件错配见 12-09 事件。
+分工定案:自研写环(唯一写入路径)+ UncensorStatus(报警)+ 官方 exe(备件不启动)。
+
 用户需求:「有没有反和谐的 fa」→ 找国服《魔兽世界》反和谐方案/文件。本机游戏目录 `D:\World of Warcraft\_forever_`(无限服)。
 
 ## 结论:有,GitHub 开源,2026-12 仍活跃
