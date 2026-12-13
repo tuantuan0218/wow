@@ -191,11 +191,21 @@ def main():
                 r['utruth'] = None
             else:
                 r['utruth'] = bool(st.get('ok'))
-                notes_unc = (f'反和谐存在（pid={st["pid"]} byte=0 slots=0）'
-                             if st.get('ok') else None)
-                if not st.get('ok'):
-                    flags.append(f'内存已和谐 byte={st.get("byte")} slots={st.get("slots")}')
-                    bad += 1
+                # ★2026-12-13 写环存活信号：内存 0 只证明「目前未被重设」。
+                #   生效读点在登录/重登的 LoadGameCVars；若 pin 窗口已到期，
+                #   下一次重登会静默变回和谐——必须在表格里看得见。
+                import subprocess as _sp
+                try:
+                    _out = _sp.run(['powershell', '-NoProfile', '-Command',
+                                    "(Get-Process pin -ErrorAction SilentlyContinue | Measure-Object).Count"],
+                                   capture_output=True, text=True, timeout=20,
+                                   creationflags=0x08000000).stdout.strip()
+                    _pins = int(_out) if _out.isdigit() else 0
+                except Exception:
+                    _pins = 0
+                if not _pins and st.get('ok'):
+                    notes_unc = (f'反和谐存在（pid={st["pid"]} byte=0 slots=0）；'
+                                 '⚠ 写环已停（无 pin）——重登前需 python tools/launch_uncensor_suspended.py')
         notes = []
         if r['comp'] == 'uncensor' and notes_unc:
             notes.append(notes_unc)

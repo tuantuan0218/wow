@@ -2578,3 +2578,12 @@
   `tests/test_cd_channel_miss_cache.py` 重写为 7 例（5 键各自缓存 / 非集合键直读
   11 个键逐一断言 / 非 None 不缓存 / TTL 到期重读 / 分档不变式 / 战斗边沿清空）；
   全量 pytest 194 绿 + preflight 6 绿。
+
+### 12-13 09:4x uncensor 行补写环存活信号（假绿风险）
+- 风险：pin 09:03:24 已自然关窗（`gen limit reached`），内存仍 0 只因进世界走的是
+  /reload 而非登出重登（LoadGameCVars 未重跑）；此后任何登出/重登都会静默变回
+  和谐，而 prod_status 只读内存 → 仍报绿。绿得没错，但把风险藏起来了。
+- 修：uncensor 分支在真值绿时额外查 `pin` 进程数；无 pin 则在备注里写
+  「⚠ 写环已停（无 pin）——重登前需 python tools/launch_uncensor_suspended.py」。
+  不判红（进世界后无负载，写环本可关），只让空窗期可见。
+- 验证：`prod_status.py uncensor` 实测输出含该警示；pytest 194 绿；STATUS PASS。

@@ -36,6 +36,10 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   一次瞬时失败也不会被锁。TTL 按战斗态分档：脱战 60s、战斗 10s，
   另在战斗边沿与 `GlobalReader` 重建时 `_MISS_CACHE.clear()`。
   缺键单读恒定 2.1-2.4s（不是只慢首次），故 TTL 必须远大于单拍耗时。
+- **写环空窗（重要）**：pin 09:03:24 窗口到期自关，内存仍 0 只是因为进世界走
+  /reload（未重跑 LoadGameCVars）。**此后任何登出/重登都会静默变回和谐**。
+  prod_status 的 uncensor 行已在真值绿时附带「⚠ 写环已停」提示。
+  需要重登前先跑 `launch_uncensor_suspended.py`，别直接在游戏里 /logout。
 - **今晨启动链实证**：`launch_uncensor_suspended.py` 08:03 拉起 pid=37192，
   HANDLE READY→Resume +26ms，+10s writes 2.9M，truth 全 0；pin 15min 窗口
   09:03:24 自然关闭（`gen limit reached`），内存真值仍 0、`_uncensor_check` exit 0。
