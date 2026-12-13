@@ -1,0 +1,79 @@
+{
+  "source": "D:/sio_analysis/runtime/data/nv.dat",
+  "sha256": "945eb4fcd3c6576652c53cd239777e5fabeedcba78470842e180f227255d3944",
+  "method": "capstone 32-bit static disassembly, read-only",
+  "exports": {
+    "OriginalRun": "0x1001bc3c",
+    "BattleRun": "0x1001bc4b"
+  },
+  "entry_chain": {
+    "OriginalRun": [
+      "0x1001bc3c",
+      "0x1001ae90"
+    ],
+    "BattleRun": [
+      "0x1001bc4b",
+      "0x1001aff0"
+    ]
+  },
+  "key_functions": {
+    "0x1001ae90": "OriginalRun 主体：直接 CreateProcessW（flags=0，无挂起）→ 正常启动",
+    "0x1001aff0": "BattleRun 主体：解析参数(ROOT_CMD/ROOT_CURRENT_VAR/SIO_NV_LAUNCH_MODE) → CreateProcessW(flags 0x404 = CREATE_SUSPENDED|CREATE_UNICODE_ENV)",
+    "0x1001863c": "BattleRun 启动后处理：load-dl → initialize → resume 三阶段；日志 '[Startup] failed stage=%s PID=%lu error=%lu cleanup=%lu'",
+    "0x10016e1f": "load-dl 核心：VirtualAllocEx(MEM_COMMIT|RESERVE, PAGE_READWRITE) → WriteProcessMemory(注入 DLL 完整路径) → GetProcAddress(kernel32, LoadLibraryW) → CreateRemoteThread；失败回退 ntdll!NtCreateThreadEx(0x1FFFFF) → WaitForSingleObject(30s) → GetExitCodeThread",
+    "0x1001656b": "initialize 阶段（子进程内握手 / 共享内存 Local\\SIO_NativeNotify_v1_*）",
+    "0x1001b653": "Detours 辅助初始化：GetModuleHandleW(kernel32/user32) → GetProcAddress 逐个解析存入结构体（+0x30/+0x34）"
+  },
+  "injection_flags": {
+    "dwCreationFlags_BattleRun": "0x404 (CREATE_SUSPENDED | CREATE_UNICODE_ENV)",
+    "dwCreationFlags_OriginalRun": "0（直接运行）"
+  },
+  "strings": {
+    "stages": [
+      "Parse launch argument",
+      "Initialize DLL path",
+      "Prepare engine config",
+      "Create JS session",
+      "Build environment",
+      "Create suspended process",
+      "Initialize child",
+      "Injected launch"
+    ],
+    "modes": [
+      "SIO_NV_LAUNCH_MODE",
+      "engine",
+      "exe"
+    ],
+    "env": [
+      "ROOT_CMD",
+      "ROOT_CURRENT_VAR"
+    ],
+    "log": "[Startup] failed stage=%s PID=%lu error=%lu cleanup=%lu",
+    "injected_dll_log": [
+      "准备注入 DLL",
+      "内存分配成功",
+      "LoadLibraryW 地址"
+    ],
+    "fallback": "ntdll.dll!NtCreateThreadEx"
+  },
+  "detours": {
+    ".detourc": "74240B 单块 trampoline 复制区（被 detour 函数原指令连续保存；Detours 3.x 静态链接，无 DetourXxx 字符串/导入）",
+    ".detourd": "12B 空",
+    "_fptable": "0x80 全零（未使用）"
+  },
+  "cef_bridge": {
+    "strings": [
+      "libcef.dll",
+      "Battle.net Helper.dll",
+      "__sio_injected__",
+      "__sio_bridge_ready__",
+      "__sio_script_state__",
+      "sio://battle.dat",
+      "Local\\SIO_NativeNotify_v1_",
+      "--type=renderer",
+      "ROOT_JS_SESSION"
+    ],
+    "note": "注入目标是 Battle.net 的 CEF webview（libcef/Battle.net Helper.dll）；battle.dat JS 由 native 侧驱动，与 docs/sio_combat/nv_cef_bridge.js 互证"
+  },
+  "limits": "nv.dat 的注入目标只有 Battle.net(CEF) 及其启动链；WoW 进程本体的解锁/加载由 native 引擎(26ed375a… 8.2MB / b2b8be…) 的 'Loader executed 1..4' 阶段完成，该 PE 本轮未在 runtime/data/files 中取得，未还原"
+}
