@@ -2660,3 +2660,35 @@
   全量 pytest **207 绿**；verify-longtask PASS 9/9。
 - 交接要点：**在 current.md 写 pid 必顺手核对进程是否真在**；采样器不是常驻组件，
   别再按 DEAD 判红；窗口有时限，长等战斗要给足 -w（本次 6h）。
+
+### 12-13 14:3x-17:1x 接续：验收工具化（四刀收敛）+ UIERR 取证 + 第四轮停摆恢复 + dot_autopress 入体检表
+- **新工具 `tools/combat_acceptance.py`**（三判据只读验收，子代理四刀收敛）：
+  C1 插队=同段决策行 `→ 按 8` 后 3s/40 行内按 9/0/[（不能用「心爆0s」做锚——`{:.0f}s`
+  四舍五入 0.4s 也打 0s，且「心爆0s+星辰就绪→按 9」是合法分支，log:57615 实证）；
+  C2 [不切] 聚簇（先滤自匹配：点名 15286+拥缺 / 2944+瘟缺=正常补挂，簇 >60s 或 ≥5 条 FAIL）；
+  C3 段窗口 jsonl <800ms 连击（无墙钟记录=数据不足，不 PASS）。默认只对末段验收
+  （时间戳回退切段——跨日 append 日志按秒配对必然假 FAIL），--all-segments 逐段分析。
+  退出码 0/1/2=全 PASS/FAIL/数据不足。测试 21 例，全量 230 绿。
+- **C2 自匹配假阳性定案**（advisory 抓出）：23:56 那簇 24 条 [不切] 实为「DoT 缺失+插件点名
+  补挂」的正常行为，no_switch_hint 漏了 2944/15286 的 nx 自身豁免（589 已有）。
+  生产端 dot_autopress no_switch_hint 补豁免（纯仪器口径，按压行为不动）+ 消费端同规则过滤；
+  复核后真不切最长簇仅 3 条/22s → C2 PASS。15:56 deploy_prod dot_autopress 重启生效。
+- **UIERR 归因噪声取证**（reviewer，未改代码）：PBUIERR 全局单调计数无消耗，dot_autopress
+  凭「按后计数增量」归属 → 三类噪声实锤：前次按键延迟落地错归下次（03:52:33 瘟疫 1669ms）、
+  单事件重复归属（03:51:32 #132/#134 双认）、用户手动错误污染（痛被归「你正处于交战状态」、
+  瞬发心爆被归「不能在移动中实施」）。**修复提案定案**：计数消耗制 + t=GetTime() 归属门
+  （t≥按键时刻才归属）+ 环境 msg 黑名单。不动 CD/上账/回执安全门；误伤评估=偶发早退失效
+  退回满窗超时，保守方向。**待实弹验收后实施**（避免混代）。
+- **prod_status 补 dot_autopress 行**（advisory 抓出）：PROCS 此前无该条目——核心按连击组件
+  死了也 PASS。入表硬红：产物=dot_autopress.hb（每拍写），STALE_BY_COMP=46s 对齐其 45s
+  自杀线（慢拍 8-10s 不假红）。
+- **第四轮停摆恢复**（16:2x 发现，角色选择界面）：WM_CLOSE(27220) →
+  launch_uncensor_suspended（pid=50880，pin=42648，truth 全绿）→ _drive_login 9s 进世界
+  → deploy_prod 6 组件 → prod_status PASS（8 行）。latency_probe 旧实例（绑死 27220）终止，
+  17:13 重开 pid 40400（-w 21600 --pid 50880），旧样本备份 _bak/latency_samples.jsonl.bak-20261213-1713。
+- 部署一致性自查：AHDriver 0.4.0 / PBRotate 10.7 / PixelBridge 1.1 / FlashTapDriver 2.9
+  repo 与 Interface md5 全 SAME；CDVProbe 未部署（退役件，无碍）。
+- 验证：pytest **230 绿**；prod_status PASS；verify-longtask 9/9；combat_acceptance
+  `--tail 4000`/默认 exit=2（末段无按压，语义正确）、`--since 12:00 --all-segments` exit=1
+  （段5 C1 同段真命中 1 处——决策按 8 后按了填充，历史段）。
+- 待用户：拉怪打一场 + 反和谐画面肉眼确认。commit 313f329→578a8cf→14f14e1→936246f→108b489→581590c。

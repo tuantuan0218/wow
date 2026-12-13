@@ -1,6 +1,6 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v4.2，2026-12-13 13:3x：产线 PASS；latency_probe 实死已重启=1500，并入 prod_status 软监管）。
+> 快照式 current.md（v4.3，2026-12-13 17:1x：第四轮停摆已恢复 pid=50880；验收工具 combat_acceptance 就绪；prod_status 补 dot_autopress 行）。
 > 单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
 > 专项：反和谐证据见 progress.md「2026-12-13 06:5x」+ 本文件「12-13 09:1x」。
 
@@ -8,17 +8,16 @@
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-13 13:5x：游戏 pid=27220 在世界，6 常驻组件+latency_probe 44040 ALIVE，prod_status PASS，pytest 207 绿；pin 已自关）
-- **12-13 停摆恢复（三轮回放，读内存全空 ≠ 组件坏了）**：角色停在**角色选择界面** →
+## 当前状态（2026-12-13 17:1x：游戏 pid=50880 在世界，6 常驻组件+latency_probe 40400 ALIVE，prod_status PASS（8 行含 dot_autopress），pytest 230 绿；pin=42648）
+- **12-13 停摆恢复（第四轮，同款模式）**：角色停在**角色选择界面** →
   全局表空 → buffprobe_state/cd_mem/bp_tape 全不新鲜、dot_autopress 每拍 `[SLOW]`；
   进程全 ALIVE 所以光看 prod_status 进程列会误判。截图才是判据。
-  处置=WM_CLOSE → launch_uncensor_suspended（pid=27220，pin=52032 继承句柄 3.1M writes/s）
-  → _drive_login 9s 进世界 → deploy_prod 6 组件 → prod_status PASS。坑：该 launcher 不能
-  管道 tail（pin 继承 stdout 致 tail 永不 EOF），用 nohup>log 或看 _pin_cs.log。
-  **pin 13:06:03 单代 900s 窗口到期自关**（`gen limit reached`），**当前无 pin**。内存仍 0
-  只因进世界走 /reload 未重跑 LoadGameCVars；**下次登出/重登前必须重跑
-  launch_uncensor_suspended.py**，否则静默变和谐。（12:06 进世界至今零输入仍 PBVER 可读 →
-  「30 分钟 AFK 掉线」假说不成立；11:13 那次更像服务端踢线。不要据此写 keepalive。）
+  处置=WM_CLOSE → launch_uncensor_suspended（pid=50880，pin=42648 继承句柄，
+  truth verify byte=0 slots=0 全绿）→ _drive_login **9s 进世界** → deploy_prod 6 组件
+  → prod_status PASS。坑：该 launcher 不能管道 tail（pin 继承 stdout 致 tail 永不 EOF），
+  用 nohup>log 或看 `_pin_cs.log`。**任何登出/重登前必须重跑
+  launch_uncensor_suspended.py**，否则静默变和谐。
+  （12:06 那轮零输入 1h+ 仍 PBVER 可读 → 「30 分钟 AFK 掉线」假说不成立，勿写 keepalive。）
 - **12-13 修④/⑤：prod_status 三改**（世界态硬红 / latency_probe 软监管 / notes_unc 崩溃）：
   `world_state()` 用 pbread 读 PBVER/PBRVER/PBBOOT，全不可读=不在世界（硬红并给处置）；
   无游戏不算红。latency_probe 入表归 `SOFT_COMPONENTS`：无进程显示 NOT-RUN **不判红**
@@ -52,37 +51,37 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   缺键单读恒定 2.1-2.4s（不是只慢首次），故 TTL 必须远大于单拍耗时。
 - **写环空窗（重要）**：进世界走 /reload 未重跑 LoadGameCVars，内存 0 但随时可被重设；
   **任何登出/重登前先跑 `launch_uncensor_suspended.py`**，别直接在游戏里 /logout。
-- **在跑的产线（13:5x 实测，非抄旧 pid）**：buffprobe 50280 / bp_tape 39440 /
-  cd_channel 6036 / auto_rotator 4236 / keeper 39728 / dot_autopress 28124（单实例）；
-  **latency_probe 44040（-w 21600 --pid 27220，13:49 重开，19:49 自带退出）**。
-  ★旧记录 pid 49628 实际 12:58 起已死、旧 pid 无人核对（samples 被 12:58 新窗口以 'w'
-  覆盖，无法自证「两天零样本」）——**记的 pid ≠ 活的进程**。采样器现由 prod_status
-  latency_probe 行观测（ALIVE + 样本条数/最后变化时刻）。插件实测
-  `PBVER=ceil-cd-2` / `PBRVER=v10.9-succt2` / `PBRWhy=脱战` / `PBMBCD=000`。
+- **在跑的产线（17:1x 实测，非抄旧 pid）**：buffprobe 28436 / bp_tape 38432 /
+  cd_channel 49032 / auto_rotator 7936 / keeper 17940 / dot_autopress 51464（单实例，
+  **16:0x 起新入 prod_status 表**：此前 PROCS 缺项死了也 PASS；产物=dot_autopress.hb，
+  阈值 46s 对齐其 45s 自杀线，慢拍 8-10s 不假红）；
+  **latency_probe 40400（-w 21600 --pid 50880，17:13 重开，样本流式落盘）**。
+  插件实测 `PBVER=ceil-cd-2` / `PBRVER=v10.9-succt2` / `PBRWhy=脱战` / `PBMBCD=000`。
 - 历史关键结论（仍有效）：CD 真值=ActionButton7Cooldown 帧直读 + 施法回执账
   （`infer_cd_left`）；DoT 真值=`PBRDotSecs` 回执账（勿用目标光环通道）；
   键 5 = 灭翻页宏，痛已移出手动循环；pin 写集不可收窄；出生期挂 pin 必崩。
 
 ## 当前阻塞点（都需用户在场/实弹，不能靠代码替代）
-0. **战斗实弹**：角色已在世界（脱战，pid=27220）。需要用户拉怪打一场——验收
+0. **战斗实弹**：角色已在世界（脱战，pid=50880）。需要用户拉怪打一场——验收
    「PBMBCD=000 时先按 8、星辰/鞭子不插队」「`[不切]` 不持续出现」
 0a. **验收工具（12-13 新增）**：`python -X utf8 tools/combat_acceptance.py [--since HH:MM[:SS]|--tail N] [--all-segments]`
    打完一场跑一次出三判据：C1=同段决策`→ 按 8`后 3s/40 行内按 9/0/[（插队）；C2=[不切] 先滤自匹配
    （点名 15286+拥缺 / 2944+瘟缺=正常补挂，同生产端 no_switch_hint 豁免）再聚簇 >60s/≥5 条；
    C3=段窗口 jsonl <800ms 连击。默认只对末段；exit 0/1/2=全 PASS/FAIL/数据不足。
    勘误：旧报「段5 真实 24 条簇 164s」实为自匹配假阳性（17 自匹配+8 真不切，真簇最长 3 条/22s PASS）。
-1. **反和谐视觉终验**：pid=27220 内存真值全绿（写环已于 13:06 自关，见上），但画面是否恢复
+1. **反和谐视觉终验**：pid=50880 内存真值全绿（uncensor_truth exit 0，pin=42648 写环在跑），画面是否恢复
    需用户肉眼确认（助手截图可拍到画面，模型/亡灵/坟包判定仍需用户一句确认）。
-2. latency 新窗口已重开（pid 1500，-w 7200 --pid 27220，样本已流式落盘）；
+2. latency 新窗口已重开（pid 40400，-w 21600 --pid 50880，样本已流式落盘）；
    打完用 `latency_audit.py` 跑分段，勿混入 12-09 03:5x 旧样本。
-3. 遗留观察：UIERR 归因噪声；keeper 心火豁免前台复现仍欠；AHDriver v0.4.0 实测仍欠。
-   （战斗中 `[?]` 退避分支 bug 已修：20s 全局退避移回战斗中账缺分支，
-   ooc 只清计数不跨场携带——待战斗实弹回归验证。）
+3. 遗留观察：UIERR 归因噪声**已取证定案**（三类噪声：延迟落地错归/单事件重复归属/手动错误污染；
+   提案=计数消耗制+t=GetTime() 归属门+环境 msg 黑名单，见 progress.md 17:1x 节）——
+   **待实弹验收后实施**，勿与验收混代；keeper 心火豁免前台复现仍欠；AHDriver v0.4.0 实测仍欠
+   （repo 与 Interface md5 已核 SAME）。
 4. SIO 线已终结（用户裁定不买卡密）；`sio_mitm_v3.py` 等并行会话现场不动。
 
 ## 下一条具体行动
-0. 用户打一场后：以 `tools/_prod_logs/dot_autopress.log` 新段为锚，查
-   `[PRE]/[PRESS]/[拒]/[不切]` 间隔；再跑 `python -X utf8 tools/latency_audit.py`。
+0. 用户打一场后：`python -X utf8 tools/combat_acceptance.py`（三判据自动出结论，exit 0=PASS）；
+   再跑 `python -X utf8 tools/latency_audit.py` 补节拍/盲按量化。
 1. 反和谐：用户确认画面后**无需** `--confirm`（watcher 已退役）；
    判据=`python -X utf8 tools/uncensor_truth.py` exit 0 + prod_status uncensor=TRUTH。
 2. 若再启游戏：一律 `python -X utf8 tools/launch_uncensor_suspended.py`
