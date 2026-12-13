@@ -81,5 +81,5 @@
 - GitHub API：主仓库 README、TOC、release、目录均 HTTP 200。
 - CurseForge 页面直连返回 403 验证页，因此版本与下载信息以主仓库 release 为准。
 - `web_search` 宿主缺少搜索 API 配置，改用 GitHub API、仓库文档和本地源码交叉验证。
-- `pwsh -File tools\verify-longtask.ps1` 初次执行为 1 项 FAIL：已有两个未跟踪的 `docs/sio_combat/originalrun_cef_chain_review.*`；其余检查通过。这两个文件属于并行任务，本次未修改、未暂存。
+- `pwsh -File tools\verify-longtask.ps1` 初次执行为 1 项 FAIL：当时有两个未跟踪的 `docs/sio_combat/originalrun_cef_chain_review.*`；提交前这些文件已被并行任务收走，最终复测 **9/9 PASS、exit 0**。本次未修改、未暂存这两个并行任务文件。
 - 本轮只做只读调查与本文档记录，未修改游戏插件、生产代码或运行进程。

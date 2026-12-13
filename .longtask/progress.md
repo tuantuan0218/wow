@@ -2795,7 +2795,7 @@
 - 本地 `_research/foreverauras/warlock.lua` 与 hatterstea 上游 Git blob `7925e188d96b226d86c1c36c048dc226a7aff66f` 完全一致；机制为成功施法回执账 + 脱战 aura 校正。
 - EllisKOsborn/forever-auras 提供暗牧 v1.5.1 / 神牧 v1.0.0 导入包；适合 UI 提醒与计时，不替代 PBRotate/dot_autopress 的外部自动化真值通道。
 - 本机 AddOns 未安装 ForeverAuras；简中社区包仅适配 1.4.28，落后于上游。
-- 验证：GitHub 多源 HTTP 200；verify-longtask 其余项绿，仅既有 `originalrun_cef_chain_review.{json,md}` 未跟踪导致 git 净检查 FAIL；本轮未动这两个并行任务文件、未改生产代码或游戏插件。
+- 验证：GitHub 多源 HTTP 200；初次 verify-longtask 因并行任务两个未跟踪文件出现 git 净 FAIL，提交前这些文件已被并行任务收走，最终复测 **verify-longtask 9/9 PASS、exit 0**；本轮未改生产代码或游戏插件。
 
 ## 2026-12-14 00:3x 第二十轮：OriginalRun / CEF nativeValue 分支离线复核
 - 产物：`docs/sio_combat/originalrun_cef_chain_review.{json,md}`；工具 `.longtask/tmp/sio_originalrun_cef_chain_review.py`。
@@ -2812,3 +2812,11 @@
 - 边界：本轮只做静态证据对照，未执行 runexe、未启动战网/SIO.Client、未注入、未结束任何现有进程；
   真实启动效果仍「未观测」。
 - 收口：wow commit `d7c1f5d`；preflight 5 项绿。
+
+## 2026-12-14 01:2x ForeverAuras 安装部署（用户：可以试试）
+- 下载：`tools/_downloads/ForeverAuras-1.4.60.zip`，13,243,049B；SHA256 `A5341A70F8D23174DD2152E06B862C22A4C5F8E7F2D4086EAE4892221541C2CC` 与 release 一致。
+- 部署：5 个目录 `ForeverAuras / ForeverAurasArchive / ForeverAurasModelPaths / ForeverAurasOptions / ForeverAurasTemplates` → `D:\World of Warcraft\_forever_\Interface\AddOns\`。
+- 验证：目标 TOC 显示 `Interface: 16001`、`Version: 1.4.60`、`X-Flavor: Forever`；5 个目录均存在。
+- 暗牧包：`docs/ShadowPriest_v1.5.1_import.txt`（8,938B，SHA256 `E5E1987A594298E500C75581A3A1CF5A735BB97AF8A04FAFD58B2C9B98443D95`），已复制到 Windows 剪贴板。
+- 游戏当时未运行，故未做 `/reload` 或 UI 导入；用户进游戏后 `/fa` → Import → Ctrl+V → Import 即可。
+- 来源：主插件 https://github.com/neroxrw/foreverauras/releases/tag/1.4.60 ；暗牧包 https://github.com/EllisKOsborn/forever-auras 。
