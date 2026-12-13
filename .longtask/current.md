@@ -18,13 +18,6 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   用 nohup>log 或看 `_pin_cs.log`。**任何登出/重登前必须重跑
   launch_uncensor_suspended.py**，否则静默变和谐。
   （12:06 那轮零输入 1h+ 仍 PBVER 可读 → 「30 分钟 AFK 掉线」假说不成立，勿写 keepalive。）
-- **12-13 修④/⑤：prod_status 三改**（世界态硬红 / latency_probe 软监管 / notes_unc 崩溃）：
-  `world_state()` 用 pbread 读 PBVER/PBRVER/PBBOOT，全不可读=不在世界（硬红并给处置）；
-  无游戏不算红。latency_probe 入表归 `SOFT_COMPONENTS`：无进程显示 NOT-RUN **不判红**
-  （按需开窗），活着时补「样本 N 条/最后变化 Xs 前」（脱战 nxt 恒 0 不落盘，故不按新鲜度
-  判红）；keeper 等常驻组件无进程仍 DEAD 硬红。uncensor 分支 `notes_unc` 改为每行先置 None。
-  测试 `test_prod_status_world_state.py` 6 例。
-- **附带修复**：prod_status uncensor 分支 `notes_unc` 未初始化 → UnboundLocalError 崩表；已改每行先置 None。
 - **12-13 修①：`_drive_login` 致命误判（今晨实测根因）**
   07:28 首次拉起后 `_drive_login` 连报 `L=无` 37s 并把客户端驱到正常退出
   （General.log 07:29:51 `GameUI::Shutdown isClosingClient=true`，非崩溃）。
@@ -105,13 +98,12 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 2. 游戏没在跑就看「当前阻塞点」是否需要用户；不要用 watcher 路线拉 pin。
 - 历史全文：`.longtask/archive/`；第二大脑交接 `02-Projects/wow-*.md`（独立 git）。
 
-## 2026-12-13 18:4x SIO UUID 拒绝接续：根因按真实响应定案
-- **根因：真实服务端对 32-hex SN 返回 `card_invalid / 无效卡`，不存在已证实的 UUID 验签拒绝。**
-  证据为 `D:\sio_analysis\instrumented\applog_decrypted_0544.txt` 第486/2727行；
-  请求体只有 `sn`，同一 SN 在本地伪 auth 的 `code:0` 后仍无 `Auth success`/许可证状态。
-- 旧「code:0 后 token 验签失败」结论已撤销；UUID/Base64/null/假 JWT/本地 token 配对均非有效授权。
-- **下一条具体行动：以本人有效授权抓真实 auth 与 beat/CAS；无有效授权时不再盲猜。**
-- 详情 `.longtask/sio_uuid_verdict_20261213.md`；本轮仅回写证据与文档，无生产代码改动。
+## 2026-12-13 19:5x SIO 战斗模块全链还原（专项报告）
+- 真实 UUID 根因仍按 `card_invalid/无效卡` 定案；无已证实的 UUID/本地验签拒绝，旧验签线维持撤销。
+- 完整链已还原并写入 `docs/sio_combat/SIO战斗模块架构与原理报告-20261213.md`：Kestrel 5000 → AES WS → nv.dat CEF 桥 → run/setVal/runexe/PLAY → native common/loader → CAS Lua。
+- 技能本体仍是 CAS 加密 Lua；输出循环精确映射 `cb1f2ff...209772`，但块头非 Drk+，未恢复明文。
+- 验收：`sio_combat_verify.py` 109 项 PASS；产物含任务清单、battle JS、nv 桥、PE 分析、地图统计。
+- 有效授权缺失时不再扩假 token/假字段/盲猜 CAS；下一步若要源码需真实授权+解密瞬间 dump。
 
 ## 硬约束/铁律（违者返工）
 - 不写 C 盘；不做计划任务/启动项/服务/WMI；删除/覆盖前备份到 `tools/_bak/`。

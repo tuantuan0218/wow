@@ -1,0 +1,731 @@
+{
+  "pass": true,
+  "fail_count": 0,
+  "failures": [],
+  "checks": [
+    {
+      "name": "inventory files_scanned",
+      "pass": true,
+      "detail": {
+        "files_scanned": 3671,
+        "json_profile_storage_files": 67,
+        "json_rejected": 36,
+        "drk_header_records": 2532,
+        "drk_clean_lua_headers": 2292,
+        "drk_unique_lua_paths": 1,
+        "drk_manifest_linked_headers": 0,
+        "lua_archive_manifests": 3,
+        "lua_archive_file_records": 442,
+        "combat_nodes_raw": 285,
+        "combat_nodes_unique": 69
+      }
+    },
+    {
+      "name": "inventory profile files",
+      "pass": true,
+      "detail": {
+        "files_scanned": 3671,
+        "json_profile_storage_files": 67,
+        "json_rejected": 36,
+        "drk_header_records": 2532,
+        "drk_clean_lua_headers": 2292,
+        "drk_unique_lua_paths": 1,
+        "drk_manifest_linked_headers": 0,
+        "lua_archive_manifests": 3,
+        "lua_archive_file_records": 442,
+        "combat_nodes_raw": 285,
+        "combat_nodes_unique": 69
+      }
+    },
+    {
+      "name": "inventory drk heads",
+      "pass": true,
+      "detail": {
+        "files_scanned": 3671,
+        "json_profile_storage_files": 67,
+        "json_rejected": 36,
+        "drk_header_records": 2532,
+        "drk_clean_lua_headers": 2292,
+        "drk_unique_lua_paths": 1,
+        "drk_manifest_linked_headers": 0,
+        "lua_archive_manifests": 3,
+        "lua_archive_file_records": 442,
+        "combat_nodes_raw": 285,
+        "combat_nodes_unique": 69
+      }
+    },
+    {
+      "name": "inventory drk clean",
+      "pass": true,
+      "detail": {
+        "files_scanned": 3671,
+        "json_profile_storage_files": 67,
+        "json_rejected": 36,
+        "drk_header_records": 2532,
+        "drk_clean_lua_headers": 2292,
+        "drk_unique_lua_paths": 1,
+        "drk_manifest_linked_headers": 0,
+        "lua_archive_manifests": 3,
+        "lua_archive_file_records": 442,
+        "combat_nodes_raw": 285,
+        "combat_nodes_unique": 69
+      }
+    },
+    {
+      "name": "inventory lua archive manifests",
+      "pass": true,
+      "detail": {
+        "files_scanned": 3671,
+        "json_profile_storage_files": 67,
+        "json_rejected": 36,
+        "drk_header_records": 2532,
+        "drk_clean_lua_headers": 2292,
+        "drk_unique_lua_paths": 1,
+        "drk_manifest_linked_headers": 0,
+        "lua_archive_manifests": 3,
+        "lua_archive_file_records": 442,
+        "combat_nodes_raw": 285,
+        "combat_nodes_unique": 69
+      }
+    },
+    {
+      "name": "inventory lua archive records",
+      "pass": true,
+      "detail": {
+        "files_scanned": 3671,
+        "json_profile_storage_files": 67,
+        "json_rejected": 36,
+        "drk_header_records": 2532,
+        "drk_clean_lua_headers": 2292,
+        "drk_unique_lua_paths": 1,
+        "drk_manifest_linked_headers": 0,
+        "lua_archive_manifests": 3,
+        "lua_archive_file_records": 442,
+        "combat_nodes_raw": 285,
+        "combat_nodes_unique": 69
+      }
+    },
+    {
+      "name": "inventory combat unique",
+      "pass": true,
+      "detail": {
+        "files_scanned": 3671,
+        "json_profile_storage_files": 67,
+        "json_rejected": 36,
+        "drk_header_records": 2532,
+        "drk_clean_lua_headers": 2292,
+        "drk_unique_lua_paths": 1,
+        "drk_manifest_linked_headers": 0,
+        "lua_archive_manifests": 3,
+        "lua_archive_file_records": 442,
+        "combat_nodes_raw": 285,
+        "combat_nodes_unique": 69
+      }
+    },
+    {
+      "name": "inventory tag counts",
+      "pass": true,
+      "detail": [
+        [
+          "RD:Base",
+          2666
+        ],
+        [
+          "RD:Dungeon",
+          1313
+        ],
+        [
+          "RD:Quest",
+          918
+        ]
+      ]
+    },
+    {
+      "name": "output loop package rows",
+      "pass": true,
+      "detail": 9
+    },
+    {
+      "name": "output loop stable ref",
+      "pass": true,
+      "detail": [
+        "cb1f2ff66bb93b3be8bb06fc683fc691b3245705.209772"
+      ]
+    },
+    {
+      "name": "output CAS length",
+      "pass": true,
+      "detail": 209772
+    },
+    {
+      "name": "output CAS sha1",
+      "pass": true,
+      "detail": "cb1f2ff66bb93b3be8bb06fc683fc691b3245705"
+    },
+    {
+      "name": "output CAS decoded size",
+      "pass": true,
+      "detail": 157328
+    },
+    {
+      "name": "output CAS not plaintext Lua",
+      "pass": true,
+      "detail": {
+        "hex": "69c2f0b11e8ae30d"
+      }
+    },
+    {
+      "name": "battle js marker ws://localhost:5000/ws",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "battle js marker 405QaEEQe3Q8hw0c",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "battle js marker 79ytLH9C3PAAJ2nIseVYwVLxgI7xRYgA",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "battle js marker dynamic-aes",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "battle js marker fixed-aes",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "battle js marker message.cmd !== \"run\"",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "battle js marker callSetValForRunCommand",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "battle js marker callRunExeForRunCommand",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "battle js marker playGameByPhoenix",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "battle js marker PHOENIX_GAMES_SERVICE_ID = 13",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "battle js marker PHOENIX_PLAY_GAME_METHOD_ID = 102",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "battle js marker window.__g.setVal",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "pd wait disabled",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "nv cef bridge marker __sioNativeValue",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "nv cef bridge marker window.__g = state",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "nv cef bridge marker http_server: 'http://localhost:5000'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "nv cef bridge marker nativeValue('set', String(key), text)",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "nv cef bridge marker nativeValue('runexe', exePath, args)",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "nv cef bridge marker window.setInterval(drain, 100)",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "nv wrapper marker pending",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "nv wrapper marker running",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "nv wrapper marker succeeded",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "nv wrapper marker failed: ",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "nv wrapper marker script-status",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "nv x86",
+      "pass": true,
+      "detail": "0x14c"
+    },
+    {
+      "name": "nv exports",
+      "pass": true,
+      "detail": [
+        {
+          "name": "BattleRun",
+          "address": "0x1bc4b"
+        },
+        {
+          "name": "OriginalRun",
+          "address": "0x1bc3c"
+        },
+        {
+          "name": "_BattleRun@16",
+          "address": "0x1bc4b"
+        },
+        {
+          "name": "_OriginalRun@16",
+          "address": "0x1bc3c"
+        }
+      ]
+    },
+    {
+      "name": "nv detour sections",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "client updater marker $BaseUrl = 'http://localhost:5000'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "client updater marker /client-res-version",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "client updater marker /client-res-list",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "client updater marker /client-res-get",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "client updater marker /vars",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "client updater marker schemaVersion = 2",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "client updater marker engine-vars-v1",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "client updater marker Save-EngineConfiguration",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "client updater marker nv.dat",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "client updater marker BattleRun",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker 'ControlManager::Run'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker 'BattleManager::Run'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker 'http://localhost:5000/users'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker 'http://localhost:5000/task-clear'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker '/task-run'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker '/task-update'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker '/task-isrunning'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker '/tasks'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker '/users'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker '/user-run'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker '/ws'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker '/run'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker 'MainForm::StartSchedule'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker 'WowRunForm::StartForInject'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker 'WowRunForm::StartForOriginal'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker 'task wow timeout 60, task_id:'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker 'task wow timeout 30, task_id:'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker '任务重新加载成功: {TaskId}, Cron: {CronExpression}'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "constants marker '{0} 价格:{1} 时长:{2}天'",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "deps marker Cronos",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "deps marker Quartz",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "deps marker Quartz.Extensions.Hosting",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "deps marker Polly",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "deps marker TaskScheduler",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "deps marker Microsoft.Extensions.Hosting.WindowsServices",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "deps marker protobuf-net",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "deps marker NLog",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "deps marker Newtonsoft.Json",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "settings handler",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "settings top groups",
+      "pass": true,
+      "detail": [
+        "AlertTab",
+        "AutoGearTab",
+        "ChangelogsTab",
+        "ConfigTab",
+        "EatDrinkTab",
+        "GahterTab",
+        "GeneralTab",
+        "HUDTab",
+        "MonsterCombatSettings",
+        "MountTab",
+        "NavTab",
+        "OtherGroups",
+        "PartyTab",
+        "StuckTab"
+      ]
+    },
+    {
+      "name": "search radius key",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "search radius bounds",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "combat radius key",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "blacklist key",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "object scan delay bounds",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "server path finder key",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "unstuck interval bounds",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "core refresh key",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "core refresh bounds",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"max_retries\": 3",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"enable_position_tracking\": true",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"reconnect_delay\": 5",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"update_interval\": 1",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"server_url\": \"http://127.0.0.1:20080\"",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"enable_bag_scan\": true",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"bag_scan_interval\": 30",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"enable_combat_priority\": true",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"enable_auto_reconnect\": true",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"enabled\": true",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "master/slave marker GameStateMonitor",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "master/slave marker /api/slave_data",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "master/slave marker /api/master_data",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "master/slave marker /api/commands/",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "master/slave marker /api/packets/",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "recast tile count",
+      "pass": true,
+      "detail": 3064
+    },
+    {
+      "name": "recast map count",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "native loader observed",
+      "pass": true,
+      "detail": 9
+    },
+    {
+      "name": "profiles.map gap observed",
+      "pass": true,
+      "detail": [
+        {
+          "file": "log-1794501470-14692.txt",
+          "read_profiles_map": true,
+          "read_net_client": false
+        },
+        {
+          "file": "log-1794536083-22376.txt",
+          "read_profiles_map": true,
+          "read_net_client": false
+        },
+        {
+          "file": "log-1795520676-17436.txt",
+          "read_profiles_map": true,
+          "read_net_client": true
+        },
+        {
+          "file": "log-1795931308-3572.txt",
+          "read_profiles_map": true,
+          "read_net_client": false
+        },
+        {
+          "file": "log-1796130798-14660.txt",
+          "read_profiles_map": true,
+          "read_net_client": true
+        },
+        {
+          "file": "log-1796191013-25960.txt",
+          "read_profiles_map": true,
+          "read_net_client": true
+        },
+        {
+          "file": "log-1796473482-24056.txt",
+          "read_profiles_map": true,
+          "read_net_client": false
+        },
+        {
+          "file": "log-1796534531-24212.txt",
+          "read_profiles_map": true,
+          "read_net_client": false
+        },
+        {
+          "file": "log-1796557128-18304.txt",
+          "read_profiles_map": true,
+          "read_net_client": false
+        }
+      ]
+    }
+  ]
+}

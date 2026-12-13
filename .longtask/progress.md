@@ -2726,3 +2726,41 @@
 - 根因=服务端拒绝 SN 对应卡/授权；不存在已证实的 UUID 验签失败。伪 auth `code:0` 均无
   `Auth success`/许可证，不能作为真实授权成功证据；旧第十一波结论继续撤销。
 - 本轮不重跑伪造 token/密钥爆破/垫复用实验，不改生产代码；报告、SIO 专档、current、vault 回写。
+
+## 2026-12-13 18:3x-20:2x 第十七轮：SIO 战斗模块全链原理还原（接续 session-7028484c）
+- 恢复：session_handoff 导出 499 条；读 AGENTS/current/progress/SIO 专档；初始 verify 因并行 current.md 未提交且 123 行而 FAIL。
+- 三路独立 subagent + 主线交叉复核：.NET 调度、任务配置/CAS、WebView/native 注入桥。
+- **历史有效链实锤**：解密 `runtime/Logs/app-2026-12-01.log` 得 rec@0x38B0 auth → 0x3A94 `Auth success`
+  → 0x3AB8 Kernel → 0x3BB8 Resource/Engine → 0x3DF8 `StartForInject` → 0x3E2C Start(token,filename,task)
+  → 0x4134 `RDManager::Run(...data\files\b2b8be... Wow.exe -launcherlogin)` → 0x421C RD SUCCESS
+  → 0x4260 mode SUCCESS。故 .NET 只做管理/授权/编排，最终交给 native/WoW 脚本层。
+- **5000 后端**：SIO.Client 内 ASP.NET/Kestrel（constants ProgramForService.Do/SIO.Service + standalonesig Kestrel/WS 类型）；
+  run.bat bootstrap → .client.dat client-res-version/list/get → /vars → `%TEMP%/<hex>.bin` → rundll32 nv.dat,BattleRun。
+- **nativeValue 闭环**：nv.dat UTF16 导出 `nv_cef_bridge.js`（set/get/clear/runexe → __sioNativeValue；
+  set 先 native commit 再写 val/val_encoded；100ms×32 通知泵）与 `nv_bootstrap_wrapper.js`
+  （pending/running/succeeded/failed）。nv.dat 实测 x86 PE、BattleRun/OriginalRun、.detourc/.detourd、
+  OpenProcess/VirtualAllocEx/WPM/CreateRemoteThread；历史 `Started <engine hash>` 与 RDManager 参数互证。
+- **任务/配置清单**：runtime CAS=3671 文件/1,000,110,931B；67 profile/storage JSON（49 任务树+3 Lua5.1归档+15 仅清单），
+  3 归档 442 记录；RD:Base 2666/Dungeon 1313/Quest 918；战斗相关节点去重 69。
+  全量签名扫描：\x1bLua、\x1bLuaQ、local function、CastSpellByID/Name、RunMacro 全 0；
+  439 个归档 SHA256 对现有资源 0 命中。
+- **输出循环映射**：`输出循环\时光服输出循环.lua` → `cb1f2ff66bb93b3be8bb06fc683fc691b3245705.209772`
+  （9 份 Tyche 一致）。原文件 209772B、SHA1=文件名、Base64 后 157328B，头非 Drk+、无 \x1bLua；
+  **不能把 drk_ks_215 套到输出循环块**。
+- **战斗原理定界**：框架做全流程（AutoFight/目标筛选/高度差/半径/黑名单/采集/吃喝/导航卡位/
+  回城换装/定时与安全），职业循环由 CAS Lua 包实现；RCX「60+条件/单体AoE PvP」只是功能说明，
+  具体技能 ID、CD/GCD、DoT 条件与优先级未恢复。
+- **遥测/中控**：scheduler.dat 的 net-client 默认含 combat_priority/update_interval=1/max_retries=3/
+  server_url=127.0.0.1:20080/bag_scan=30/position_tracking；master/slave schema 与 commands 路由落盘。
+- **密钥口径纠偏**：配置/WS/client-settings 与 CAS 是不同密钥族；静态材料未恢复 CAS 密钥，
+  “一定由服务器下发”降级为待验证假设。当前授权卡门按真实 `card_invalid` + 无 Auth success 定界，
+  不再声称 UUID/本地验签已定位。
+- 产物：`docs/sio_combat/SIO战斗模块架构与原理报告-20261213.md` + profile_inventory.{json,md}
+  + battle_webview.js + nv_cef_bridge.js + nv_bootstrap_wrapper.js + nv_pe_analysis.json
+  + output_loop_evidence.json + lua_signature_scan.json + lua_sha256_hits.json。
+- 工具：`.longtask/tmp/sio_combat_inventory.py`、`sio_nv_pe_analysis.py`、`sio_lua_signature_scan.py`、
+  `sio_combat_verify.py`；验收结果 `.longtask/sio_combat_verify_result.json`。
+- 验证：inventory exit 0；NV PE exit 0；签名扫描 exit 0；`sio_combat_verify.py` **109 项 PASS**；
+  `node --check` battle_webview/nv_cef_bridge 均 0；相关 Python `py_compile=0`。
+- 失败路线已修：inventory 的 files 列表型结构（.items 异常）、PE export 容器迭代、JS 首行缺 `//`、
+  verify 的 set/bytes JSON 序列化；均重跑至绿。生产插件/Python 产线代码未改。
