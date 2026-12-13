@@ -1,0 +1,349 @@
+{
+  "pass": true,
+  "fail_count": 0,
+  "failures": [],
+  "checks": [
+    {
+      "name": "nv.dat exists",
+      "pass": true,
+      "detail": "D:\\sio_analysis\\runtime\\data\\nv.dat"
+    },
+    {
+      "name": "nv.dat sha256",
+      "pass": true,
+      "detail": "945eb4fcd3c6576652c53cd239777e5fabeedcba78470842e180f227255d3944"
+    },
+    {
+      "name": "nv image base",
+      "pass": true,
+      "detail": "0x10000000"
+    },
+    {
+      "name": "BattleRun export",
+      "pass": true,
+      "detail": {
+        "BattleRun": "0x1001bc4b",
+        "OriginalRun": "0x1001bc3c",
+        "_BattleRun@16": "0x1001bc4b",
+        "_OriginalRun@16": "0x1001bc3c"
+      }
+    },
+    {
+      "name": "OriginalRun export",
+      "pass": true,
+      "detail": {
+        "BattleRun": "0x1001bc4b",
+        "OriginalRun": "0x1001bc3c",
+        "_BattleRun@16": "0x1001bc4b",
+        "_OriginalRun@16": "0x1001bc3c"
+      }
+    },
+    {
+      "name": "BattleRun CreateProcessW",
+      "pass": true,
+      "detail": [
+        "0x10016dbd",
+        "0x1001af95",
+        "0x1001b27e"
+      ]
+    },
+    {
+      "name": "OriginalRun CreateProcessW",
+      "pass": true,
+      "detail": [
+        "0x10016dbd",
+        "0x1001af95",
+        "0x1001b27e"
+      ]
+    },
+    {
+      "name": "runexe CreateProcessW",
+      "pass": true,
+      "detail": [
+        "0x10016dbd",
+        "0x1001af95",
+        "0x1001b27e"
+      ]
+    },
+    {
+      "name": "VirtualAllocEx",
+      "pass": true,
+      "detail": [
+        "0x10016e68"
+      ]
+    },
+    {
+      "name": "WriteProcessMemory",
+      "pass": true,
+      "detail": [
+        "0x10016e9c"
+      ]
+    },
+    {
+      "name": "CreateRemoteThread load/init",
+      "pass": true,
+      "detail": [
+        "0x1001667d",
+        "0x10016f02"
+      ]
+    },
+    {
+      "name": "ResumeThread",
+      "pass": true,
+      "detail": [
+        "0x100186b7",
+        "0x100214f5",
+        "0x100219a0"
+      ]
+    },
+    {
+      "name": "CreateFileMappingW",
+      "pass": true,
+      "detail": [
+        "0x1000144a",
+        "0x10012945"
+      ]
+    },
+    {
+      "name": "MapViewOfFile",
+      "pass": true,
+      "detail": [
+        "0x10001477",
+        "0x100129b1"
+      ]
+    },
+    {
+      "name": "ROOT_CMD",
+      "pass": true,
+      "detail": "0x1004debc"
+    },
+    {
+      "name": "ROOT_CURRENT_VAR",
+      "pass": true,
+      "detail": "0x1004ded0"
+    },
+    {
+      "name": "SIO_NV_LAUNCH_MODE",
+      "pass": true,
+      "detail": "0x1004de7c"
+    },
+    {
+      "name": "ROOT_JS_SESSION",
+      "pass": true,
+      "detail": [
+        "--type=renderer",
+        "Battle.net Helper.dll",
+        "Create suspended process",
+        "Initialize child",
+        "Injected launch",
+        "Local\\SIO_JSValues_",
+        "Local\\SIO_NativeNotify_v1_",
+        "ROOT_CMD",
+        "ROOT_CURRENT_VAR",
+        "ROOT_JS_SESSION",
+        "SIO_NV_LAUNCH_MODE",
+        "__sio_bridge_ready__",
+        "__sio_injected__",
+        "__sio_script_state__",
+        "engine",
+        "exe",
+        "libcef.dll",
+        "sio://battle.dat"
+      ]
+    },
+    {
+      "name": "SIO_JSValues_",
+      "pass": true,
+      "detail": [
+        "--type=renderer",
+        "Battle.net Helper.dll",
+        "Create suspended process",
+        "Initialize child",
+        "Injected launch",
+        "Local\\SIO_JSValues_",
+        "Local\\SIO_NativeNotify_v1_",
+        "ROOT_CMD",
+        "ROOT_CURRENT_VAR",
+        "ROOT_JS_SESSION",
+        "SIO_NV_LAUNCH_MODE",
+        "__sio_bridge_ready__",
+        "__sio_injected__",
+        "__sio_script_state__",
+        "engine",
+        "exe",
+        "libcef.dll",
+        "sio://battle.dat"
+      ]
+    },
+    {
+      "name": "OriginalRun_export contains 0x1001bc3c",
+      "pass": true,
+      "detail": "OriginalRun_export"
+    },
+    {
+      "name": "OriginalRun_export contains 0x1001ae90",
+      "pass": true,
+      "detail": "OriginalRun_export"
+    },
+    {
+      "name": "BattleRun_export contains 0x1001bc4b",
+      "pass": true,
+      "detail": "BattleRun_export"
+    },
+    {
+      "name": "BattleRun_export contains 0x1001aff0",
+      "pass": true,
+      "detail": "BattleRun_export"
+    },
+    {
+      "name": "remote_init_once_entry contains 0x10016478",
+      "pass": true,
+      "detail": "remote_init_once_entry"
+    },
+    {
+      "name": "remote_init_once_entry contains 0x100164a0",
+      "pass": true,
+      "detail": "remote_init_once_entry"
+    },
+    {
+      "name": "load_dl contains 0x10016e68",
+      "pass": true,
+      "detail": "load_dl"
+    },
+    {
+      "name": "load_dl contains 0x10016e9c",
+      "pass": true,
+      "detail": "load_dl"
+    },
+    {
+      "name": "load_dl contains 0x10016f02",
+      "pass": true,
+      "detail": "load_dl"
+    },
+    {
+      "name": "initialize contains 0x100165bd",
+      "pass": true,
+      "detail": "initialize"
+    },
+    {
+      "name": "initialize contains 0x1001667d",
+      "pass": true,
+      "detail": "initialize"
+    },
+    {
+      "name": "report marker BattleRun @0x1001BC4B",
+      "pass": true,
+      "detail": "BattleRun @0x1001BC4B"
+    },
+    {
+      "name": "report marker load-dll @0x10016E1F",
+      "pass": true,
+      "detail": "load-dll @0x10016E1F"
+    },
+    {
+      "name": "report marker initialize @0x1001656B",
+      "pass": true,
+      "detail": "initialize @0x1001656B"
+    },
+    {
+      "name": "report marker 0x2000014",
+      "pass": true,
+      "detail": "0x2000014"
+    },
+    {
+      "name": "report marker 1VJS",
+      "pass": true,
+      "detail": "1VJS"
+    },
+    {
+      "name": "nativeValue trace marker 0x100118b3",
+      "pass": true,
+      "detail": "0x100118b3"
+    },
+    {
+      "name": "nativeValue trace marker 0x10011c54",
+      "pass": true,
+      "detail": "0x10011c54"
+    },
+    {
+      "name": "nativeValue trace marker 0x10012c22",
+      "pass": true,
+      "detail": "0x10012c22"
+    },
+    {
+      "name": "nativeValue trace marker 0x10012dab",
+      "pass": true,
+      "detail": "0x10012dab"
+    },
+    {
+      "name": "nativeValue trace marker 0x1001676c",
+      "pass": true,
+      "detail": "0x1001676c"
+    },
+    {
+      "name": "nativeValue trace marker 0x10016dbd",
+      "pass": true,
+      "detail": "0x10016dbd"
+    },
+    {
+      "name": "nativeValue trace marker runexe",
+      "pass": true,
+      "detail": "runexe"
+    },
+    {
+      "name": "nativeValue trace marker script-status",
+      "pass": true,
+      "detail": "script-status"
+    },
+    {
+      "name": "helper trace marker 0x10012885",
+      "pass": true,
+      "detail": "0x10012885"
+    },
+    {
+      "name": "helper trace marker 0x10012945",
+      "pass": true,
+      "detail": "0x10012945"
+    },
+    {
+      "name": "helper trace marker 0x100129b1",
+      "pass": true,
+      "detail": "0x100129b1"
+    },
+    {
+      "name": "artifact exists nv_cef_bridge.js",
+      "pass": true,
+      "detail": "D:\\tdsh\\wow\\docs\\sio_combat\\nv_cef_bridge.js"
+    },
+    {
+      "name": "artifact exists nv_bootstrap_wrapper.js",
+      "pass": true,
+      "detail": "D:\\tdsh\\wow\\docs\\sio_combat\\nv_bootstrap_wrapper.js"
+    },
+    {
+      "name": "artifact exists battle_webview.js",
+      "pass": true,
+      "detail": "D:\\tdsh\\wow\\docs\\sio_combat\\battle_webview.js"
+    },
+    {
+      "name": "artifact exists nv_injection_trace.json",
+      "pass": true,
+      "detail": "D:\\tdsh\\wow\\docs\\sio_combat\\nv_injection_trace.json"
+    },
+    {
+      "name": "artifact exists nv_key_disasm.md",
+      "pass": true,
+      "detail": "D:\\tdsh\\wow\\docs\\sio_combat\\nv_key_disasm.md"
+    },
+    {
+      "name": "artifact exists nv_helper_disasm.md",
+      "pass": true,
+      "detail": "D:\\tdsh\\wow\\docs\\sio_combat\\nv_helper_disasm.md"
+    },
+    {
+      "name": "artifact exists nv_nativevalue_trace.md",
+      "pass": true,
+      "detail": "D:\\tdsh\\wow\\docs\\sio_combat\\nv_nativevalue_trace.md"
+    }
+  ]
+}

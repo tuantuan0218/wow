@@ -98,29 +98,16 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 2. 游戏没在跑就看「当前阻塞点」是否需要用户；不要用 watcher 路线拉 pin。
 - 历史全文：`.longtask/archive/`；第二大脑交接 `02-Projects/wow-*.md`（独立 git）。
 
-## 2026-12-13 21:1x SIO nv.dat 指令级注入链还原（静态 capstone，纯只读）
-- 对 `nv.dat`（sha256 945eb4…，32 位）做 capstone 逐指令反汇编，注入链首次落到指令级：
-  - **BattleRun**(0x1001bc4b→0x1001aff0)：解析 ROOT_CMD/ROOT_CURRENT_VAR/SIO_NV_LAUNCH_MODE →
-    `CreateProcessW(flags=0x404 = CREATE_SUSPENDED|CREATE_UNICODE_ENV)` 挂起启动 Battle.net
-  - **load-dl 阶段**(0x10016e1f)：VirtualAllocEx → WriteProcessMemory(注入 DLL 路径) →
-    GetProcAddress(kernel32,LoadLibraryW) → **CreateRemoteThread**；失败回退
-    **ntdll!NtCreateThreadEx(0x1FFFFF)** → WaitForSingleObject(30s) → GetExitCodeThread
-  - **initialize/resume**(0x1001863c)：共享内存 `Local\SIO_NativeNotify_v1_*` 握手 → ResumeThread
-  - **OriginalRun**(0x1001ae90)：同参数 CreateProcessW 但 flags=0（正常启动对照路径）
-  - **Detours**：`.detourc`=74240B 单块 trampoline 复制区（3.x 静态链接，无 DetourXxx 字符串）
-  - 阶段日志串：Parse launch argument/Initialize DLL path/…/Injected launch；
-    `[Startup] failed stage=%s PID=%lu error=%lu cleanup=%lu`
-  - 注入目标=Battle.net CEF webview（libcef.dll/Battle.net Helper.dll/__sio_*__）
-- 产物：`docs/sio_combat/nv_injection_trace.json`；工具 `.longtask/tmp/sio_nv_trace_emit.py`
-- 边界：nv.dat 只注入 Battle.net(CEF) 启动链；WoW 进程本体解锁由 26ed375a… native 引擎
-  （Loader executed 1..4）完成，该 8.2MB PE 未在 runtime/data/files 取得，仍未还原。
+## 2026-12-13 22:4x SIO nv.dat 指令级注入链复现（静态 capstone，纯只读）
+- 报告：`docs/sio_combat/SIO指令级注入链复现报告-20261213.md`；工具 `.longtask/tmp/sio_nv_*.py`、`sio_injection_verify.py`。
+- 已闭合：BattleRun=挂起创建+load-dl+initialize+ResumeThread；OriginalRun/runexe=普通 CreateProcessW，不注入。
+- 已闭合：CEF nativeValue 五命令与 `Local\SIO_JSValues_<GUID>` 共享值协议；Detours 节区存在，但直接路径未见调用边。
+- 验收：`sio_injection_verify.py` 53 项 PASS；`sio_combat_verify.py` 109 项 PASS；相关 Python `py_compile=0`。
+- 边界：不运行注入，不做可复制注入器；WoW 引擎/CAS Lua 另行分析。
 
 ## 2026-12-13 19:5x SIO 战斗模块全链还原（专项报告）
-- 真实 UUID 根因仍按 `card_invalid/无效卡` 定案；无已证实的 UUID/本地验签拒绝，旧验签线维持撤销。
-- 完整链已还原并写入 `docs/sio_combat/SIO战斗模块架构与原理报告-20261213.md`：Kestrel 5000 → AES WS → nv.dat CEF 桥 → run/setVal/runexe/PLAY → native common/loader → CAS Lua。
-- 技能本体仍是 CAS 加密 Lua；输出循环精确映射 `cb1f2ff...209772`，但块头非 Drk+，未恢复明文。
-- 验收：`sio_combat_verify.py` 109 项 PASS；产物含任务清单、battle JS、nv 桥、PE 分析、地图统计。
-- 有效授权缺失时不再扩假 token/假字段/盲猜 CAS；下一步若要源码需真实授权+解密瞬间 dump。
+- 主报告：`docs/sio_combat/SIO战斗模块架构与原理报告-20261213.md`；`sio_combat_verify.py` 109 项 PASS。
+- 输出循环 `cb1f2ff...209772` 仍非明文 Lua；授权根因按 `card_invalid/无效卡` 定案，旧 UUID/验签线已撤销。
 
 ## 硬约束/铁律（违者返工）
 - 不写 C 盘；不做计划任务/启动项/服务/WMI；删除/覆盖前备份到 `tools/_bak/`。

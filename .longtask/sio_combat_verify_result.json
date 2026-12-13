@@ -587,17 +587,7 @@
       "detail": null
     },
     {
-      "name": "scheduler net-client marker \"max_retries\": 3",
-      "pass": true,
-      "detail": null
-    },
-    {
-      "name": "scheduler net-client marker \"enable_position_tracking\": true",
-      "pass": true,
-      "detail": null
-    },
-    {
-      "name": "scheduler net-client marker \"reconnect_delay\": 5",
+      "name": "scheduler net-client marker \"enable_combat_priority\": true",
       "pass": true,
       "detail": null
     },
@@ -607,22 +597,7 @@
       "detail": null
     },
     {
-      "name": "scheduler net-client marker \"server_url\": \"http://127.0.0.1:20080\"",
-      "pass": true,
-      "detail": null
-    },
-    {
-      "name": "scheduler net-client marker \"enable_bag_scan\": true",
-      "pass": true,
-      "detail": null
-    },
-    {
-      "name": "scheduler net-client marker \"bag_scan_interval\": 30",
-      "pass": true,
-      "detail": null
-    },
-    {
-      "name": "scheduler net-client marker \"enable_combat_priority\": true",
+      "name": "scheduler net-client marker \"max_retries\": 3",
       "pass": true,
       "detail": null
     },
@@ -632,7 +607,32 @@
       "detail": null
     },
     {
+      "name": "scheduler net-client marker \"bag_scan_interval\": 30",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"enable_bag_scan\": true",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"enable_position_tracking\": true",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"server_url\": \"http://127.0.0.1:20080\"",
+      "pass": true,
+      "detail": null
+    },
+    {
       "name": "scheduler net-client marker \"enabled\": true",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "scheduler net-client marker \"reconnect_delay\": 5",
       "pass": true,
       "detail": null
     },
