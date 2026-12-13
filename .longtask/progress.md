@@ -2641,18 +2641,22 @@
 - 顺带坑：区间 edit 在 main() 里插入 `bad = 0` 时把 `bad` 定义挤到世界态判断之后 →
   UnboundLocalError（`bad += 1` 先执行）。已修：`bad = 0` 必须在世界态块之前。
 
-### 12-13 13:3x 接续会话：latency_probe「记的 pid ≠ 活的进程」→ 重启并入软监管
-- 现象：current.md 记 latency_probe pid 49628，实际该进程 12:58 起已死
-  （PowerShell Get-Process 查不到），`latency_samples.jsonl` 只有一个 12:58:03 样本、
-  两天无新数据。这正是「交接写了 pid 却没人核对」的同款盲区。
-- 处置：旧样本备份到 `tools/_bak/latency_samples.jsonl.bak-20261213-132806`；
-  重启 `latency_probe.py -w 7200 --pid 27220`（proc pid 1500，样本已流式落盘）。
-- 代码：`prod_status.py` 把 latency_probe 入表，但归入新 `SOFT_COMPONENTS`
-  （无进程显示 NOT-RUN、**不判红**——它只在量延迟窗口才开）；`missing_is_red(comp,pids)`
-  统一判定（keeper 等常驻组件无进程仍 DEAD 硬红）。DEAD 分支与显示层都接线。
-- 验证：`prod_status` 实测 latency_probe ALIVE(1500) 全绿、STATUS PASS；
-  合成「latency_probe 无进程 → NOT-RUN 计红=False、keeper 无进程 → 计红=True」；
-  `test_prod_status_world_state.py` 新增 `test_missing_is_red_soft_vs_hard`，
-  全量 pytest **206 绿**；verify-longtask 除「工作区未净」（将 commit）外全 ok。
-- 交接要点：**每次在 current.md 写 pid，都要顺手 PowerShell 核对进程是否真在**；
-  查询类采样器不是常驻组件，别再按 DEAD 判红。
+### 12-13 13:3x-14:0x 接续会话：latency_probe「记的 pid ≠ 活的进程」→ 重启并入软监管
+- 现象：current.md 记 latency_probe pid 49628，实际该进程 12:58 起已死（进程表查不到），
+  `latency_samples.jsonl` 停在 12:58 一条。这正是「交接写了 pid 却没人核对」的同款盲区。
+  ★「两天零样本」不可自证：samples 被 12:58 新窗口以 'w' 覆盖过，旧内容已丢；
+  唯一可证的结论是「旧 pid 无人核对、进程已死」。
+- 处置：旧样本备份 `tools/_bak/latency_samples.jsonl.bak-20261213-132806`；
+  13:28 先起 -w 7200（pid 1500），因窗口 15:28 自退而战斗可能更晚 → 13:49 换
+  **-w 21600（pid 44040，19:49 自退）**，samples 流式落盘。
+- 代码：`prod_status.py` 把 latency_probe 入表但归新 `SOFT_COMPONENTS`：无进程显示
+  NOT-RUN **不判红**（按需开窗）；进程活着时补「样本 N 条 / 最后变化 Xs 前」
+  （`latency_sample_note()`；脱战 nxt 恒 0 不落盘，故不按 mtime 新鲜度判红——
+  否则脱战必然假红）。`missing_is_red(comp,pids)` 统一判定，keeper 等常驻组件无进程仍
+  DEAD 硬红；DEAD 分支与显示层都已接线。
+- 验证：live `prod_status` → latency_probe ALIVE(44040)「样本 1 条，最后变化 60s 前」、
+  STATUS PASS；合成「latency_probe 无进程→NOT-RUN 计红=False、keeper 无进程→计红=True」；
+  测试 `test_missing_is_red_soft_vs_hard`、`test_latency_sample_note_reads_stream`；
+  全量 pytest **207 绿**；verify-longtask PASS 9/9。
+- 交接要点：**在 current.md 写 pid 必顺手核对进程是否真在**；采样器不是常驻组件，
+  别再按 DEAD 判红；窗口有时限，长等战斗要给足 -w（本次 6h）。

@@ -8,7 +8,7 @@
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-13 13:3x：游戏 pid=27220 在世界，6 常驻组件+latency_probe 1500 ALIVE，prod_status PASS，pytest 206 绿；pin 已自关）
+## 当前状态（2026-12-13 13:5x：游戏 pid=27220 在世界，6 常驻组件+latency_probe 44040 ALIVE，prod_status PASS，pytest 207 绿；pin 已自关）
 - **12-13 停摆恢复（三轮回放，读内存全空 ≠ 组件坏了）**：角色停在**角色选择界面** →
   全局表空 → buffprobe_state/cd_mem/bp_tape 全不新鲜、dot_autopress 每拍 `[SLOW]`；
   进程全 ALIVE 所以光看 prod_status 进程列会误判。截图才是判据。
@@ -19,14 +19,12 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   只因进世界走 /reload 未重跑 LoadGameCVars；**下次登出/重登前必须重跑
   launch_uncensor_suspended.py**，否则静默变和谐。（12:06 进世界至今零输入仍 PBVER 可读 →
   「30 分钟 AFK 掉线」假说不成立；11:13 那次更像服务端踢线。不要据此写 keepalive。）
-- **12-13 修④：prod_status 增加「世界态」硬红判据**（进程 ALIVE ≠ 角色在世界）：
-  `world_state()` 用 pbread 读 PBVER/PBRVER/PBBOOT——全不可读=不在世界（硬红，直接给出
-  WM_CLOSE → launch → _drive_login 处置）；无游戏=不算红。表头打印「世界态 ✓/✗/-」。
-  这样两次停摆那种「全绿假象」不必再靠截图发现。测试 `test_prod_status_world_state.py` 4 例。
-- **12-13 修⑤：latency_probe 入 prod_status 软监管**（本会话）：旧 pid 49628 实际
-  12:58 起已死、两天无样本，current.md 照记旧 pid 无人核对。重启 pid 1500（-w 7200
-  --pid 27220，样本流式落盘）并纳入体检表 `SOFT_COMPONENTS`：无进程显示 NOT-RUN
-  **不判红**（只在测量窗口开）；keeper 等常驻组件无进程仍硬红。
+- **12-13 修④/⑤：prod_status 三改**（世界态硬红 / latency_probe 软监管 / notes_unc 崩溃）：
+  `world_state()` 用 pbread 读 PBVER/PBRVER/PBBOOT，全不可读=不在世界（硬红并给处置）；
+  无游戏不算红。latency_probe 入表归 `SOFT_COMPONENTS`：无进程显示 NOT-RUN **不判红**
+  （按需开窗），活着时补「样本 N 条/最后变化 Xs 前」（脱战 nxt 恒 0 不落盘，故不按新鲜度
+  判红）；keeper 等常驻组件无进程仍 DEAD 硬红。uncensor 分支 `notes_unc` 改为每行先置 None。
+  测试 `test_prod_status_world_state.py` 6 例。
 - **附带修复**：prod_status uncensor 分支 `notes_unc` 未初始化 → UnboundLocalError 崩表；已改每行先置 None。
 - **12-13 修①：`_drive_login` 致命误判（今晨实测根因）**
   07:28 首次拉起后 `_drive_login` 连报 `L=无` 37s 并把客户端驱到正常退出
@@ -54,12 +52,12 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   缺键单读恒定 2.1-2.4s（不是只慢首次），故 TTL 必须远大于单拍耗时。
 - **写环空窗（重要）**：进世界走 /reload 未重跑 LoadGameCVars，内存 0 但随时可被重设；
   **任何登出/重登前先跑 `launch_uncensor_suspended.py`**，别直接在游戏里 /logout。
-- **在跑的产线（13:3x 实测，非抄旧 pid）**：buffprobe 50280 / bp_tape 39440 /
+- **在跑的产线（13:5x 实测，非抄旧 pid）**：buffprobe 50280 / bp_tape 39440 /
   cd_channel 6036 / auto_rotator 4236 / keeper 39728 / dot_autopress 28124（单实例）；
-  **latency_probe 1500（-w 7200 --pid 27220，13:28 重启，样本已开始写）**。
-  ★旧记录 pid 49628 实际 12:58 起就已死、两天没样本——**记的 pid ≠ 活的进程**，
-  现已把 latency_probe 纳入 prod_status 软监管（SOFT_COMPONENTS：无进程显示
-  NOT-RUN 不判红；keeper 等常驻组件无进程仍硬红）。插件实测
+  **latency_probe 44040（-w 21600 --pid 27220，13:49 重开，19:49 自带退出）**。
+  ★旧记录 pid 49628 实际 12:58 起已死、旧 pid 无人核对（samples 被 12:58 新窗口以 'w'
+  覆盖，无法自证「两天零样本」）——**记的 pid ≠ 活的进程**。采样器现由 prod_status
+  latency_probe 行观测（ALIVE + 样本条数/最后变化时刻）。插件实测
   `PBVER=ceil-cd-2` / `PBRVER=v10.9-succt2` / `PBRWhy=脱战` / `PBMBCD=000`。
 - 历史关键结论（仍有效）：CD 真值=ActionButton7Cooldown 帧直读 + 施法回执账
   （`infer_cd_left`）；DoT 真值=`PBRDotSecs` 回执账（勿用目标光环通道）；
@@ -90,7 +88,7 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 
 ## 验收方法
 - 例行：`prod_status.py` PASS / `verify-longtask.ps1` exit 0（**必须 pwsh 跑**，
-  PS 5.1 把无 BOM UTF-8 当 ANSI 读，中文判据假红）/ `pytest tests -q`（当前 205）全绿 + preflight 绿
+  PS 5.1 把无 BOM UTF-8 当 ANSI 读，中文判据假红）/ `pytest tests -q`（当前 207）全绿 + preflight 绿
 - 数据通路：`cd_mem.json` 龄 <2s（>15s=慢读回退）；`[SLOW-decomp]` 不应常规出现。
   dot_autopress 两个 cd_mem 新鲜门口径不同是有意的：主循环 8s（决策时效门，慢了立刻暴露）、
   read_cd_globals 回退路径 15s（cd_channel 一拍 8s 锯齿时代的补偿）——勿「统一」。

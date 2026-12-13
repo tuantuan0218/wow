@@ -78,6 +78,34 @@ def missing_is_red(comp, pids):
     return comp != 'uncensor' and comp not in SOFT_COMPONENTS
 
 
+def latency_sample_note():
+    """latency_probe 的「进程在但在不在采」提示（只提示不判红）。
+
+    ★2026-12-13：samples 只在 PBRNextSpellID **值变化**时落盘（脱战 nxt 恒 0 →
+    可能几十分钟零行），所以不能按 mtime 新鲜度判红；只报条数 + 最后一次变化时刻，
+    让「进程在、文件却半天不动」在表里看得见（12:58 那个坑的补齐面）。
+    """
+    p = os.path.join(HERE, 'latency_samples.jsonl')
+    try:
+        n = 0
+        last = None
+        with open(p, encoding='utf-8') as f:
+            for ln in f:
+                ln = ln.strip()
+                if not ln:
+                    continue
+                n += 1
+                try:
+                    last = json.loads(ln).get('wall')
+                except json.JSONDecodeError:
+                    pass
+    except OSError:
+        return '无 samples 文件'
+    if not last:
+        return f'样本 {n} 条'
+    return f'样本 {n} 条，最后变化 {time.time() - last:.0f}s 前'
+
+
 def enum_pys():
     """→ {pid: 命令行}（只 python*）。
 
@@ -280,6 +308,10 @@ def main():
         notes = []
         if r['comp'] == 'uncensor' and notes_unc:
             notes.append(notes_unc)
+        # ★2026-12-13：latency_probe 进程在也不代表在掉样本（脱战 nxt 恒 0 不落盘）→
+        #   活着时补一条样本条数/最后变化时刻（只提示，不判红）。
+        if r['comp'] == 'latency_probe' and r['pids']:
+            notes.append(latency_sample_note())
         # ★CPU 增量在轻量轮询进程上天然失真（0.25s/拍、0.05s/拍的空闲循环 3s 内可低于
         #   一个调度 tick）→ CPU 永远不是红项；CPU 读 0 但产物新鲜 = 活着的静默循环，备注即可。
         if r['pids'] and r['cpu'] < 0.005 and r['art'] and r['aage'] is not None \

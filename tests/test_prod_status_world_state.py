@@ -81,3 +81,19 @@ def test_missing_is_red_soft_vs_hard():
     assert ps.missing_is_red('latency_probe', [1234]) is False
     assert ps.missing_is_red('uncensor', []) is False
     assert 'latency_probe' in ps.PROCS
+
+
+def test_latency_sample_note_reads_stream(tmp_path, monkeypatch):
+    """latency_sample_note 报条数+最后变化时刻，不判红；缺文件也不抛。"""
+    import json as _j
+    import time as _t
+    p = tmp_path / 'latency_samples.jsonl'
+    p.write_text(_j.dumps({'nxt': 0, 'wall': _t.time() - 42.0}) + '\n'
+                 + _j.dumps({'nxt': 589, 'wall': _t.time() - 5.0}) + '\n',
+                 encoding='utf-8')
+    monkeypatch.setattr(ps, 'HERE', str(tmp_path))
+    note = ps.latency_sample_note()
+    assert '样本 2 条' in note
+    assert '最后变化' in note
+    (tmp_path / 'latency_samples.jsonl').unlink()
+    assert ps.latency_sample_note() == '无 samples 文件'
