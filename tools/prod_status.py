@@ -55,13 +55,27 @@ PROCS = {
     'auto_rotator':  ('auto_rotator.py',   'auto_rotator',   None,                   None),
     'keeper':        ('buff_keeper.py',    'keeper',         None,                   None),
     # ★2026-12-11 reader 退役（档2-2）：aura_reader_v12 移出体检表
-    'dot_autopress': ('dot_autopress.py',  'dot_autopress',  None,                   None),
+    # ★2026-12-13：查询采样器（latency_probe）只压在测量窗口，不是常驻产线组件。
+    #   但「current.md 记着 pid=49628、进程其实 12:58 后就死了」正是无人核对的老坑
+    #   → 入表，未运行只提示不判红（见 missing_is_red / SOFT_COMPONENTS）。
+    'latency_probe': ('latency_probe.py',  'latency_probe',  None,                   None),
     # ★2026-12-08 22:xx：反和谐链路此前完全不在监控里 → 死了只能等用户肉眼
     #   发现「怎么又掉了」（21:12 裸启实锤）。uncensor_watch 每拍落 uncensor_state.json。
     # ★2026-12-13 判定口径改：不再查 watcher 进程/state（本机 watcher 已不可用，
     #   现行链=launch_uncensor_suspended 句柄继承）→ 真值见 uncensor_truth.read()。
     'uncensor':      (None,                'uncensor',      None,                   None),
 }
+
+# ★2026-12-13：无常驻进程/只在特定窗口运行的组件——缺进程不算硬红。
+#   uncensor = 句柄继承 pin 随游戏生灭；latency_probe = 只在量延迟时才 -w 开窗。
+SOFT_COMPONENTS = frozenset({'latency_probe'})
+
+
+def missing_is_red(comp, pids):
+    """该组件「没有进程」是否构成硬红。"""
+    if pids:
+        return False
+    return comp != 'uncensor' and comp not in SOFT_COMPONENTS
 
 
 def enum_pys():
@@ -222,8 +236,9 @@ def main():
         # ★2026-12-13 未赋值即引用的 NameError（pin 在时的路径才写它）：
         #   每行先重置，避免行为「第一个 uncensor 行之后全部继承旧笔记」。
         notes_unc = None
-        # ★2026-12-13 uncensor 无常驻进程（句柄继承 pin 随游戏生灭）→ 不按 DEAD 判
-        if not r['pids'] and r['comp'] != 'uncensor':
+        # ★2026-12-13 uncensor 无常驻进程（句柄继承 pin 随游戏生灭）→ 不按 DEAD 判；
+        #   latency_probe 只在测量窗口开 → SOFT_COMPONENTS 也不判红（见 missing_is_red）。
+        if missing_is_red(r['comp'], r['pids']):
             flags.append('DEAD')
         if r['new_err']:
             flags.append(f'新错误 {r["esz"]}B')
@@ -277,9 +292,12 @@ def main():
         verdict = ' | '.join(flags) if flags else 'ok'
         if notes:
             verdict += ' · ' + '；'.join(notes)
-        # ★2026-12-13 uncensor 真值存在时显示 TRUTH（它本来就没常驻进程，DEAD 会误导）
+        # ★2026-12-13 uncensor 真值存在时显示 TRUTH（它本来就没常驻进程，DEAD 会误导）；
+        #   latency_probe 未运行显示 NOT-RUN（软组件，不是故障）
         if r['comp'] == 'uncensor':
             _pstat = {True: 'TRUTH', False: 'HARMED'}.get(r.get('utruth'), 'N/A')
+        elif not r['pids'] and r['comp'] in SOFT_COMPONENTS:
+            _pstat = 'NOT-RUN'
         else:
             _pstat = 'ALIVE' if r['pids'] else 'DEAD'
         print(f'{r["comp"]:<15}{_pstat:<6}'

@@ -71,3 +71,13 @@ def test_reader_init_failure_means_not_in_world(monkeypatch):
     pid, in_world, detail = ps.world_state()
     assert (pid, in_world) == (27220, False)
     assert 'GlobalReader 失败' in detail
+
+
+def test_missing_is_red_soft_vs_hard():
+    """★2026-12-13 latency_probe 入表但只在测量窗口开：无进程=NOT-RUN 不判红；
+    keeper 这类常驻组件无进程仍是硬红 DEAD。"""
+    assert ps.missing_is_red('latency_probe', []) is False
+    assert ps.missing_is_red('keeper', []) is True
+    assert ps.missing_is_red('latency_probe', [1234]) is False
+    assert ps.missing_is_red('uncensor', []) is False
+    assert 'latency_probe' in ps.PROCS

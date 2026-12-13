@@ -2640,3 +2640,19 @@
   全量 pytest **205 绿**。
 - 顺带坑：区间 edit 在 main() 里插入 `bad = 0` 时把 `bad` 定义挤到世界态判断之后 →
   UnboundLocalError（`bad += 1` 先执行）。已修：`bad = 0` 必须在世界态块之前。
+
+### 12-13 13:3x 接续会话：latency_probe「记的 pid ≠ 活的进程」→ 重启并入软监管
+- 现象：current.md 记 latency_probe pid 49628，实际该进程 12:58 起已死
+  （PowerShell Get-Process 查不到），`latency_samples.jsonl` 只有一个 12:58:03 样本、
+  两天无新数据。这正是「交接写了 pid 却没人核对」的同款盲区。
+- 处置：旧样本备份到 `tools/_bak/latency_samples.jsonl.bak-20261213-132806`；
+  重启 `latency_probe.py -w 7200 --pid 27220`（proc pid 1500，样本已流式落盘）。
+- 代码：`prod_status.py` 把 latency_probe 入表，但归入新 `SOFT_COMPONENTS`
+  （无进程显示 NOT-RUN、**不判红**——它只在量延迟窗口才开）；`missing_is_red(comp,pids)`
+  统一判定（keeper 等常驻组件无进程仍 DEAD 硬红）。DEAD 分支与显示层都接线。
+- 验证：`prod_status` 实测 latency_probe ALIVE(1500) 全绿、STATUS PASS；
+  合成「latency_probe 无进程 → NOT-RUN 计红=False、keeper 无进程 → 计红=True」；
+  `test_prod_status_world_state.py` 新增 `test_missing_is_red_soft_vs_hard`，
+  全量 pytest **206 绿**；verify-longtask 除「工作区未净」（将 commit）外全 ok。
+- 交接要点：**每次在 current.md 写 pid，都要顺手 PowerShell 核对进程是否真在**；
+  查询类采样器不是常驻组件，别再按 DEAD 判红。
