@@ -17,6 +17,23 @@
 插件唯一可用形态 = 只读监控(UncensorStatus 已部署);/reload 换档致部件错配见 12-09 事件。
 分工定案:自研写环(唯一写入路径)+ UncensorStatus(报警)+ 官方 exe(备件不启动)。
 
+## 生态考古第二轮(用户:「继续查」,02:5x)
+
+| 线索 | 结果 |
+|---|---|
+| adavak 全部仓库 | 仅 CNWoW_Patcher 是反和谐本体,其余是 AllTheThings/BigWigs fork 与 ISO 工具,**无插件形态项目** |
+| CNWoW_Patcher issues | 仅 PR#11(Defender 误报流程改进,已关);无人讨论插件路线 |
+| B 站 BV1epCMzrEfw「最新反和谐插件」(12-06,4590 播放) | 评论区高赞教学=w64devkit 编译 **CNWoW_Patcher** 源码运行 exe——「插件」是口语误称,即本机已备的官方 exe |
+| 该视频评论 | 「有效,谢谢主播」(3 赞)与「这个也失效了,貌似」→ UP「大佬在做新的了」——上游同样随客户端更新反复修,与本项目 12-12/12-13 经历一致 |
+| NGA tid=47670776「无限服如何反和谐」(回帖至 2026-10) | 游客 403 看不到全文;bing 摘要显示流传方法仍是 Config.wtf 写 `SET overrideArchive "0"` |
+| 知乎「永久反和谐」(2024, p/708414895) | 403;标题自证:普遍教程「登录被还原」→ 对抗方法,项目 12-07 已证死 ACL 锁文件路线(deny-write 连读取一起挡) |
+| warcraft.wiki.gg OverrideArchive/ViolenceLevel | 无独立条目(404) |
+| 搜狗搜索 | 验证码墙;grep.app | Vercel 429;bing「EUI 反和谐」查询被稀释(返回微信垃圾) |
+
+**定案加固**:全网生态(NGA/知乎/B 站/GitHub)反和谐只有两条路线——①Config.wtf 预写(本机 12-07 证死:
+启动按区域强设回 1、1-2µs 读走、重写被剥行+清 +R);②外部补丁器内存写(自研 pin / 官方 exe)。
+插件/AddOn/FA 形态不存在,且因 Lua 沙箱+protected CVar+加载时序**不可能存在**。
+
 用户需求:「有没有反和谐的 fa」→ 找国服《魔兽世界》反和谐方案/文件。本机游戏目录 `D:\World of Warcraft\_forever_`(无限服)。
 
 ## 结论:有,GitHub 开源,2026-12 仍活跃
