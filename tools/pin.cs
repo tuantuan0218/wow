@@ -15,6 +15,14 @@ using System.Threading;
 static class Pin {
     const uint UNCENSOR_RVA = 0x8351808u;
     const uint SVC_RVA      = 0x8351750u;
+    // ★2026-12-14 71346 [forever] 新增 violenceLevel 运行时全局（上游 CNWoW_Patcher
+    //   v1.36.5 [forever] violence_rva=0x82CE124；Wow.exe sha256 ECD25301…D2A9A 与
+    //   ini 行完全一致，且活体 .text 签名扫描（FindViolenceRva 同款）唯一命中同值。
+    //   语义：2=国际服正常档（红血）；zhCN 进世界时被 CVar 回调钳回 1（绿血）。
+    //   自 12-07 建环起从未写过它 = 血液/gore 层从未反和谐 = 「内存全绿画面和谐」
+    //   系列反复发生的结构性根因之一（12-12 坟包=+0x158、12-14 血液=violence）。
+    //   写 2 立即生效（gore 逐效果读值，无登录定格），无需重登。
+    const uint VIOLENCE_RVA = 0x82CE124u;
     const int  SVC_VOFF     = 0x120;
     const int  DURATION_MS  = 900000;   // 15 分钟窗口（覆盖慢登录）；到期自我接力（见 Respawn）
     const int  AGE_MAX_S    = 5;
@@ -36,9 +44,12 @@ static class Pin {
     static IntPtr baseAddr;
     static byte[] zero1 = new byte[1];
     static byte[] zero4 = new byte[4];
+    static byte[] two4  = new byte[] { 2, 0, 0, 0 };   // violenceLevel 正常档（红血）
     static byte[] zero8 = new byte[8];   // 71346 svc+0x158 当前值字段（2026-12-12）
     static byte[] zeroStrPtr = new byte[8];
     static long writerCount = 0;
+    static long vioWrites = 0;
+    static bool vioDisabled = false;     // 首 读>2 = 偏移失效（防未来 build 漂移乱写）
     static int lastWriteErr = 0;
     static volatile bool stop;
     static IntPtr zeroStrAddr = IntPtr.Zero;
@@ -253,6 +264,30 @@ static class Pin {
         }
     }
 
+    // ★violenceLevel 补写（2026-12-14）：zhCN 进世界钳 1 → 回读≠2 补写 2。
+    //   上游节拍 = 主循环每 0x3FFF 次写入查一次（5s 粒度都够，gore 逐效果读值）；
+    //   这里 4 线程各自每 0x3FFF 次（~190ms/线程）查一次，任一线程补上即可。
+    //   首读 >2 = RVA 失效 → 永久停用（宁缺勿错，版本闸之外的第二道闸）。
+    static void ViolenceFix() {
+        if (vioDisabled) return;
+        IntPtr addr = (IntPtr)((long)baseAddr + VIOLENCE_RVA);
+        byte[] cur = ReadBytes(addr, 4);
+        if (cur == null) return;
+        int v = cur[0] | (cur[1] << 8) | (cur[2] << 16) | (cur[3] << 24);
+        if (v > 2) {
+            vioDisabled = true;
+            Log("[violence] cur=" + v + " >2 → RVA 失效，停用补写（防漂移乱写）");
+            return;
+        }
+        if (v != 2) {
+            if (WriteBytes(addr, two4)) {
+                Interlocked.Increment(ref vioWrites);
+                if (Interlocked.Read(ref vioWrites) == 1)
+                    Log("[violence] armed rva=0x" + VIOLENCE_RVA.ToString("x") + " 1→2");
+            }
+        }
+    }
+
     static void WriterLoop(object arg) {
         bool normalize = (bool)arg;
         IntPtr addr = (IntPtr)((long)baseAddr + UNCENSOR_RVA);
@@ -268,6 +303,7 @@ static class Pin {
             //   渲染在毫秒空窗读到 1 定格 → 内存全 0 但画面和谐。禁止再在登录窗口降频；
             //   进世界后的负载由用户视觉确认后关写环解决，不在此循环加 sleep。
             if (normalize && (n & 0xFF) == 0) SvcNormalize();
+            if ((n & 0x3FFF) == 0) ViolenceFix();
         }
     }
 
@@ -379,6 +415,7 @@ static class Pin {
         // 5) 当前 svc 若已就绪，主线程立即做一次归一化（不含热循环）。
         //    未就绪时安全早退，等 0 号 writer 每 256 次写入再试。
         SvcNormalize();
+        ViolenceFix();   // violenceLevel 首查/首写（zhCN 钳 1 → 立即翻 2，无需重登）
         // 6) 主循环：窗口计时
         var sw = Stopwatch.StartNew();
         long last = 0;
@@ -391,8 +428,9 @@ static class Pin {
                 return;
             }
             long c = Interlocked.Read(ref writerCount);
+            long v = Interlocked.Read(ref vioWrites);
             Log("[pin] t+" + (sw.ElapsedMilliseconds/1000) + "s writes=" + c + " (+"
-                + (c-last) + ") lastErr=" + lastWriteErr);
+                + (c-last) + ") vio=" + v + " lastErr=" + lastWriteErr);
             last = c;
         }
         stop = true;

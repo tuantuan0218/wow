@@ -148,6 +148,11 @@ def main():
             log(f'[FAIL] pin 未在 10s 内抢到句柄（pin exit={pin.poll()}），不恢复游戏')
             return 3
         log(f'[pin] HANDLE READY before resume, pin_pid={pin.pid}')
+        # ★2026-12-14 补 birth 台账：startup_covered()/watcher 依赖 birth.json 的
+        #   pin_at 判「最近登录读是否被覆盖」；此前只有 watcher 路径的 spawn_pin 记账，
+        #   launch 直启从不记 → 每局必报假警报「覆盖=False 需重登」（42192 视觉通过
+        #   那局同样被误报），历次排查被它带偏。
+        uw.record_birth(pid)
         # 恢复前留 20ms 让 pin 主线程进入基址轮询；游戏主线程仍 suspended。
         time.sleep(0.02)
         n = k.ResumeThread(pi.thread)

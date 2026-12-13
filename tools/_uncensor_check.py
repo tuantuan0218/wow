@@ -10,6 +10,10 @@ k32 = ctypes.WinDLL('kernel32', use_last_error=True)
 # 71309 旧偏移：0x84A3608/0x84A3550/0x30E9B3（仅存档，不再使用）。
 UNCENSOR_RVA = 0x8351808
 SVC_RVA      = 0x8351750
+# ★2026-12-14 71346 [forever] violenceLevel 运行时全局（上游 v1.36.5 [forever] 标定 +
+# 活体 .text 签名扫描唯一命中同值；2=国际服正常档红血，zhCN 进世界被钳 1）。
+# 12-07 建环起从未写过它 = 血液/gore 层从未反和谐（12-14 根因实锤，pin 已补写）。
+VIOLENCE_RVA = 0x82CE124
 SIG_RVA      = None   # ★71346 定案：.text 内 0F94C3 达 301 处，单点签名废弃
 # ★2026-12-09 判据更正（对齐上游 CNWoW_Patcher v1.24.1 写前校验 + 活体 dump）：
 #   71309 的 overrideArchive in-object 真值 = 值字符串视图 +0x08/+0x50（指 "1"）
@@ -142,6 +146,10 @@ def main():
         byte_ok = bool(val) and val[0] == 0
         slots_ok = bool(name == b'overrideArchive') and bool(slot_vals) \
                    and all(sv == b'0' for _, _, sv in slot_vals) and triple_zero
+        # violenceLevel 展示位（12-14 起写入集含它；判据是否纳入待用户视觉确认后定）
+        vio = read_mem(h, base + VIOLENCE_RVA, 4)
+        vio_val = struct.unpack('<I', vio)[0] if vio and len(vio) == 4 else None
+        print(f'  violence = {vio_val}  (2=红血正常档 / 1=zhCN 钳回绿血 / None=读不到)')
         print()
         print(f'判定: 默认值字节={"0" if byte_ok else "非0"}'
               f' svc槽位={"全0" if slots_ok else "有非0/读不到"}')

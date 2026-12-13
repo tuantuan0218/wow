@@ -2934,3 +2934,36 @@
   + FAERR 从 None 变 ok）。
 - 验收：pytest 230 绿 + preflight 6 绿；FAVER=fa-bridge-5 实测；脱战回归
   语义干净。战斗实弹四待验点见 current.md「下一条具体行动 1」。
+
+## 2026-12-14 06:5x-07:2x 反和谐「反复失效」根因定案与 violence 层补写（接续 session-75ff0d58）
+- 症状：05:54 经入口重启（pid=23636，出生挂环+truth 绿）后用户仍报画面和谐（B=画面本身）。
+- 排除项（逐项实测）：①客户端未更新（Wow.exe 12-09 09:00，1.60.1.71346 不变）；
+  ②登录/reload 读点无漏覆盖（General.log：05:54:57 登录 initCounter=1 + 06:04/06:07/06:09
+  三次 /reload initCounter=2/3/4 全部触发 LoadGameCVars，pin 链 05:54:20→06:09:21→06:24:22→
+  06:39:23 换代间隙仅 ~34ms，全程在场）；③+0x158=0（12-12 坟包根因字段已覆盖）；
+  ④watcher「覆盖=False 需重登」= 假警报（birth 台账只在 watcher spawn_pin 记，
+  launch 直启从不记 → 42192 视觉通过那局同样被误报；已修：launch_uncensor_suspended.py
+  补 uw.record_birth(pid)，23636 台账按 launcher 日志补记 pin_at=05:54:20.84）。
+- **根因实锤（双源证据）**：自 12-07 建环起 pin 写集只覆盖 overrideArchive，
+  **violenceLevel 从未写过**（血液/gore 层）= ①上游 CNWoW_Patcher v1.36.5 [forever]
+  （Wow.exe sha256 ECD25301…D2A9A 与 ini 行完全一致）标定 violence_rva=0x82CE124；
+  ②活体 .text 签名扫描（照 FindViolenceRva 独立实现，.longtask/tmp/_violence_probe.py）
+  唯一命中同 RVA；③修复前现值=1（zhCN 钳回绿血档）。语义：2=国际服正常档红血，
+  进世界被钳 1，gore 逐效果读值 → 写 2 立即生效无需重登。03:2x 视觉通过=用户查的
+  模型/坟包（archive 层已修），血液未在画面 → 「反复失效」即每局只修了一半。
+- **第二个事故**：07:09:23 pin gen 链到限自灭 + watcher ~06:49 已死（state 停更
+  06:49:32）→ 07:09-07:16 写环全灭裸奔（好在客户端只在 LoadGameCVars 时刻写）。
+- 修复（全部实测）：①pin.cs 加 VIOLENCE_RVA=0x82CE124 补写（WriterLoop 每 0x3FFF
+  次回读≠2 补 2 + Main 首查；首读>2 自动停用防漂移；10s 日志行加 vio= 计数），
+  csc 编译零错（15360B，备份 tools/_bak/pin.*.bak-20261214_071453）；
+  ②.longtask/tmp/_pin_kick.py 继承句柄拉起（12-13 定案路径）→ pin pid=30208，
+  07:16:38 `[violence] armed rva=0x82ce124 1→2`，直读=2 稳定；
+  ③uncensor_watch --attach 23636 重启（07:19:55 覆盖=True，state screen_ok=true）；
+  ④判据工具补 violence 展示位（_uncensor_check.py VIOLENCE_RVA+打印；
+  uncensor_truth 暂不改 pass/fail，待用户视觉确认后再纳入）。
+- 产线恢复：6 组件（buffprobe/bp_tape/cd_channel/auto_rotator/keeper/dot_autopress）
+  于 06:16-06:49 间陆续死亡（与 watcher 同批，因未明）→ deploy_prod 重开全 ALIVE，
+  prod_status 仅剩 cd_mem 首拍假红（current.md 已知模式）。
+- 验收：pytest 230 绿 + prod_status 组件全 ALIVE/uncensor TRUTH + violence 内存=2。
+- 待办：用户视觉终验（血液应红；坟包/亡灵模型本局从出生即 0 应一直正常）；
+  通过后可把 violence==2 纳入 uncensor_truth/_uncensor_check 判据。
