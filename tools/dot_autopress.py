@@ -759,12 +759,18 @@ def no_switch_hint(dotsecs, nxt, star_left=None, swd_left=None):
     """★2026-12-10 用户报「已经冷却了还不切」的量化仪器（纯函数）。
     插件点名 nx 而本地账证明有更早优先级技能 ready 时打一行；不改变按压，
     只为了前后对比（插件 gcdActive 修好前后这条的频率/持续时间）。
-    nx=589 不报（痛已定手动，非故障）。返回 str 或 None。"""
+    自匹配豁免：点名 nx 即某 DoT 段位本尊而该段位恰缺（trio[i]<=0）→ 这是
+    「DoT 缺失、插件点名补挂」的正确行为，不是不切，不报——
+      nx=589 不报（痛已定手动，非故障）；nx=2944（瘟疫 seg1）trio[1]<=0 不报；
+      nx=15286（拥抱 seg2）trio[2]<=0 不报。★2026-12-13 第四刀。
+    返回 str 或 None。"""
     nx = int(nxt) if isinstance(nxt, (int, float)) else None
     if not nx or nx == 589:
         return None
     trio = parse_dotsecs(dotsecs or '')
     if trio is None:
+        return None
+    if (nx == 2944 and trio[1] <= 0) or (nx == 15286 and trio[2] <= 0):
         return None
     ready = []
     if trio[0] <= 0:

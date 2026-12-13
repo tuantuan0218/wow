@@ -33,7 +33,8 @@ RE_PRESS = re.compile(r'\[PRESS\] #(\d+) 按 (\S+)（(.+?)）')
 RE_REJ = re.compile(r'\[拒\] (.+?) 按后 (\d+)ms 被拒（早退）：(.+)')
 RE_OK = re.compile(r'\[OK\] (.+?)(?: 已上账| 回执| 账已建立)')
 RE_PRE = re.compile(r'\[PRE\]')
-RE_BUQIE = re.compile(r'\[不切\]')
+RE_BUQIE = re.compile(
+    r'\[不切\] 本地 ready=(\S+) 但插件点名 (\S+)\((\d+)\)（观察）')
 RE_DECIDE = re.compile(r'→ 按 (\S)')  # 决策目标键（单字符，剥「（优先于…）」尾注）
 
 
@@ -93,7 +94,8 @@ def parse_lines(lines):
         'rejs': [],         # (sec_frac, name, why)
         'oks': [],          # (sec, name)
         'qs': [], 'pres': [],
-        'buqie': [],        # [不切] 行秒
+        'buqie': [],        # (sec, ready_str, named_id)
+        'buqie_self': 0,    # 自匹配（DoT 缺失+点名补挂，正常）计数
         'decisions': [],    # 决策行 (sec, key, pos)
         'ts': [],           # 全部带时间戳行（求段窗口）
     }
@@ -115,8 +117,9 @@ def parse_lines(lines):
         if m:
             ev['oks'].append((sec, m.group(1)))
             continue
-        if RE_BUQIE.search(ln):
-            ev['buqie'].append(sec)
+        bm = RE_BUQIE.search(ln)
+        if bm:
+            ev['buqie'].append((sec, bm.group(1), int(bm.group(3))))
             continue
         # 决策行：不变量=决策目标与实际按键不一致；形如「… → 按 8」（震爆成品
         # CD=0 … → 按 8（优先于星辰/鞭子）、「插件点名 心灵震爆(8092) → 按 8」等）。
@@ -208,7 +211,17 @@ def audit_segment(ev, walls_all, day0):
     """对单个段出判据结果。"""
     n_press = len(ev['presses'])
     c1_hits = check_c1(ev)
-    c2_info, c2_fail = check_c2(ev['buqie'])
+    # ★2026-12-13 第四刀：[不切] 自匹配过滤（与生产端 no_switch_hint 豁免同规则）
+    #   点名 15286 且 ready 含 拥缺 / 点名 2944 且 ready 含 瘟缺 → DoT 缺失+
+    #   插件点名补挂的正常行为，单独计数，不进 C2 聚簇；剩余才是真「不切」。
+    true_secs, self_cnt = [], 0
+    for bsec, ready, nid in ev['buqie']:
+        if (nid == 15286 and '拥缺' in ready) or \
+                (nid == 2944 and '瘟缺' in ready):
+            self_cnt += 1
+        else:
+            true_secs.append(bsec)
+    c2_info, c2_fail = check_c2(true_secs)
     n_walls, spam_gaps = check_c3(walls_all, ev['ts'], day0)
     rej_cls = Counter(classify_rej(why) for _, _, why in ev['rejs'])
     return {
@@ -219,6 +232,7 @@ def audit_segment(ev, walls_all, day0):
         'c3_fail': bool(spam_gaps),
         # log 段有按压但 jsonl 压墙钟记录 0 → C3 数据不足（不同代），不 PASS
         'c3_insufficient': (n_press > 0 and n_walls == 0),
+        'buqie_self': self_cnt, 'buqie_true': len(true_secs),
         'rej_cls': rej_cls,
     }
 
@@ -283,12 +297,14 @@ def report(results):
 
         out.append('\n=== C2 [不切] 持续性（同段内 ≤30s 聚簇）===')
         info = seg['c2_info']
+        out.append(f"  自匹配（DoT 缺失+点名补挂，正常）{seg['buqie_self']} 条，"
+                   f"真不切 {seg['buqie_true']} 条")
         if info is None:
-            out.append('  PASS 段内无 [不切] 行')
+            out.append('  PASS 真不切不成簇')
         else:
             cnt, span, first, last = info
             verdict = 'FAIL' if seg['c2_fail'] else 'PASS'
-            out.append(f'  {verdict} 最长簇 {cnt} 条，跨度 {span:.0f}s '
+            out.append(f'  {verdict} 真不切最长簇 {cnt} 条，跨度 {span:.0f}s '
                        f'（{fmt(first)}–{fmt(last)}）')
 
         out.append('\n=== C3 <800ms 连击（段窗口 latency_press.jsonl）===')

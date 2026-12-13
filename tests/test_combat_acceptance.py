@@ -38,8 +38,9 @@ def decision8(h, mi, s, form=0):
     return L(h, mi, s, f'✓ 插件点名 心灵震爆(8092) → 按 8')  # 插件点名形态
 
 
-def buqie(h, mi, s, name='吸血鬼拥抱(15286)'):
-    return L(h, mi, s, f'· [不切] 本地 ready=拥缺 但插件点名 {name}（观察）')
+def buqie(h, mi, s, ready='拥缺', name='心灵震爆(8092)'):
+    # 默认非自匹配形态（点名非 DoT 本尊）——自匹配形态见 buqie_selfmatch
+    return L(h, mi, s, f'· [不切] 本地 ready={ready} 但插件点名 {name}（观察）')
 
 
 # ── C1 ──
@@ -278,3 +279,69 @@ def test_default_mode_last_segment_no_press_exit2():
     code, r = ca.run(lines, [], day0=DAY0)
     assert code == 2 and r.get('no_press')
     assert '末段无按压' in ca.report(r)
+
+
+def test_c2_selfmatch_filter():
+    """★第四刀：点名 15286+拥缺 / 2944+瘟缺 = 自匹配（正常补挂），不进 C2 聚簇。"""
+    lines = [press(10, 0, 0, key='8', name='心爆', n=1)]
+    # 6 条自匹配，间隔紧凑：若不过滤必 FAIL
+    lines += [buqie_selfmatch(10, 0, i * 5) for i in range(6)]
+    lines += [buqie_selfmatch(10, 0, 40 + i * 3, dot='瘟') for i in range(6)]
+    lines += [buqie(10, 1, 0, ready='拥缺', name='心灵震爆(8092)')]  # 真不切 1 条
+    walls = [DAY0 + 10 * 3600, DAY0 + 10 * 3600 + 1.5]
+    code, r = ca.run(lines, walls, day0=DAY0)
+    seg = S(r)
+    assert seg['buqie_self'] == 12 and seg['buqie_true'] == 1
+    assert not seg['c2_fail'] and code == 0
+    rep = ca.report(r)
+    assert '自匹配（DoT 缺失+点名补挂，正常）12 条' in rep
+    assert S(r)['buqie_true'] == 1
+
+
+def test_c2_selfmatch_antihypothesis():
+    """反例：拥抱在账（ready 无 拥缺）时点名 15286 → 真不切，进聚簇。"""
+    lines = [press(10, 0, 0, key='8', name='心爆', n=1)]
+    for i in range(6):
+        lines.append(buqie(10, 0, i * 10, ready='痛缺+瘟缺',
+                           name='吸血鬼拥抱(15286)'))
+    walls = [DAY0 + 10 * 3600, DAY0 + 10 * 3600 + 1.5]
+    code, r = ca.run(lines, walls, day0=DAY0)
+    seg = S(r)
+    assert seg['buqie_self'] == 0 and seg['buqie_true'] == 6
+    assert seg['c2_fail'] and code == 1
+
+
+def buqie_selfmatch(h, mi, s, dot='拥'):
+    """自匹配形态：DoT 缺失 + 插件点名该 DoT 本尊（正常补挂，不进 C2 聚簇）。"""
+    ready, nid, name = (('拥缺', 15286, '吸血鬼拥抱(15286)') if dot == '拥'
+                        else ('瘟缺', 2944, '噬灵瘟疫(2944)'))
+    return L(h, mi, s, f'· [不切] 本地 ready={ready} 但插件点名 {name}（观察）')
+
+
+def test_c2_selfmatch_filter():
+    """第四刀：点名 15286+拥缺 / 2944+瘟缺 = 自匹配（正常补挂），不进 C2 聚簇。"""
+    lines = [press(10, 0, 0, key='8', name='心爆', n=1)]
+    lines += [buqie_selfmatch(10, 0, i * 5) for i in range(6)]
+    lines += [buqie_selfmatch(10, 0, 40 + i * 3, dot='瘟') for i in range(6)]
+    lines += [buqie(10, 1, 0, ready='拥缺', name='心灵震爆(8092)')]  # 真不切 1 条
+    walls = [DAY0 + 10 * 3600, DAY0 + 10 * 3600 + 1.5]
+    code, r = ca.run(lines, walls, day0=DAY0)
+    seg = S(r)
+    assert seg['buqie_self'] == 12 and seg['buqie_true'] == 1
+    assert not seg['c2_fail'] and code == 0
+    rep = ca.report(r)
+    assert '自匹配（DoT 缺失+点名补挂，正常）12 条' in rep
+    assert S(r)['buqie_true'] == 1
+
+
+def test_c2_selfmatch_antihypothesis():
+    """反例：拥抱在账（ready 无 拥缺）时点名 15286 → 真不切，进聚簇。"""
+    lines = [press(10, 0, 0, key='8', name='心爆', n=1)]
+    for i in range(6):
+        lines.append(buqie(10, 0, i * 10, ready='痛缺+瘟缺',
+                           name='吸血鬼拥抱(15286)'))
+    walls = [DAY0 + 10 * 3600, DAY0 + 10 * 3600 + 1.5]
+    code, r = ca.run(lines, walls, day0=DAY0)
+    seg = S(r)
+    assert seg['buqie_self'] == 0 and seg['buqie_true'] == 6
+    assert seg['c2_fail'] and code == 1

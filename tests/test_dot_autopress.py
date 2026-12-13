@@ -466,3 +466,13 @@ def test_no_switch_hint_reports_local_ready_vs_plugin():
     assert da.no_switch_hint('000000', 0) is None
     assert da.no_switch_hint('000000', 589) is None
     assert da.no_switch_hint(None, 8092) is None
+
+def test_no_switch_hint_dot_selfmatch_exempt():
+    """★2026-12-13 第四刀：点名 nx 即 DoT 段位本尊而该段位恰缺 → 不报（正常补挂）。"""
+    assert da.no_switch_hint('000000', 2944) is None   # 瘟疫 seg1 缺 + 点名瘟疫
+    assert da.no_switch_hint('000000', 15286) is None  # 拥抱 seg2 缺 + 点名拥抱
+    # 反例：拥抱在账 trio[2]>0 且点名 15286 → 仍要报
+    assert da.no_switch_hint('000021', 15286) is not None
+    # 589 原豁免保留；其它缺段+点名 2944/15286 仍报
+    assert da.no_switch_hint('000000', 589) is None
+    assert da.no_switch_hint('001100', 2944) is not None
