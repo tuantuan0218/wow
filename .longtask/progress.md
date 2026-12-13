@@ -2834,3 +2834,10 @@
 - 代码结论：1 段隐藏游戏施法条（有开关）；6 段为脱战点击补 buff（15473/588/1243/14752/2652/18137），均有 InCombatLockdown 保护；静态危险模式扫描 0 命中。
 - 游戏当时未运行，故未做 `/reload` 或 UI 导入；用户进游戏后 `/fa` → Import → Ctrl+V → Import 即可。
 - 来源：主插件 https://github.com/neroxrw/foreverauras/releases/tag/1.4.60 ；暗牧包 https://github.com/EllisKOsborn/forever-auras 。
+
+## 2026-12-14 02:2x 国服反和谐工具侦察（用户：有没有反和谐的fa）
+- web_search API 无 DeepSeek key（报错）；改走 cn.bing.com + GitHub REST API（raw.githubusercontent/jsdelivr 直连失败）。
+- 命中 Windows 原版：`adavak/CNWoW_Patcher` ⭐225 Apache-2.0，v1.36.5 于 2026-12-13 发布；macOS 移植版 `vecelli12/CN_WoW_Uncensor_Patch_macOS` ⭐31（v2.4.7，README 致谢原版）；另 `Kumodatsu/wow-decensor`（表情 addon，1★）。
+- 下载：`tools/_downloads/CNWoW_Patcher-v1.36.5.zip`（101,690B），SHA256 `B74F3E39…D08337` 与 GitHub API asset digest 一致；解压后 `CN-WoW Patcher.exe`（157,184B）SHA256 `B847675E…86D75` 与 release body 官方值一致，双层校验 ✓。
+- 工具能力：反和谐 overrideArchive=0（仅 portal=CN，支持无限服 `_forever_`）+ violenceLevel=2（zhCN 钳 1 会补写）+ 正式服载入界面 6→11；只改内存不动磁盘；运行 exe 挂后台、游戏从战网启动。
+- 未实测运行；侦察简报 `.longtask/wow_uncensor_recon_20261214.md`。
