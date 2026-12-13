@@ -44,6 +44,10 @@ except Exception:
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOGS = os.path.join(HERE, '_prod_logs')
 STALE_STATE = 5.0     # 状态产物龄上限（秒）
+STALE_BY_COMP = {'dot_autopress': 46.0}   # 按组件覆盖产物龄上限（秒）
+                    #   dot_autopress 心跳每拍写在主循环内，慢读一拍可达 8-10s
+                    #   （[SLOW] read_cd_globals 实锤）→ 阈值对齐其自杀线 45s+1s 裕量，
+                    #   否则慢拍期间 prod_status 假红。
 STALE_LOG = 300.0     # 日志静默提示线（秒）——静默产线长期不写属正常
 SELF = os.getpid()
 
@@ -64,8 +68,10 @@ PROCS = {
     # ★2026-12-13 判定口径改：不再查 watcher 进程/state（本机 watcher 已不可用，
     #   现行链=launch_uncensor_suspended 句柄继承）→ 真值见 uncensor_truth.read()。
     'uncensor':      (None,                'uncensor',      None,                   None),
+    # ★2026-12-13 16:2x：核心战斗组件此前不在体检表（prod_status.PROCS 缺项），
+    #   死了也 PASS——入表硬红；产物=心跳文件（每拍写），阈值见 STALE_BY_COMP。
+    'dot_autopress': ('dot_autopress.py','dot_autopress','dot_autopress.hb', None),
 }
-
 # ★2026-12-13：无常驻进程/只在特定窗口运行的组件——缺进程不算硬红。
 #   uncensor = 句柄继承 pin 随游戏生灭；latency_probe = 只在量延迟时才 -w 开窗。
 SOFT_COMPONENTS = frozenset({'latency_probe'})
@@ -271,7 +277,8 @@ def main():
         if r['new_err']:
             flags.append(f'新错误 {r["esz"]}B')
         if r['art']:
-            if r['aage'] is None or r['aage'] > STALE_STATE:
+            _stale = STALE_BY_COMP.get(r['comp'], STALE_STATE)
+            if r['aage'] is None or r['aage'] > _stale:
                 flags.append(f'{r["art"]} 不新鲜')
         if flags:
             bad += 1
@@ -315,7 +322,7 @@ def main():
         # ★CPU 增量在轻量轮询进程上天然失真（0.25s/拍、0.05s/拍的空闲循环 3s 内可低于
         #   一个调度 tick）→ CPU 永远不是红项；CPU 读 0 但产物新鲜 = 活着的静默循环，备注即可。
         if r['pids'] and r['cpu'] < 0.005 and r['art'] and r['aage'] is not None \
-                and r['aage'] <= STALE_STATE:
+                and r['aage'] <= STALE_BY_COMP.get(r['comp'], STALE_STATE):
             notes.append('CPU 低但产物新鲜（静默循环，正常）')
         if r['lage'] is None:
             notes.append('无日志')
