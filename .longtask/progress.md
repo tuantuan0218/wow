@@ -2764,3 +2764,5 @@
   `node --check` battle_webview/nv_cef_bridge 均 0；相关 Python `py_compile=0`。
 - 失败路线已修：inventory 的 files 列表型结构（.items 异常）、PE export 容器迭代、JS 首行缺 `//`、
   verify 的 set/bytes JSON 序列化；均重跑至绿。生产插件/Python 产线代码未改。
+- 收口：wow commit `45da6b3`；pytest 230 绿；preflight 5 项绿；verify-longtask PASS 9/9；
+  vault commit `a4938874`。
