@@ -2783,3 +2783,8 @@
 - 复核：首次测试遗留的 `rundll32` PID 4100 已退出；第二次测试后无新增战网进程、无新增日志。
 - 边界：未执行 `.client.dat` 末尾的 `BattleRun` 注入分支，未验证注入链。
 - 复核提醒：测试前已有 7 个战网实例（含主进程 `--exec=launch WTCG`），存在单实例转发混淆；后续若要实测，先结束/标记旧实例再复测。当前 `current.md` 的下一步改为 `BattleRun` 分支离线复核，不结束现有进程、不做真实注入。
+
+## 2026-12-14 00:0x 第十九轮：BattleRun 分支离线复核
+- 产物：`docs/sio_combat/battlerun_chain_review.{json,md}`；工具 `.longtask/tmp/sio_battlerun_chain_review.py`。
+- 结论：`CreateProcessW(flags=0x404) → load-dl → initialize → ResumeThread` 63/63 项 PASS。
+- 边界：本轮只做静态证据对照，未执行 `BattleRun`，未注入，未结束任何现有进程。
