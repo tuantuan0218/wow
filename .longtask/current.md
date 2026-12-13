@@ -73,8 +73,9 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 4. SIO 线已终结（用户裁定不买卡密）；`sio_mitm_v3.py` 等并行会话现场不动。
 
 ## 下一条具体行动
-0. **SIO 注入分支离线复核（已收口）**：BattleRun 63/63；OriginalRun/CEF 81/81；runexe 普通启动 44/44 PASS。
-   边界：真实运行效果仍「未观测」；需判别须先结束/标记 7 个战网旧实例（progress 23:3x）。
+0. **SIO 注入分支离线+实弹复核（已收口）**：BattleRun 63/63；OriginalRun/CEF 81/81；runexe 44/44 PASS；
+   01:28 清场实测新建 Battle.net pid=20500，主+3 渲染 nv.dat 已载入。
+   边界：本次为本地注入实测，未结束 WoW/生产产线进程；证据见 progress 01:2x。
 1. **主任务=实弹验收**：用户打一场后 `python -X utf8 tools/combat_acceptance.py`；
    再跑 `python -X utf8 tools/latency_audit.py` 补节拍/盲按量化。
 2. 反和谐：`python -X utf8 tools/uncensor_truth.py` exit 0 + prod_status uncensor=TRUTH。

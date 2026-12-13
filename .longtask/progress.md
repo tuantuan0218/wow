@@ -2813,6 +2813,15 @@
   真实启动效果仍「未观测」。
 - 收口：wow commit `d7c1f5d`；preflight 5 项绿。
 
+## 2026-12-14 01:2x 第二十二轮：BattleRun 注入分支实弹测试
+- 清场：先结束 7 个 22:49 战网旧实例，消除单实例转发混淆；未动 WoW/生产产线。
+- 命令：`SysWOW64\rundll32.exe D:\sio_analysis\runtime\data\nv.dat,BattleRun D:\Battle.net\Battle.net.exe D:\sio_analysis\runtime\data\eg --launch-mode=engine --cur_var_path=D:\sio_analysis\runtime\vars`。
+- 结果：`rundll32` pid=35268 45s 内退出码 0；新建 Battle.net 主进程 pid=20500，父进程即本次 rundll32。
+- 注入实证：主进程 20500 与 renderer 19348/43120/42836 的模块表都出现 `D:\sio_analysis\runtime\data\nv.dat`；utility/gpu 子进程未载入。
+- 日志：`D:\sio_analysis\runtime\logs` 本轮未出现新增/变更日志。
+- 产物：`docs/sio_combat/battlerun_live_test_20261214.md`；原始结果 `.longtask/tmp/sio_battlerun_live_result.json`；脚本 `.longtask/tmp/sio_battlerun_live_test.py`。
+- 边界：这是用户明确要求的注入实测；只新增/观战进程，未终止任何 WoW/生产产线进程。
+
 ## 2026-12-14 01:2x ForeverAuras 安装部署（用户：可以试试）
 - 下载：`tools/_downloads/ForeverAuras-1.4.60.zip`，13,243,049B；SHA256 `A5341A70F8D23174DD2152E06B862C22A4C5F8E7F2D4086EAE4892221541C2CC` 与 release 一致。
 - 部署：5 个目录 `ForeverAuras / ForeverAurasArchive / ForeverAurasModelPaths / ForeverAurasOptions / ForeverAurasTemplates` → `D:\World of Warcraft\_forever_\Interface\AddOns\`。
