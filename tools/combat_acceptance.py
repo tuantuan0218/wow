@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """combat_acceptance.py — 战斗验收只读审计（2026-12-13）。
 给用户打完一场后一键出三判据结论（current.md 阻塞点0）：
-  C1 插队：心爆就绪（决策行 心爆0s）3s 内却按了星(9)/填(0) → FAIL
+  C1 插队：决策行 → 按 8 后 3s 内却按了星(9)/填(0)/灭([) → FAIL
   C2 [不切] 持续：聚簇后最长簇跨度>60s 或单簇≥5 条 → FAIL
   C3 <800ms 连击：段窗口内 latency_press.jsonl 相邻 gap∈(0,0.8)s 计数≠0 → FAIL
   C4 纯报告：按压/回执/拒绝/原因分类计数（不影响退出码）
@@ -30,10 +30,11 @@ RE_REJ = re.compile(r'\[拒\] (.+?) 按后 (\d+)ms 被拒（早退）：(.+)')
 RE_OK = re.compile(r'\[OK\] (.+?)(?: 已上账| 回执| 账已建立)')
 RE_GATE = re.compile(r'插件无技能可打 ([\d.]+)s')
 RE_GATE_KEY = re.compile(r'→ 按 (\S+)')
+RE_DECIDE = re.compile(r'→ 按 (\S)')  # 决策目标键（单字符，剥掉「（优先于…）」尾注）
 RE_Q = re.compile(r'\[\?\] ')
 RE_PRE = re.compile(r'\[PRE\]')
 RE_BUQIE = re.compile(r'\[不切\]')
-RE_MB = re.compile(r'心爆(\d+)s')
+RE_MB = re.compile(r'心爆(\d+)s')  # noqa: 旧 C1 锚（四舍五入显示，不可做判据，见 C1 注释）
 
 
 def to_sec(line):
@@ -79,13 +80,13 @@ def parse_lines(lines):
         'decisions': [],    # 决策行 (sec, mb_cd_sec)
         'ts': [],           # 全部带时间戳行（求窗口）
     }
-    for ln in lines:
+    for pos, ln in enumerate(lines):
         sec = to_sec(ln)
         if sec is not None:
             ev['ts'].append(sec)
         m = RE_PRESS.search(ln)
         if m:
-            ev['presses'].append((sec, m.group(2), m.group(3)))
+            ev['presses'].append((sec, m.group(2), m.group(3), pos))
             continue
         m = RE_REJ.search(ln)
         if m:
@@ -100,11 +101,12 @@ def parse_lines(lines):
         if RE_BUQIE.search(ln):
             ev['buqie'].append(sec)
             continue
-        # 决策行：心爆Xs … → 按 Y（如「✓ 心爆6s/灭15s … → 按 9」「插件无技能可打 2.6s → 按 0」）
-        if RE_GATE_KEY.search(ln):
-            mb = RE_MB.search(ln)
-            if sec is not None and mb:
-                ev['decisions'].append((sec, int(mb.group(1))))
+        # 决策行：不变量=决策目标与实际按键不一致；形如「… → 按 8」（震爆成品 CD=0
+        # … → 按 8（优先于星辰/鞭子）、「插件点名 心灵震爆(8092) → 按 8」等）。
+        # 注意：心爆{:.0f}s 是四舍五入显示（0.4s 也打 0s），不可做判据锚。
+        kmd = RE_DECIDE.search(ln)
+        if kmd and sec is not None:
+            ev['decisions'].append((sec, kmd.group(1), pos))
             continue
         if RE_PRE.search(ln):
             ev['pres'].append(sec)
@@ -114,15 +116,16 @@ def parse_lines(lines):
 
 # ── C1 插队 ──
 def check_c1(presses, decisions):
-    """心爆就绪（决策行 心爆0s）后 3s 内按了 9/0 → 命中清单。"""
+    """决策行 → 按 8 后 3s 内却按了星(9)/填(0)/灭([) → 命中清单。"""
     hits = []
-    for psec, key, name in presses:
-        if key not in ('9', '0'):
+    for psec, key, name, ppos in presses:
+        if key not in ('9', '0', '['):
             continue
-        cands = [(dsec, cd) for dsec, cd in decisions
-                 if psec is not None and dsec is not None
-                 and 0 <= psec - dsec <= 3.0]
-        if cands and cands[-1][1] == 0:
+        # 只看按压行之前（按文件序）的决策，且限定 3s 时间窗
+        cands = [d for d in decisions
+                 if d[0] is not None and d[2] < ppos
+                 and 0 <= psec - d[0] <= 3.0]
+        if cands and cands[-1][1] == '8':
             hits.append((psec, key, name, cands[-1][0]))
     return hits
 
@@ -196,6 +199,8 @@ def run(lines, walls_all, day0=None):
     c2_info, c2_fail = check_c2(ev['buqie'])
     n_walls, spam_gaps = check_c3(walls_all, ev['ts'], day0)
     c3_fail = len(spam_gaps) != 0
+    # log 窗口有按压但 jsonl 压墙钟记录为 0 → C3 判数据不足（不同代），不 PASS
+    c3_insufficient = (n_walls == 0)
 
     rej_cls = Counter(classify_rej(why) for _, _, why in ev['rejs'])
     results = {
@@ -203,9 +208,16 @@ def run(lines, walls_all, day0=None):
         'c1_hits': c1_hits, 'c1_fail': bool(c1_hits),
         'c2_info': c2_info, 'c2_fail': c2_fail,
         'n_walls': n_walls, 'spam_gaps': spam_gaps, 'c3_fail': c3_fail,
-        'rej_cls': rej_cls,
+        'c3_insufficient': c3_insufficient, 'rej_cls': rej_cls,
     }
-    exit_code = 1 if (c1_hits or c2_fail or c3_fail) else 0
+    any_fail = bool(c1_hits) or c2_fail or c3_fail
+    any_insufficient = c3_insufficient
+    if any_fail:
+        exit_code = 1
+    elif any_insufficient:
+        exit_code = 2
+    else:
+        exit_code = 0
     return exit_code, results
 
 
@@ -217,12 +229,12 @@ def report(results):
     ev = results['ev']
     out.append(f"窗口内 [PRESS] 按压 {results['n_press']} 次。")
 
-    out.append('\n=== C1 插队（心爆0s 就绪却 3s 内按星/填）===')
+    out.append('\n=== C1 插队（决策按 8 却 3s 内按了星/填/灭）===')
     if results['c1_hits']:
         for psec, key, name, dsec in results['c1_hits']:
-            out.append(f'  FAIL {fmt(psec)} 按 {key}（{name}）← 决策 {fmt(dsec)} 心爆0s')
+            out.append(f'  FAIL {fmt(psec)} 按 {key}（{name}）← 决策 {fmt(dsec)} → 按 8')
     else:
-        out.append('  PASS 无插队（心爆就绪时未按星辰/鞭子）')
+        out.append('  PASS 无插队（决策按 8 后未按星辰/填充/灭）')
 
     out.append('\n=== C2 [不切] 持续性（≤30s 聚簇）===')
     info = results['c2_info']
@@ -236,7 +248,10 @@ def report(results):
 
     out.append('\n=== C3 <800ms 连击（段窗口 latency_press.jsonl）===')
     n, spam = results['n_walls'], results['spam_gaps']
-    verdict = 'FAIL' if spam else 'PASS'
+    verdict = ('FAIL' if spam else
+               ('数据不足' if results['c3_insufficient'] else 'PASS'))
+    if results['c3_insufficient']:
+        out.append('  数据不足：窗口内 jsonl 压墙钟记录 0 条（latency_press.jsonl 与 log 时间不同代）')
     out.append(f'  {verdict} 窗口内按压 {n} 次，<800ms 连击 {len(spam)} 次')
     for g in spam[:10]:
         out.append(f'    gap={g * 1000:.0f}ms')
