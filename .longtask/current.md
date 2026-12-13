@@ -73,18 +73,14 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 4. SIO 线已终结（用户裁定不买卡密）；`sio_mitm_v3.py` 等并行会话现场不动。
 
 ## 下一条具体行动
-0. **SIO `BattleRun` 分支离线复核（已完成）**：
-   `docs/sio_combat/battlerun_chain_review.md` 63/63 PASS；产物已落盘。
-   真实运行效果仍标注「未观测」，本轮未执行 BattleRun、未注入、未结束现有进程。
-1. **下一步（可选，优先级次高）**：按同样方式复核 `OriginalRun` / CEF `nativeValue` 分支；
-   先复用 `sio_injection_verify.py` 与 `nv_nativevalue_trace.md`，再把结论写回报告。
-2. 用户打一场后：`python -X utf8 tools/combat_acceptance.py`（三判据自动出结论，exit 0=PASS）；
+0. **SIO `OriginalRun` / CEF `nativeValue` 分支离线复核（已完成）**：
+   `docs/sio_combat/originalrun_cef_chain_review.md` 81/81 PASS；产物已落盘。
+1. **下一步（可选，优先级次高）**：复核 `runexe` 主体与普通启动函数，确认其是普通启动且无注入边；
+   真实运行效果仍标注「未观测」。
+2. 用户打一场后：`python -X utf8 tools/combat_acceptance.py`；
    再跑 `python -X utf8 tools/latency_audit.py` 补节拍/盲按量化。
-3. 反和谐：用户确认画面后**无需** `--confirm`（watcher 已退役）；
-   判据=`python -X utf8 tools/uncensor_truth.py` exit 0 + prod_status uncensor=TRUTH。
-4. 若再启游戏：一律 `python -X utf8 tools/launch_uncensor_suspended.py`
-   → `python -X utf8 tools/_drive_login.py <pid>`（现可 8-9s 进世界）
-   → `python -X utf8 tools/deploy_prod.py cd_channel auto_rotator bp_tape buffprobe keeper dot_autopress`。
+3. 反和谐：`python -X utf8 tools/uncensor_truth.py` exit 0 + prod_status uncensor=TRUTH。
+4. 若再启游戏：`launch_uncensor_suspended.py` → `_drive_login.py <pid>` → `deploy_prod.py ...`。
 5. 收工：`prod_status` PASS + `verify-longtask` exit 0 + commit。
 
 ## 验收方法

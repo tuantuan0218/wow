@@ -2788,3 +2788,8 @@
 - 产物：`docs/sio_combat/battlerun_chain_review.{json,md}`；工具 `.longtask/tmp/sio_battlerun_chain_review.py`。
 - 结论：`CreateProcessW(flags=0x404) → load-dl → initialize → ResumeThread` 63/63 项 PASS。
 - 边界：本轮只做静态证据对照，未执行 `BattleRun`，未注入，未结束任何现有进程。
+
+## 2026-12-14 00:3x 第二十轮：OriginalRun / CEF nativeValue 分支离线复核
+- 产物：`docs/sio_combat/originalrun_cef_chain_review.{json,md}`；工具 `.longtask/tmp/sio_originalrun_cef_chain_review.py`。
+- 结论：`OriginalRun` 普通启动与 CEF `nativeValue` 分支 81/81 项 PASS。
+- 边界：本轮只做静态证据对照，未执行 `OriginalRun`，未注入，未结束任何现有进程。
