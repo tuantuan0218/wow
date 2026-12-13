@@ -1265,8 +1265,10 @@ def main():
                     log(f'  [?] {SKILL_KEY[sid][1]} 按后 {VERIFY_SEC:.0f}s 账仍缺'
                         f'（连续 {fail_streak[0]} 次）→ 1.5s 单键退避')
                     cd_floor[sid] = time.time() + 1.5  # star/病灶B: 账缺 1.5s 单键退避（防 0.5s 密集重按）
-                elif seg >= 0 and _ooc:
-                    log(f'  [·] {SKILL_KEY[sid][1]} 核对窗撞上脱战清账 → 不计失败')
+                    # ★2026-12-13：20s 全局退避只挂在「战斗中账缺」分支。
+                    #   此前它在 _ooc 分支里读战斗段累加的 fail_streak →
+                    #   嘴上打「不计失败」却仍每场战斗结束白退避 20s（12-07 想消灭的假阳性回流）。
+                    #   注意账缺≠链路坏（抵抗/驱散会虚挂 18s），故保留连续计数门槛。
                     if fail_streak[0] >= FAIL_BACKOFF_AFTER:
                         backoff_until[0] = time.time() + FAIL_BACKOFF_SEC
                         fail_streak[0] = 0
@@ -1274,6 +1276,9 @@ def main():
                             '请检查：①游戏内是否开着聊天框/输入框 '
                             '②动作条第 7 条第 1 格是否真的是痛 '
                             '③游戏窗口是否有焦点')
+                elif seg >= 0 and _ooc:
+                    log(f'  [·] {SKILL_KEY[sid][1]} 核对窗撞上脱战清账 → 不计失败、不跨场携带计数')
+                    fail_streak[0] = 0
                 elif sid == 8092:
                     # ★心爆无回执分级：读通道不可用（mbcast None，/reload 后
                     #   GlobalReader 未重建）→ 静默丢弃；近 1.6s 内按过其它键

@@ -103,7 +103,6 @@ _MISS_TTL_IDLE = 60.0
 _MISS_TTL_COMBAT = 10.0
 _MISS_TTL = _MISS_TTL_IDLE      # 当前生效值（main 按战斗态切换；测试读它）
 _MISS_CACHE = {}    # key -> ts（只记 None；非 None 命中走 pbread 自身缓存）
-_MISS_CACHE = {}    # key -> ts（只记 None；非 None 命中走 pbread 自身缓存）
 
 
 # 只对这些「实测确认脱战恒 None」的键启用负缓存。其余键（PBCT/PBRDotSecs/
@@ -112,6 +111,43 @@ _MISS_CACHE = {}    # key -> ts（只记 None；非 None 命中走 pbread 自身
 # 被锁进负缓存，会让 CD 真值整段空白（比慢更糟）。
 _NEG_KEYS = frozenset({'PBRGCDLEFT', 'PBMBFAIL', 'PBUIERR',
                        'PBRMBCAST', 'PBRMBCD_LEARN'})
+LOG_PATH = os.path.join(HERE, '_prod_logs', 'cd_channel.log')
+_LOG_MAX = 20 * 1024 * 1024   # 超过 20MB 轮转（保留一份 .1，不累积）
+
+
+def _maybe_rotate_log():
+    """★2026-12-13：日志体积上限。>20MB 时把 cd_channel.log 换名为 .1
+    （覆盖旧 .1，不无限累积）。可生效的前提=本文件句柄不被长持：
+    _StdoutToLog 每次写入都 open/append/close，deploy_prod 对本组件的
+    stdout 重定向指向 console.log（见 START 表），不持有本文件。"""
+    if os.path.exists(LOG_PATH) and os.path.getsize(LOG_PATH) > _LOG_MAX:
+        os.replace(LOG_PATH, LOG_PATH + '.1')
+
+
+class _StdoutToLog:
+    """★2026-12-13：cd_channel 自持日志文件（替代 deploy stdout 重定向）。
+    每次写入 open-append-close：无长持句柄 → 轮转改名可行；写频 0.25s/拍
+    （且仅变化时打印），开关文件开销可忽略。print(..., flush=True) 原样兼容。"""
+
+    def write(self, s):
+        try:
+            with open(LOG_PATH, 'a', encoding='utf-8', errors='replace') as f:
+                f.write(s)
+            _maybe_rotate_log()
+        except OSError:
+            pass   # 磁盘/权限异常不打日志（打了也没去处），下拍再试
+
+    def flush(self):
+        pass
+
+
+def _brief(v, n=80):
+    """★2026-12-13 日志瘦身：PBAPINAMES（几 KB API 名单）/PBSLOTMAP（长
+    slot 映射串）只截断入日志。取截断而非剔除：前 80 字符保留内容指纹，
+    能判断「键是否变化/是否为 None/空串」，又不吃掉几 KB/拍。"""
+    if not isinstance(v, str) or len(v) <= n:
+        return v
+    return f'{v[:n]}…(len={len(v)})'
 
 
 def _rs(gr, key):
@@ -161,6 +197,7 @@ def main():
     last_change = time.time()
     last_refresh = 0.0
     main._last_ver = None   # ★reload 自愈 v2：PBVER 比对基线
+    sys.stdout = _StdoutToLog()   # 自持日志文件（轮转前提：句柄不长持）
     print('[cd_channel] 成品串 provider 启动（0.25s/拍；停=新建 cd_channel.stop）', flush=True)
     _prev_cb = False       # 上一拍战斗态（战斗边沿清负缓存用；纯局部变量）
     while True:
@@ -318,6 +355,11 @@ def main():
             if sig != last_sig or _cb != last_cb:
                 _raws = dict(raws); _raws['PBCT'] = pbct   # ★castts-28：公式口径自证（递减 or 恒 0）
                 _raws.update(_diag)
+                # ★2026-12-13 日志瘦身：两个巨型诊断键只截断入日志（内部
+                #   读取/变化比对仍用全量 _diag/_raws，判定逻辑不受影响）
+                _raws['PBAPINAMES'] = _brief(_raws.get('PBAPINAMES'))
+                _raws['PBSLOTMAP'] = _brief(_raws.get('PBSLOTMAP'))
+                # 轮转由 _StdoutToLog.write 内置，这里不再单点调用
                 print(f"[cd_channel {time.strftime('%H:%M:%S')}] combat={_cb} {sig}  raw={_raws}", flush=True)
                 last_sig = sig
                 last_cb = _cb

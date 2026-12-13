@@ -2608,3 +2608,22 @@
   cd_mem 龄 0.1s / buffprobe_state 龄 0.5s。
 - 交接要点：**重登/进世界前必须看窗口状态**（`computer.window({app:'World of Warcraft'})`）。
   若角色不在世界，读内存全表为空、SLOW 是果不是因。
+
+### 12-13 12:2x 接续会话：角色选择界面复发（第三轮）→ 确定性重启链恢复
+- 现象同 10:4x：buffprobe_state 停 11:13:19（=keeper 最后一条「⏸ 静默 probe_unavailable」）、
+  cd_mem 全 null 但龄 0.3s、dot_autopress read_ledger 2.5s/拍刷屏、PBVER 全「表中不存在」。
+  进程全 ALIVE，prod_status 3 项红。截图实证（tools/_prod_logs/cur_shot.png）：
+  **角色又停在角色选择界面**——这是本日第二次同类停摆，模式=「11:13 前后角色无声退回选择界面」。
+- 处置（照 current.md 行动 2，全程 ~80s）：WM_CLOSE(pid 22136, 1.1s 退出) →
+  `launch_uncensor_suspended.py`（pid=27220，pin=52032 handle 继承，写环 3.1M writes/s）→
+  `_drive_login.py 27220` **9s 进世界**（L=0x2603318c238，white=0.06）。
+- 运维坑记录：launch_uncensor_suspended.py 通过管道跑会「假超时」——pin 子进程
+  （close_fds=False）继承 stdout 管道导致 tail 等不到 EOF；实际启动已成功。以后跑它
+  用 `nohup ... > log &` 或看 `_pin_cs.log` 的 HANDLE READY 行，不要管道 tail。
+- 重启后：`deploy_prod.py` 6 组件 ALIVE；prod_status **PASS 全绿**（uncensor TRUTH，
+  pin 存在无警示）；latency_probe 新窗口 proc pid 49628（-w 7200 --pid 27220）；
+  `uncensor_truth` exit 0；pbread PBVER=ceil-cd-2 / PBRVER=v10.9-succt2 / PBRWhy=脱战。
+- 上会话遗留未提交改动（4 文件+2 新测试，pytest 201 绿）一并验收提交：
+  buffprobe L=None 守卫、cd_channel 自持日志+20MB 轮转+PBAPINAMES/PBSLOTMAP 瘦身、
+  deploy_prod stdout→console.log、dot_autopress 20s 退避移回战斗中账缺分支。
+- 未完成（需用户）：战斗实弹验收、反和谐视觉确认（角色已在世界，等用户拉怪）。

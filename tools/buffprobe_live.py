@@ -276,7 +276,15 @@ def main():
                 pid = cur
                 gr = GlobalReader(pid)
                 last_gt = None
-                log(f'GlobalReader attached pid={pid} L={hex(gr.L) if gr.L else None}')
+                # ★2026-12-13：L=None 守卫（同 cd_channel main 的处理）——
+                #   登录竞速期 GlobalReader 可能建在 L=None 上，poll_once 会
+                #   抛 TypeError 且 fail_streak 永久累计刷屏。不缓存这个
+                #   reader，下一拍重新 attach，恢复后自愈。
+                if not gr.L:
+                    log(f'GlobalReader pid={pid} L=None → 丢弃，下拍重 attach')
+                    gr = None
+                    time.sleep(POLL)
+                    continue
                 # ★2026-12-03 诊断：首建后立刻试读 BPState，区分「建时就读不到」
                 try:
                     _probe = gr.read_string('BPState')

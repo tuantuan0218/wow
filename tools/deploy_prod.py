@@ -31,8 +31,11 @@ LOGS = {
                      r'D:\tdsh\wow\tools\_prod_logs\uncensor.err.log'],
 }
 START = {
+    # ★2026-12-13：stdout 改指 console.log——cd_channel 现在自己写
+    #   cd_channel.log（_StdoutToLog，每次写 open/close，才能做 20MB 轮转）；
+    #   若这里仍重定向到 cd_channel.log，继承句柄会把轮转改名卡死。
     'cd_channel':   (['-X', 'utf8', '-u', r'D:\tdsh\wow\tools\cd_channel.py'],
-                     r'D:\tdsh\wow\tools\_prod_logs\cd_channel.log', r'D:\tdsh\wow\tools\_prod_logs\cd_channel.err.log'),
+                     r'D:\tdsh\wow\tools\_prod_logs\cd_channel.console.log', r'D:\tdsh\wow\tools\_prod_logs\cd_channel.err.log'),
     'auto_rotator': (['-X', 'utf8', '-u', r'D:\tdsh\wow\tools\auto_rotator.py'],
                      r'D:\tdsh\wow\tools\_prod_logs\auto_rotator.log', r'D:\tdsh\wow\tools\_prod_logs\auto_rotator.err.log'),
     'bp_tape':      (['-X', 'utf8', '-u', r'D:\tdsh\wow\tools\bp_tape.py'],
