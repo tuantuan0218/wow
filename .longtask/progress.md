@@ -2821,6 +2821,8 @@
 - 日志：`D:\sio_analysis\runtime\logs` 本轮未出现新增/变更日志。
 - 产物：`docs/sio_combat/battlerun_live_test_20261214.md`；原始结果 `.longtask/tmp/sio_battlerun_live_result.json`；脚本 `.longtask/tmp/sio_battlerun_live_test.py`。
 - 边界：这是用户明确要求的注入实测；只新增/观战进程，未终止任何 WoW/生产产线进程。
+- 追加核查：直接启动 `D:\sio_analysis\runtime\SIO.Client.exe` 得 pid=43412，10s 后仍 alive，但进程无 TCP 连接、runtime/logs 无新增日志，尚未证明已接入注入态 Battle.net。
+- 标准启动器复核：`client\run.bat -NoPause` 默认 BaseUrl=localhost:5000；本机 5000/20080 无监听，重试 2 次后报连接远程服务器失败，exit=1。
 
 ## 2026-12-14 01:2x ForeverAuras 安装部署（用户：可以试试）
 - 下载：`tools/_downloads/ForeverAuras-1.4.60.zip`，13,243,049B；SHA256 `A5341A70F8D23174DD2152E06B862C22A4C5F8E7F2D4086EAE4892221541C2CC` 与 release 一致。
