@@ -92,7 +92,10 @@ def probe_combat():
     except Exception:
         return None
 
-_MISS_TTL = 3.0     # 缺失键负缓存：None 结果 3s 内不再全表走查
+_MISS_TTL = 60.0    # 缺失键负缓存窗口（秒）。★实测：每个缺键单读 2.1-2.4s，
+                    #   5 键合计 ~11s > 3s TTL → 每拍全部重走查（cd_mem 龄仍涨到
+                    #   10s+）。TTL 必须显著长于单拍耗时；战斗边沿/重建句柄时清空，
+                    #   保证开战首拍立即重读（见 main 内 _MISS_CACHE.clear()）。
 _MISS_CACHE = {}    # key -> ts（只记 None；非 None 命中走 pbread 自身缓存）
 
 
@@ -100,10 +103,10 @@ def _rs(gr, key):
     """read_string + 缺失键负缓存。
 
     脱战实测（2026-12-13 pid 37192）：PBRGCDLEFT/PBMBFAIL/PBUIERR/PBRMBCAST/
-    PBRMBCD_LEARN 等缺失键单读 ~2.2s（miss→全表走查），5 键合计 11s+，
-    cd_channel 拍被拖到 ~20s → cd_mem 超 dot_autopress 15s 新鲜门 →
-    全链回退 pbread 慢路径（SLOW-decomp 20s 根因）。None 3s 负缓存后
-    平均开销 ~0.7s/拍；键从无到有最多延迟一个 TTL。"""
+    PBRMBCD_LEARN 五键每次都是 None 且单读 2.1-2.4s（miss→全表走查），
+    合计 11s+ → cd_channel 拍 20s → cd_mem 超 dot_autopress 新鲜门 →
+    全链回退 pbread 慢路径（SLOW-decomp 20s 根因）。None 负缓存 60s 后
+    脱战每拍 ~0.6s；键从无到有最多延迟一个 TTL（战斗边沿清缓存兜住）。"""
     now = time.time()
     if _MISS_CACHE.get(key, 0) and now - _MISS_CACHE[key] < _MISS_TTL:
         return None
@@ -139,7 +142,7 @@ def main():
     last_change = time.time()
     last_refresh = 0.0
     main._last_ver = None   # ★reload 自愈 v2：PBVER 比对基线
-    print('[cd_channel] 成品串 provider 启动（0.25s/拍；停=新建 cd_channel.stop）', flush=True)
+    _prev_cb = False       # 上一拍战斗态（战斗边沿清负缓存用；纯局部变量）
     while True:
         if os.path.exists(STOP):
             print('[cd_channel] stop 文件在 → 退出', flush=True)
@@ -157,6 +160,7 @@ def main():
                     continue
                 main._fails = 0
                 gr = GlobalReader(pid)
+                _MISS_CACHE.clear()   # ★句柄重建（/reload、换进程）→ 负缓存作废
                 print(f'[cd_channel] attach pid={pid} L={gr.L:#x}' if gr.L else f'[cd_channel] attach pid={pid} L=None', flush=True)
                 if not gr.L:
                     gr = None
@@ -216,6 +220,12 @@ def main():
                     cb = False
                 else:
                     cb = True   # 尾迹保持
+            # ★2026-12-13：战斗边沿 False→True 清缺失键负缓存——开战首拍立即
+            #   重读（诊断键 PBRMBCAST/PBMBFAIL/PBUIERR/PBRGCDLEFT 战斗中才出现），
+            #   不把脱战期间的 60s 负缓存带进战斗。
+            if cb and not _prev_cb:
+                _MISS_CACHE.clear()
+            _prev_cb = cb
             # ★castts-31 诊断通道：心爆失败/客户端报错/OOC 真 CD/施法回执。
             #   变化即随 sig 打印（一场战斗即可拿到 MB 落空的具体拒绝原因）。
             # ★castts-34 诊断键 nil 防卡：reload 瞬间读到 nil 会被 _cache 锁死

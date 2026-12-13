@@ -2533,3 +2533,18 @@
   dot_autopress），prod_status PASS；latency_probe pid=9876（-w 7200 --pid 37192）。
   插件 `PBVER=ceil-cd-2` / `PBRVER=v10.9-succt2`。
 - 未完成（需用户）：战斗实弹验收（当前累计按 0 次，脱战）、反和谐画面视觉确认。
+
+### 12-13 09:2x 补丁：负缓存 TTL 3s→60s + 战斗边沿/句柄重建清缓存（3s 方案实测失败）
+- 失败实证：3s TTL 下 cd_mem 龄仍涨到 10.1s → prod_status 红。逐键计时 3 轮
+  （pid=37192 脱战）：PBRGCDLEFT 2.12/2.25/2.21、PBMBFAIL 2.29/2.24/2.36、
+  PBUIERR 2.26/2.31/2.31、PBRMBCAST 2.10/2.21/2.21、PBRMBCD_LEARN 2.21/2.23/2.21
+  ——每拍耗时（~11s）远超 3s TTL，缓存必然全过期重新走查。
+- 定案：`_MISS_TTL=60.0`；两处 `_MISS_CACHE.clear()`——①战斗边沿 cb False→True
+  （`_prev_cb` 局部变量，main 内初始化 False，否则首次循环 NameError 会被 except
+  吞成无限重建句柄）；②`gr = GlobalReader(pid)` 之后（/reload、换进程）。
+  保证「脱战零走查、开战首拍立即重读」。
+- 验证：deploy 后 cd_mem 龄 18 点采样全 ≤0.73s（max 0.73s）；
+  cd_channel.err.log 仍 0B（无 NameError）；prod_status PASS 全绿。
+- 新测试 `tests/test_cd_channel_miss_cache.py`（5 例）：TTL 内不重复走查 /
+  非 None 不进负缓存 / TTL 到期重读 / 键转有值时清负条目 / TTL≥30s 守卫。
+  pytest 192 绿 + preflight 6 绿。

@@ -17,10 +17,13 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   （只烤 `L_slots_main_vm=["0x7eef978"]`，与 pbread 三重验证同源；其余 RVA 全 null，
   明示「arm/call/run 禁用」，防止误用未派生锚点）。修后进世界检测 **8-9s** 成功。
 - **12-13 修②：cd_channel 缺失键负缓存（SLOW 20s 根因）**
-  脱战实测 5 个缺失键单读 ~2.2s（None→全表走查）：PBRGCDLEFT/PBMBFAIL/PBUIERR/
-  PBRMBCAST/PBRMBCD_LEARN，合计 11s+ → 一拍 20s → `cd_mem.json` 超 dot_autopress
-  15s/8s 新鲜门 → 全链回退 pbread 慢路径（`[SLOW-decomp] 总 20s`）。
-  加 `_rs/_rn`（None 3s TTL 负缓存，命中即清）；修后 cd_mem 龄 **<2s**，SLOW 消失。
+  脱战实测 5 个缺失键**每次**单读 2.1-2.4s（None→全表走查）：PBRGCDLEFT/
+  PBMBFAIL/PBUIERR/PBRMBCAST/PBRMBCD_LEARN，合计 ~11s → 一拍 20s →
+  `cd_mem.json` 超 dot_autopress 15s/8s 新鲜门 → 全链回退 pbread 慢路径。
+  加 `_rs/_rn` 负缓存；★3s TTL 实测失败（单拍 11s > TTL，每拍全部重新走查，
+  cd_mem 龄仍 10.1s）→ 定案 **60s TTL** + 两处 `_MISS_CACHE.clear()`
+  （战斗边沿 False→True、`GlobalReader` 重建）。修后 18 点采样 cd_mem 龄
+  全 ≤0.73s；新测试 `tests/test_cd_channel_miss_cache.py` 5 例锁住语义。
 - **12-13 修③：反和谐监控口径（永久红根因）**
   `prod_status` 旧口径查 `uncensor_watch.py` 进程 + `uncensor_state.json`；但本机对
   .NET pin 的 OpenProcess 被拦（err=5），watcher 无 `--handle` 模式已不可用，现行链
