@@ -2486,3 +2486,50 @@
 - 明确排除：本地 SN/token 常见派生/HMAC/AES/HKDF 盲猜；假 auth 响应字段单独增删。
 - 当前结论：本机无法用 SN+本地材料重建有效授权 token；假 auth 字段形态也不是卡点。缺失的是有效授权凭证。
 - 新会话勿重复上述两类实验；若获得有效卡，先保存真实 auth 响应完整 JSON。
+
+## 2026-12-13 07:2x-09:4x 开服三修：_drive_login 误判 / cd_channel 慢读 / 反和谐监控口径
+- 现场恢复：verify FAIL 两项（current.md 121 行、sio_mitm_v3.py 脏树属并行会话）；
+  prod_status 7 组件全 DEAD（日志龄 9h），无 Wow、无 pin。
+- **① _drive_login 把客户端驱到退出（08:03 复现，根因实锤）**
+  07:28 拉起 pid=36336 后 `_drive_login` 连报 `L=无` 37s；General.log
+  07:29:51 `GameUI::Shutdown invalidated load generation isClosingClient=true`
+  = 正常退出链（无 crash 报告），即盲驱 Enter/Esc 打进了世界内的 UI。
+  根因：`tools/build_anchors.json` 无 `1.60.1.71346` 条目 → `flash_tap.find_L()`
+  返回 None（`_anchors()` 空表）→ in_world() 恒 False。
+  修：补 71346 条目，只烤 `L_slots_main_vm=["0x7eef978"]`（pbread 三重验证同源），
+  其余 RVA 全 null + status 注明「arm/call/run 禁用」。备份
+  `tools/_bak/build_anchors.json.bak-20261213-pre71346`。
+  验证：08:03 拉起 pid=37192 → `[OK] 进世界 L=0x29517002218 t=9s white=0.00`。
+  ★编辑坑：JSON 尾块手改两次产生多余 `}`/缺分隔符，靠 `jq .` 立即抓到并修好。
+- **② cd_channel 缺失键负缓存（SLOW 20s → <2s）**
+  逐键计时（pid=37192 脱战）：PBRGCDLEFT 2.135s / PBMBFAIL 2.259s /
+  PBUIERR 2.199s / PBRMBCAST 2.309s / PBRMBCD_LEARN 2.149s（None→全表走查），
+  其余键 0.06-0.6s。五键合计 11s+ → cd_channel 一拍 ~20s → `cd_mem.json`
+  超 dot_autopress 15s/8s 新鲜门 → 回退 pbread 慢路径（`[SLOW-decomp] 总 19.8-21.5s`）。
+  修：`_rs/_rn`（None 结果 3s TTL 负缓存，非 None 立即清），覆盖 CD_STRS/
+  PBRDotSecs/PBCT/PBRGCDLEFT/diag 五键/PBRMBCAST/PBRMBCD_LEARN/raw_dotsecs。
+  备份 `tools/_bak/cd_channel.py.bak-20261213-pre-misscache`。
+  验证：deploy 后 cd_mem 龄 1.6-1.9s 持续；dot_autopress `[SLOW]` 停止。
+- **③ 反和谐监控口径（旧口径永久红）**
+  旧 prod_status 查 `uncensor_watch.py` 进程 + `uncensor_state.json`；本机对 .NET pin
+  的 OpenProcess 被拦（err=5）→ watcher 无 `--handle` 模式已不可用；现行链
+  `launch_uncensor_suspended.py` 句柄继承，不经 watcher → 既无进程也无 state →
+  「内存明明 0」仍报 DEAD/红。
+  修：新增 `tools/uncensor_truth.py`（现场只读：byte=0 + svc 0x08/0x50='0' +
+  三元组 12B 全 0 = 绿；svc name 必须 overrideArchive，否则判不可判）；prod_status
+  uncensor 行改 TRUTH/HARMED/N/A，无游戏不判红。备份
+  `tools/_bak/prod_status.py.bak-20261213-pre-unctruth`。
+  验证：pid=37192 `{'ok': True, 'byte': 0, 'slots': ['0','0'], 'triple_zero': True}`；
+  红态判据（byte=1 / slot='1' / 三元组非零）合成数据全 False；prod_status PASS 全绿，
+  uncensor 行显示 `TRUTH ok · 反和谐存在（pid=37192 byte=0 slots=0）`。
+- **启动链实证**：08:03:20 CREATE_SUSPENDED → HANDLE READY 08:03:20.161 →
+  resume .182（+21ms）→ +10s writes 2.9M → truth 全 0；pin 15min 窗口
+  09:03:24 自关（`respawn skipped: gen limit reached (0)`），之后内存真值仍 0，
+  `_uncensor_check.py 37192` exit 0。
+- **两处健壮性事实**：①窗口标题是中文「魔兽世界」，computer 工具按 app 匹配不到，
+  用 Win32 EnumWindows 按 pid 取 hwnd（97257868）；②最小化窗口 rect=-32000，
+  需 ShowWindow(SW_RESTORE) 再截图；屏幕 DC BitBlt 抓图是水平镜像，读图前 mirror。
+- 产线：deploy 6 组件 ALIVE（buffprobe/bp_tape/cd_channel/auto_rotator/keeper/
+  dot_autopress），prod_status PASS；latency_probe pid=9876（-w 7200 --pid 37192）。
+  插件 `PBVER=ceil-cd-2` / `PBRVER=v10.9-succt2`。
+- 未完成（需用户）：战斗实弹验收（当前累计按 0 次，脱战）、反和谐画面视觉确认。

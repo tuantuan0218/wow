@@ -52,7 +52,9 @@ PROCS = {
     'dot_autopress': ('dot_autopress.py',  'dot_autopress',  None,                   None),
     # ★2026-12-08 22:xx：反和谐链路此前完全不在监控里 → 死了只能等用户肉眼
     #   发现「怎么又掉了」（21:12 裸启实锤）。uncensor_watch 每拍落 uncensor_state.json。
-    'uncensor':      ('uncensor_watch.py', 'uncensor',      'uncensor_state.json',  'ts'),
+    # ★2026-12-13 判定口径改：不再查 watcher 进程/state（本机 watcher 已不可用，
+    #   现行链=launch_uncensor_suspended 句柄继承）→ 真值见 uncensor_truth.read()。
+    'uncensor':      (None,                'uncensor',      None,                   None),
 }
 
 
@@ -142,7 +144,7 @@ def main():
     rows = []
     for comp in want:
         script, pfx, art, key = PROCS[comp]
-        hits = [pid for pid, cl in pys.items() if script in cl]
+        hits = [pid for pid, cl in pys.items() if script and script in cl]
         logp = os.path.join(LOGS, pfx + '.log')
         errp = os.path.join(LOGS, pfx + '.err.log')
         lage = _age(logp)
@@ -164,7 +166,8 @@ def main():
     print(f'{"组件":<15}{"进程":<6}{"CPU/3s":>8}{"日志龄":>8}{"err":>6}  产物龄   判定')
     for r in rows:
         flags = []
-        if not r['pids']:
+        # ★2026-12-13 uncensor 无常驻进程（句柄继承 pin 随游戏生灭）→ 不按 DEAD 判
+        if not r['pids'] and r['comp'] != 'uncensor':
             flags.append('DEAD')
         if r['new_err']:
             flags.append(f'新错误 {r["esz"]}B')
@@ -176,19 +179,26 @@ def main():
         # ★反和谐专项：状态产物新鲜 ≠ 画面正常。真值要看 byte/slots/screen_ok。
         #   （下面用 r['comp']——本循环变量名是 r，写成 comp 会拿上一轮残值/NameError）
         if r['comp'] == 'uncensor':
-            st = _load_json(os.path.join(HERE, r['art']))
-            if st:
-                uflag = None
+            # ★2026-12-13：真值现场读内存（watcher 已退役，见 uncensor_truth 头注）。
+            #   无游戏 = 无从判定（维护期本就没游戏，pin 自然不在）→ 不算红。
+            try:
+                import uncensor_truth as _ut
+                st = _ut.read()
+            except Exception:
+                st = None
+            if st is None:
+                notes_unc = '反和谐：无游戏或偏移不可判（不算红）'
+                r['utruth'] = None
+            else:
+                r['utruth'] = bool(st.get('ok'))
+                notes_unc = (f'反和谐存在（pid={st["pid"]} byte=0 slots=0）'
+                             if st.get('ok') else None)
                 if not st.get('ok'):
-                    uflag = f'内存已和谐 byte={st.get("byte")} slots={st.get("slots")}'
-                elif st.get('screen_ok') is False:
-                    uflag = '⚠ 内存0但本局启动期无人守→画面仍和谐(需重登)'
-                elif not st.get('pin_ok') and st.get('phase') == 'running':
-                    uflag = 'pin 未在守（写环断了）'
-                if uflag:
-                    flags.append(uflag)
+                    flags.append(f'内存已和谐 byte={st.get("byte")} slots={st.get("slots")}')
                     bad += 1
         notes = []
+        if r['comp'] == 'uncensor' and notes_unc:
+            notes.append(notes_unc)
         # ★CPU 增量在轻量轮询进程上天然失真（0.25s/拍、0.05s/拍的空闲循环 3s 内可低于
         #   一个调度 tick）→ CPU 永远不是红项；CPU 读 0 但产物新鲜 = 活着的静默循环，备注即可。
         if r['pids'] and r['cpu'] < 0.005 and r['art'] and r['aage'] is not None \
@@ -201,7 +211,12 @@ def main():
         verdict = ' | '.join(flags) if flags else 'ok'
         if notes:
             verdict += ' · ' + '；'.join(notes)
-        print(f'{r["comp"]:<15}{"ALIVE" if r["pids"] else "DEAD":<6}'
+        # ★2026-12-13 uncensor 真值存在时显示 TRUTH（它本来就没常驻进程，DEAD 会误导）
+        if r['comp'] == 'uncensor':
+            _pstat = {True: 'TRUTH', False: 'HARMED'}.get(r.get('utruth'), 'N/A')
+        else:
+            _pstat = 'ALIVE' if r['pids'] else 'DEAD'
+        print(f'{r["comp"]:<15}{_pstat:<6}'
               f'{(f"{r[chr(99) + chr(112) + chr(117)]:.2f}s" if r["pids"] else "-"):>8}'
               f'{(f"{r[chr(108) + chr(97) + chr(103) + chr(101)]:.0f}s" if r["lage"] is not None else "-"):>8}'
               f'{str(r["esz"]) + "B":>6}'

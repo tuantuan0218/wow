@@ -1,120 +1,84 @@
-# 当前长程任务：71309 产线自动循环（CD 真值 → 施法决策 → 零空按）
+# 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v3.3，2026-12-11 02:0x：GCD 尾巴预按已部署，单实例 pid=19548，等下一场实弹验收）。
-> 单活节=本文件全部；历史见 `.longtask/archive/` 与 progress.md——旧节指令一概作废。
-> 专项文档：反和谐最新证据见 progress.md「2026-12-13 06:5x 反和谐根因定案+修复」。
+> 快照式 current.md（v4.0，2026-12-13 09:3x：开服首日三处结构性缺陷已修，等实弹）。
+> 单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
+> 专项：反和谐证据见 progress.md「2026-12-13 06:5x」+ 本文件「12-13 09:1x」。
 
 ## 最终目标
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-11 02:0x：GCD 尾巴预按已部署；盲按率与预按效果待下场实弹）
-- **GCD 尾巴预按（用户定案：GCD 结束前就应按键，翻页延迟藏进 GCD）**：
-  dot_autopress 新增 `PREQUEUE_WINDOW=0.30`；本地 GCD 闸到最后 0.30s 内
-  放行一次（`prequeue_open`），资格门=无个人 CD 或个人 CD 已归零
-  （`prequeue_eligible`；心爆 mb=0，星辰/灭 left=0，DoT/填充恒可）。
-  预按被拒不惩罚、不翻盲按退避、不污染 CD 下界样本；重按钉回原 GCD 到期点
-  （`prequeue_reject_floor` + `last_press` 压回），通道类拒绝保持原推闸。
-  吞键早退在成功回执分支之后（0.5s 余量），防 pending 挂满拖慢重按。
-  成功回执后新 GCD 从原到期点起算（`_gate_base`），否则下一轮预按窗整窗落进真 GCD。
-  pytest 190 绿；单实例 pid=19548；prod_status PASS 全绿。
-- **客户端今晨 9:00 更新 71309→71346**（Wow.exe FileVersion 实测），全部硬编码偏移失效
-  → pin SKIP + L=None 全链 no_game → 一键宏 18h 按 0 次。已全部重标定修复：
-- **反和谐首读竞速修复（2026-12-10 03:5x 定案）**：用户实测重登/普通冷启动仍和谐，
-  根因是 71346 的 StartupService 在出生 ~759ms 就读默认值，watcher/pin 晚于窗口。
-  新解法：`tools/launch_uncensor_suspended.py`——Wow 主线程 CREATE_SUSPENDED 创建，
-  先拉 pin 抢到 OpenProcess，再 Resume；pin 立即基址轮询并开写，不依赖挂起态
-  Toolhelp/PEB。实测 42308：resume=03:40:37.203，pin 开写=03:40:37.229（+26ms），
-  truth byte=0/slots=0/triple=0，+10s 稳定，角色面板截图见
-  `.longtask/tmp/char-panel2.png`（暗夜女性模型为原始形态，非和谐版本）。
-  pin 现带 FileVersion=1.60.1.71346 版本闸 + 立即开写 + svc 归一化锁防 NULL 竞态；
-  watcher 修 pid 复用判据（age 变小才重挂），不会再每 30s 叠链。
-- **L 锚槽（commit 39836cf 已入库）**：pbread._ANCHOR_RVAS 首位加 **0x7eef978**（71346 实测：
-  _find_l2_fast 全扫 + 主 VM 对拍 + .data 单槽回查三重验证；主 VM 对拍=BPState 活值，
-  另一候选 0x13a89e5f638 是登录 VM 已排除）。旧 71309 锚保留（q=0 自动跳过）。
-  ★工具坑两枚：①_find_l2_fast .data 段名匹配 `_s[:6]==b'.data\x00\x00'` 6v7 永假
-  → data_slots 假空（已修 `_s[:8].rstrip`）；②长扫描别前台 timeout 跑（总被 abort），
-  用 Start-Process 分离+日志重定向。
-- **痛改手动（用户 12-10 定案）**：键 5 现为**灭的翻页宏**（按了只翻页不施法——
-  今晚 5 连按无回执无拒绝实锤），痛移出自动循环：SKILL_KEY 删 589，decide() 特判
-  nxt=589 → 「痛=手动，跳过不按」（不喂 fail_streak/退避，去抖安全）；
-  REJECT_GCD_EVIDENCE_IDS 移除 589。pytest 176 绿（含新 test_pain_manual_skip）。
-  dot_autopress 已 deploy 重启（00:47:45 新 banner）。
-- **产线实证**：deploy_prod 8 组件 ALIVE + prod_status **PASS 全绿** + BPState 活值跳动。
-  01:1x 复核发现 uncensor 旧 covered=true 是 gx 假绿：本局首读 23:55:41 早于挂环
-  23:57:00；修后 state 如实 covered=false/screen_ok=false，等用户完整重登。
-- **反应太慢修复（commit 8c137ca，repo→游戏目录 sha256 一致，待重登生效）**：
-  PBRotate **v10.6-eventfreeze**——SUCCEEDED 刷 `lastSelfCastT`（1.5s GCD 冻结），
-  读条/引导 START/CHANNEL_START 起 busy，STOP/CHANNEL_STOP/FAILED/INTERRUPTED 收口，
-  6s 上限防漏事件冻死；ensureEventRegs 同步补挂 CHANNEL_*。dot_autopress 新增
-  `[不切]` 量化仪器（本地 ready 但插件点名其它技能；去抖，不改按压行为）。
-  177 tests 绿 + preflight 6 绿。部署后内存 `PBRVER=None` 证实新代码尚未加载，
-  **不得提前声称修复已生效**；重登后须读到 `PBRVER=v10.6-eventfreeze`。
-  **02:01:29 已实证生效**：新 pid=41728，动态 pbread 读到
-  `PBRVER=v10.6-eventfreeze` + BPState=True（用户/另一对话完成重启加载）。
-  buffprobe/bp_tape/cd_channel 已于 01:17:50 重启并带 pbread 主 VM 门禁。
-  02:02 首段约 13s：按键链有 `[OK] 星辰账已建立`，未见 `[不切]`，但样本太短不作终验。
-- **最终优先级修复（当前工作树，已 deploy dot_autopress）**：04:14 干净样本实锤
-  cd_channel 全场震爆=0，但插件到 04:14:33 才首次点名，星辰/鞭子提前 14s。
-  现规则 C 改为 `nxt=0 且 PBMBCD=000 → 直接按 8`，禁止星辰/鞭子插队；
-  灭/星辰首按建账不受影响，PBMBCD 不可判保持旧回退。另修心爆降频同拍泄漏。
-  180 tests 绿 + preflight 6 绿；单实例 pid=37396（CIM 仅此一个）。
-- **CD 真值推断（当前工作树，已 deploy dot_autopress）**：CD 到期后 PixelBridge
-  导出会回 998/None，旧逻辑误当「未建账」→ 星辰每周期重按插队。现用最后真实导出+
-  本地时钟推算（infer_cd_left），只有真正无历史才 bootstrap；心跳快照用 effective。
-  181 tests 绿 + preflight 6 绿；dot 单实例 pid=29148。
-- **事故记录**：①23:13 产线 8 python 组件集体死（游戏退出同时段，pm_monitor2 核身排除
-  嫌疑，死因未定——与 12-08 23:05 同型，记挂）；②SDL3 弹窗=重复启动实例失败（24244
-  本体无恙，用户已告知别再点启动）；③4 条手动 pin 链并存已清，watcher 正式接管。
+## 当前状态（2026-12-13 09:3x：游戏在线 pid=37192，产线 6 组件 ALIVE，prod_status PASS）
+- **12-13 修①：`_drive_login` 致命误判（今晨实测根因）**
+  07:28 首次拉起后 `_drive_login` 连报 `L=无` 37s 并把客户端驱到正常退出
+  （General.log 07:29:51 `GameUI::Shutdown isClosingClient=true`，非崩溃）。
+  根因：`tools/build_anchors.json` **没有 1.60.1.71346 条目** → `flash_tap.find_L()`
+  assert/空表 → 恒 None → 进世界后仍盲驱 Enter/Esc。已补 71346 条目
+  （只烤 `L_slots_main_vm=["0x7eef978"]`，与 pbread 三重验证同源；其余 RVA 全 null，
+  明示「arm/call/run 禁用」，防止误用未派生锚点）。修后进世界检测 **8-9s** 成功。
+- **12-13 修②：cd_channel 缺失键负缓存（SLOW 20s 根因）**
+  脱战实测 5 个缺失键单读 ~2.2s（None→全表走查）：PBRGCDLEFT/PBMBFAIL/PBUIERR/
+  PBRMBCAST/PBRMBCD_LEARN，合计 11s+ → 一拍 20s → `cd_mem.json` 超 dot_autopress
+  15s/8s 新鲜门 → 全链回退 pbread 慢路径（`[SLOW-decomp] 总 20s`）。
+  加 `_rs/_rn`（None 3s TTL 负缓存，命中即清）；修后 cd_mem 龄 **<2s**，SLOW 消失。
+- **12-13 修③：反和谐监控口径（永久红根因）**
+  `prod_status` 旧口径查 `uncensor_watch.py` 进程 + `uncensor_state.json`；但本机对
+  .NET pin 的 OpenProcess 被拦（err=5），watcher 无 `--handle` 模式已不可用，现行链
+  是 `launch_uncensor_suspended.py` 句柄继承 → 永不产出 → 「反和谐明明在」也永远红。
+  新增 `tools/uncensor_truth.py`（现场只读内存：byte=0 + svc 0x08/0x50='0' + 三元组 0
+  = 绿）；prod_status 进程列改 TRUTH/HARMED/N/A，无游戏不算红。
+  实测 pid=37192 byte=0/slots=0/triple_zero=True；红态判据用合成数据自测通过。
+- **今晨启动链实证**：`launch_uncensor_suspended.py` 08:03 拉起 pid=37192，
+  HANDLE READY→Resume +26ms，+10s writes 2.9M，truth 全 0；pin 15min 窗口
+  09:03:24 自然关闭（`gen limit reached`），内存真值仍 0、`_uncensor_check` exit 0。
+- **在跑的产线**：buffprobe 50560 / bp_tape 51980 / cd_channel 49816 /
+  auto_rotator 10936 / keeper 19668 / dot_autopress 46116（单实例）；
+  latency_probe 9876（-w 7200 --pid 37192）。插件实测
+  `PBVER=ceil-cd-2` / `PBRVER=v10.9-succt2` / `PBRWhy=脱战` / `PBMBCD=000`。
+- 历史关键结论（仍有效）：CD 真值=ActionButton7Cooldown 帧直读 + 施法回执账
+  （`infer_cd_left`）；DoT 真值=`PBRDotSecs` 回执账（勿用目标光环通道）；
+  键 5 = 灭翻页宏，痛已移出手动循环；pin 写集不可收窄；出生期挂 pin 必崩。
 
-## 当前阻塞点（等用户下一场战斗的双确认）
-0. **反和谐：等用户对 pid 17852 的视觉终验**：06:50 挂起冷启动（裸写环 + 句柄继承），
-  writes ~23万/s、truth 全 0。用户登录进世界看亡灵/坟包；确认反和谐后 stop 旗标+杀
-  pin/watcher 关写环（进世界后无负载）。若仍和谐 → 竞速假说证伪，转登录前后内存差分查
-  「第三处状态」，禁止再调节拍/写集。
-1. **等最终战斗确认**：PBMBCD=000 时必须先按 8，不再星辰/鞭子插队；
-   观察是否出现“震爆就绪却持续空转”（若有，插件幽灵 CD 另案）。
-2. latency_probe 新窗口已拉起（pid=37672，-w 7200 显式 --pid 41728；旧 27528 已到期/杀）
-   → 打完用分段日志跑 `latency_audit`（勿混入 12-09 03:5x 旧样本）；
-   旧 samples 已被新 probe 'w' 截断，只引用 dot_autopress.log/latency_press.jsonl 对比。
-3. 遗留观察：UIERR 归因噪声；战斗中 [?] 退避分支 bug。
-4. 拍卖行 v0.4.0 分片实测仍欠（若冻结先 `tools/wow_freeze_dump.ps1` 抓 dump）。
-5. **游戏关服维护（用户 05:1x 告知）**：验收战推迟。presser 29148 不用杀（无游戏自动 idle）；
-   开服后 CIM 确认单实例。新登录首场必然有合法 bootstrap，验收标准是
-   「同一 CD 周期内不重复首按」，勿把首场建账误判成回归。
-   ★维护期 prod_status 必然 FAIL（bp_tape/cd_channel 产物不新鲜 + uncensor byte=None）=预期红，
-   不算产线故障；开服重进世界后需转 PASS 全绿，才算结案。
-6. **SIO 线终结（用户 06:0x 裁定不买卡密）**：明文战斗 Lua 不可得（未授权 0 命中三度实证）。
-   dump 工具 sio_lua_dump.py 留库备用；替代资产=报告 10.2 行动清单（待点名）。战斗系统
-   回归 71309 自研线：等开服实弹验收 A(busy抢占)/B(DoT退避)/C(按压无回执定位)。
+## 当前阻塞点（都需用户在场/实弹，不能靠代码替代）
+0. **战斗实弹**：角色已在世界（脱战）。需要用户拉怪打一场——验收
+   「PBMBCD=000 时先按 8、星辰/鞭子不插队」「`[不切]` 不持续出现」
+   「<800ms 连击=0」。当前 dot_autopress 累计按 0 次（脱战，属正常）。
+1. **反和谐视觉终验**：pid=37192 内存真值全绿，但画面是否恢复需用户肉眼确认
+   （助手截图可拍到画面，模型/亡灵/坟包判定仍需用户一句确认）。
+2. latency 新窗口已开（pid=9876）；打完用 `latency_audit.py` 跑分段，
+   勿混入 12-09 03:5x 旧样本。
+3. 遗留观察：UIERR 归因噪声；战斗中 `[?]` 退避分支 bug；keeper 心火豁免
+   前台复现仍欠；AHDriver v0.4.0 实测仍欠。
+4. SIO 线已终结（用户裁定不买卡密）；`sio_mitm_v3.py` 等并行会话现场不动。
 
 ## 下一条具体行动
-0. 用户下一场战斗后：以 `tools/_prod_logs/dot_autopress.log`（pid=19548 段）为锚点，
-   查 [PRE]/[拒] 行与 [PRESS]/[拒] 间隔（期望 ~0.3s 内到期重按，而非 +0.9s）；
-   需要毫秒配对时跑 `python tools/latency_audit.py` 生成新分段（勿引用不存在的旧分段文件）；
-   若预按被拒/吞键占比高 → 收窄 PREQUEUE_WINDOW；若预按成功 → 观察盲按率下降。
-1. 反和谐：pid 17852 视觉确认后 `tools/uncensor.stop` + 杀 pin/watcher；
-   启动游戏一律 `python -X utf8 tools/launch_uncensor_suspended.py`（句柄继承版）。
-   本机对 .NET pin 的 OpenProcess 已被外部拦截（err=5），pin 不再自己开句柄——
-   watcher 模式（无 --handle）在本机已不可用，勿再走 uncensor_watch 拉起路线。
-2. 仍慢则按 `[不切]`/拒绝文本定位（勿盲调本地闸）；达标后 prod_status+verify 并 commit
-3. keeper 心火豁免的前台复现仍欠：挂友善目标+删心火，frd=1 下 ≤15s 补上并贴日志行。
+0. 用户打一场后：以 `tools/_prod_logs/dot_autopress.log` 新段为锚，查
+   `[PRE]/[PRESS]/[拒]/[不切]` 间隔；再跑 `python -X utf8 tools/latency_audit.py`。
+1. 反和谐：用户确认画面后**无需** `--confirm`（watcher 已退役）；
+   判据=`python -X utf8 tools/uncensor_truth.py` exit 0 + prod_status uncensor=TRUTH。
+2. 若再启游戏：一律 `python -X utf8 tools/launch_uncensor_suspended.py`
+   → `python -X utf8 tools/_drive_login.py <pid>`（现可 8-9s 进世界）
+   → `python -X utf8 tools/deploy_prod.py cd_channel auto_rotator bp_tape buffprobe keeper dot_autopress`。
+3. 收工：`prod_status` PASS + `verify-longtask` exit 0 + commit。
 
 ## 验收方法
-- 例行：pytest 190 绿 / preflight 绿 / prod_status PASS / verify-longtask exit 0
-- 插件生效：pbread `PBRVER == 'v10.7-why'`；`PBVER` 属 PixelBridge，不作本补丁验收；
-  CD 真值以 `PBMBCD/PBSTARCD/PBSWDCD` + `infer_cd_left` + SUCCEEDED/PBMBCAST 交叉
-- CD 滞后：分段 latency_audit——盲按率↓、<800ms 连击=0、无持续 `[不切]`、
-  引导 FAILED/INTERRUPTED 后 nxt 不冻结满 6s
-- 反和谐：`launch_uncensor_suspended` 日志含 HANDLE READY→Resume→pin 开写（≤100ms）；
-  `_uncensor_check` exit 0；`--confirm` 销红；同 pid 仅一条 `--gens` 链。
-  旧 LoadGameCVars 读点模型在 71346 仅作辅助，不能用于否定 759ms 首读覆盖。
-- 终验：用户体感确认「不再慢/不再空按」
+- 例行：`prod_status.py` PASS / `verify-longtask.ps1` exit 0 / pytest + preflight 绿
+- 数据通路：`cd_mem.json` 龄 <2s（>15s=慢读回退）；`[SLOW-decomp]` 不应常规出现
+- 插件生效：`PBRVER`（PBRotate）与 `PBVER`（PixelBridge）分别读，勿混
+- 反和谐：`uncensor_truth.py` exit 0（内存）+ 用户视觉确认（画面）
+- 终验：用户体感「不再慢/不再空按」
 
 ## 恢复顺序（新会话照做，勿依赖聊天记忆）
-1. `AGENTS.md` → 本文件 → `progress.md -Tail 150` → `tools\verify-longtask.ps1` →「下一条具体行动」。
+1. `AGENTS.md` → 本文件 → `progress.md -Tail 150` → `tools\verify-longtask.ps1`
+   →「下一条具体行动」。
+2. 游戏没在跑就看「当前阻塞点」是否需要用户；不要用 watcher 路线拉 pin。
 - 历史全文：`.longtask/archive/`；第二大脑交接 `02-Projects/wow-*.md`（独立 git）。
 
 ## 硬约束/铁律（违者返工）
-- 全文以 `AGENTS.md` 为准；补充：长命令 Start-Process 分离+重定向，前台只跑 ≤10s 轮询。
-- 战斗中 PBGCD 派生信号不可靠 → CD 以本地回执/拒绝文本/毫秒节拍为真值；每步 commit 并以 verify 复核。
+- 不写 C 盘；不做计划任务/启动项/服务/WMI；删除/覆盖前备份到 `tools/_bak/`。
+- 改插件两步走：repo(game_addons) → 部署 Interface\AddOns → 升版本串 → 用户手敲 /reload。
+- 客户端更新 = 全部硬编码偏移失效：pin 三 RVA + pbread 锚槽 + `.data` 偏移都要重标；
+  `build_anchors.json` 缺 build 条目 = `_drive_login` 静默盲驱（12-13 实证）。
+- 长命令 Start-Process 分离 + 重定向；前台只跑 ≤10s 短命令轮询产物。
+- 战斗中 PBGCD 派生信号不可靠 → CD 以本地回执/拒绝文本/毫秒节拍为真值。
+- 每步 commit（含失败记录）；不信交接文字，用 verify 实测复核。

@@ -92,6 +92,39 @@ def probe_combat():
     except Exception:
         return None
 
+_MISS_TTL = 3.0     # 缺失键负缓存：None 结果 3s 内不再全表走查
+_MISS_CACHE = {}    # key -> ts（只记 None；非 None 命中走 pbread 自身缓存）
+
+
+def _rs(gr, key):
+    """read_string + 缺失键负缓存。
+
+    脱战实测（2026-12-13 pid 37192）：PBRGCDLEFT/PBMBFAIL/PBUIERR/PBRMBCAST/
+    PBRMBCD_LEARN 等缺失键单读 ~2.2s（miss→全表走查），5 键合计 11s+，
+    cd_channel 拍被拖到 ~20s → cd_mem 超 dot_autopress 15s 新鲜门 →
+    全链回退 pbread 慢路径（SLOW-decomp 20s 根因）。None 3s 负缓存后
+    平均开销 ~0.7s/拍；键从无到有最多延迟一个 TTL。"""
+    now = time.time()
+    if _MISS_CACHE.get(key, 0) and now - _MISS_CACHE[key] < _MISS_TTL:
+        return None
+    v = gr.read_string(key)
+    if v is None:
+        _MISS_CACHE[key] = now
+    else:
+        _MISS_CACHE.pop(key, None)
+    return v
+
+
+def _rn(gr, key):
+    now = time.time()
+    if _MISS_CACHE.get(key, 0) and now - _MISS_CACHE[key] < _MISS_TTL:
+        return None
+    v = gr.read_number(key)
+    if v is None:
+        _MISS_CACHE[key] = now
+    else:
+        _MISS_CACHE.pop(key, None)
+    return v
 
 def main():
     if os.path.exists(STOP):
@@ -132,14 +165,14 @@ def main():
             spells = {}
             raws = {}
             for nm, key in CD_STRS.items():
-                raw = gr.read_string(key)
+                raw = _rs(gr, key)
                 raws[nm] = raw
                 left = parse_cd3(raw)
                 spells[nm] = {'left': left,
                               'ready': (left is not None and left == 0),
                               'src': key,
                               'seen': time.time()}
-            pain, plague, embrace = parse_dotsecs(gr.read_string('PBRDotSecs'))
+            pain, plague, embrace = parse_dotsecs(_rs(gr, 'PBRDotSecs'))
             spells['瘟疫'] = {'left': plague, 'ready': (plague == 0),
                              'src': 'PBRDotSecs[2:4]', 'seen': time.time()}
             spells['拥抱'] = {'left': embrace, 'ready': (embrace == 0),
@@ -149,7 +182,7 @@ def main():
             # ★2026-12-07 帧真值：ActionButton7Cooldown 直读（当前页 pos7 的
             #   真实剩余 ms，战斗中不遮罩）。PBCT v2：slot+rem 同串原子导出。
             _fr = None
-            pbct = gr.read_string('PBCT')
+            pbct = _rs(gr, 'PBCT')
             _pbct_slot = None
             _pbct = parse_pbct(pbct)
             if _pbct is not None:
@@ -159,7 +192,7 @@ def main():
                 truth[SLOT_TO_SPELL[_pbct_slot]] = {'rem_ms': _fr, 'ts': time.time()}
             # ★2026-12-12 03:3x GCD 换源：PBRGCDLEFT（PBRotate 干净帧）优先，
             #   PBGCD（PixelBridge，USCS 污染下恒 000）兜底
-            gcd_raw = gr.read_string('PBRGCDLEFT') or gr.read_string('PBGCD')
+            gcd_raw = _rs(gr, 'PBRGCDLEFT') or gr.read_string('PBGCD')
             gcd = int(gcd_raw) if gcd_raw and str(gcd_raw).isdigit() and len(str(gcd_raw)) == 3 else None
             # ★2026-12-07 战斗尾迹 5s + stale 保持：
             #   combat 来源 = UnitAffectingCombat("player")（BuffProbe L75）——
@@ -190,15 +223,15 @@ def main():
             #   → 清该键缓存重读一次（仅诊断键，高频 CD 键保持原语义）。
             _diag = {}
             for _dk in ('PBMBFAIL', 'PBUIERR', 'PBCDPROBE', 'PBAPINAMES', 'PBSLOTMAP'):
-                _v = gr.read_string(_dk)
+                _v = _rs(gr, _dk)
                 if _v is None and gr._cache.get(_dk.encode('utf-8', 'replace')):
                     del gr._cache[_dk.encode('utf-8', 'replace')]
                     _v = gr.read_string(_dk)
                 _diag[_dk] = _v
-            _mbcast = gr.read_number('PBRMBCAST')
+            _mbcast = _rn(gr, 'PBRMBCAST')
             # ★2026-12-12：心爆学习值（dot_autopress 消费；SLOW 修复配套）
             try:
-                _mblearn = float(gr.read_string('PBRMBCD_LEARN') or 0) or None
+                _mblearn = float(_rs(gr, 'PBRMBCD_LEARN') or 0) or None
             except (TypeError, ValueError):
                 _mblearn = None
             # ★2026-12-12 01:2x：决策值/原因入盘（dot_autopress 零 pbread 配套）
@@ -223,7 +256,7 @@ def main():
                    'mblearn': _mblearn if isinstance(_mblearn, (int, float)) else None,
                    'nxt': _nxt if isinstance(_nxt, (int, float)) else None,
                    'pbrwhy': _pbrwhy,
-                   'raw_dotsecs': gr.read_string('PBRDotSecs')}
+                   'raw_dotsecs': _rs(gr, 'PBRDotSecs')}
             # ★2026-12-07 真值锚合并：活锚（推算仍在 CD）优先于账本 left——
             #   账本假 0（目标切换/旧时间戳/ID 热换）被真值否决；锚自然过期
             #   （推算已到 0）后回退账本。真值是用户口径（"只看游戏真值"）。
