@@ -2471,3 +2471,12 @@
 - `verify-longtask.ps1` FAIL 1 项：git 工作区不净；脏文件为并行产线会话的
   tools/build_anchors.json（71346 L 主VM槽档案）与 tools/cd_channel.py（None键3s负缓存）。
   本轮未触碰/未提交这两文件，待其会话自行提交后再复跑 verify。
+
+## 2026-12-13 09:0x 第十四轮（v30 字段消融矩阵：16 字段单独删除，授权仍全 '-'）
+- 本地 127.0.0.1:443 MITM，未请求实时服务器。基线完整 JWT+常见授权字段簇，逐字段删除。
+- 16 变体（token/expires/limit/type/plan/data/user/license/auth/result/sn/message/msg/success/ok）
+  全部 Auth code:0，许可证 UI 全部 `-`/空；没有任何字段单独决定授权状态。
+- 结论：假 auth 字段形态不是卡点，继续扩字段无边际收益；缺失的是有效授权凭证。
+- 产物：.longtask/sio_v30_ablation_20261213.md、offline\v30_ablate_results.jsonl、
+  offline\v30_ablate_fields.json、tmp\sio_v30_ablate_run.py、tmp\sio_v30_ablate_parse.py。
+- 清理：443 无监听，linemshk hosts 移除+DNS 刷新，SIO tmp=0，mitm=0。
