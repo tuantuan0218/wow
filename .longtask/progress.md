@@ -2454,3 +2454,13 @@
 - 实验污染：旧 3 mitm 同监听 443 已清；COS/linemshk hosts 劫持已移除、DNS 刷新、443 无监听、tmp=0。
 - 主报告：.longtask/sio_uuid_verdict_20261213.md；复用脚本：sio_setting_paths.py、sio_logdec4.py、
   sio_drive_mouse.py、sio_resolve_tokens.py、sio_mitm_v3.py；探针/UIA 构建成功。
+
+## 2026-12-13 07:5x-08:4x 第十三轮（继续爆破：离线 SN/token 派生，197 万次测试零命中）
+- 目标改为纯离线：SN=8210D4CA… 与 token=f49SuWu7…（32B）配对，未向实时服务器发请求。
+- 全量 SN/KDF：28,823 唯一 key 候选，749,400 测试，0 命中；独立 .NET HMAC 正例通过、负例0。
+- AES（ECB/CBC/CFB8/CFB128/OFB/CTR）97,656 测试 0；直接 HMAC-SHA256 97,656 测试 0；
+  HKDF/SHA512/SHA384/SHA3/BLAKE2/PBKDF2-SHA512 1,025,388 测试 0。累计 1,970,100 次（含交叉覆盖）。
+- token 直接作 LUNI/CAS key 实测失败。结论：本机材料下无法恢复 token 生成关系，符合服务端 opaque 会话凭证。
+- 假阳性处理：AES 初版 `{` 过滤器产生 10,904 噪声，已归档 weak-filter-false-positives 并严格重跑为 0；
+  全量 KDF 计数器 24→26 修复后 exit 0。四份 JSON 均程序断言 hit_count=0，py_compile=0。
+- 报告：.longtask/sio_offline_token_crack_20261213.md；结果在 D:\sio_analysis\offline\。
