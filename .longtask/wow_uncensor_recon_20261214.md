@@ -34,6 +34,18 @@
 启动按区域强设回 1、1-2µs 读走、重写被剥行+清 +R);②外部补丁器内存写(自研 pin / 官方 exe)。
 插件/AddOn/FA 形态不存在,且因 Lua 沙箱+protected CVar+加载时序**不可能存在**。
 
+## 自编译复刻 B 站流程(用户:按评论区办法来,03:0x-03:2x)
+
+- 工具链:w64devkit v2.12.0(官方 sha256 `1D484240…556D5E` 校验 ✓;GitHub 直连停滞 7KB/s,经 gh-proxy.com 镜像拉完);
+  解压 SFX 用 `-y -o"dir"`(首次 `-o` 在前失败,顺序换后成功);GCC 16.2.0 + windres 2.47。
+- 源码:adavak/CNWoW_Patcher master zipball(116,724B)→ `tools/_downloads/CNWoW_Patcher-src/CNWoW_Patcher-master/`。
+- 编译坑:DSH 宿主 `TMP=D:\agents\tmp` 写受限 → gcc「Cannot create temporary file」exit 3;设 `TMPDIR/TMP/TEMP=D:\tdsh\wow\.longtask\tmp` 后全绿。
+- 产物(源码目录内):
+  - `CN-WoW Patcher.exe` 197,120B,SHA256 `6D4E91A3FDC11A57F1CCEC5EB1DC830CBE6EE115D1DAF3AEA8F867C989561B36`(自编译,比官方 157KB 大属 GCC 版本差异)
+  - `selftest.exe` 271,665B
+- selftest:首跑 15 failures 全因 TEMP 不可写;修 TEMP 后 **0 failure(s) exit 0** ✓(与上游 CI 同绿)。
+- 备件格局:自研写环(主)+ 官方预编译 v1.36.5(备 1)+ 自编译 master(备 2)。均未启动,反和谐由写环在 pid 上生效。
+
 用户需求:「有没有反和谐的 fa」→ 找国服《魔兽世界》反和谐方案/文件。本机游戏目录 `D:\World of Warcraft\_forever_`(无限服)。
 
 ## 结论:有,GitHub 开源,2026-12 仍活跃
