@@ -16,6 +16,8 @@
             SS=机密
     痛/瘟疫/拥抱为 secretAura native 绘制（showAlways 恒显）→ 脱战恒 TT 属正常；
     心爆=spell CD trigger → 脱战 CD 就绪=00，战斗中明文性待实测
+    fa-bridge-4：战斗中 st.show 可能变机密值 → pcall+isSecret 先验后比，
+    机密导出 SS（绝不冒充 TT/00）；FASTAT sec= 已修复计数。
     FADOTSECS vs PBRDotSecs 差异 → FA 眼睛 vs 回执账的校正线索
 """
 import argparse

@@ -22,7 +22,7 @@ cd_channel / auto_rotator / dot_autopress（外部产线）
 
 | 全局名 | 类型 | 含义 |
 |---|---|---|
-| FAVER | string | 桥版本探针（fa-bridge-3） |
+| FAVER | string | 桥版本探针（fa-bridge-4） |
 | FALINK | string | `on:<aura数>`；存在=FABridge 已加载且 FA 在 |
 | FADOTSECS | string | "PPLLDD" 痛/瘟疫/拥抱（见段语义） |
 | FAMBCD | string | "MM" 心爆 CD（见段语义） |
@@ -31,7 +31,7 @@ cd_channel / auto_rotator / dot_autopress（外部产线）
 | FADIAG | string | 诊断：map=映射总数 |
 | FABEAT | number | GetTime() 心跳（判断桥循环活着） |
 
-## 段语义（fa-bridge-3 定案）
+## 段语义（fa-bridge-4 定案）
 
 - `00` = 不在位 / CD 就绪；`01..99` = 剩余秒（99 封顶）；
   `TT` = 在位但无计时；`SS` = 机密。
@@ -49,6 +49,15 @@ cd_channel / auto_rotator / dot_autopress（外部产线）
   （secretAura→auraRankSpellIDs/auraspellids；spell→spellName）。
 - 暗牧包技能触发器全表：DoT/自身 buff=secretAura（native）；
   心爆/灭/CD 组=标准 spell trigger；施法条/血条=unit trigger。
+
+## fa-bridge-3→4 变更（2026-12-14，战斗期防护三修）
+
+- `st.show` 裸比较 `== true`：战斗中 show 一旦变机密值会直接抛错 → 外层
+  `pcall(scanOnce)` 吞整拍 → 导出冻结失明（恰在最需要战斗数据时瞎掉）。
+  改为 pcall 读值 + isSecret 先验；机密导出 SS，绝不冒充。
+- `secretN` 计数器从未自增（FASTAT `sec=` 恒 0）；机密路径已补计数。
+- `seg()` 的 SS 判据 `sflag and not shown` 是死代码（两者同时置位），
+  机密会被错标成 TT；改为 SS 优先于 TT。
 
 ## 铁律
 - 纯读 + 导出：绝不施法、绝不改宏、绝不写 SavedVariables。

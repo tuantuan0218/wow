@@ -1,4 +1,4 @@
--- FABridge fa-bridge-3 — ForeverAuras → 外部产线状态桥（2026-12-14）
+-- FABridge fa-bridge-4 — ForeverAuras → 外部产线状态桥（2026-12-14）
 --
 -- 架构（用户定案「两个打通」）：ForeverAuras 当眼睛（游戏内 aura 状态），
 -- PBRotate 当脑子，dot_autopress 当手。本桥只做「眼睛 → 通道」：
@@ -14,6 +14,11 @@
 --     state 有 expirationTime/duration 可读。
 --   ⇒ 定位法从「state.spellId 匹配」改为「WeakAuras.GetData 配置硬映射」。
 --
+-- fa-bridge-4 修复（2026-12-14）：①st.show 裸比较 == true 遇战斗中机密值会
+--   抛错 → 外层 pcall 吞整拍 → 导出冻结失明；改为 pcall 读值 + isSecret 先验。
+--   ②secretN 计数器从未自增（FASTAT sec= 恒 0）；已在机密路径补上。
+--   ③seg() 的 SS 判据 `sflag and not shown` 是死代码（两者同时置位），
+--   机密被冒充成 TT；改为 SS 优先于 TT。
 -- 段格式：数字=剩余秒(00-99)；TT=在位但无计时(secretAura)；00=不在位；SS=机密。
 --
 -- 铁律：
@@ -26,7 +31,7 @@ local TICK = 0.5
 local REFRESH = 5.0
 local TRIGGER_MAX = 8   -- 单 aura trigger 数上限（暗牧包实测富余）
 
-_G.FAVER = "fa-bridge-3"
+_G.FAVER = "fa-bridge-4"
 _G.FALINK = "boot"
 _G.FADOTSECS = "--"
 _G.FAMBCD = "--"
@@ -153,18 +158,31 @@ local function scanOnce()
       end)
       if type(states) == "table" then
         for _, st in pairs(states) do
-          if type(st) == "table" and st.show == true then
-            dS = dS + 1
-            shown[fam] = true
-            -- 尝试读计时（spell trigger 有；secretAura 通常没有）
-            local exp, dur = st.expirationTime, st.duration
-            if isSecret(exp) then
+          if type(st) == "table" then
+            -- fa-bridge-4：show 可能是机密值（战斗中），裸比较 == true 会
+            -- 抛错并被外层 pcall 吞整拍 → 导出冻结失明。先验后比。
+            local showOk, show = pcall(function() return st.show end)
+            if not showOk then show = nil end
+            if isSecret(show) then
+              -- show 本身机密：光环系统在战斗中加密 → 记 SS，不冒充
+              dS = dS + 1
+              shown[fam] = true
               sflag[fam] = true
-            elseif type(exp) == "number" and exp > 0 then
-              if isSecret(dur) or type(dur) ~= "number" or dur > 0 then
-                local l = exp - now
-                if l > 0 and l > left[fam] then left[fam] = l end
-                hitN = hitN + 1
+              secretN = secretN + 1
+            elseif show == true then
+              dS = dS + 1
+              shown[fam] = true
+              -- 尝试读计时（spell trigger 有；secretAura 通常没有）
+              local exp, dur = st.expirationTime, st.duration
+              if isSecret(exp) then
+                sflag[fam] = true
+                secretN = secretN + 1
+              elseif type(exp) == "number" and exp > 0 then
+                if isSecret(dur) or type(dur) ~= "number" or dur > 0 then
+                  local l = exp - now
+                  if l > 0 and l > left[fam] then left[fam] = l end
+                  hitN = hitN + 1
+                end
               end
             end
           end
@@ -174,12 +192,14 @@ local function scanOnce()
   end
 
   -- 导出
+  -- fa-bridge-4：SS 优先于 TT——机密时绝不冒充（sflag 与 shown 可同时置位，
+  -- 旧式 `sflag and not shown` 判据是死代码，机密会被错标成 TT）。
   local function seg(i)
     if left[i] > 0 then
       local l = math.floor(left[i])
       if l > 99 then l = 99 end
       return string.format("%02d", l)
-    elseif sflag[i] and not shown[i] then
+    elseif sflag[i] then
       return "SS"
     elseif shown[i] then
       return "TT"   -- 在位但无计时（secretAura：native 层计时）
@@ -216,5 +236,5 @@ end)
 
 -- 起动即枚举一次（包已在 → 首拍就有数）
 pcall(refreshAuras)
-print("[FABridge] fa-bridge-3 loaded, auras=" .. tostring(auraN)
+print("[FABridge] fa-bridge-4 loaded, auras=" .. tostring(auraN)
       .. " map=" .. tostring(dMap))

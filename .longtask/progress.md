@@ -2874,3 +2874,20 @@
   重发即恢复）；判定法=FAVER 版本串+scan 计数是否清零，勿信单次发送。
 - 工具：tools/fa_watch.py 已更新段语义判读；FABridge README 同步重写。
 - pytest 230 绿。战斗中实测（心爆 CD 明文性、DoT TT→? 变化）留待实弹验收。
+
+## 2026-12-14 03:5x FABridge fa-bridge-4：战斗期防护三修 + 产线重开全绿
+- 现场：接续会话恢复（fa-bridge-3 定案后的遗留=战斗期防护）。
+- fa-bridge-4 三修（FABridge.lua，lupa 语法校验 OK，已部署+实测 FAVER=fa-bridge-4）：
+  ①st.show 裸比较 `== true`：战斗中 show 一旦变机密值会抛错 → 外层
+    pcall(scanOnce) 吞整拍 → 导出冻结失明（恰在最需要战斗数据时瞎掉）；
+    改 pcall 读值 + isSecret 先验，机密导出 SS 绝不冒充。
+  ②secretN 计数器从未自增（FASTAT sec= 恒 0）；机密路径已补计数。
+  ③seg() 的 SS 判据 `sflag and not shown` 是死代码（两者同时置位），
+    机密被错标成 TT；改 SS 优先于 TT。
+- 坑（新）：Git Bash 下 `send_key.py <pid> chat '/reload'` 的 `/reload` 被
+  MSYS 路径转换改写成 `D:/Git/reload`（MSYS 根在 D:/Git）；必须
+  `MSYS_NO_PATHCONV=1`。03:50 两次静默失败实锤，非游戏/桥问题。
+- 脱战回归：FA=TTTTTT map=5 link=on:47 与 bridge-3 一致（修的是战斗期防护）。
+- 产线重开：deploy_prod 7 组件（6+uncensor --attach 42192）全 ALIVE，
+  prod_status PASS；cd_mem.json 0s 新鲜（启动后首两拍「不新鲜」是首写窗口期假红）。
+- 验收：pytest 230 绿 + preflight 6 绿 + prod_status PASS；战斗实弹留待用户。

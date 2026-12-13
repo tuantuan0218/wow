@@ -1,25 +1,25 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v4.5，2026-12-14 03:4x：FA 桥 fa-bridge-3 定案；
-> 游戏 pid=42192 在世界，产线 6 组件 DEAD 待 deploy_prod 重开）。
+> 快照式 current.md（v4.6，2026-12-14 03:5x：FA 桥 fa-bridge-4 部署生效；
+> 产线 7 组件全绿 PASS，游戏 pid=42192 在世界）。
 > 单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
 
 ## 最终目标
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-14 03:4x：Wow pid=42192 在世界，PBVER 可读；prod_status 6 红=组件全死，须重开）
-- **FABridge fa-bridge-3 已定案部署**（2026-12-14 03:3x，commit 1cf71ea）：
-  secretAura 根因=暗牧包痛/瘟疫/拥抱走 native 绘制，state 无 spellId/
-  expirationTime，showAlways 下 state.show 恒真（Lua 层拿不到 DoT 计时明文，
-  私服反外挂设计）；已改 `WeakAuras.GetData` 配置硬映射（map=5：P1 L1 D2 M1）。
-  段语义：00=不在位/就绪，01-99=剩余秒，TT=在位无计时，SS=机密。
-  脱战实测 FA=TTTTTT 恒真属预期；心爆=spell CD trigger 是 Lua 唯一计时通道，
-  **战斗中明文性待实弹**。判读见 tools/fa_watch.py 头注。
+## 当前状态（2026-12-14 03:5x：Wow pid=42192 在世界，产线 7 组件全绿 PASS）
+- **FABridge fa-bridge-4 已部署生效**（2026-12-14 03:5x，实测 FAVER=fa-bridge-4）：
+  fa-bridge-3 三修——①st.show 裸比较遇战斗中机密值抛错吞整拍（导出冻结失明），
+  改 pcall+isSecret 先验；②secretN 从未自增（FASTAT sec= 恒 0）已补；
+  ③seg() SS 判据死代码（sflag 与 shown 同时置位），SS 优先于 TT。
+  脱战值不变（FA=TTTTTT map=5 link=on:47 属预期）。**战斗中明文性待实弹**。
+  判读见 tools/fa_watch.py 头注。
+- **产线 7 组件全绿**（03:51 deploy_prod 重开：6 组件+uncensor --attach 42192），
+  prod_status PASS；cd_mem.json 0s 新鲜。
 - **游戏 03:21 新启**（旧 45816 已死）：用户手动进世界+导入暗影包（47 aura）。
-  反和谐内存真值绿（byte=0 slots=0）但 **pin 写环无（prod_status 已提醒）**；
-  重登前必须 `launch_uncensor_suspended.py`，别直接 /logout。
-- **产线 6 组件全 DEAD**（昨日 17:4x 那批）：新游戏上未重开。
+  反和谐 TRUTH（uncensor_watch --attach 42192 挂写环）；重登前必须
+  `launch_uncensor_suspended.py`，别直接 /logout。
 - 历史关键结论（仍有效）：CD 真值=ActionButton7Cooldown 帧直读+施法回执账
   （`infer_cd_left`）；DoT 真值=PBRDotSecs 回执账（勿用目标光环通道）；
   键 5=灭翻页宏；pin 写集不可收窄；出生期挂 pin 必崩；build_anchors 缺条目=
@@ -35,19 +35,19 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 - 验收工具：`python -X utf8 tools/combat_acceptance.py [--since HH:MM[:SS]]`
   （C1=按8后3s/40行内无9/0/[插队；C2=[不切]滤自匹配再聚簇>60s/≥5条；
   C3=段窗口jsonl<800ms连击；exit 0/1/2=PASS/FAIL/数据不足）
-1. 反和谐视觉终验：uncensor_truth exit 0 已过，画面需用户肉眼确认。
+1. 反和谐视觉终验：已由用户 03:2x 确认「确实好了」，销账（见 progress.md）。
 2. 打完跑 `latency_audit.py` 分段（latency_probe 需在新游戏上重开）。
 3. UIERR 归因噪声提案（计数消耗制+GetTime 归属门+环境msg黑名单）待实弹后实施；
    keeper 心火豁免前台复现仍欠；AHDriver v0.4.0 实测仍欠。
 4. SIO 线已终结（用户裁定不买卡密）；`sio_mitm_v3.py` 等并行会话现场不动。
 
 ## 下一条具体行动
-1. **重开产线**：`python -X utf8 tools/deploy_prod.py ...`（6 组件+latency_probe
-   带 --pid 42192；deploy 有 PowerShell 自杀 bug，用 taskkill//PID+Start-Process）。
-2. 用户打一场 → `combat_acceptance.py` + `fa_watch.py -w 60` 战斗实测
-   （FAMBCD 明文性定案）。
-3. 反和谐：`uncensor_truth.py` exit 0 + prod_status uncensor=TRUTH。
-4. 收工：`prod_status` PASS + `verify-longtask` exit 0 + commit。
+1. 用户打一场 → `combat_acceptance.py` + `fa_watch.py -w 60` 战斗实测
+   （FAMBCD 明文性定案；fa-bridge-4 的 SS 导出/防冻结三修实战验证）。
+   ⚠ Git Bash 里发键必须 `MSYS_NO_PATHCONV=1`，否则 `/reload` 被 MSYS
+   改写成 `D:/Git/reload`（03:50 实锤，非游戏问题）。
+2. 反和谐视觉：uncensor_truth 已 TRUTH，收工时复跑 exit 0。
+3. 收工：`prod_status` PASS + `verify-longtask` exit 0 + commit。
 
 ## 验收方法
 - 例行：`prod_status.py` PASS / `verify-longtask.ps1` exit 0（**必须 pwsh 跑**，
