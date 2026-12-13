@@ -2841,3 +2841,17 @@
 - 下载：`tools/_downloads/CNWoW_Patcher-v1.36.5.zip`（101,690B），SHA256 `B74F3E39…D08337` 与 GitHub API asset digest 一致；解压后 `CN-WoW Patcher.exe`（157,184B）SHA256 `B847675E…86D75` 与 release body 官方值一致，双层校验 ✓。
 - 工具能力：反和谐 overrideArchive=0（仅 portal=CN，支持无限服 `_forever_`）+ violenceLevel=2（zhCN 钳 1 会补写）+ 正式服载入界面 6→11；只改内存不动磁盘；运行 exe 挂后台、游戏从战网启动。
 - 未实测运行；侦察简报 `.longtask/wow_uncensor_recon_20261214.md`。
+
+## 2026-12-14 03:2x 反和谐视觉验收通过（pid=42192）+ 日常使用定案重申
+- 流程实弹：boot_once 拉起的游戏被自编译 Patcher 干扰死亡后（21s），关 Patcher →
+  `launch_uncensor_suspended.py`（CREATE_SUSPENDED pid=42192 → pin 句柄先于 resume）→
+  truth byte=0/slots=0/triple=0 ✓ → `_drive_login.py 42192` 2s 进世界 → truth exit 0。
+- **用户视觉确认「确实好了」→ 12-13 起挂的「反和谐视觉终验」闭环销账**（current.md 已更新）。
+- CNWoW_Patcher v1.36.5 自编译复测失效（0 日志 = 12-09 同型：本机枚举不到 Wow 进程），
+  官方预编译 + 自编译两份留档 `tools/_downloads/` 不部署；日常不使用。
+- **日常使用定案（重申 12-12 拍板）**：
+  ① 唯一入口 = 双击 `tools\start_wow_uncensored.cmd`（前置：先完全退出已有 Wow）；
+  ② 任何登出/重登前必须重跑该入口（写环空窗会静默变和谐）；
+  ③ 反和谐生效后勿 /reload（混载换档致部件错配）；
+  ④ 客户端版本更新后偏移可能失效：入口自动扫，扫不动喊会话重标定（71346 先例）；
+  ⑤ 游戏内 `/uncensor` 随手查（UncensorStatus 只读插件）。

@@ -8,7 +8,7 @@
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-13 17:4x：游戏 pid=45816 在世界，6 常驻组件+latency_probe 38724 ALIVE，prod_status PASS；pin=36124；pytest 230 绿为最近代码验收）
+## 当前状态（2026-12-14 03:2x：游戏 pid=42192 在世界（挂起启动重开），**反和谐用户视觉验收通过**；6 常驻组件+latency_probe 38724 是旧 pid=45816 时代拉起的，换游戏后未跑 deploy_prod 重定向，需用户决定是否重拉）
 - **12-13 停摆恢复（第四轮，同款模式）**：角色停在**角色选择界面** →
   全局表空 → buffprobe_state/cd_mem/bp_tape 全不新鲜、dot_autopress 每拍 `[SLOW]`；
   进程全 ALIVE 所以光看 prod_status 进程列会误判。截图才是判据。
@@ -62,8 +62,7 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
    （点名 15286+拥缺 / 2944+瘟缺=正常补挂，同生产端 no_switch_hint 豁免）再聚簇 >60s/≥5 条；
    C3=段窗口 jsonl <800ms 连击。默认只对末段；exit 0/1/2=全 PASS/FAIL/数据不足。
    勘误：旧报「段5 真实 24 条簇 164s」实为自匹配假阳性（17 自匹配+8 真不切，真簇最长 3 条/22s PASS）。
-1. **反和谐视觉终验**：pid=45816 内存真值全绿（uncensor_truth exit 0，pin=36124 写环在跑），画面是否恢复
-   需用户肉眼确认（助手截图可拍到画面，模型/亡灵/坟包判定仍需用户一句确认）。
+1. **反和谐视觉终验：✅ 已完成（12-14 03:2x，pid=42192 用户确认「确实好了」）**。日常入口=start_wow_uncensored.cmd；重登前必重跑 launch_uncensor_suspended.py；勿 /reload 混载。
 2. latency 新窗口已重开（pid 38724，-w 21600 --pid 45816，样本已流式落盘）；
    打完用 `latency_audit.py` 跑分段，勿混入 12-09 03:5x 旧样本。
 3. 遗留观察：UIERR 归因噪声**已取证定案**（三类噪声：延迟落地错归/单事件重复归属/手动错误污染；
