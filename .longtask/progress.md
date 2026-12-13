@@ -2779,5 +2779,6 @@
 - 备份：`tools/_bak/client.dat.bak-20261213-232721`。
 - 修改：`D:\sio_analysis\runtime\client\.client.dat:437` 由 `C:\Program Files (x86)\Battle.net\Battle.net.exe` 改为 `D:\Battle.net\Battle.net.exe`。
 - 测试：以 `OriginalRun` 控制组调用 `rundll32 ... ,OriginalRun "D:\Battle.net\Battle.net.exe" ... --launch-mode=engine --cur_var_path=...`。
-- 结果：`rundll32` 12 秒后退出码 `0`；未新增 `Battle.net` 进程（测试前已有 7 个实例，故未形成新进程）。
+- 结果：`rundll32` 12 秒后退出码 `0`；未新增 `Battle.net` 进程，故只能记为「调用返回 0、启动效果未观测」，不能据此证明启动成功。
+- 复核：首次测试遗留的 `rundll32` PID 4100 已退出；第二次测试后无新增战网进程、无新增日志。
 - 边界：未执行 `.client.dat` 末尾的 `BattleRun` 注入分支，未验证注入链。
