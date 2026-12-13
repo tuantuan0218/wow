@@ -12,10 +12,14 @@
 判读:
     FAVER 为 None  → FABridge 未加载（需 /reload；依赖 ForeverAuras 已装）
     FALINK on:0    → FA 在但暗牧包未导入（aura 数 0）
-    段语义: 00=不在位/就绪, 01-99=剩余秒, TT=在位但无计时(secretAura),
-            SS=机密
-    痛/瘟疫/拥抱为 secretAura native 绘制（showAlways 恒显）→ 脱战恒 TT 属正常；
-    心爆=spell CD trigger → 脱战 CD 就绪=00，战斗中明文性待实测
+    段语义（★2026-12-14 源码定案修正）: 00=显示未激活, 01-99=剩余秒,
+            TT=「显示激活/unit 在」（secretAura st.show 恒真语义——show 与
+            光环在位无关，SecretAuraTrigger.lua 146-187，纯 Lua 布尔）, SS=机密
+    ★TT/00 不是 DoT 在位信号！在位/计时真值 = FAPROBE(listSignature 尾段
+            remaining/expirationTime/duration) + FATRG(durationObject do=) +
+            战斗实弹；脱战像素通道 fa_pix.py。
+    FAMAP=全 aura 触发器类型普查（fam:type@listkey; . =未映射, sa=secretAura,
+            sp=spell, cv=cooldownViewer）；FAERR=探针错误口（ok=无错）
     fa-bridge-4：战斗中 st.show 可能变机密值 → pcall+isSecret 先验后比，
     机密导出 SS（绝不冒充 TT/00）；FASTAT sec= 已修复计数。
     FADOTSECS vs PBRDotSecs 差异 → FA 眼睛 vs 回执账的校正线索
@@ -28,7 +32,8 @@ sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
 from pbread import GlobalReader  # noqa: E402
 
 BRIDGE_KEYS = ("FAVER", "FALINK", "FADOTSECS", "FAMBCD", "FASTAT",
-               "FASTAT2", "FADIAG")
+               "FASTAT2", "FADIAG", "FAERR", "FASPCD")
+PROBE_KEYS = ("FAPROBE", "FATRG", "FALIST", "FAMAP")
 PBROTATE_KEYS = ("PBRDotSecs", "PBRWhy", "PBRNextSpellID", "PBRVER")
 
 
@@ -44,6 +49,9 @@ def snapshot(r: GlobalReader) -> dict:
     out = {}
     for k in BRIDGE_KEYS:
         out[k] = r.read_string(k)
+    for k in PROBE_KEYS:
+        v = r.read_string(k)
+        out[k] = (v[:120] + "..") if v and len(v) > 120 else v
     out["FABEAT_n"] = r.read_number("FABEAT")
     for k in PBROTATE_KEYS:
         v = r.read_string(k)
@@ -60,9 +68,12 @@ def show(s: dict) -> str:
 
     return (f"FA={g('FADOTSECS')} MB={g('FAMBCD')} link={g('FALINK')} "
             f"stat={g('FASTAT')} beat={g('FABEAT_n', 'x')} | "
-            f"diag2={g('FASTAT2')} keys={g('FADIAG')} | "
+            f"diag2={g('FASTAT2')} keys={g('FADIAG')} err={g('FAERR')} spcd={g('FASPCD')} | "
             f"PBR={g('PBRDotSecs')} why={g('PBRWhy')} "
-            f"nxt={g('PBRNextSpellID')} ver={g('PBRVER')}")
+            f"nxt={g('PBRNextSpellID')} ver={g('PBRVER')}\n"
+            f"    probe={g('FAPROBE')}\n"
+            f"    trigs={g('FATRG')}\n"
+            f"    list={g('FALIST')} map={g('FAMAP')}")
 
 
 def main() -> int:

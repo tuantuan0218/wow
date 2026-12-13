@@ -1,7 +1,7 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v4.6，2026-12-14 03:5x：FA 桥 fa-bridge-4 部署生效；
-> 产线 7 组件全绿 PASS，游戏 pid=42192 在世界）。
+> 快照式 current.md（v4.7，2026-12-14 06:1x：fa-bridge-5 定案部署
+> （TT 语义修正+FASPCD 分家+真值探针）；游戏在世界，产线 7 组件绿。
 > 单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
 
 ## 最终目标
@@ -9,12 +9,18 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
 ## 当前状态（2026-12-14 03:5x：Wow pid=42192 在世界，产线 7 组件全绿 PASS）
-- **FABridge fa-bridge-4 已部署生效**（2026-12-14 03:5x，实测 FAVER=fa-bridge-4）：
-  fa-bridge-3 三修——①st.show 裸比较遇战斗中机密值抛错吞整拍（导出冻结失明），
-  改 pcall+isSecret 先验；②secretN 从未自增（FASTAT sec= 恒 0）已补；
-  ③seg() SS 判据死代码（sflag 与 shown 同时置位），SS 优先于 TT。
-  脱战值不变（FA=TTTTTT map=5 link=on:47 属预期）。**战斗中明文性待实弹**。
-  判读见 tools/fa_watch.py 头注。
+- **FABridge fa-bridge-5 已部署生效**（06:1x，实测 FAVER=fa-bridge-5）：
+  ①**TT 语义源码定案修正**——secretAura st.show 是纯 Lua 布尔=「显示激活/
+  unit 在」，与 DoT 在位无关也不会变机密（SecretAuraTrigger.lua 146-187）；
+  TT/00 不是在位信号。②**FASPCD 分家**——spell CD 触发器命中 DoT 家族 1-3
+  （噬灵瘟疫 19279 实证 show=b1/isReady=b1 与 DoT 在位无关）不再冒充主段，
+  单独导出 `FASPCD=fam=秒!rS`；修后脱战 FA=000000、spcd=2=00!rS、map=5。
+  ③**真值探针**——FAMAP（60 aura 触发器普查）/FATRG（state 全字段+
+  durationObject do=rem/end/tot，脱战明文 0/0/0）/FAPROBE（region/
+  listSignature，DoT sa 脱战 rtnil 不可达）/FALIST（SetAuraSpellList hook
+  零推送）/FAERR（=ok）。明文线索①list 计时定论：包内无 secretSpellList
+  引用+源码仅 CDMGroupAuras 无计时推送 → 死路；②CDM durationObject=
+  FAMBCD 战斗明文性首选候选。详见 game_addons/FABridge/README.md。
 - **产线 7 组件全绿**（03:51 deploy_prod 重开：6 组件+uncensor --attach 42192），
   prod_status PASS；cd_mem.json 0s 新鲜。
 - **游戏 03:21 新启**（旧 45816 已死）：用户手动进世界+导入暗影包（47 aura）。
@@ -42,10 +48,15 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 4. SIO 线已终结（用户裁定不买卡密）；`sio_mitm_v3.py` 等并行会话现场不动。
 
 ## 下一条具体行动
-1. 用户打一场 → `combat_acceptance.py` + `fa_watch.py -w 60` 战斗实测
-   （FAMBCD 明文性定案；fa-bridge-4 的 SS 导出/防冻结三修实战验证）。
+1. 用户打一场 → `combat_acceptance.py` + `fa_watch.py -w 60` 战斗实测。
+   fa-bridge-5 待验点：①FATRG `do=`（durationObject）战斗中是否明文返回
+   DoT/CD 剩余（FAMBCD 明文性首选）；②sa 触发器战斗中 state 是否出现
+   计时字段/FAPROBE 的 sa region 是否加载（l=listSignature 复测）；
+   ③FASPCD `!rS` 是否背离（isReady vs isReady_secret）；④FADOTSECS
+   主段（secretAura）战斗中 TT/00 表现——按新语义只读「显示激活」，
+   **不作在位信号**。
    ⚠ Git Bash 里发键必须 `MSYS_NO_PATHCONV=1`，否则 `/reload` 被 MSYS
-   改写成 `D:/Git/reload`（03:50 实锤，非游戏问题）。
+   改写成 `D:/Git/reload`（03:50/06:0x 两轮实锤，非游戏问题）。
 2. 反和谐视觉：uncensor_truth 已 TRUTH，收工时复跑 exit 0。
 3. 收工：`prod_status` PASS + `verify-longtask` exit 0 + commit。
 

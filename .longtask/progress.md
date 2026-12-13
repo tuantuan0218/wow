@@ -2910,3 +2910,27 @@
 - 施法条事件：暗牧包 Cast bar aura（lua c[18]）init 钩子隐藏原版施法条
   （hooksecurefunc SetAndUpdateShowCastbar→false）；用户改包后施法条消失，
   已告知恢复路径（reload→检查 Cast bar 是否禁用→或删掉它用回原版）。待用户确认。
+
+## 2026-12-14 06:1x FABridge fa-bridge-5：TT 语义定案修正 + FASPCD 分家 + 真值探针
+- 问句：如何从外部读到 fa 的状态。源码考古（FA 1.4.60）+ 60 aura 实测定案三条：
+- ①**st.show 纯 Lua 布尔**（SecretAuraTrigger.lua 146-171/183-187：IsActive=
+  编辑器开/可绘制/unit 存在；SetState 只写常量）——与 DoT 在位无关、战斗中
+  不会变机密值。fa-bridge-4 的「show 战斗期变机密→SS」前提落空（isSecret
+  防护保留作纵深）；TT 语义改「显示激活/unit 在」，全链（lua/README/fa_watch）修正。
+- ②**FASPCD 分家**：FAMAP 普查实锤 spell CD 触发器命中 DoT 家族 spellId
+  （噬灵瘟疫 19279：show=b1/isReady=b1/do=0/0/0——「CD 就绪」曾被冒充成
+  DoT「在位」，战斗中恒 TT 假阳性）。mapAura 返 (fam,isSpellCD)；spell×家族
+  1-3 → cdFamOf 单独导出 FASPCD（fam=秒!rS，!rS=isReady 与 isReady_secret 同真
+  观察口）；主段只留 secretAura DoT 显示 + fam4 心爆 CD。修后脱战
+  FA=000000 spcd=2=00!rS map=5。
+- ③**明文线索定论**：Display.spellLists 计时=死路（源码：全插件仅
+  CDMGroupAuras.Publish 调 SetAuraSpellList 且不带计时；实测：60 aura 无
+  secretSpellList 引用、FALIST hook 零推送、DoT sa 显示 GetRegion 返 nil
+  脱战不可达）；CDM durationObject=活候选（GetRemainingDuration/EndTime/
+  TotalDuration 脱战明文可读）→ FAMBCD 战斗明文性首选，待实弹。
+- 探针五导出：FAMAP/FATRG/FAPROBE/FALIST/FAERR（fa_watch.py 已接入显示）。
+- 坑：①函数值不可索引（probeExport.lastMap 抛 attempt to index a function
+  value → FAERR 抓到）；②/reload 静默失败两轮（重发即好，判据 scan 清零
+  + FAERR 从 None 变 ok）。
+- 验收：pytest 230 绿 + preflight 6 绿；FAVER=fa-bridge-5 实测；脱战回归
+  语义干净。战斗实弹四待验点见 current.md「下一条具体行动 1」。

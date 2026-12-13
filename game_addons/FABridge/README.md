@@ -65,3 +65,71 @@ cd_channel / auto_rotator / dot_autopress（外部产线）
   `WeakAuras.GetTriggerStateForTrigger(id, n)`，不碰 Private.regions。
 - 包未导入时 aura 数=0，导出全 00（合法：FA 判断 DoT 不在位）；包导入
   后自动出数，无需重载本插件。
+
+## fa-bridge-4→5 变更（2026-12-14，secretAura 真值定向侦查探针）
+
+新增三导出（fa_watch.py 同款 pbread 全表走查，无需注册）：
+- `FAPROBE` 每映射 aura 段 `<fam>!l<rem>:<exp>:<dur>!i<n>(vh..)!c<n>:<bits>`：
+  `l`=region.listSignature 尾三段 remaining/expirationTime/duration（spell list
+  推来的计时若存在必为明文——SetAuraSpellList 有 tonumber 过滤，机密值存不进）；
+  `i`=native.instances 数+显隐；`c`=首 instance AuraContainer 子帧数+IsShown 位
+  （native 填充 DoT 时子帧状态可能变化 → 在位信号候选）。
+- `FATRG` 每映射 aura trigger1 state 全字段 `名=值/类型`（机密→S）；
+  心爆（fam4）附 `do=rem/end/tot`＝durationObject:GetRemainingDuration/
+  GetEndTime/GetTotalDuration（CDM 原生对象，源码注释称战斗中可读 →
+  FAMBCD 战斗明文性候选；脱战 spell trigger 的 expirationTime 本就明文）。
+- `FALIST` hooksecurefunc(WeakAuras,"SetAuraSpellList") 环形捕获（后到 8 条）
+  `key=rem:exp:dur:idsN`：DoT 家族 list 若在运行中被推计时会在此现形。
+  纯观察不改行为。
+
+源码考古定论（FA 1.4.60）：SetAuraSpellList 全插件仅 CDMGroupAuras.Publish
+调用（Group Auras 目录，不带计时）；list 计时是武器附魔式「aura 自己读到的
+明文」专用通道；DoT 家族 list=静态目录（spellIDs/name/icon）→ 计时不经此路。
+最终定论待战斗实弹：打一场看 FAPROBE l 段/FALIST/FATRG do 段战斗表现。
+
+## fa-bridge-5 定案（2026-12-14，源码级+60 aura 实测）
+
+### ① TT 语义修正（fa-bridge-4 前提①落空）
+- SecretAuraTrigger.lua:146-171/183-187：`IsActive = IsOptionsOpen() or
+  Drawable(data) or not UnitMissing(trigger)`；`SetState` 只写
+  show/changed/progressType/value/total 常量。**st.show 是纯 Lua 布尔，
+  语义=「显示激活/unit 在」，与 DoT 在位无关，也不会变机密值**
+  （fa-bridge-4 的战斗期 SS 前提落空；isSecret 防护保留作纵深，不再期待 SS）。
+- 段语义改：TT=显示激活/unit 在；00=显示未激活。**TT/00 不是在位信号**，
+  勿把 show 的 TT/00 翻转当 DoT 在位追（脱战 00TT00 vs 历史 TTTTTT 差异
+  只是目标选择/状态表移除的机械现象）。
+
+### ② fam1-3 与 spell CD 触发器分家（FASPCD）
+- 实测（FAMAP 普查 + FATRG）：噬灵瘟疫(19279) spell CD 触发器
+  show=b1/isReady=b1/do=0/0/0——它命中 DoT 家族 spellId，旧逻辑会把
+  「CD 就绪」冒充成 DoT「在位」（战斗中无 CD 时恒 TT → 假阳性）。
+- 修法：mapAura 返回 (fam, isSpellCD)；spell 命中家族 1-3 → `cdFamOf`
+  单独导出 **FASPCD**（`fam=剩余秒!rS`，!rS=isReady 与 isReady_secret 同真，
+  背离观察口）；主段 famOf 只留 secretAura DoT 显示 + fam4(心爆) CD。
+- 修后脱战：FA=000000（主段干净）、spcd=2=00!rS、map=5。
+
+### ③ 两条明文线索定论
+- **Display.spellLists[key] 计时**：源码级——全插件仅 CDMGroupAuras.Publish
+  调 SetAuraSpellList（Group Auras 目录，不带计时字段；list 计时是武器附魔式
+  「aura 自己读到的明文」专用通道）；实测——新包 60 aura 无任何触发器引用
+  secretSpellList（FAMAP 无 @key），FALIST hook 自 /reload 起零推送，
+  `WeakAuras.GetRegion` 对 DoT sa 显示返回 nil（rtnil，脱战 region 未加载）
+  → listSignature 通道当前不可达。战斗实弹若 sa region 加载可复测。
+- **CDM 子系统（cdmGCDOnly/cdmNativePaused/durationObject）**：属 spell/CDM
+  触发器（施法 CD 通道，非 DoT 在位）；实测 durationObject 三个方法
+  （GetRemainingDuration/GetEndTime/GetTotalDuration）脱战可读明文（0/0/0）
+  → **FAMBCD 战斗明文性候选**，待实弹（对照 spell trigger 的 expirationTime
+  是否被加密）。
+
+### ④ 在位/计时真值的候选通道（收敛后）
+1. FATRG do=（durationObject，战斗实弹定明文性）——心爆 CD 首选；
+2. FAPROBE l=（listSignature 尾段）——若战斗中 sa region 加载可复测；
+3. sa 触发器战斗中 state 是否出现计时字段（FATRG t1-t4 实弹）；
+4. fa_pix.py 像素通道（视觉兜底，与上面独立）。
+
+### 探针字段（fa-bridge-5）
+- FAMAP 全 aura 触发器类型普查（fam:type@listkey，. =未映射，sa/sp/cv/un…）
+- FATRG 映射 aura 全触发器 state 显式字段转储（机密=S）+ do=rem/end/tot
+- FAPROBE region 结构（l=listSignature 尾三段；rtnil=region nil；n0=无 native）
+- FALIST SetAuraSpellList 环形捕获（后到 8 条，纯观察）
+- FASPCD DoT 家族施法 CD（见②）；FAERR 探针错误口（ok=无错）
