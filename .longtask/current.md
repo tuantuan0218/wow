@@ -73,14 +73,19 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 4. SIO 线已终结（用户裁定不买卡密）；`sio_mitm_v3.py` 等并行会话现场不动。
 
 ## 下一条具体行动
-0. 用户打一场后：`python -X utf8 tools/combat_acceptance.py`（三判据自动出结论，exit 0=PASS）；
+0. **SIO `BattleRun` 分支离线复核（下一步，优先级最高）**：不结束现有战网进程、不做真实注入实测；
+   先跑 `python -X utf8 .longtask\tmp\sio_injection_verify.py`，再对照
+   `docs/sio_combat/SIO指令级注入链复现报告-20261213.md` 核验
+   `CreateProcessW(flags=0x404) → load-dl → initialize → ResumeThread`。
+   验收=注入自检 PASS + 报告/证据文件存在 + commit；真实运行效果仍标「未观测」。
+1. 用户打一场后：`python -X utf8 tools/combat_acceptance.py`（三判据自动出结论，exit 0=PASS）；
    再跑 `python -X utf8 tools/latency_audit.py` 补节拍/盲按量化。
-1. 反和谐：用户确认画面后**无需** `--confirm`（watcher 已退役）；
+2. 反和谐：用户确认画面后**无需** `--confirm`（watcher 已退役）；
    判据=`python -X utf8 tools/uncensor_truth.py` exit 0 + prod_status uncensor=TRUTH。
-2. 若再启游戏：一律 `python -X utf8 tools/launch_uncensor_suspended.py`
+3. 若再启游戏：一律 `python -X utf8 tools/launch_uncensor_suspended.py`
    → `python -X utf8 tools/_drive_login.py <pid>`（现可 8-9s 进世界）
    → `python -X utf8 tools/deploy_prod.py cd_channel auto_rotator bp_tape buffprobe keeper dot_autopress`。
-3. 收工：`prod_status` PASS + `verify-longtask` exit 0 + commit。
+4. 收工：`prod_status` PASS + `verify-longtask` exit 0 + commit。
 
 ## 验收方法
 - 例行：`prod_status.py` PASS / `verify-longtask.ps1` exit 0（**必须 pwsh 跑**，
