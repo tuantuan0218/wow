@@ -13,7 +13,7 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   全局表空 → buffprobe_state/cd_mem/bp_tape 全不新鲜、dot_autopress 每拍 `[SLOW]`。
   进程全 ALIVE，所以光看 prod_status 进程列会误判为「组件还活着」。截图才是判据。
   处置=WM_CLOSE → launch_uncensor_suspended → _drive_login 9s 进世界。
-  pin=8416（写环 3.8M/s）、uncensor_truth exit 0、latency_probe 12112（--pid 22136）。
+  pin 写环已于 **10:50:28 因 gen 用尽自关**（`window closed ... gen limit reached`），
   pin 进程不存在。**12:0x 第三轮复发：角色又无声退回角色选择界面**（11:13 buffprobe 断流即起点）。
   处置=WM_CLOSE → launch_uncensor_suspended（pid=27220，pin=52032 继承句柄 3.1M writes/s）→
   _drive_login 9s 进世界 → deploy_prod 6 组件 → prod_status PASS。
@@ -67,7 +67,7 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 0. **战斗实弹**：角色已在世界（脱战，pid=27220）。需要用户拉怪打一场——验收
    「PBMBCD=000 时先按 8、星辰/鞭子不插队」「`[不切]` 不持续出现」
    「<800ms 连击=0」。当前 dot_autopress 累计按 0 次（脱战，属正常）。
-1. **反和谐视觉终验**：pid=22136 内存真值全绿（pin 8416 写环仍在），但画面是否恢复
+1. **反和谐视觉终验**：pid=22136 内存真值全绿（写环已自关，见上），但画面是否恢复
    需用户肉眼确认（助手截图可拍到画面，模型/亡灵/坟包判定仍需用户一句确认）。
 2. latency 新窗口已开（-w 7200 --pid 27220）；打完用 `latency_audit.py` 跑分段，
    勿混入 12-09 03:5x 旧样本。
@@ -87,8 +87,11 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 3. 收工：`prod_status` PASS + `verify-longtask` exit 0 + commit。
 
 ## 验收方法
-- 例行：`prod_status.py` PASS / `verify-longtask.ps1` exit 0 / `pytest tests -q`（当前 194）全绿 + preflight 绿
-- 数据通路：`cd_mem.json` 龄 <2s（>15s=慢读回退）；`[SLOW-decomp]` 不应常规出现
+- 例行：`prod_status.py` PASS / `verify-longtask.ps1` exit 0（**必须 pwsh 跑**，
+  PS 5.1 把无 BOM UTF-8 当 ANSI 读，中文判据假红）/ `pytest tests -q`（当前 201）全绿 + preflight 绿
+- 数据通路：`cd_mem.json` 龄 <2s（>15s=慢读回退）；`[SLOW-decomp]` 不应常规出现。
+  dot_autopress 两个 cd_mem 新鲜门口径不同是有意的：主循环 8s（决策时效门，慢了立刻暴露）、
+  read_cd_globals 回退路径 15s（cd_channel 一拍 8s 锯齿时代的补偿）——勿「统一」。
 - 插件生效：`PBRVER`（PBRotate）与 `PBVER`（PixelBridge）分别读，勿混
 - 反和谐：`uncensor_truth.py` exit 0（内存）+ 用户视觉确认（画面）
 - 终验：用户体感「不再慢/不再空按」
