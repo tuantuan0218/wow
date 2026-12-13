@@ -2855,3 +2855,22 @@
   ③ 反和谐生效后勿 /reload（混载换档致部件错配）；
   ④ 客户端版本更新后偏移可能失效：入口自动扫，扫不动喊会话重标定（71346 先例）；
   ⑤ 游戏内 `/uncensor` 随手查（UncensorStatus 只读插件）。
+## 2026-12-14 03:3x FABridge fa-bridge-3：secretAura 根因定案与桥重写（用户：解决读取fa状态的问题）
+- 现场：游戏新 pid=42192（03:21 启动，唯一 Wow），用户已手动进世界+导入暗牧包（47 aura=1 root+46 child）。
+- fa-bridge-2 诊断实证（47 aura 脱战实测）：17 个 show=true 的 state 字段为
+  `changed,icon,id,name,progressType,show,total,trigger,triggernum,value`——**无 spellId/expirationTime/duration**。
+- 解包暗牧包（.longtask/tmp/audit_fa_triggers.py / dump_fa_child.py / dump_fa_types.py）定案：
+  - 痛/瘟疫/拥抱/Shadow Weaving/自身buff = trigger.type=**secretAura**（auraRankSpellIDs 匹配，native 容器绘制）；
+    SecretAuraTrigger.lua `SetState` 只填 show/changed/progressType/value/total/name/icon/unit；
+    `IsActive` 对 Drawable display 恒真（showAlways）→ **state.show 与目标/光环在位无关**（实测脱战 FA=TTTTTT）；
+    计时明文在 native 层（durationObject.EvaluateRemainingDuration），Lua 侧不可得=私服反外挂设计。
+  - 心爆/灭/Cooldowns 组 14 技能 = 标准 spell trigger（Cooldown Progress (Spell)），
+    state 带 expirationTime/duration → **Lua 层唯一可读计时通道**（战斗中明文性待实弹）。
+  - 「state.spellId 匹配」路线对 secretAura 是死路（fa-bridge-1/2 的 spell=0 根因）。
+- fa-bridge-3：改为 `WeakAuras.GetData` 配置硬映射（secretAura→auraRankSpellIDs/auraspellids，
+  spell→spellName）→ 只读映射 aura 的 trigger-1 state。段语义：00=不在位/就绪, 01-99=剩余秒,
+  TT=在位无计时, SS=机密。实测 map=5（P1 L1 D2 M1），FA=TTTTTT（secretAura 恒显属预期）。
+- 坑：send_key chat /reload 第二次可能静默不生效（第一次 03:25 与 03:36 均成功，03:35 一次失败，
+  重发即恢复）；判定法=FAVER 版本串+scan 计数是否清零，勿信单次发送。
+- 工具：tools/fa_watch.py 已更新段语义判读；FABridge README 同步重写。
+- pytest 230 绿。战斗中实测（心爆 CD 明文性、DoT TT→? 变化）留待实弹验收。
