@@ -112,5 +112,7 @@ tools/latency_press.jsonl
 
 # 产线运行日志目录（deploy_prod 各组件 stdout/stderr，随时重建）
 tools/_prod_logs/
+# 外部调查下载暂存（GitHub 包可重取，2026-12-14 定案）
+tools/_downloads/
 .longtask/tmp/
 dot_autopress.hb
