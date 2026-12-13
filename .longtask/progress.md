@@ -2464,3 +2464,10 @@
 - 假阳性处理：AES 初版 `{` 过滤器产生 10,904 噪声，已归档 weak-filter-false-positives 并严格重跑为 0；
   全量 KDF 计数器 24→26 修复后 exit 0。四份 JSON 均程序断言 hit_count=0，py_compile=0。
 - 报告：.longtask/sio_offline_token_crack_20261213.md；结果在 D:\sio_analysis\offline\。
+
+### 2026-12-13 08:5x 第十三轮验收注记
+- `git commit`：97690d9，SIO 离线 token 派生爆破与报告入库。
+- 程序断言：token_kdf_full/token_aes/token_hmac_sha256/token_hash_extra 四份报告 hit_count=0；py_compile=0。
+- `verify-longtask.ps1` FAIL 1 项：git 工作区不净；脏文件为并行产线会话的
+  tools/build_anchors.json（71346 L 主VM槽档案）与 tools/cd_channel.py（None键3s负缓存）。
+  本轮未触碰/未提交这两文件，待其会话自行提交后再复跑 verify。
