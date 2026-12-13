@@ -2825,9 +2825,12 @@
 - 标准启动器复核：`client\run.bat -NoPause` 默认 BaseUrl=localhost:5000；本机 5000/20080 无监听，重试 2 次后报连接远程服务器失败，exit=1。
 
 ## 2026-12-14 01:2x ForeverAuras 安装部署（用户：可以试试）
-- 下载：`tools/_downloads/ForeverAuras-1.4.60.zip`，13,243,049B；SHA256 `A5341A70F8D23174DD2152E06B862C22A4C5F8E7F2D4086EAE4892221541C2CC` 与 release 一致。
+- 下载：`tools/_downloads/ForeverAuras-1.4.60.zip`，13,243,049B；本地 SHA256 `A5341A70F8D23174DD2152E06B862C22A4C5F8E7F2D4086EAE4892221541C2CC`。
+- 校验来源：GitHub REST API `releases/tags/1.4.60` asset `digest=sha256:a534...c2cc` 与本地一致；该字段在 Release HTML 不可见，但 API 明确返回，因此「一致」有可引用上游值。
 - 部署：5 个目录 `ForeverAuras / ForeverAurasArchive / ForeverAurasModelPaths / ForeverAurasOptions / ForeverAurasTemplates` → `D:\World of Warcraft\_forever_\Interface\AddOns\`。
 - 验证：目标 TOC 显示 `Interface: 16001`、`Version: 1.4.60`、`X-Flavor: Forever`；5 个目录均存在。
-- 暗牧包：`docs/ShadowPriest_v1.5.1_import.txt`（8,938B，SHA256 `E5E1987A594298E500C75581A3A1CF5A735BB97AF8A04FAFD58B2C9B98443D95`），已复制到 Windows 剪贴板。
+- 暗牧包改用 clone HEAD `894cc3caae99eeabe61fdc205bdc74e40fe535b9` 的 `packs/ShadowPriest.txt` 原文件；`docs/ShadowPriest_v1.5.1_import.txt` SHA256=`178871A3C4C609D1EC80D30D55973CC1C5C3D64C3043E2BF89DDBDFD3E750122`，与源文件逐字节一致，剪贴板已刷新。
+- 暗牧包解包：`.longtask/tmp/audit_wa_import.py`（lupa 只跑解码器，不执行自定义动作）→ `docs/foreverauras_shadowpriest_audit.json`。结果 `m=d/v=2000/s=1.4.3`、`internalVersion=91`、root 描述 v1.5.1、46 子显示、7 段 custom init。
+- 代码结论：1 段隐藏游戏施法条（有开关）；6 段为脱战点击补 buff（15473/588/1243/14752/2652/18137），均有 InCombatLockdown 保护；静态危险模式扫描 0 命中。
 - 游戏当时未运行，故未做 `/reload` 或 UI 导入；用户进游戏后 `/fa` → Import → Ctrl+V → Import 即可。
 - 来源：主插件 https://github.com/neroxrw/foreverauras/releases/tag/1.4.60 ；暗牧包 https://github.com/EllisKOsborn/forever-auras 。

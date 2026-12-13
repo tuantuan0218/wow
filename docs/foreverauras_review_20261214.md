@@ -70,7 +70,7 @@
 ## 5. 本机状态与项目判断
 
 - `D:\World of Warcraft\_forever_\Interface\AddOns\` 存在，共 39 个插件目录。
-- 未发现 `ForeverAuras`、`ForeverAuras_*` 或 hatterstea 对应目录，故本机目前未安装这套插件。
+- 调查时未发现 `ForeverAuras`、`ForeverAuras_*` 或 hatterstea 对应目录；01:2x 已按 §7 安装。
 - 现有 `!ForeverHub` 中也未检索到 `ForeverAuras`/`WeakAuras` 字符串。
 - 对当前暗牧产线而言，ForeverAuras + ShadowPriest 包适合补充 **可视化提醒、DoT 计时、冷却和施法条**。
 - 它与 PBRotate/dot_autopress 的自动决策、翻页、按键不是同一层；要接现有自动化仍需保留 PixelBridge/回执账/CD 真值通道。
@@ -83,3 +83,23 @@
 - `web_search` 宿主缺少搜索 API 配置，改用 GitHub API、仓库文档和本地源码交叉验证。
 - `pwsh -File tools\verify-longtask.ps1` 初次执行为 1 项 FAIL：当时有两个未跟踪的 `docs/sio_combat/originalrun_cef_chain_review.*`；提交前这些文件已被并行任务收走，最终复测 **9/9 PASS、exit 0**。本次未修改、未暂存这两个并行任务文件。
 - 本轮只做只读调查与本文档记录，未修改游戏插件、生产代码或运行进程。
+
+## 7. 1.4.60 安装与暗牧包审计（01:2x）
+
+### 主插件
+
+- 从 release 附件下载 `ForeverAuras-1.4.60.zip`，本地 SHA256 `a5341a70f8d23174dd2152e06b862c22a4c5f8e7f2d4086eae4892221541c2cc`。
+- 对照来源不是凭空“release 一致”：GitHub REST API `repos/neroxrw/foreverauras/releases/tags/1.4.60` 的 asset 对象带 `digest: "sha256:a534...c2cc"`，与本地相同。Release HTML 页面不显示该字段，但 API 会返回。
+- 解压后部署 5 个目录到 `D:\World of Warcraft\_forever_\Interface\AddOns\`；目标 TOC 实测 `Interface: 16001`、`Version: 1.4.60`、`X-Flavor: Forever`。
+
+### 暗牧包解包审计
+
+- 导入串同步为 EllisKOsborn/forever-auras 仓库 `main` HEAD `894cc3caae99eeabe61fdc205bdc74e40fe535b9` 的 `packs/ShadowPriest.txt`；本地文件 SHA256 与该源文件完全一致：`178871a3c4c609d1ec80d30d55973cc1c5c3d64c3043e2bf89ddbdfd3e750122`。
+- 使用本地 `lupa` 只运行 LibSerialize/LibDeflate 解码器，**没有执行包内任何自定义动作**；审计数据在 [foreverauras_shadowpriest_audit.json](<foreverauras_shadowpriest_audit.json>)。
+- 解包结果：顶层 `m="d"`、`v=2000`、`s="1.4.3"`；根显示 `internalVersion=91`，描述明确为 **shadow priest pack 1.5.1**，共 46 个子显示。
+- 自定义代码共 7 段：
+  - 1 段隐藏游戏原施法条，且提供 `hideGameCastBar` 配置开关；属于界面行为，不是数据外发。
+  - 6 段是脱战点击补 buff 的 SecureActionButton，分别对应 15473 Shadowform、588 Inner Fire、1243 Fortitude、14752 Divine Spirit、2652 Touch of Weakness、18137 Shadowguard。
+  - 所有补 buff 代码都有 `InCombatLockdown()` 保护，只监听玩家/进入世界/战斗结束事件；唯一游戏动作是用户点击后的 `/cast` 宏，不是自动施法。
+- 静态扫描没有命中代码执行、聊天/斜杠命令、邮件/交易/背包、社交账号、网络/进程、删除/离队等危险模式。
+- 结论：该包可以继续导入。游戏当时未运行，所以游戏内导入和显示验证仍待用户操作。
