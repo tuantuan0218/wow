@@ -19,7 +19,8 @@ import ctypes.wintypes as wt
 
 # 偏移常量单一来源：_uncensor_check.py（同目录）。两套判据各存一份常量正是
 # 客户端更新后「只改一边 → 静默错判」的起点。该模块只做 ctypes 声明，无副作用。
-from _uncensor_check import SVC_RVA, SLOTS, TRIPLE_OFF, UNCENSOR_RVA  # noqa: F401
+from _uncensor_check import (SVC_RVA, SLOTS, TRIPLE_OFF, UNCENSOR_RVA,
+                             VIOLENCE_RVA)  # noqa: F401
 
 _k32 = ctypes.WinDLL('kernel32', use_last_error=True)
 _k32.OpenProcess.argtypes = [wt.DWORD, wt.BOOL, wt.DWORD]
@@ -113,10 +114,14 @@ def read(pid=0):
             slots.append(_rd(h, p, 1).split(b'\x00')[0].decode('utf-8', 'replace')
                          if p else '')
         tri = _rd(h, svc + TRIPLE_OFF, 12)
+        # ★2026-12-14 violenceLevel 展示位（2=红血正常档；判据纳入待用户视觉确认）
+        vio = _rd(h, base + VIOLENCE_RVA, 4)
+        vio_val = int.from_bytes(vio, 'little') if vio and len(vio) == 4 else None
         return {'ok': val[0] == 0 and all(s == '0' for s in slots)
                 and tri == bytes(12),
                 'byte': val[0], 'slots': slots, 'pid': pid,
-                'triple_zero': tri == bytes(12)}
+                'triple_zero': tri == bytes(12),
+                'violence': vio_val}
     finally:
         _k32.CloseHandle(h)
 
