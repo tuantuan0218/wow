@@ -2548,3 +2548,13 @@
 - 新测试 `tests/test_cd_channel_miss_cache.py`（5 例）：TTL 内不重复走查 /
   非 None 不进负缓存 / TTL 到期重读 / 键转有值时清负条目 / TTL≥30s 守卫。
   pytest 192 绿 + preflight 6 绿。
+
+## 2026-12-13 09:2x 第十五轮（明文 client-res 协议 + 资源清单新攻击面）
+- ★`runtime\client\.client.dat` 为**明文 PowerShell 更新脚本**：`BaseUrl=http://localhost:5000`，
+  揭示 `client-res-version/list/get` 与 `POST /vars` 协议（`engine-vars-v1`、encoded token/hosts/mc/block_cn_login/run/api）。
+- ★`data\files\abfeb2a6...` = 明文资源清单（sha1/size 校验通过），185 个资源项；`client-settings.dat`/loader.json/
+  loader.dll/addons.zip 均为**明文且哈希精确匹配**。`client-settings.dat` 可用 AES-256-GCM key/IV 复现解密。
+- 5000 端口未监听：`battle.bin` 的 `ws://localhost:5000/ws` 控制面在当前 UI 状态不可达。
+- 用明文清单 hash/size 作新密钥源对本地 CAS 块爆破：662,144 测试，0 命中（AES/CBC/CFB/OFB/CTR + known-key 上下文派生）。
+- 结论：资源层可下载/校验，但 CAS 解密密钥仍未出现在任何明文协议或清单中。
+- 产物：tmp\sio_cas_manifest_key_brute.py、offline\cas_manifest_key_brute.json；现场已清（tmp=0，443/5000 无监听）。
