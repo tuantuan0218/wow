@@ -21,9 +21,12 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   零推送）/FAERR（=ok）。明文线索①list 计时定论：包内无 secretSpellList
   引用+源码仅 CDMGroupAuras 无计时推送 → 死路；②CDM durationObject=
   FAMBCD 战斗明文性首选候选。详见 game_addons/FABridge/README.md。
-- **产线 7 组件全绿**（03:51 deploy_prod 重开：6 组件+uncensor --attach 42192），
-  prod_status PASS；cd_mem.json 0s 新鲜。
-- **游戏 03:21 新启**（旧 45816 已死）：用户手动进世界+导入暗影包（47 aura）。
+- **产线 7 组件全绿**（06:2x deploy_prod 重开：6 组件+uncensor 自动 attach；
+  游戏 05:5x 曾被并行会话经反和谐入口重启 pid=23636，旧组件随之死亡），
+  prod_status PASS；cd_mem.json 新鲜（重启后首拍「不新鲜」=首写窗口假红）。
+- **游戏 pid=23636 在世界**（05:5x 并行会话经反和谐入口重启；用户已导入
+  新暗影包 60 aura，map=5）：反和谐 TRUTH；重登前必须
+  `launch_uncensor_suspended.py`，别直接 /logout。
   反和谐 TRUTH（uncensor_watch --attach 42192 挂写环）；重登前必须
   `launch_uncensor_suspended.py`，别直接 /logout。
 - 历史关键结论（仍有效）：CD 真值=ActionButton7Cooldown 帧直读+施法回执账
