@@ -1,6 +1,6 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v4.0，2026-12-13 09:3x：开服首日三处结构性缺陷已修，等实弹）。
+> 快照式 current.md（v4.0，2026-12-13 10:4x：角色选择界面停摆已恢复；pid=22136）。
 > 单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
 > 专项：反和谐证据见 progress.md「2026-12-13 06:5x」+ 本文件「12-13 09:1x」。
 
@@ -8,7 +8,14 @@
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-13 09:3x：游戏在线 pid=37192，产线 6 组件 ALIVE，prod_status PASS）
+## 当前状态（2026-12-13 10:4x：游戏 pid=22136 已在世界，6 组件 ALIVE，prod_status PASS，pytest 194 绿）
+- **12-13 10:0x 停摆恢复（读内存全空 ≠ 组件坏了）**：角色停在**角色选择界面** →
+  全局表空 → buffprobe_state/cd_mem/bp_tape 全不新鲜、dot_autopress 每拍 `[SLOW]`。
+  进程全 ALIVE，所以光看 prod_status 进程列会误判为「组件还活着」。截图才是判据。
+  处置=WM_CLOSE → launch_uncensor_suspended → _drive_login 9s 进世界。
+  pin=8416（写环 3.8M/s）、uncensor_truth exit 0、latency_probe 12112（--pid 22136）。
+- **附带修复**：prod_status.py uncensor 分支 `notes_unc` 在 pin 存活时未初始化 →
+  UnboundLocalError 崩表（STATUS 行之前异常）。已改为每行开头置 None。
 - **12-13 修①：`_drive_login` 致命误判（今晨实测根因）**
   07:28 首次拉起后 `_drive_login` 连报 `L=无` 37s 并把客户端驱到正常退出
   （General.log 07:29:51 `GameUI::Shutdown isClosingClient=true`，非崩溃）。
@@ -55,9 +62,9 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 0. **战斗实弹**：角色已在世界（脱战）。需要用户拉怪打一场——验收
    「PBMBCD=000 时先按 8、星辰/鞭子不插队」「`[不切]` 不持续出现」
    「<800ms 连击=0」。当前 dot_autopress 累计按 0 次（脱战，属正常）。
-1. **反和谐视觉终验**：pid=37192 内存真值全绿，但画面是否恢复需用户肉眼确认
-   （助手截图可拍到画面，模型/亡灵/坟包判定仍需用户一句确认）。
-2. latency 新窗口已开（pid=31128）；打完用 `latency_audit.py` 跑分段，
+1. **反和谐视觉终验**：pid=22136 内存真值全绿（pin 8416 写环仍在），但画面是否恢复
+   需用户肉眼确认（助手截图可拍到画面，模型/亡灵/坟包判定仍需用户一句确认）。
+2. latency 新窗口已开（pid=12112，--pid 22136）；打完用 `latency_audit.py` 跑分段，
    勿混入 12-09 03:5x 旧样本。
 3. 遗留观察：UIERR 归因噪声；战斗中 `[?]` 退避分支 bug；keeper 心火豁免
    前台复现仍欠；AHDriver v0.4.0 实测仍欠。

@@ -166,6 +166,9 @@ def main():
     print(f'{"组件":<15}{"进程":<6}{"CPU/3s":>8}{"日志龄":>8}{"err":>6}  产物龄   判定')
     for r in rows:
         flags = []
+        # ★2026-12-13 未赋值即引用的 NameError（pin 在时的路径才写它）：
+        #   每行先重置，避免行为「第一个 uncensor 行之后全部继承旧笔记」。
+        notes_unc = None
         # ★2026-12-13 uncensor 无常驻进程（句柄继承 pin 随游戏生灭）→ 不按 DEAD 判
         if not r['pids'] and r['comp'] != 'uncensor':
             flags.append('DEAD')

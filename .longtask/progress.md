@@ -2587,3 +2587,24 @@
   「⚠ 写环已停（无 pin）——重登前需 python tools/launch_uncensor_suspended.py」。
   不判红（进世界后无负载，写环本可关），只让空窗期可见。
 - 验证：`prod_status.py uncensor` 实测输出含该警示；pytest 194 绿；STATUS PASS。
+
+### 12-13 10:4x 接续会话：角色选择界面静默停摆 → 确定性重启链恢复；prod_status 未初始化变量崩溃
+- 现象：prod_status 3 项红（buffprobe_state / bp_tape.jsonl / cd_mem 全部不新鲜），
+  buffprobe_state 287s 无更新、dot_autopress `[SLOW] read_ledger` 2.8-7s 持续刷屏；
+  cd_channel 报 `PBVER 变化 ceil-cd-2 → None → 重建句柄`。
+- 根因（截图实证，非代码 bug）：Wow 停在**角色选择界面**，全局表为空，
+  pbread 直读 PBVER/PBRVER/PBBOOT 均「表中不存在」。此前未查窗口状态而只看进程存活
+  = prod_status 的盲区（进程 ALIVE ≠ 角色在世界）。
+- 处置：WM_CLOSE 退出 → `launch_uncensor_suspended.py`（pin 先就绪再 Resume）
+  → `_drive_login.py <pid>` 9s 进世界 → prod_status PASS。
+  新 pid=22136（旧 37192 已退），pin=8416 写环 3.8M writes/s 正常，
+  `uncensor_truth` exit 0；latency_probe 旧实例（绑死 pid 37192）终止，
+  新实例 12112 `-w 7200 --pid 22136`。
+- 副作用修复：`prod_status.py` uncensor 分支 `notes_unc` 只在「无 pin 且真值绿」时赋值，
+  但 pin 存活时会走到 `if r['comp']=='uncensor' and notes_unc` → UnboundLocalError，
+  整个体检表崩溃退出（异常恰好发生在 STATUS 行之前，看似正常输出）。改为每行开头
+  `notes_unc = None`。修后 STATUS PASS。
+- 验证：pytest 194 绿；prod_status PASS；uncensor_truth exit 0；
+  cd_mem 龄 0.1s / buffprobe_state 龄 0.5s。
+- 交接要点：**重登/进世界前必须看窗口状态**（`computer.window({app:'World of Warcraft'})`）。
+  若角色不在世界，读内存全表为空、SLOW 是果不是因。
