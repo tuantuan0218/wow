@@ -2480,3 +2480,9 @@
 - 产物：.longtask/sio_v30_ablation_20261213.md、offline\v30_ablate_results.jsonl、
   offline\v30_ablate_fields.json、tmp\sio_v30_ablate_run.py、tmp\sio_v30_ablate_parse.py。
 - 清理：443 无监听，linemshk hosts 移除+DNS 刷新，SIO tmp=0，mitm=0。
+
+## 2026-12-13 09:1x 终态合并（第十三/十四轮交叉收敛）
+- 新增终态报告 .longtask/sio_bruteforce_final_20261213.md。
+- 明确排除：本地 SN/token 常见派生/HMAC/AES/HKDF 盲猜；假 auth 响应字段单独增删。
+- 当前结论：本机无法用 SN+本地材料重建有效授权 token；假 auth 字段形态也不是卡点。缺失的是有效授权凭证。
+- 新会话勿重复上述两类实验；若获得有效卡，先保存真实 auth 响应完整 JSON。
