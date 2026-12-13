@@ -66,7 +66,11 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 ## 当前阻塞点（都需用户在场/实弹，不能靠代码替代）
 0. **战斗实弹**：角色已在世界（脱战，pid=27220）。需要用户拉怪打一场——验收
    「PBMBCD=000 时先按 8、星辰/鞭子不插队」「`[不切]` 不持续出现」
-   「<800ms 连击=0」。当前 dot_autopress 累计按 0 次（脱战，属正常）。
+0a. **验收工具（12-13 新增）**：`python -X utf8 tools/combat_acceptance.py [--since HH:MM[:SS]|--tail N] [--all-segments]`
+   打完一场跑一次出三判据：C1=同段决策`→ 按 8`后 3s/40 行内按 9/0/[（插队）；C2=[不切] 先滤自匹配
+   （点名 15286+拥缺 / 2944+瘟缺=正常补挂，同生产端 no_switch_hint 豁免）再聚簇 >60s/≥5 条；
+   C3=段窗口 jsonl <800ms 连击。默认只对末段；exit 0/1/2=全 PASS/FAIL/数据不足。
+   勘误：旧报「段5 真实 24 条簇 164s」实为自匹配假阳性（17 自匹配+8 真不切，真簇最长 3 条/22s PASS）。
 1. **反和谐视觉终验**：pid=27220 内存真值全绿（写环已于 13:06 自关，见上），但画面是否恢复
    需用户肉眼确认（助手截图可拍到画面，模型/亡灵/坟包判定仍需用户一句确认）。
 2. latency 新窗口已重开（pid 1500，-w 7200 --pid 27220，样本已流式落盘）；
@@ -88,7 +92,7 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 
 ## 验收方法
 - 例行：`prod_status.py` PASS / `verify-longtask.ps1` exit 0（**必须 pwsh 跑**，
-  PS 5.1 把无 BOM UTF-8 当 ANSI 读，中文判据假红）/ `pytest tests -q`（当前 207）全绿 + preflight 绿
+  PS 5.1 把无 BOM UTF-8 当 ANSI 读，中文判据假红）/ `pytest tests -q`（当前 230）全绿 + preflight 绿
 - 数据通路：`cd_mem.json` 龄 <2s（>15s=慢读回退）；`[SLOW-decomp]` 不应常规出现。
   dot_autopress 两个 cd_mem 新鲜门口径不同是有意的：主循环 8s（决策时效门，慢了立刻暴露）、
   read_cd_globals 回退路径 15s（cd_channel 一拍 8s 锯齿时代的补偿）——勿「统一」。
