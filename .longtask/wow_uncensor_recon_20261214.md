@@ -46,6 +46,20 @@
 - selftest:首跑 15 failures 全因 TEMP 不可写;修 TEMP 后 **0 failure(s) exit 0** ✓(与上游 CI 同绿)。
 - 备件格局:自研写环(主)+ 官方预编译 v1.36.5(备 1)+ 自编译 master(备 2)。均未启动,反和谐由写环在 pid 上生效。
 
+## 自编译实测收尾(用户:「还是一样呀」「这个都装过呀」→ 恢复自研,03:1x-03:2x)
+
+- **用户提醒对齐项目史:官方工具 12-09 已实测过且被否**(progress.md:961-970):v1.24.1 校验/路径/portal 全 OK
+  但**本机不工作**——0 条 pin 日志、UI 恒「等待游戏启动…」、byte=01 从未写入;根因=官方二进制在本机
+  枚举不到 Wow 进程(环境差异,自研复刻可枚举);用户令删除并回滚。
+- 本次自编译 v1.36.5 复测**结论相同**:boot_once 拉起 Wow(pid=12300)21s 后进程死、cnwow_pin.log 0 字节
+  (Patcher pid=30224 活着但从未 attach)——同 12-09「0 日志」失效模式,不再黑盒调试(12-09 定案)。
+- **恢复自研现场**:
+  1. Stop-Process CN-WoW Patcher(30224)
+  2. `launch_uncensor_suspended.py`:CREATE_SUSPENDED pid=42192 → pin 句柄先于 resume → truth byte=0/slots=0/triple=0 ✓,+10s 双活,优先级 High
+  3. `_drive_login.py 42192`:2s 进世界(white=0.03)
+  4. `uncensor_truth.py`:exit 0,pid=42192 ✓
+- 备件留档不删(源码可审计):官方 v1.36.5 预编译 + 自编译 master(`6D4E91A3…61B36`)。
+
 用户需求:「有没有反和谐的 fa」→ 找国服《魔兽世界》反和谐方案/文件。本机游戏目录 `D:\World of Warcraft\_forever_`(无限服)。
 
 ## 结论:有,GitHub 开源,2026-12 仍活跃
