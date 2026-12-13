@@ -1,6 +1,6 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v4.3，2026-12-13 17:1x：第四轮停摆已恢复 pid=50880；验收工具 combat_acceptance 就绪；prod_status 补 dot_autopress 行）。
+> 快照式 current.md（v4.4，2026-12-13 17:4x：第五轮启动就绪 pid=45816；6 组件+latency_probe 38724 ALIVE，等用户战斗/视觉验收）。
 > 单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
 > 专项：反和谐证据见 progress.md「2026-12-13 06:5x」+ 本文件「12-13 09:1x」。
 
@@ -8,7 +8,7 @@
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-13 17:1x：游戏 pid=50880 在世界，6 常驻组件+latency_probe 40400 ALIVE，prod_status PASS（8 行含 dot_autopress），pytest 230 绿；pin=42648）
+## 当前状态（2026-12-13 17:4x：游戏 pid=45816 在世界，6 常驻组件+latency_probe 38724 ALIVE，prod_status PASS；pin=36124；pytest 230 绿为最近代码验收）
 - **12-13 停摆恢复（第四轮，同款模式）**：角色停在**角色选择界面** →
   全局表空 → buffprobe_state/cd_mem/bp_tape 全不新鲜、dot_autopress 每拍 `[SLOW]`；
   进程全 ALIVE 所以光看 prod_status 进程列会误判。截图才是判据。
@@ -51,27 +51,27 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   缺键单读恒定 2.1-2.4s（不是只慢首次），故 TTL 必须远大于单拍耗时。
 - **写环空窗（重要）**：进世界走 /reload 未重跑 LoadGameCVars，内存 0 但随时可被重设；
   **任何登出/重登前先跑 `launch_uncensor_suspended.py`**，别直接在游戏里 /logout。
-- **在跑的产线（17:1x 实测，非抄旧 pid）**：buffprobe 28436 / bp_tape 38432 /
-  cd_channel 49032 / auto_rotator 7936 / keeper 17940 / dot_autopress 51464（单实例，
-  **16:0x 起新入 prod_status 表**：此前 PROCS 缺项死了也 PASS；产物=dot_autopress.hb，
-  阈值 46s 对齐其 45s 自杀线，慢拍 8-10s 不假红）；
-  **latency_probe 40400（-w 21600 --pid 50880，17:13 重开，样本流式落盘）**。
+- **在跑的产线（17:40 实测，非抄旧 pid）**：buffprobe 29580 / bp_tape 48620 /
+  cd_channel 44108 / auto_rotator 43644 / keeper 11416 / dot_autopress 9128（单实例，
+  产物=dot_autopress.hb，阈值 46s 对齐其 45s 自杀线，慢拍 8-10s 不假红）；
+  **latency_probe 38724（-w 21600 --pid 45816，17:40 重开，样本流式落盘，23:40 自退）**；
+  selfcheck=48.6 读/s（门槛 ≥40）。旧样本已备份 `tools/_bak/latency_samples.jsonl.bak-20261213-174057`。
   插件实测 `PBVER=ceil-cd-2` / `PBRVER=v10.9-succt2` / `PBRWhy=脱战` / `PBMBCD=000`。
 - 历史关键结论（仍有效）：CD 真值=ActionButton7Cooldown 帧直读 + 施法回执账
   （`infer_cd_left`）；DoT 真值=`PBRDotSecs` 回执账（勿用目标光环通道）；
   键 5 = 灭翻页宏，痛已移出手动循环；pin 写集不可收窄；出生期挂 pin 必崩。
 
 ## 当前阻塞点（都需用户在场/实弹，不能靠代码替代）
-0. **战斗实弹**：角色已在世界（脱战，pid=50880）。需要用户拉怪打一场——验收
+0. **战斗实弹**：角色已在世界（脱战，pid=45816）。需要用户拉怪打一场——验收
    「PBMBCD=000 时先按 8、星辰/鞭子不插队」「`[不切]` 不持续出现」
 0a. **验收工具（12-13 新增）**：`python -X utf8 tools/combat_acceptance.py [--since HH:MM[:SS]|--tail N] [--all-segments]`
    打完一场跑一次出三判据：C1=同段决策`→ 按 8`后 3s/40 行内按 9/0/[（插队）；C2=[不切] 先滤自匹配
    （点名 15286+拥缺 / 2944+瘟缺=正常补挂，同生产端 no_switch_hint 豁免）再聚簇 >60s/≥5 条；
    C3=段窗口 jsonl <800ms 连击。默认只对末段；exit 0/1/2=全 PASS/FAIL/数据不足。
    勘误：旧报「段5 真实 24 条簇 164s」实为自匹配假阳性（17 自匹配+8 真不切，真簇最长 3 条/22s PASS）。
-1. **反和谐视觉终验**：pid=50880 内存真值全绿（uncensor_truth exit 0，pin=42648 写环在跑），画面是否恢复
+1. **反和谐视觉终验**：pid=45816 内存真值全绿（uncensor_truth exit 0，pin=36124 写环在跑），画面是否恢复
    需用户肉眼确认（助手截图可拍到画面，模型/亡灵/坟包判定仍需用户一句确认）。
-2. latency 新窗口已重开（pid 40400，-w 21600 --pid 50880，样本已流式落盘）；
+2. latency 新窗口已重开（pid 38724，-w 21600 --pid 45816，样本已流式落盘）；
    打完用 `latency_audit.py` 跑分段，勿混入 12-09 03:5x 旧样本。
 3. 遗留观察：UIERR 归因噪声**已取证定案**（三类噪声：延迟落地错归/单事件重复归属/手动错误污染；
    提案=计数消耗制+t=GetTime() 归属门+环境 msg 黑名单，见 progress.md 17:1x 节）——
@@ -104,6 +104,14 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
    →「下一条具体行动」。
 2. 游戏没在跑就看「当前阻塞点」是否需要用户；不要用 watcher 路线拉 pin。
 - 历史全文：`.longtask/archive/`；第二大脑交接 `02-Projects/wow-*.md`（独立 git）。
+
+## 2026-12-13 18:4x SIO UUID 拒绝接续：根因按真实响应定案
+- **根因：真实服务端对 32-hex SN 返回 `card_invalid / 无效卡`，不存在已证实的 UUID 验签拒绝。**
+  证据为 `D:\sio_analysis\instrumented\applog_decrypted_0544.txt` 第486/2727行；
+  请求体只有 `sn`，同一 SN 在本地伪 auth 的 `code:0` 后仍无 `Auth success`/许可证状态。
+- 旧「code:0 后 token 验签失败」结论已撤销；UUID/Base64/null/假 JWT/本地 token 配对均非有效授权。
+- **下一条具体行动：以本人有效授权抓真实 auth 与 beat/CAS；无有效授权时不再盲猜。**
+- 详情 `.longtask/sio_uuid_verdict_20261213.md`；本轮仅回写证据与文档，无生产代码改动。
 
 ## 硬约束/铁律（违者返工）
 - 不写 C 盘；不做计划任务/启动项/服务/WMI；删除/覆盖前备份到 `tools/_bak/`。

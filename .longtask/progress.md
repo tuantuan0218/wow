@@ -2716,3 +2716,13 @@
   理论合法 opcode 基线=40/64=62.5%，随机中位数 61.76%-62.81%。无 pad 复用统计信号。
 - 结论：drk_ks_215 仅覆盖公共头，不能 crib-drag 扩函数体； pivot 到主程序集 key schedule 或运行态 luac 明文 dump。
 - 报告 .longtask/sio_drk_pad_reuse_20261213.md；结果 offline\drk_pad_reuse_test.json / drk_crib_stats.json。
+
+## 2026-12-13 18:4x 接续：UUID 验签拒绝根因（文档定案）
+- 恢复：current/progress 已读；交接 zstd 以 zstandard `read_across_frames=True` 解压到
+  被忽略的 `.longtask/tmp/session-7028484c.handoff.jsonl`（6,207,187B）。
+- 初始 verify exit=1，仅 `.longtask/current.md` 为前会话未提交的 WoW PID 快照更新；其余结构检查绿。
+- 实锤：`D:\sio_analysis\instrumented\applog_decrypted_0544.txt:486/:2727`
+  为真实 `/api/sio/client/auth` 返回 `code:card_invalid, desc:无效卡`；请求仅 32-hex SN。
+- 根因=服务端拒绝 SN 对应卡/授权；不存在已证实的 UUID 验签失败。伪 auth `code:0` 均无
+  `Auth success`/许可证，不能作为真实授权成功证据；旧第十一波结论继续撤销。
+- 本轮不重跑伪造 token/密钥爆破/垫复用实验，不改生产代码；报告、SIO 专档、current、vault 回写。

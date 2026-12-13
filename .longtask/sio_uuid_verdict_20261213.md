@@ -3,6 +3,17 @@
 > 结论等级：运行日志 + 本地变体实验 + 配置文件实测。
 > 本文件专门纠正第十一波「最终卡点=token 验签」的过度推断。
 
+## 〇、2026-12-13 接续复核：真实拒绝的精确根因
+
+- 原始解密日志 `D:\sio_analysis\instrumented\applog_decrypted_0544.txt:486`、
+  `:2727` 明确为 `Auth result, code:card_invalid, desc:无效卡`。
+- 对应请求 `/api/sio/client/auth` 的 JSON 仅有 32-hex `sn`；因此实际被真实服务端拒绝的是
+  **SN 对应的卡/授权**，不是一个 UUID 字段，更不是已经定位到的本地 UUID 验签分支。
+- 后续 `code:0 / Success` 来自本地伪 auth 实验：均未出现 `Auth success`，许可证 UI 仍未建立。
+  它不能推翻真实 `card_invalid`，也不能证明存在独立的 token 验签失败。
+- **定案：UUID 验签拒绝是误命名；直接根因为真实服务端判定 SN 为无效卡。**
+  若要继续协议分析，前置条件是本人有效授权产生的真实成功 auth 会话。
+
 ## 一、终判
 
 1. **没有发现「UUID 验签」这个独立机制。** 常量与解密 app 日志均无 `UUID/uuid` 字面量；auth 请求字段只有 32-hex `sn`。此前把拒绝点命名为 UUID 验签，缺少直接证据。
