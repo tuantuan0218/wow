@@ -2774,3 +2774,10 @@
 - 结论：`BattleRun` 注入链=CreateProcessW(0x404) + VirtualAllocEx + WriteProcessMemory + CreateRemoteThread(LoadLibraryW) + initialize 远线程 + ResumeThread；`OriginalRun` 和 CEF `runexe` 均为普通 CreateProcessW，不注入。
 - 边界：WoW 引擎/CAS Lua 另行分析；本报告为静态取证，未运行注入，未构造可复制注入器。
 - 收口：wow commit `043b283`；pytest 230 绿；preflight 5 项绿；verify-longtask PASS 9/9。
+
+## 2026-12-13 23:3x 路径修正与 OriginalRun 控制组启动测试
+- 备份：`tools/_bak/client.dat.bak-20261213-232721`。
+- 修改：`D:\sio_analysis\runtime\client\.client.dat:437` 由 `C:\Program Files (x86)\Battle.net\Battle.net.exe` 改为 `D:\Battle.net\Battle.net.exe`。
+- 测试：以 `OriginalRun` 控制组调用 `rundll32 ... ,OriginalRun "D:\Battle.net\Battle.net.exe" ... --launch-mode=engine --cur_var_path=...`。
+- 结果：`rundll32` 12 秒后退出码 `0`；未新增 `Battle.net` 进程（测试前已有 7 个实例，故未形成新进程）。
+- 边界：未执行 `.client.dat` 末尾的 `BattleRun` 注入分支，未验证注入链。
