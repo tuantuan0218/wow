@@ -2891,3 +2891,22 @@
 - 产线重开：deploy_prod 7 组件（6+uncensor --attach 42192）全 ALIVE，
   prod_status PASS；cd_mem.json 0s 新鲜（启动后首两拍「不新鲜」是首写窗口期假红）。
 - 验收：pytest 230 绿 + preflight 6 绿 + prod_status PASS；战斗实弹留待用户。
+
+## 2026-12-14 04:0x-05:0x 视觉路线转向：用户本地 AHK 栈调查 + 暗牧骨架
+- 用户定案：Lua 层 secretAura 读不到 DoT 明文（私服反外挂），转视觉路线
+  「FA 色块（native 计时原生支持）→ AHK PixelGetColor → 按键」。
+- 用户本地 AHK 栈（I:\RESCUE_DIR\魔兽脚本hong_完整\）：
+  随机延迟版ahk.ahk=工作模板（Thread 类 4 线程 + NumpadAdd/Sub 开关 +
+  F10 取色进剪贴板 + RandomDelay 50-200ms + FindText 6.9 库）；
+  自己改.ahk=定时器版简化；模板.ahk=最小连发；抓点取色.exe=FindText 编译版。
+  猎人版实测样例：GetColor(1722,904)=="0xA5A88D" → Send {F4}（强击光环）。
+- 关键认知：模板工作层 GetColor 是 PixelGetColor+StringRight 实现（窗口模式可用）；
+  F10 的 MouseGetPos=屏幕坐标与 PixelGetColor 的 CoordMode=Client 存在基准差异，
+  但猎人版久经使用——保持原样勿改。
+- 暗牧骨架已写：tools/ahk/暗牧色块循环_骨架.ahk（GBK 编码）：
+  配置区（4 图标坐标+颜色+键位）+ a1 DoT 补挂(痛>瘟疫>拥) + a3 心爆 CD +
+  a4 药水 + F10 取色；底部 FindText 库由用户从随机延迟版整段拷入。
+- FABridge 本轮未改；fa_watch 实测用户正在改包：aura 47→60、map=8、hit=2680。
+- 施法条事件：暗牧包 Cast bar aura（lua c[18]）init 钩子隐藏原版施法条
+  （hooksecurefunc SetAndUpdateShowCastbar→false）；用户改包后施法条消失，
+  已告知恢复路径（reload→检查 Cast bar 是否禁用→或删掉它用回原版）。待用户确认。
