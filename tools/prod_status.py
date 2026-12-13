@@ -10,6 +10,7 @@
     · DEAD      = 找不到命令行含该脚本名的 python 进程（排除本进程）
     · ERR       = xxx.err.log 非空 **且** mtime 不早于主日志（起前遗留旧内容不算）
     · 产物不新鲜 = 该组件负责的状态产物龄 > STALE_STATE
+    · 不在世界   = 有 Wow 进程但 pbread 读不到 PBVER/PBRVER/PBBOOT（角色选择/掉线）
   提示（不算红）
     · CPU 增量：3~5s 窗口只有 ~15.6ms 时钟粒度，低负载循环会读到 0
       （实测 cd_channel/keeper 大量 0）→ 只作参考列，不判死
@@ -18,6 +19,11 @@
   buffprobe_state.json ← buffprobe    bp_tape.jsonl  ← bp_tape
   cd_mem.json          ← cd_channel
   keeper / auto_rotator / dot_autopress 不落状态文件 → 只判存活+无错（日志静默属正常）
+
+★2026-12-13 新增「世界态」判据：进程全 ALIVE 但角色停在角色选择/掉线时，Lua 全局表为空
+  → 各产物停更、dot_autopress 每拍 [SLOW]——只看进程列会误判成「组件还活着」。故在有 Wow
+  进程时用 pbread 读 PBVER（插件全局，只在世界态存在）作为世界态真值：读不到 = 角色不在
+  世界，直接报红，不必再靠截图才发现（12-13 10:4x/12:0x 两次实证）。
 
 用法：
     python -X utf8 tools/prod_status.py            # 全表，exit 0=绿
@@ -94,6 +100,43 @@ def enum_pys():
     return res
 
 
+def world_state():
+    """有 Wow 进程时的「是否在世界」真值 → (pid, in_world, detail)。
+
+    ★2026-12-13：进程 ALIVE ≠ 角色在世界。角色停在角色选择/掉线时 Lua 全局表为空，
+      插件全局（PBVER/PBRVER/PBBOOT）全「表中不存在」，各产物停更、dot_autopress
+      刷 SLOW——旧口径只查进程会报全绿（10:4x、12:0x 两次实证，都是靠截图才发现）。
+      这里用 pbread 读三个插件全局之一命中即算在世界。无 Wow → (0, None, '无游戏')。
+    """
+    import ctypes
+
+    try:
+        import uncensor_truth as _ut
+        pid = _ut.wow_pid()
+    except Exception:
+        pid = 0
+    if not pid:
+        return 0, None, '无游戏'
+    try:
+        import pbread
+        gr = pbread.GlobalReader(pid)
+    except Exception as e:
+        return pid, False, f'GlobalReader 失败: {type(e).__name__}'
+    try:
+        for k in ('PBVER', 'PBRVER', 'PBBOOT'):
+            try:
+                if gr.read_string(k):
+                    return pid, True, k
+            except Exception:
+                continue
+        return pid, False, 'PBVER/PBRVER/PBBOOT 均不可读'
+    finally:
+        try:
+            gr.k32.CloseHandle(ctypes.c_void_p(gr.h))
+        except Exception:
+            pass
+
+
 def _cpu_times(pids):
     """{pid: 内核+用户 CPU 累计秒}（权限不足/进程已死直接缺项）。"""
     import ctypes
@@ -140,7 +183,8 @@ def _load_json(path):
 def main():
     want = [a for a in sys.argv[1:] if a in PROCS] or list(PROCS)
     pys = enum_pys()
-
+    # ★世界态先判：进程 ALIVE ≠ 角色在世界（12-13 两次实证）。无游戏 = 维护期，不算红。
+    wpid, in_world, wdetail = world_state()
     rows = []
     for comp in want:
         script, pfx, art, key = PROCS[comp]
@@ -161,8 +205,17 @@ def main():
     for r in rows:
         r['cpu'] = sum(max(0.0, second[p] - first.get(p, second[p]))
                        for p in r['pids'] if p in second)
-
     bad = 0
+
+    # 世界态：进程 ALIVE ≠ 角色在世界。不在世界=硬红（下面各行「不新鲜」全是果不是因）。
+    if in_world is False:
+        bad += 1
+        print(f'世界态 ✗ 角色不在世界（Wow pid={wpid}，{wdetail}）'
+              f'——处置：WM_CLOSE → launch_uncensor_suspended → _drive_login；别改组件代码')
+    elif in_world:
+        print(f'世界态 ✓ 在世界（Wow pid={wpid}，{wdetail} 可读）')
+    else:
+        print('世界态 - 无游戏（维护期，不算红）')
     print(f'{"组件":<15}{"进程":<6}{"CPU/3s":>8}{"日志龄":>8}{"err":>6}  产物龄   判定')
     for r in rows:
         flags = []

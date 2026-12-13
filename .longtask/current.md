@@ -8,7 +8,7 @@
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-13 13:1x：游戏 pid=27220 已在世界，6 组件 ALIVE，prod_status PASS，pytest 201 绿；pin 已自关）
+## 当前状态（2026-12-13 13:1x：游戏 pid=27220 已在世界，6 组件 ALIVE，prod_status PASS，pytest 205 绿；pin 已自关）
 - **12-13 10:0x 停摆恢复（读内存全空 ≠ 组件坏了）**：角色停在**角色选择界面** →
   全局表空 → buffprobe_state/cd_mem/bp_tape 全不新鲜、dot_autopress 每拍 `[SLOW]`。
   进程全 ALIVE，所以光看 prod_status 进程列会误判为「组件还活着」。截图才是判据。
@@ -24,6 +24,10 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   LoadGameCVars；**下次登出/重登前必须重跑 launch_uncensor_suspended.py**，否则静默变和谐。
   （12:06 进世界至今 13:1x 零输入仍 PBVER 可读/角色在世界 → 「30 分钟 AFK 掉线」假说不成立；
   11:13 那次更像服务端踢线/断线。不要据此写 keepalive。）
+- **12-13 修④：prod_status 增加「世界态」硬红判据**（进程 ALIVE ≠ 角色在世界）：
+  `world_state()` 用 pbread 读 PBVER/PBRVER/PBBOOT——全不可读=不在世界（硬红，直接给出
+  WM_CLOSE → launch → _drive_login 处置）；无游戏=不算红。表头打印「世界态 ✓/✗/-」。
+  这样两次停摆那种「全绿假象」不必再靠截图发现。测试 `test_prod_status_world_state.py` 4 例。
 - **附带修复**：prod_status.py uncensor 分支 `notes_unc` 在 pin 存活时未初始化 →
   UnboundLocalError 崩表（STATUS 行之前异常）。已改为每行开头置 None。
 - **12-13 修①：`_drive_login` 致命误判（今晨实测根因）**
@@ -93,7 +97,7 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 
 ## 验收方法
 - 例行：`prod_status.py` PASS / `verify-longtask.ps1` exit 0（**必须 pwsh 跑**，
-  PS 5.1 把无 BOM UTF-8 当 ANSI 读，中文判据假红）/ `pytest tests -q`（当前 201）全绿 + preflight 绿
+  PS 5.1 把无 BOM UTF-8 当 ANSI 读，中文判据假红）/ `pytest tests -q`（当前 205）全绿 + preflight 绿
 - 数据通路：`cd_mem.json` 龄 <2s（>15s=慢读回退）；`[SLOW-decomp]` 不应常规出现。
   dot_autopress 两个 cd_mem 新鲜门口径不同是有意的：主循环 8s（决策时效门，慢了立刻暴露）、
   read_cd_globals 回退路径 15s（cd_channel 一拍 8s 锯齿时代的补偿）——勿「统一」。

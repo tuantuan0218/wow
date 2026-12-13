@@ -2627,3 +2627,16 @@
   buffprobe L=None 守卫、cd_channel 自持日志+20MB 轮转+PBAPINAMES/PBSLOTMAP 瘦身、
   deploy_prod stdout→console.log、dot_autopress 20s 退避移回战斗中账缺分支。
 - 未完成（需用户）：战斗实弹验收、反和谐视觉确认（角色已在世界，等用户拉怪）。
+
+### 12-13 13:1x prod_status 增加「世界态」硬红判据（进程 ALIVE ≠ 角色在世界）
+- 动机：12-13 两次停摆（10:4x、12:0x）都是角色退回角色选择界面——6 组件全 ALIVE、
+  产物全不新鲜，但旧口径只看进程/产物 → 只能靠截图才看出「不在世界」。评审也指出这条盲区。
+- 实现 `world_state()`：有 Wow 进程时用 pbread 读 PBVER/PBRVER/PBBOOT，任一可读=在世界；
+  全不可读=不在世界（硬红 bad+=1，输出「世界态 ✗ … 处置：WM_CLOSE → launch → _drive_login」）；
+  无游戏=in_world None（维护期不算红）。表头前打印「世界态 ✓/✗/-」一行。
+- 实测：pid=27220 世界态 ✓（PBVER 可读）、STATUS PASS；
+  注入 (99999, False) 后输出 FAIL（1 项红）rc=1，红路径成立。
+- 新测试 `tests/test_prod_status_world_state.py`（4 例：无游戏/可读/全缺/句柄建不起来），
+  全量 pytest **205 绿**。
+- 顺带坑：区间 edit 在 main() 里插入 `bad = 0` 时把 `bad` 定义挤到世界态判断之后 →
+  UnboundLocalError（`bad += 1` 先执行）。已修：`bad = 0` 必须在世界态块之前。
