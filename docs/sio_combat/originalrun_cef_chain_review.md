@@ -98,6 +98,14 @@
 
 `OriginalRun` 与 CEF `nativeValue` 分支的报告描述与静态证据一致。
 
+## 首跑失败与修正记录
+
+- `v8_injection_region@0x10010848`：首跑把 VA 写成 `0x10010848`，实际是 `pop ecx`；修正为 `0x1001083e` 的 `mov edi, dword ptr [0x1003f098]`，与原始反汇编一致。
+- `v8_injection_region@0x10010888`：该行不存在；修正为 `0x1001088e` 的 `push 0x1004a828`，与原始反汇编一致。
+- `report marker script-status 在 native 侧只写日志并回显`：首跑匹配串漏了 Markdown 反引号和后半句；修正为报告原文 `` `script-status` 在 native 侧只写日志并回显，不写共享值【证-否定】 ``。
+- 以上 3 项均属于 checker 笔误/匹配串不完整，不是报告错误；修正后再次复核为 81/81 PASS。
+- 修正后的 VA 与期望值已同时对照 `nv_nativevalue_trace.md` 与主报告原文，而非仅与原始证据自洽。
+
 ## 边界
 
 - 本复核不验证运行期效果；真实启动效果仍标注为「未观测」。

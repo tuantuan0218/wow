@@ -2793,3 +2793,4 @@
 - 产物：`docs/sio_combat/originalrun_cef_chain_review.{json,md}`；工具 `.longtask/tmp/sio_originalrun_cef_chain_review.py`。
 - 结论：`OriginalRun` 普通启动与 CEF `nativeValue` 分支 81/81 项 PASS。
 - 边界：本轮只做静态证据对照，未执行 `OriginalRun`，未注入，未结束任何现有进程。
+- 修正记录：首跑 3 项 FAIL 均为 checker 笔误/匹配串不完整——`0x10010848` 实为 `pop ecx`，改核 `0x1001083e`；`0x10010888` 无该行，改核 `0x1001088e`；`script-status` 报告匹配串补回 Markdown 反引号与「不写共享值」后半句。修正后再跑 81/81 PASS，详见 `originalrun_cef_chain_review.md` 的「首跑失败与修正记录」。
