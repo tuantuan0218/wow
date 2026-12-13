@@ -2789,6 +2789,14 @@
 - 结论：`CreateProcessW(flags=0x404) → load-dl → initialize → ResumeThread` 63/63 项 PASS。
 - 边界：本轮只做静态证据对照，未执行 `BattleRun`，未注入，未结束任何现有进程。
 
+## 2026-12-14 01:0x ForeverAuras 插件调查（只读）
+- 报告：`docs/foreverauras_review_20261214.md`。
+- 主插件 neroxrw/foreverauras 是 WeakAuras2 的 WoW Forever 改造框架；当前 release 1.4.60（2026-12-13），Interface 16001，GPL-2.0。
+- 本地 `_research/foreverauras/warlock.lua` 与 hatterstea 上游 Git blob `7925e188d96b226d86c1c36c048dc226a7aff66f` 完全一致；机制为成功施法回执账 + 脱战 aura 校正。
+- EllisKOsborn/forever-auras 提供暗牧 v1.5.1 / 神牧 v1.0.0 导入包；适合 UI 提醒与计时，不替代 PBRotate/dot_autopress 的外部自动化真值通道。
+- 本机 AddOns 未安装 ForeverAuras；简中社区包仅适配 1.4.28，落后于上游。
+- 验证：GitHub 多源 HTTP 200；verify-longtask 其余项绿，仅既有 `originalrun_cef_chain_review.{json,md}` 未跟踪导致 git 净检查 FAIL；本轮未动这两个并行任务文件、未改生产代码或游戏插件。
+
 ## 2026-12-14 00:3x 第二十轮：OriginalRun / CEF nativeValue 分支离线复核
 - 产物：`docs/sio_combat/originalrun_cef_chain_review.{json,md}`；工具 `.longtask/tmp/sio_originalrun_cef_chain_review.py`。
 - 结论：`OriginalRun` 普通启动与 CEF `nativeValue` 分支 81/81 项 PASS。
