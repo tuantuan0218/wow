@@ -3069,3 +3069,18 @@
   纯文本模型拒图，视觉确认回到用户肉眼（桥 09:2x 可用、之后失效，记录备用）。
 - 运行守则（写给后续会话/用户）：**判断「没生效」前先确认目标进程有写环**
   （pin --any <pid> 在跑 + truth 双绿），别在用户看的进程之外另起裸进程做实验。
+
+## 2026-12-14 22:0x-23:5x 精简定案落地：低负载 + 去监控 + 只留补buff + 一键入口实测通过
+- 用户指令三则：「不需要监控」「只保留补buff 不要攻击模块」「好卡」。
+  执行：停 dot_autopress/auto_rotator（保留 buff_keeper+buffprobe+cd_channel+bp_tape），
+  清全部 uncensor_watch；pin 双档改造（--hot 60 满速窗后 Sleep(1)≈1ms 维护，
+  timeBeginPeriod(1) 保证 ~1ms 粒度；无任何日志监控，Respawn 自接力 --gens 96≈24h
+  不再需要 watcher）；launch/kick 同步 --gens 96 --hot 60；.cmd 去掉 watcher 步骤。
+- 卡顿根因实测：pin 满速=**4.05 核**（Wow 仅 1.44 核）；改后维护档 **CPU≈0 核**
+  （~2 万 writes/10s vs 满速 330 万/10s），vio=2 在维护档下仍能补上钳回。
+- 一键入口反复排障时间线：.cmd UTF-8+LF 致双击不启动（修 GBK+CRLF，commit 7e6b43e）；
+  中间多次「点了没拉起」=旧 Wow 未退尽时入口 fail-closed（设计行为，控制台有提示）；
+  23:44 通过 .lnk 本体 Start-Process 复现双击 → Wow pid=16152 出生挂环、pin 33516、
+  truth 双绿，**用户「我进来了/生效了/好用了」**。
+- 日常最终形态：双击桌面「魔兽世界（反和谐）.lnk」→ 出生双写环 → 头 60s 满速
+  后维护档≈0 核；无 watcher/无监控/攻击模块停。重登若掉反和谐=再双击一次。
