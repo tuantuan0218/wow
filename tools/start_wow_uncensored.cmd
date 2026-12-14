@@ -1,16 +1,17 @@
 @echo off
-rem ä¸€é”®å¯åŠ¨é­”å…½ä¸–ç•Œï¼ˆåå’Œè°ï¼‰ï¼šæŒ‚èµ·å‡ºç”Ÿå³æŒ‚å†™çŽ¯ï¼ˆoverrideArchive=0 + violenceLevel=2 åŒå†™ï¼‰
-rem å‰ç½®ï¼šå¿…é¡»å…ˆå®Œå…¨é€€å‡ºå·²æœ‰ Wowï¼ˆlaunch ä¼š fail-closed æ£€æŸ¥å¹¶æç¤ºï¼‰
-rem å¯åŠ¨æˆåŠŸåŽè‡ªåŠ¨æŽ¥ uncensor_watchï¼ˆpin æ¢ä»£/æ­»äº¡è‡ªåŠ¨è¡¥é“¾ï¼Œé‡ç™»ä¸å†æŽ‰åå’Œè°ï¼‰
+rem [uncensor] one-click WoW launcher: suspended birth + dual write ring + watcher
 cd /d D:\tdsh\wow\tools
-I:\Python314\python.exe -X utf8 launch_uncensor_suspended.py
-if errorlevel 1 (
+echo [1/3] Æô¶¯Ä§ÊÞÊÀ½ç£¨¹ÒÆð³öÉúË«Ð´»·£©...
+I:\Python314\python.exe -X utf8 launch_uncensor_suspended.py > _prod_logs\launch_cmd_latest.log 2>&1
+set RC=%ERRORLEVEL%
+type _prod_logs\launch_cmd_latest.log
+if not "%RC%"=="0" (
   echo.
-  echo [å¤±è´¥] è¯¦è§ä¸Šæ–¹æç¤ºï¼›å¸¸è§åŽŸå› ï¼šWow è¿˜åœ¨è¿è¡Œã€pin æœªæŠ¢åˆ°å¥æŸ„
+  echo [Ê§°Ü] Æô¶¯·µ»ØÂë %RC%¡£ÈôÉÏ·½ÌáÊ¾ Wow ÒÑÔÚÔËÐÐ£¬ÇëÏÈÍêÈ«ÍË³ö¾ÉÓÎÏ·ÔÙË«»÷¡£
   pause
-  exit /b 1
+  exit /b %RC%
 )
+echo [2/3] ½Ó¹Ü watcher£¨Ð´»·»»´ú/ËÀÍö×Ô¶¯²¹Á´£©...
 I:\Python314\python.exe -X utf8 _ensure_uncensor_watch.py
-echo.
-echo [å®Œæˆ] åå’Œè°é­”å…½ä¸–ç•Œå·²å¯åŠ¨ï¼ˆåŒå†™çŽ¯ + watcher è¡¥é“¾ï¼‰ã€‚æœ¬çª—å£å¯å…³é—­ã€‚
+echo [3/3] Íê³É£º·´ºÍÐ³Ä§ÊÞÊÀ½çÒÑÆô¶¯¡£±¾´°¿Ú 5 Ãëºó×Ô¶¯¹Ø±Õ¡£
 timeout /t 5 >nul

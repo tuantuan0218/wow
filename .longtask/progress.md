@@ -3026,3 +3026,15 @@
   自身 → taskkill 自杀静默 exit 1；已加 SELF_PID 与脚本名双重排除，实测 exit 0。
 - 期间噪声：watcher 无 handle 补挂路径在本机偶发 `FAIL no module base`
   （C# Toolhelp 枚举残缺老问题），出生 pin（继承句柄）健康，不影响真环。
+
+## 2026-12-14 20:0x-20:2x 一键入口失效根因：批处理编码（用户「点了没进游戏」）
+- 现象：桌面 .lnk 双击无游戏、无新启动日志、19:35 后无新 pin 活动。
+- 复跑 .cmd 实锤：`"'tch（pin' is not recognized"` / `"'ause' is not recognized"` /
+  `"'uncensor_watch.py' is not recognized"` —— **write 工具写出的 .cmd 是 UTF-8+LF，
+  cmd.exe 解析批处理必须 ANSI(GBK)+CRLF**，否则按字节碎片错位解析，根本走不到
+  python 启动行。教训：**.cmd/.bat 一律 GBK+CRLF 落盘**（write 默认 UTF-8+LF 需转码）。
+- 修复：源文件（.longtask/tmp/_cmd_source.txt）→ python 转 GBK+CRLF 写入
+  tools\start_wow_uncensored.cmd（666B，17 行全 CRLF）；新增每次点击落
+  `_prod_logs\launch_cmd_latest.log`（控制台 type 同步显示，排障不再靠猜）。
+- 双击模拟实测：20:23:32 Wow pid=25588 出生挂环、pin 25060 HANDLE READY、
+  truth 绿、[OK] 确定性启动完成。_ensure_uncensor_watch 同步接管。
