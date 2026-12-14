@@ -1,5 +1,32 @@
 # 进度记录
 
+## 2026-12-15 03:3x-04:1x ★游戏内实弹修复 心灵之火显示（用户：你去游戏里帮我改好）
+- 通道定案：flash_runscript 不可用（.rdata 界槽 WPM 硬拒，fail-closed assert）→
+  改走 **剪贴板 + Ctrl+V + /script 聊天通道**（_flash_chatrun3 同款通道实证），
+  中文用 Lua `\ddd` 字节转义（`fa_innerfire_apply.lua_cn`），单行 ≤255 断言，
+  每步用 pbread.GlobalReader 读回验证，失败即中止。
+- 实改两处（游戏内 SavedVariables 原地改，WeakAuras.Add 即时生效，免 /reload）：
+  1) `buff` 组 limit 1→12（12 子项互抢唯一格 → 解除）；
+  2) `心灵之火` 子项 triggers 整表替换为干净 Aura(Modern)：
+     type=secretAura / event=Health / secretShowOn=showOnMissing /
+     auraRankSpellIDs={"心灵之火"}(name 展开) + auraspellids={7128,602,588,...19 ID}
+     （PixelBridge INNER_FIRE_IDS 同源，兜住本服自定义 rank）/ secretUse* 双开 /
+     清掉 spellName=19279、CDM、血量<85、威胁>90、ownOnly 等脏字段。
+- 关键坑：`secretUseSpellIDs=true` 而 `auraspellids` 为空 → BlizzardAuraDisplay.Validate:1092
+  判「Enter an exact spell ID」→ Drawable=false → 显示被禁（fa_innerfire_probe 抓到）；
+  填入 19 个真实 ID 后校验通过。
+- 终验全绿（fa_innerfire_verify + fixids）：limit=12 / type / event / showOn /
+  rankID[1]=心灵之火 / useRank=1 / useExact=1 / #auraspellids=19 / [1]=7128 /
+  spellName=0 / 血量威胁过滤=0；fa_watch 无新错（FAERR 是 FABridge:392 探针自身
+  旧 bug，与本修复无关）。
+- 工具沉淀：`tools/fa_innerfire_apply.py / _probe.py / _verify.py / _fixids.py`
+  （通用「剪贴板+/script+pbread 回读」小步驱动框架，可复用）。
+- 回滚：原始配置在 `.longtask/tmp/fa_innerfire_compare/aura1.json`（limit=1 + 原触发器）。
+- 用户侧验收（未做，需眼睛）：右键取消「心灵之火」→ 屏幕中上方 15px 淡紫方块亮；
+  重施 → 灭。若嫌小/位置不对，/fa 里调 buff 组。
+- 已知残留：`耐力 2` 子项的 auraRankSpellIDs 也是「心灵之火」（串位未修，会重复亮一个
+  同款方块）；其余子项旧触发器未动（用户未要求）。
+
 ## 2026-12-15 03:2x-03:3x FA 心灵之火显示差异定案（用户：第一份wa看不到心火 第二份可以）
 - 输入：两段 `!WA:2!` ForeverAuras 导入串（handoff jsonl 提取 `!WA:2![A-Za-z0-9()]+`）。
 - 解码链：LibDeflate DecodeForPrint（64字符表 a-z A-Z 0-9 ()）→ raw deflate(-15) → LibSerialize v1
