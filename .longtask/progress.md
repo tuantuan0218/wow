@@ -2994,3 +2994,20 @@
   preflight 全绿；prod_status PASS。
 - 待办：用户对「重登后」画面做视觉终验（血红色？亡灵/坟包正常？），通过则
   violence==2 纳入判据 + --confirm 销账。
+
+## 2026-12-14 08:5x-09:3x 视觉判读通道建成 + Respawn 修复生产实证
+- **多模态判读通道（新能力，复用价值高）**：本机 sub2api(9564) 有
+  toolxz-claude-sonnet-5/gpt-56-sol 等多模态模型。工具 `.longtask/tmp/_vision_judge.py`：
+  密钥 `D:\tdsh\sub2api\.longtask\toolxz\sidecar-key.txt`；POST /v1/chat/completions
+  image_url=data:image/jpeg;base64。坑：整 PNG 1.46MB→413 Content Too Large，
+  须 PIL 缩到 ≤960px JPEG q70 且**每图独立调用**。此前 glm 子代理运行失败、Tuan 无视觉，
+  本模型 read_image 后端亦无视觉——此 API 是目前唯一可用视觉判读路径。
+- **Respawn 修复生产实证**：09:10:15/09:25:16 两次自接力 `OpenProcess` 一次成功
+  （0xe0/0xf4），`FAIL inherited handle invalid` 绝根（commit b473383）。
+- **视觉判读结果（claude-sonnet-5 三帧）**：relog_before/relog_after/desk_0926
+  均为游戏内室内场景，**均无亡灵/血迹/坟墓相关内容**——用户所报「血和模型都不对」
+  的对象不在任何已抓帧里，无法独立验证/反驳。账号仅 1 角色（本地词元每天-不限次数六米），
+  HP 2970→2235=装备/buff 变化，排除重登登错角色。
+- 现状：内存双层绿（overrideArchive=0 出生覆盖、violence=2）、watcher/pin 闭环健康、
+  prod_status PASS；唯一缺项=用户指认具体和谐对象（哪个NPC/哪张地图/或 PrintScreen
+  留一张含该内容的图）。拿到指认前不做盲目 RE/重启（避免「反反复复犯错」的瞎修模式）。

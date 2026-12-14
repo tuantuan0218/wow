@@ -47,9 +47,11 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 - 验收工具：`python -X utf8 tools/combat_acceptance.py [--since HH:MM[:SS]]`
   （C1=按8后3s/40行内无9/0/[插队；C2=[不切]滤自匹配再聚簇>60s/≥5条；
   C3=段窗口jsonl<800ms连击；exit 0/1/2=PASS/FAIL/数据不足）
-1. 反和谐视觉终验（violence 层）：用户看画面——①血液应红色（打怪/死亡效果）；
-   ②坟包/亡灵模型（archive 层本局从出生即 0，应一直正常）。通过后把
-   violence==2 纳入 uncensor_truth/_uncensor_check 判据 + `--confirm` 盖章。
+1. 反和谐视觉终验（唯一缺项=用户指认）：内存双层绿 + 重登实验完成，但已抓
+   4 帧（重登前后/选人/当前）经多模态判读均不含亡灵/血迹/坟墓内容，无法独立
+   验证用户「两层都不对」。**需要用户：哪个NPC/哪张地图/哪个具体物体和谐，
+   或 PrintScreen 留一张含该内容的图**（截图通道 ddagrab+sub2api 视觉判读已通）。
+   通过后把 violence==2 纳入 uncensor_truth/_uncensor_check 判据 + `--confirm`。
 2. 打完跑 `latency_audit.py` 分段（latency_probe 需在新游戏上重开）。
 3. UIERR 归因噪声提案（计数消耗制+GetTime 归属门+环境msg黑名单）待实弹后实施；
    keeper 心火豁免前台复现仍欠；AHDriver v0.4.0 实测仍欠。
