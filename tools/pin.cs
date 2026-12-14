@@ -458,7 +458,12 @@ static class Pin {
             if (WaitForSingleObject(hProc, 0) == 0) { Log("[pin] respawn skipped: target gone"); return; }
             var psi = new ProcessStartInfo();
             psi.FileName = exe;
-            psi.Arguments = "--any " + pid + " --gens " + (gen - 1) + " --handle " + ((long)hProc);
+            // ★2026-12-14 修自接力句柄失效：句柄值是 per-process 的，旧版把父进程
+            //   hProc 数值经 --handle 传给子进程，子进程继承后数值未必一致——
+            //   08:25:08 实测 GetProcessId=0 → 自接力失败（此前几代仅碰巧同值成功）。
+            //   子进程自己 OpenProcess 原生 Wow 即可（watcher spawn 路径一直如此且成功；
+            //   本机 err=5 过滤针对的是「打开 pin」而非「pin 打开 Wow」）。
+            psi.Arguments = "--any " + pid + " --gens " + (gen - 1);
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
             var p = Process.Start(psi);

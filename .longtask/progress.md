@@ -2967,3 +2967,30 @@
 - 验收：pytest 230 绿 + prod_status 组件全 ALIVE/uncensor TRUTH + violence 内存=2。
 - 待办：用户视觉终验（血液应红；坟包/亡灵模型本局从出生即 0 应一直正常）；
   通过后可把 violence==2 纳入 uncensor_truth/_uncensor_check 判据。
+
+## 2026-12-14 07:2x-08:4x 目标轮：重登对比实验 + 自接力句柄 bug 定案（接续上节）
+- 用户视觉回报「血和模型都不对」→ 不收敛于 violence 单层。热修/缓存取证：Hotfix.log
+  全为 TactKey 密钥请求、WDB 缓存 11/02 未动 → 服务器推送层今晚无变化，排除数据层。
+- **截图通道建成**：本机 ffmpeg 9.0（D:\ffmpeg-9.0-essentials_build\bin）**ddagrab**
+  （Desktop Duplication）可抓 DX/独占全屏（PrintWindow/屏幕DC 全黑的替代）：
+  `ffmpeg -f lavfi -i "ddagrab=output_idx=0:framerate=1:draw_mouse=0" -vf
+  "hwdownload,format=bgra" -frames:v 1 -update 1 -y out.png`。视觉判读受模型限制：
+  主模型与两路子代理（glm 运行失败/Tuan 无视觉）均无图像输入 → 只能靠用户肉眼或
+  像素启发式，勿再派视觉子代理。
+- **重登实验（_relog_visual_test.py，08:09-08:10 用户脱战满血时驱动）**：置前→
+  before.png(1.46MB)→send_key chat /logout→8s 回选人（gx.log mtime 判据）→
+  _drive_login 2s 进世界→after.png(199KB)。重登后 uncensor_truth 双绿（byte=0/
+  violence=2），写环对本次 LoadGameCVars 覆盖无缺口。图像差分 41.8% 为换视角，
+   censored 与否待用户肉眼定（after 已落盘 .longtask/tmp/relog_*.png）。
+- **watcher 补链闭环两次实证**：杀 pin 30208 → 4s 内 watcher 补 30608；
+  08:25:08 gen 链到限自灭 → watcher 补 28752。07:09 事故的「链死无人管」已消除。
+- **新 bug 定案（自接力句柄失效）**：pin.cs Respawn 旧版把父进程 hProc 数值经
+  --handle 传子进程，句柄值 per-process 不保证同值 → 08:25:08/08:40:10 两次
+  「FAIL inherited handle invalid (GetProcessId=0)」（此前几代仅碰巧同值成功），
+  靠 watcher 兜底。已修：Respawn 不再传 --handle（子进程自开 Wow，与 watcher
+  spawn 同路径，实测 OpenProcess 成功）。csc 重编译零错（运行中 exe 需先
+  Move-Item 挪开再编译，Windows 允许重命名运行中 exe；旧件 tools/_bak/pin_prev_0716.exe）。
+- uncensor_truth.py 加 violence 展示位（commit 174eff4）；pytest 230 绿×3；
+  preflight 全绿；prod_status PASS。
+- 待办：用户对「重登后」画面做视觉终验（血红色？亡灵/坟包正常？），通过则
+  violence==2 纳入判据 + --confirm 销账。
