@@ -3011,3 +3011,18 @@
 - 现状：内存双层绿（overrideArchive=0 出生覆盖、violence=2）、watcher/pin 闭环健康、
   prod_status PASS；唯一缺项=用户指认具体和谐对象（哪个NPC/哪张地图/或 PrintScreen
   留一张含该内容的图）。拿到指认前不做盲目 RE/重启（避免「反反复复犯错」的瞎修模式）。
+
+## 2026-12-14 18:3x-19:1x 反和谐视觉确认通过 + 桌面一键入口（目标闭环）
+- **18:4x 用户肉眼确认反和谐成功**（新局 pid=34724：18:35 launch_uncensor_suspended
+  出生挂环 → truth byte=0/slots=0/triple=0 → _drive_login 2s 进世界）。
+  `uncensor_watch --confirm 34724` 已盖章。
+- **判据收口**：uncensor_truth.py 与 _uncensor_check.py 的 pass/fail 均纳入
+  violence==2（双层缺一不可绿）；实测 truth/check exit 0、pytest 230 绿、prod_status PASS。
+- **桌面一键入口**：`C:\Users\Administrator\Desktop\魔兽世界（反和谐）.lnk` →
+  `tools\start_wow_uncensored.cmd`（图标取 Wow.exe）。cmd 流程=launch 出生双写环 →
+  成功后 `_ensure_uncensor_watch.py`（清旧 watcher + --attach 新 pid，pin 换代/死亡
+  自动补链）。前置=先完全退出已有 Wow（launch fail-closed）。
+- 助手自排坑：`_ensure_uncensor_watch.py` 初版 CIM 过滤子串 uncensor_watch 命中
+  自身 → taskkill 自杀静默 exit 1；已加 SELF_PID 与脚本名双重排除，实测 exit 0。
+- 期间噪声：watcher 无 handle 补挂路径在本机偶发 `FAIL no module base`
+  （C# Toolhelp 枚举残缺老问题），出生 pin（继承句柄）健康，不影响真环。

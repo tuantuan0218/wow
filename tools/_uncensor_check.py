@@ -146,17 +146,18 @@ def main():
         byte_ok = bool(val) and val[0] == 0
         slots_ok = bool(name == b'overrideArchive') and bool(slot_vals) \
                    and all(sv == b'0' for _, _, sv in slot_vals) and triple_zero
-        # violenceLevel 展示位（12-14 起写入集含它；判据是否纳入待用户视觉确认后定）
+        # violenceLevel（12-14 18:4x 用户视觉确认后纳入判据：双层缺一不可绿）
         vio = read_mem(h, base + VIOLENCE_RVA, 4)
         vio_val = struct.unpack('<I', vio)[0] if vio and len(vio) == 4 else None
         print(f'  violence = {vio_val}  (2=红血正常档 / 1=zhCN 钳回绿血 / None=读不到)')
         print()
         print(f'判定: 默认值字节={"0" if byte_ok else "非0"}'
-              f' svc槽位={"全0" if slots_ok else "有非0/读不到"}')
-        if byte_ok and slots_ok:
-            print('>>> 状态: 反和谐在 (内存真值 0)')
+              f' svc槽位={"全0" if slots_ok else "有非0/读不到"}'
+              f' violence={"2" if vio_val == 2 else "非2"}')
+        if byte_ok and slots_ok and vio_val == 2:
+            print('>>> 状态: 反和谐在 (双层真值：overrideArchive=0 + violenceLevel=2)')
             return 0
-        print('>>> 状态: 反和谐掉了 (被客户端重设为 1) —— 需登录窗口期重挂 pin')
+        print('>>> 状态: 反和谐掉了（某层被重置）—— 检查 pin/watcher 后重登')
         return 1
     finally:
         k32.CloseHandle(h)

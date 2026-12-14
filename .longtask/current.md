@@ -1,7 +1,7 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v4.8，2026-12-14 07:2x：反和谐根因定案——violenceLevel 层
-> 从未覆盖（12-07 建环起只写了 overrideArchive 一半），pin 已补写双开；产线 7 组件绿。
+> 快照式 current.md（v4.9，2026-12-14 19:0x：**反和谐视觉确认通过**（18:4x 用户
+> 肉眼，pid 34724），双层判据收口 + 桌面一键入口落地；产线 7 组件绿。
 > 单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
 
 ## 最终目标
@@ -21,9 +21,15 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   零推送）/FAERR（=ok）。明文线索①list 计时定论：包内无 secretSpellList
   引用+源码仅 CDMGroupAuras 无计时推送 → 死路；②CDM durationObject=
   FAMBCD 战斗明文性首选候选。详见 game_addons/FABridge/README.md。
-- **游戏 pid=23636 在世界**（05:54 经反和谐入口启动，出生挂环；用户已导入
-  新暗影包 60 aura，map=5）：重登/重启仍走 `launch_uncensor_suspended.py`
-  唯一入口（别裸 /logout 后长时间不挂环）。
+- **游戏 pid=34724 在世界**（18:35 经反和谐入口启动，出生挂环，2s 进世界）：
+  **18:4x 用户肉眼确认反和谐成功**，`--confirm` 已盖章；双层判据已收口
+  （uncensor_truth/_uncensor_check 均要求 overrideArchive=0 且 violence=2）。
+- **一键入口（桌面）**：`C:\Users\Administrator\Desktop\魔兽世界（反和谐）.lnk`
+  → `tools\start_wow_uncensored.cmd`（launch 出生双写环 + 成功后自动
+  `_ensure_uncensor_watch.py` 接 watcher 补链）。前置=先完全退出已有 Wow。
+- 反和谐根因四连修（progress.md 详录）：①violenceLevel 层补写（12-07 起从未覆盖）；
+  ②自接力句柄 bug（Respawn 不再传 --handle）；③watcher 补链闭环实证；
+  ④birth 台账假警报修复。截图为证通道=ddagrab+sub2api 多模态判读。
 - **反和谐根因定案（12-14，progress.md 详录）**：「反复失效」=写集只盖一半——
   pin 自 12-07 起只写 overrideArchive，violenceLevel（血液/gore 层）从未写过
   （上游 CNWoW_Patcher [forever] violence_rva=0x82CE124 + 活体签名扫描双源确认，
@@ -47,18 +53,15 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 - 验收工具：`python -X utf8 tools/combat_acceptance.py [--since HH:MM[:SS]]`
   （C1=按8后3s/40行内无9/0/[插队；C2=[不切]滤自匹配再聚簇>60s/≥5条；
   C3=段窗口jsonl<800ms连击；exit 0/1/2=PASS/FAIL/数据不足）
-1. 反和谐视觉终验（唯一缺项=用户指认）：内存双层绿 + 重登实验完成，但已抓
-   4 帧（重登前后/选人/当前）经多模态判读均不含亡灵/血迹/坟墓内容，无法独立
-   验证用户「两层都不对」。**需要用户：哪个NPC/哪张地图/哪个具体物体和谐，
-   或 PrintScreen 留一张含该内容的图**（截图通道 ddagrab+sub2api 视觉判读已通）。
-   通过后把 violence==2 纳入 uncensor_truth/_uncensor_check 判据 + `--confirm`。
+1. 反和谐：18:4x 用户视觉确认通过，判据已收口、快捷方式已交付，销账。
 2. 打完跑 `latency_audit.py` 分段（latency_probe 需在新游戏上重开）。
 3. UIERR 归因噪声提案（计数消耗制+GetTime 归属门+环境msg黑名单）待实弹后实施；
    keeper 心火豁免前台复现仍欠；AHDriver v0.4.0 实测仍欠。
 4. SIO 线已终结（用户裁定不买卡密）；`sio_mitm_v3.py` 等并行会话现场不动。
 
 ## 下一条具体行动
-1. 用户视觉终验反和谐（上面阻塞点 1）→ 通过后 uncensor 判据纳入 violence。
+1. 反和谐已闭环（视觉确认+判据收口+桌面一键入口）。日常启动=双击桌面
+   「魔兽世界（反和谐）」；若某局又和谐，先查 `uncensor_truth` 双层真值再重登。
 2. 用户打一场 → `combat_acceptance.py` + `fa_watch.py -w 60` 战斗实测。
    fa-bridge-5 待验点：①FATRG `do=`（durationObject）战斗中是否明文返回
    DoT/CD 剩余（FAMBCD 明文性首选）；②sa 触发器战斗中 state 是否出现

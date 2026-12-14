@@ -117,8 +117,10 @@ def read(pid=0):
         # ★2026-12-14 violenceLevel 展示位（2=红血正常档；判据纳入待用户视觉确认）
         vio = _rd(h, base + VIOLENCE_RVA, 4)
         vio_val = int.from_bytes(vio, 'little') if vio and len(vio) == 4 else None
+        # ★2026-12-14 18:4x 用户视觉确认反和谐成功 → violence==2 纳入判据：
+        #   双层缺一不可绿（archive=模型/坟包层，violence=血液/gore 层）。
         return {'ok': val[0] == 0 and all(s == '0' for s in slots)
-                and tri == bytes(12),
+                and tri == bytes(12) and vio_val == 2,
                 'byte': val[0], 'slots': slots, 'pid': pid,
                 'triple_zero': tri == bytes(12),
                 'violence': vio_val}
