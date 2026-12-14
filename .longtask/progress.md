@@ -1,5 +1,24 @@
 # 进度记录
 
+## 2026-12-15 04:4x ★心灵之火显示最终收口（用户：被挡死了么/第三包为什么没事 → 好了应该）
+- **根因定案（实弹帧链证据）**：`buff` 包 5 个 secretAura 子项在 FA 里 st.show 恒 true
+  （SecretAuraTrigger.IsActive：unit=player 时 not UnitMissing 恒真），于是 limit=1 的
+  dynamicgroup 永远只给**第一个子项（耐力）**分配控制点；child2/3/4/5 控制点被 release
+  （IsShown=0）→ 心火永远轮不到 → 不是被别的帧挡住，是被同包「耐力」占坑。
+- 实测证据链：limit=1 时 child1 IsVisible=1、child2/4/5=0；心火 buff 实测不在身(=0)，
+  心火触发 state show=true；心火 region 父链 L1(控制点) IsShown=0、L2=group region。
+- **最终改动（都在原点位，坐标未动）**：`limit=12` + `space=-15`（DOWN 排布
+  `y = y - (height + space)`，height=15 → 步进 0 → **所有格子叠在同一个点**）。
+  心火子项触发器保留干净版（secretAura + 按名「心灵之火」+ 19 个本服真实 ID）。
+- 验证：fire region IsVisible=1、native.instances[1].container IsVisible=1/strata=MEDIUM、
+  region center 与最初完全一致 (37.0, 886.1 UI 单位)；用户回复「好了应该」。
+- 对照组解释（第三包「（20） 2」为何没事）：11 个子项**全部** spell/CD/unit 普通触发器
+  （无 secretAura），普通帧直绘，不存在「永远激活」的子项占坑 → limit=1 行为正常。
+- 另发现：第二包「Inner Fire missing」的 region 在当前游戏已不存在（用户后来删了/未加载），
+  与本次修复无关。底部 (1256,908)/(1295,908) 两个蓝色方块经 UI 坐标换算不属于本 buff 组。
+- 工具沉淀新增：`tools/fa_layer_probe.py / fa_native_probe.py / fa_native_deep.py /
+  fa_ancestor_probe.py`（帧链/容器/祖先可见性探针，剪贴板+/script+pbread 回读）。
+
 ## 2026-12-15 04:0x-04:16 终端弹窗真凶定案并修复：okx patrol_keeper 子进程可见 python 黑窗
 - 用户截图（附件 ae3e8809…）实为黑框 `I:\Python314\python.exe`（不是 PowerShell）。
 - 取证：WinEvent 钩子（.longtask\tmp\_popup_hook.py）抓到可见 ConsoleWindowClass
