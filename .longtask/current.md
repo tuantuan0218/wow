@@ -45,6 +45,10 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   （TTL 脱战 60s/战斗 10s，战斗边沿清）。
 - 12-13 三修（`_drive_login` 误判/cd_channel 负缓存/反和谐 TRUTH 口径）已收口，
   细节见 progress.md 12-13 节。
+- **终端弹窗已修（12-15 04:16 实证）**：真凶=`J:\okx\.longtask\patrol_keeper_20261215.py`
+  （无控制台宿主派生 python 子进程未带 CREATE_NO_WINDOW，每 300s 弹可见黑窗）；已加
+  CNW 并以 pythonw 重启（pid 25740），04:16:15 轮次 0 可见窗，备份 .bak-20261215-041111；
+  取证工具 .longtask\tmp\_popup_hook.py / _pyvis_monitor.py。
 
 ## 当前阻塞点（需用户在场/实弹）
 0. **战斗实弹**：用户打一场——验收 `PBMBCD=000 时先按 8、星辰/鞭子不插队`、

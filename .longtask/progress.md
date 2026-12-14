@@ -1,5 +1,26 @@
 # 进度记录
 
+## 2026-12-15 04:0x-04:16 终端弹窗真凶定案并修复：okx patrol_keeper 子进程可见 python 黑窗
+- 用户截图（附件 ae3e8809…）实为黑框 `I:\Python314\python.exe`（不是 PowerShell）。
+- 取证：WinEvent 钩子（.longtask\tmp\_popup_hook.py）抓到可见 ConsoleWindowClass
+  04:04:55 pid 24920 / 04:09:56 pid 27340，间隔 301s；psutil 监视（_pyvis_monitor.py）
+  抓到 27340 父链=python.exe(1560)=`J:\okx\.longtask\patrol_keeper_20261215.py`；
+  keeper 日志轮次 04:04:56 / 04:09:57 与两次可见窗一一对应。
+- 根因：keeper 由 launch_channel_detached 以 DETACHED_PROCESS 启动（无控制台）→
+  `subprocess.run([PY,"-X","utf8","-B","patrol_full.py",...])` 未带 CREATE_NO_WINDOW
+  → 子 python 新开可见黑窗；patrol_full 驻留数分钟、每 300s 一轮 = 用户所报「还在跳」。
+- 修复（J:\okx，备份 .bak-20261215-041111）：patrol_keeper 该 subprocess.run 加
+  creationflags=0x08000000；watchdog_20261212.py 的 subprocess.run(launch_channel_detached)
+  防御性同加；py_compile exit 0；停旧 keeper 1560 → pythonw 隐藏重启（新 pid 25740）。
+- 验证：04:16:15 轮次 patrol_full(28664, ppid=25740) 创建，可见窗监视 0 命中；
+  04:16:16 keeper log ran=true rc=0；04:12-04:16 hook 无 VISIBLE-CONSOLE。
+- 同时段排除（hook 实测无可见窗口）：DSH harness pwsh（管理员隐藏控制台）、
+  pi-web bash/powershell 工具、sub2api 10 分钟 schedule tick（04:11:20/52）、
+  pm-agent snapshot_summary（已带 CNW）。历史 PowerShell 看门狗弹窗源已随 sub2api
+  会话改名+隐藏化消失。
+- 教训：抓弹窗按「可见窗口事件钩子 + 可见窗 PID→父链」取证；只筛 pwsh/powershell
+  进程会漏 python.exe 黑窗；无控制台宿主（DETACHED/pythonw）派生 CUI 子进程必须带 CNW。
+
 ## 2026-12-15 03:3x-04:1x ★游戏内实弹修复 心灵之火显示（用户：你去游戏里帮我改好）
 - 通道定案：flash_runscript 不可用（.rdata 界槽 WPM 硬拒，fail-closed assert）→
   改走 **剪贴板 + Ctrl+V + /script 聊天通道**（_flash_chatrun3 同款通道实证），
