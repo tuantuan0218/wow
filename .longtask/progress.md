@@ -1,5 +1,24 @@
 # 进度记录
 
+## 2026-12-15 03:2x-03:3x FA 心灵之火显示差异定案（用户：第一份wa看不到心火 第二份可以）
+- 输入：两段 `!WA:2!` ForeverAuras 导入串（handoff jsonl 提取 `!WA:2![A-Za-z0-9()]+`）。
+- 解码链：LibDeflate DecodeForPrint（64字符表 a-z A-Z 0-9 ()）→ raw deflate(-15) → LibSerialize v1
+  （首字节 MINOR=1）；Python 复刻 reader/writer 双向，`aura1/aura2.json` 结构级往返通过。
+- 根因：第一份 `buff` dynamicgroup `useLimit=true,limit=1`（12 子项互抢唯一格）+
+  心火子项触发器脏字段（event=Blizzard Cooldown Manager / spellName=19279=噬灵瘟疫 /
+  auraspellids 588 但 secretUseSpellIDs=false / ownOnly、血量<85、威胁>90 等旧字段）+
+  字段串位（`耐力 2` 反而写着 auraRankSpellIDs=["心灵之火"]）。
+- load.class 单 SHAMAN/DRUID 是 FA 1.4.60 的 `enable=false` 旧字段（真生效是 class_and_spec），
+  两份都没有 use_class_and_spec → 职业过滤不参与加载，不是根因。
+- 第二份是官方暗牧提醒包：普通 group 7 icon 独立、secretAura 干净（event=Health、
+  rankIds=[588]、showOnMissing、load.use_spellknown=588）+ Init custom 按名
+  `GetAuraDataBySpellName` 兜底 + SecureActionButton 一键补。
+- 产物：`.longtask/tmp/fa_innerfire_compare/`（findings.md、decode_compare.py、
+  build_fixed.py、fa_codec.py、aura1/2.json、aura1_fixed.import.txt + aura1_fixed.json）。
+  修复串 root.limit 1→12 + 心火子项改 name 命中（`auraRankSpellIDs=["心灵之火"]`，
+  FA 展开同全部 rank/自定义 ID，兜住本服 7128/602）+ load PRIEST + spellknown 588。
+- 交接：`02-Projects/wow-FA心火显示差异-20261215.md`。
+
 ## 2026-12-05 06:5x 停机（用户：今天到这里 关闭所有后台 明天继续推进）
 - **停机序列（全净）**：rotator 11376/cd_mem_dbl 25216 → watchdog 34192 →
   tap：3748 已死随进程消失，flash_tap_state.json 删除（勿 disarm 野地址）→
