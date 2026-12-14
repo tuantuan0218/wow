@@ -55,6 +55,12 @@ static class Pin {
     static IntPtr zeroStrAddr = IntPtr.Zero;
     static readonly object svcLock = new object();   // Bug#1：归一化整段串行，main/writer0 不并发
     static int gen = 96;          // 剩余可接力代数（--gens；0=用尽不再接）
+    // ★2026-12-14 双档写环（用户「好卡」实测 pin 满速=4.05 核）：启动头 --hot 秒
+    //   满速（登录竞速需要），随后 Sleep(1)≈1ms 低速维护（~4k writes/s ≈1% 负载）。
+    //   不做任何日志/状态监控；换代由 Respawn 自接力（--gens 96≈24h，无需 watcher）。
+    static DateTime hotUntil = DateTime.MinValue;
+    static int hotSecs = 0;
+    [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint u);
 
     static ulong ReadQ(IntPtr addr) {
         var b = new byte[8]; IntPtr r;
@@ -293,6 +299,7 @@ static class Pin {
         IntPtr addr = (IntPtr)((long)baseAddr + UNCENSOR_RVA);
         long n = 0;
         while (!stop) {
+            bool hot = DateTime.Now < hotUntil;
             IntPtr w;
             if (WriteProcessMemory(hProc, addr, zero1, (IntPtr)1, out w)) Interlocked.Increment(ref writerCount);
             else lastWriteErr = Marshal.GetLastWin32Error();
@@ -302,8 +309,16 @@ static class Pin {
             //   Sleep(1) 在 Windows=15.6ms（定时器分辨率，实测 4 线程合计仅 263 writes/s），
             //   渲染在毫秒空窗读到 1 定格 → 内存全 0 但画面和谐。禁止再在登录窗口降频；
             //   进世界后的负载由用户视觉确认后关写环解决，不在此循环加 sleep。
-            if (normalize && (n & 0xFF) == 0) SvcNormalize();
-            if ((n & 0x3FFF) == 0) ViolenceFix();
+            // ★2026-12-14 双档：hot 期间保持上述满速；非 hot（平时）走 Sleep(1)≈1ms
+            //   维护档（timeBeginPeriod(1) 已设），4 线程合计 ~4k writes/s ≈1% 负载，
+            //   归一化/violence 每拍都做（~1k/s，远快于上游 5s 容忍窗）。
+            if (hot) {
+                if (normalize && (n & 0xFF) == 0) SvcNormalize();
+                if ((n & 0x3FFF) == 0) ViolenceFix();
+            } else {
+                if (normalize) { SvcNormalize(); ViolenceFix(); }
+                Thread.Sleep(1);
+            }
         }
     }
 
@@ -327,6 +342,7 @@ static class Pin {
         for (int i = 0; i + 1 < args.Length; i++) {
             if (args[i] == "--gens") { int.TryParse(args[i + 1], out gen); i++; }
             if (args[i] == "--handle") { long.TryParse(args[i + 1], out inheritedHandle); i++; }
+            if (args[i] == "--hot") { int.TryParse(args[i + 1], out hotSecs); i++; }
         }
         // 1) 找进程（Toolhelp32，避开 .NET 性能计数器）。
         //    ★参数解析修正：flag/--gens 先剥离，最后一个裸数字才是 pid，
@@ -336,8 +352,10 @@ static class Pin {
             if (args[i] == "--any") { anyMode = true; continue; }
             if (args[i] == "--gens") { i++; continue; }
             if (args[i] == "--handle") { i++; continue; }
+            if (args[i] == "--hot") { i++; continue; }
             int.TryParse(args[i], out forcedPid);
         }
+        hotUntil = DateTime.Now.AddSeconds(hotSecs);   // 首启 --hot 60 满速窗，换代默认 0=直接维护档
         int ageMax = anyMode ? int.MaxValue : AGE_MAX_S;
         Log("[start] log=" + LogPath + " ageMax=" + ageMax + " forcedPid=" + forcedPid);
         if (forcedPid != 0) pid = forcedPid;
@@ -404,6 +422,7 @@ static class Pin {
         }
         // 4) ★立即开写：不再被 svc 锚/SvcNormalize 门控。字节写只碰已知 1 字节；
         //    svc 对象未就绪时归一化早退，就绪后由第一个 writer 高频补零。
+        timeBeginPeriod(1);   // 维护档 Sleep(1)≈1ms（否则默认 15.6ms=竞速必输）
         Log("[pin] starting " + WRITERS + " writers immediately (early-default race)");
         var threads = new Thread[WRITERS];
         for (int i = 0; i < WRITERS; i++) {

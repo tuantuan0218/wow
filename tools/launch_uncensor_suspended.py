@@ -124,7 +124,8 @@ def main():
     pin = None
     resumed = False
     try:
-        pin = subprocess.Popen([PIN, '--any', str(pid), '--gens', '3', '--handle', str(inh.value)],
+        pin = subprocess.Popen([PIN, '--any', str(pid), '--gens', '96', '--hot', '60',
+                                '--handle', str(inh.value)],
                                cwd=HERE, creationflags=0x08000000, close_fds=False)
         deadline = time.time() + 10
         ready = False
