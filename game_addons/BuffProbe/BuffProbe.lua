@@ -229,3 +229,32 @@ SlashCmdList["BUFFPROBE"] = function()
     end
   end
 end
+
+-- ==== 2026-12-15 SST 一次性补丁：开启 ForeverHub 自带「物品和法术ID」提示 ====
+-- ForeverHub 默认 tooltip.ids=false；这里置 true 并用 BuffProbeDB 做幂等标记，
+-- 之后用户在 Hub 选项里随时可关（本补丁只跑一次，不会顶回来）。
+do
+  local f = CreateFrame("Frame")
+  f:RegisterEvent("PLAYER_ENTERING_WORLD")
+  f:SetScript("OnEvent", function()
+    f:UnregisterAllEvents()
+    local ok, err = pcall(function()
+      BuffProbeDB = BuffProbeDB or {}
+      if BuffProbeDB.sstHubIdsDone then
+        SSTHubIDs = "skipped"
+        return
+      end
+      local hub = ForeverHub
+      if hub and hub.db and hub.db.tooltip then
+        hub.db.tooltip.ids = true
+        BuffProbeDB.sstHubIdsDone = true
+        SSTHubIDs = tostring(hub.db.tooltip.ids)
+        print("|cff00ccff[SST]|r ForeverHub 物品/法术ID 提示已开启（Hub选项-提示 里可关）")
+      else
+        SSTHubIDs = "hub-not-ready"
+      end
+      SSTTDP = tostring(TooltipDataProcessor ~= nil and TooltipDataProcessor.AddTooltipPostCall ~= nil)
+    end)
+    if not ok then SSTHubIDs = "err:" .. tostring(err) end
+  end)
+end

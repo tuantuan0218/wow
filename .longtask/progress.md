@@ -3096,3 +3096,30 @@
   根治=用户在 Harness 里停掉该会话（跨会话 send_message 被宿主拒：非父子会话）。
 - 教训：**弹窗先查命令行再杀**；别只看进程名猜；kill 循环的命令行含脚本名会
   自匹配被杀（exit -1），属预期勿慌。
+
+## 2026-12-15 01:2x-02:5x 法术ID悬停显示：最终用 ForeverHub 自带功能交付（用户已确认）
+- 需求：悬停法术/buff 显示法术ID。客户端=Forever 无限服（.flavor=wowf，Interface 16001）。
+- 失败路线A：自写 SpellIDTip（sst-1/sst-2，repo→live 两步走）。实测该客户端
+  GameTooltip 无 OnTooltipSetSpell（HookScript 报 bad argument #2，sst-1 死在此行
+  →钩子从未注册，「没有ID」根因）；TooltipDataProcessor.AddTooltipPostProcessor
+  亦不存在（attempt to call nil method；新名 AddTooltipPostCall 才有）。
+  sst-1 的 SpellIDTipVer 全局存在造成「已加载」假象——教训：fork 客户端写钩子前先
+  HasScript/枚举方法，验证全局要放在钩子注册之后。
+- 失败路线B：idTip 12.1.11（GitHub silverwind/idTip，TOC 官方含 16001 flavor，
+  HasScript 全防护）。部署后未加载（idTipConfig/SLASH_IDTIP1 全局缺席），原因未定
+  （新装插件在 fork 上的启用/加载时机不可靠，/reload 与重登行为不一致）。已删。
+- 定案：**ForeverHub（整合端自带）就有「物品和法术ID」提示**（Tooltips.lua，
+  AddTooltipPostCall 路线，默认 tooltip.ids=false）。用户在 Hub 选项里自行打开
+  （02:4x「应该好了」），02:46:59 关游戏持久化：WTF\Account\155878451#2\SavedVariables\
+  !ForeverHub.lua ["tooltip"]["ids"]=true。Hub SV 错误日志见 OnSpell 实跑
+  （sid=2944/19276/19277=暗言痛/触/瘟疫）。
+- 兜底：BuffProbe.lua 尾部一次性补丁（PLAYER_ENTERING_WORLD 时若未做 →
+  ForeverHubDB.tooltip.ids=true + BuffProbeDB.sstHubIdsDone 标记 + print），
+  防 SV 重置后失效；用户随时可在 Hub 选项-提示 关闭（标记只跑一次不会顶回）。
+  live 已备份 tools/_bak/BuffProbe.lua.bak-20261215-024441。
+- 清理：game_addons/idTip、SpellIDTip（live+repo）删除；tools/_spellidtip_check{,2}.py
+  删除；保留 _spellidtip_check3.py（批量全表扫 Lua globals，通用工具，0.1s/6.5万节点）。
+- 经验：①fork 客户端 API 以运行时枚举为准（ForeverHub=ns 是全局，任意插件可改其设置）；
+  ②ForeverHub SV 的 log/错误表是现成的「游戏内观测通道」（print 与 Lua 错误都会落盘）；
+  ③内存扫全局表：节点数组 2^16，TValue val@0 tt@8，Node val前key后 stride48；
+    gt 头 96B 转储在 check3 里有。
