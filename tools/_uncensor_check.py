@@ -6,14 +6,14 @@
 import ctypes, ctypes.wintypes as wt, struct, sys
 
 k32 = ctypes.WinDLL('kernel32', use_last_error=True)
-# ★2026-12-10 同步 71346 重标定（595a96c/uncensor_watch.py 同源）。
-# 71309 旧偏移：0x84A3608/0x84A3550/0x30E9B3（仅存档，不再使用）。
-UNCENSOR_RVA = 0x8351808
-SVC_RVA      = 0x8351750
-# ★2026-12-14 71346 [forever] violenceLevel 运行时全局（上游 v1.36.5 [forever] 标定 +
-# 活体 .text 签名扫描唯一命中同值；2=国际服正常档红血，zhCN 进世界被钳 1）。
+# ★2026-12-15 71427 重标定（客户端今日 06:12 更新，活体扫描唯一定点）。
+# 71346 旧偏移：0x8351808/0x8351750/0x82CE124（仅存档，不再使用）。
+UNCENSOR_RVA = 0x85E15C8
+SVC_RVA      = 0x85E1510
+# ★2026-12-14 71346 [forever] violenceLevel 运行时全局（71427=0x855DF64，.text
+# FindViolenceRva 签名扫描唯一命中；2=国际服正常档红血，zhCN 进世界被钳 1）。
 # 12-07 建环起从未写过它 = 血液/gore 层从未反和谐（12-14 根因实锤，pin 已补写）。
-VIOLENCE_RVA = 0x82CE124
+VIOLENCE_RVA = 0x855DF64
 SIG_RVA      = None   # ★71346 定案：.text 内 0F94C3 达 301 处，单点签名废弃
 # ★2026-12-09 判据更正（对齐上游 CNWoW_Patcher v1.24.1 写前校验 + 活体 dump）：
 #   71309 的 overrideArchive in-object 真值 = 值字符串视图 +0x08/+0x50（指 "1"）

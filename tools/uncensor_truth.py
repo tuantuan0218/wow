@@ -10,7 +10,8 @@
   现改为「Wow 在跑就现场读内存」：byte=0 且 svc 两槽全 '0' 且三元组归零才算绿；
   无游戏 → None（无从判定，不算红：维护期无游戏，pin 自然也不在）。
 
-偏移与 _uncensor_check.py 同源（71346：uncensor=0x8351808 / svc=0x8351750）。
+偏移与 _uncensor_check.py 同源（71427：uncensor=0x85E15C8 / svc=0x85E1510 /
+violence=0x855DF64，2026-12-15 重标定）。
 """
 from __future__ import annotations
 

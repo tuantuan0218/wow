@@ -1,14 +1,25 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v4.9，2026-12-14 19:0x：**反和谐视觉确认通过**（18:4x 用户
-> 肉眼，pid 34724），双层判据收口 + 桌面一键入口落地；产线 7 组件绿。
-> 单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
+> 快照式 current.md（v5.0，2026-12-15 22:1x：**71427 客户端更新致一键入口失效**
+> → 三 RVA 活体扫描唯一定点重标 + pin 重编译 + 当前局 violence 已翻红实证；
+> 待用户重开游戏视觉销账。单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
 
 ## 最终目标
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-14 03:5x：Wow pid=42192 在世界，产线 7 组件全绿 PASS）
+## 当前状态（2026-12-15 22:1x：pid=22752 在世界=71427 无环局；偏移已重标待重登）
+- **★71427 客户端更新事故（12-15 21:4x，progress.md 详录）**：用户双击桌面入口
+  `[FAIL] pin 提前退出 code=0` = 版本闸正确自停（Wow.exe 12-15 06:12 更新为
+  1.60.1.71427，防旧偏移盲写新 .data，非回归）。活体重标（pid 22752 实扫唯一点）：
+  **svc=0x85E1510 / uncensor=svc+0xB8=0x85E15C8 / violence=0x855DF64**，
+  服务对象布局与 71346 一致（+0x120 三元组/+0x158 当前值/四槽'1'）。
+  已改：pin.cs（常量+版本闸+注释）、_uncensor_check（单源）、uncensor_truth（注释）、
+  uncensor_watch、_violence_probe；pin.exe 22:09 重编译零错；pytest 230 绿；
+  **当前局 violence 1→2 写入回读稳定（血液层已翻红）**；备份
+  `.longtask/backups/20261215-71427/`。archive 层需走入口重开才完整。
+- ⚠ **pbread 锚槽/build_anchors.json 仍是 71346 的**：补 buff 产线（keeper 等）
+  下次启用前必须按 derive_anchors 流程重标（先例 39836cf），否则静默盲读。
 - **FABridge fa-bridge-5 已部署生效**（06:1x，实测 FAVER=fa-bridge-5）：
   ①**TT 语义源码定案修正**——secretAura st.show 是纯 Lua 布尔=「显示激活/
   unit 在」，与 DoT 在位无关也不会变机密（SecretAuraTrigger.lua 146-187）；
@@ -21,12 +32,10 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   零推送）/FAERR（=ok）。明文线索①list 计时定论：包内无 secretSpellList
   引用+源码仅 CDMGroupAuras 无计时推送 → 死路；②CDM durationObject=
   FAMBCD 战斗明文性首选候选。详见 game_addons/FABridge/README.md。
-- **游戏 pid=34724 在世界**（18:35 经反和谐入口启动，出生挂环，2s 进世界）：
-  **18:4x 用户肉眼确认反和谐成功**，`--confirm` 已盖章；双层判据已收口
-  （uncensor_truth/_uncensor_check 均要求 overrideArchive=0 且 violence=2）。
 - **一键入口（桌面）**：`C:\Users\Administrator\Desktop\魔兽世界（反和谐）.lnk`
-  → `tools\start_wow_uncensored.cmd`（launch 出生双写环 + 成功后自动
-  `_ensure_uncensor_watch.py` 接 watcher 补链）。前置=先完全退出已有 Wow。
+  → `tools\start_wow_uncensored.cmd`（launch 出生双写环，精简形态无 watcher；
+  pin --gens 96 自接力≈24h）。前置=先完全退出已有 Wow（fail-closed）。
+  判据：uncensor_truth/_uncensor_check 双层（overrideArchive=0 且 violence=2）。
 - 反和谐根因四连修（progress.md 详录）：①violenceLevel 层补写（12-07 起从未覆盖）；
   ②自接力句柄 bug（Respawn 不再传 --handle）；③watcher 补链闭环实证；
   ④birth 台账假警报修复。截图为证通道=ddagrab+sub2api 多模态判读。
@@ -57,15 +66,16 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 - 验收工具：`python -X utf8 tools/combat_acceptance.py [--since HH:MM[:SS]]`
   （C1=按8后3s/40行内无9/0/[插队；C2=[不切]滤自匹配再聚簇>60s/≥5条；
   C3=段窗口jsonl<800ms连击；exit 0/1/2=PASS/FAIL/数据不足）
-1. 反和谐：18:4x 用户视觉确认通过，判据已收口、快捷方式已交付，销账。
+1. 反和谐：71427 重标定完成，**等用户退游戏重开视觉终验**（新局 truth 双绿+肉眼）
+   通过即销账。
 2. 打完跑 `latency_audit.py` 分段（latency_probe 需在新游戏上重开）。
 3. UIERR 归因噪声提案（计数消耗制+GetTime 归属门+环境msg黑名单）待实弹后实施；
    keeper 心火豁免前台复现仍欠；AHDriver v0.4.0 实测仍欠。
 4. SIO 线已终结（用户裁定不买卡密）；`sio_mitm_v3.py` 等并行会话现场不动。
 
 ## 下一条具体行动
-1. 反和谐已闭环（视觉确认+判据收口+桌面一键入口）。日常启动=双击桌面
-   「魔兽世界（反和谐）」；若某局又和谐，先查 `uncensor_truth` 双层真值再重登。
+1. **反和谐收尾（等用户）**：完全退出 Wow → 双击桌面「魔兽世界（反和谐）」→
+   新 pin（1.60.1.71427）出生挂环 → truth/check 双层绿 → 用户视觉确认销账。
 2. 用户打一场 → `combat_acceptance.py` + `fa_watch.py -w 60` 战斗实测。
    fa-bridge-5 待验点：①FATRG `do=`（durationObject）战斗中是否明文返回
    DoT/CD 剩余（FAMBCD 明文性首选）；②sa 触发器战斗中 state 是否出现
@@ -75,8 +85,9 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
    **不作在位信号**。
    ⚠ Git Bash 里发键必须 `MSYS_NO_PATHCONV=1`，否则 `/reload` 被 MSYS
    改写成 `D:/Git/reload`（03:50/06:0x 两轮实锤，非游戏问题）。
-2. 反和谐视觉：uncensor_truth 已 TRUTH，收工时复跑 exit 0。
-3. 收工：`prod_status` PASS + `verify-longtask` exit 0 + commit。
+2. **pbread 锚槽重标（71427）**：derive_anchors 流程（先例 39836cf），补 buff
+   产线启用前必做；顺带核对 pbread.py/pdata 偏移。
+3. 收工：`verify-longtask` exit 0 + commit（本轮已预 commit 71427 重标定）。
 
 ## 验收方法
 - 例行：`prod_status.py` PASS / `verify-longtask.ps1` exit 0（**必须 pwsh 跑**，

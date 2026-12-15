@@ -3209,3 +3209,27 @@
   ②ForeverHub SV 的 log/错误表是现成的「游戏内观测通道」（print 与 Lua 错误都会落盘）；
   ③内存扫全局表：节点数组 2^16，TValue val@0 tt@8，Node val前key后 stride48；
     gt 头 96B 转储在 check3 里有。
+
+## 2026-12-15 21:4x-22:1x 71427 客户端更新致一键入口失效 → 偏移重标定（现场闭环待重登）
+- 现象：用户双击桌面「魔兽世界（反和谐）」又和谐。实锤链：launch_cmd_latest.log
+  21:41:25 [create]/[pin] HANDLE READY → **[FAIL] pin 提前退出 code=0**；
+  Wow.exe LastWriteTime=12-15 06:12，FileVersion **1.60.1.71427**（旧 71346）
+  → pin.cs 版本闸正确自停（防旧偏移盲写新 .data），非回归。
+- 重标定（活体双扫描唯一定点，pid=22752 在世界实扫）：
+  `python tools/_scan_svc_71427.py 22752`（新工具=_scan_svc_deref 前半去坏尾）→
+  svc_rva=**0x85E1510**（唯一 DEREF-HIT，+0x88 内联名 overrideArchive）；
+  uncensor_rva=svc+0xB8=**0x85E15C8**（byte=01 和谐态，四版本规律不变）；
+  `.longtask/tmp/_violence_probe.py 22752` → violence_rva=**0x855DF64**
+  （.text FindViolenceRva 签名唯一命中，cur=1 绿血档）。
+  服务对象布局与 71346 完全一致：+0x120 三元组(1.0f,1,1)/+0x158 当前值=1/
+  四槽 0x08,0x50,0x118,0x160→'1'。
+- 修改集：pin.cs（3 常量+版本闸 1.60.1.71427+注释）、_uncensor_check.py（常量单源）、
+  uncensor_truth.py（注释）、uncensor_watch.py（常量）、_violence_probe.py（INI 值）。
+  备份 .longtask/backups/20261215-71427/（含旧 pin.exe 可回滚）。
+- 重编译：Framework64 csc /platform:x64 /optimize+ 零错，pin.exe 22:09:06。
+- 活体验证：violence 1→2 写入回读稳定（当前局血液层已翻红）；check/truth 读数
+  正常（svc 名字匹配、布局对、archive 层仍 '1'=无出生环预期态）。
+  pytest 230 绿（2.66s）。
+- 待办：用户完全退出 Wow → 双击桌面入口重开（新 pin 出生挂环）→ truth 双层绿
+  → 用户视觉确认销账。**pbread 锚槽/build_anchors.json 仍是 71346 的，补 buff
+  产线下次启用前必须重标**（derive_anchors 流程，71346 先例 39836cf）。
