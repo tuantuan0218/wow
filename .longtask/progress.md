@@ -3286,3 +3286,19 @@
 - advisor 复核：备份 bundle 已迁出仓库至 D:\tdsh\_tools\20261216-pre-public-rewrite.bundle（.gitignore L99/L107 本已忽略 .longtask/backups/，双保险）；工作树内不再含脏历史副本。token 均为 12-13 抓取的本服会话凭证，随会话结束失效已过期，无活跃 token 可吊销；旧 SHA 在 GitHub gc 前可达属已知残留，公开时机已避开有效凭据窗口。
 - 2026-12-16 01:5x 火绒配置入库：docs/huorong/（hips_custom_rules.json=自定义规则9+自动处理5，protection_switches.json=19开关，README=手动复现步骤）。源 hips.db/config.db 只读复制到 D:\tdsh\_tools\huorong 解析（GBK 解码修正）；user.db 浏览记录等隐私表未导出。入库前扫描无 token/IP/凭据。
 - 2026-12-16 02:0x advisor 复核：火绒文档含个人路径。filter-repo --replace-text 全历史清除 MunderDifflin=>DATA_DIR、J盘抢救_20261027=>RESCUE_DIR（仅 498f3b4 一提交受影响），pickaxe 残留=0；游戏默认路径保留（通用非个人）。备份 bundle=D:\tdsh\_tools\20261216-pre-pathsanitize.bundle。强推三分支。
+
+## 2026-12-16 02:3x Lumine2 接入线开启（wow 之外的并行产线）
+- 背景：微信文章项目=LumineResearch/Lumine2（Qwen3.5-9B 视觉游戏智能体）。
+  定案：脚手架（client+协议+prompt 模板）本地部署，大脑（模型）用 Tuan 远端
+  服务，本机 RTX 2070 8GB 不跑模型（SM89+/16GB+ 双不满足）。
+- 仓库：D:\tdsh\lumine2（独立 clone，勿混入 wow repo）；记录：
+  D:\tdsh\lumine2\.longtask\current.md。
+- client install.ps1 exit 0（uv CPython 3.13.15）。e2e 冒烟 GREEN：
+  stub 大脑(127.0.0.1:8765 no-op)+tkinter 目标窗+client 3 步全
+  status=executed，真实 46KB 帧上送，exit 0。
+- 本机三坑已修（均在 client/lumine2_client/env/windows_desktop.py，
+  上游文件，备份 tools_stub\_bak_*）：①WGC 在 GameViewer 虚拟显示器不可用
+  →GDI/mss 回退；②psutil.process_iter 本机截断(51/301)→窗口优先+pid 点查；
+  ③SetForegroundWindow 前台锁异常→ALT-技巧回退。
+- 待办：Tuan 大脑地址（IP:端口/key）→ /health 校验 → 真大脑冒烟 →
+  写 wow prompt → 上 Wow 实测。
