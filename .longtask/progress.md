@@ -3282,3 +3282,4 @@
 - pickaxe 补查（POSIX 安全正则）：192.168/10.x/172.16-31 全零；C:\Users 仅 Administrator+SYCS-VM-WORK（通用机器名）；作者邮箱全 noreply。
 - 执行：git-filter-repo --invert-paths --path .longtask/tmp --path .claude-flow --force（1153 commits 重写，11s）；备份 bundle=.longtask/backups/20261216-pre-public-rewrite.bundle；v4-swap-base 先落本地备份分支再随写回推。
 - 注意：filter-repo 会移除 origin remote，已重加；各分支需 --force 推送。
+- 翻转：gh repo edit --visibility public 成功（flip_exit=0）；未认证 API 复验 private=False、size 186.8MB、default=main => 匿名拉取可用。清洗后残留 9 命中均为有意保留项（自研 key×3/公开页快照×3/环境变量名×3）。
