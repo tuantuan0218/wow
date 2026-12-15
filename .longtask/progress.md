@@ -3271,3 +3271,7 @@
 - 补扫（D:\tdsh\_tools\unpushed_diff.txt，7.4MB）：内网 IP(192.168/10.x/172.16-31)=0、GitHub PAT=0、sk-*=0、AKIA=0、外部邮箱=0；C:\Users\Administrator ×12（默认管理员通用路径，良性）。
 - 仓库可见性：GitHub API 未认证 404 => tuantuan0218/wow 为**私有**，无公开被爬风险。
 - 结论：判定干净，原样推送；备忘——若未来转公开，先用 git filter-repo 清洗 sio token/key 历史（gitleaks 报告可复现：gitleaks.exe git --log-opts='origin/buff-keeper-truth-relayer..HEAD'）。
+
+## 2026-12-16 01:0x hygiene: .longtask/tmp/ 退出版本库
+- .gitignore L117 规则已在，但文件先前已入库，补 git rm -r --cached .longtask/tmp/ 生效。
+- 效果：新克隆（伙伴拉取）不再含 sio_token_aes_crack.py 等带抓包 token 的临时脚本；历史 blob 保留，转公开前 filter-repo 备忘不变。
