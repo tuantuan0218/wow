@@ -3315,3 +3315,22 @@
 - 配套已就位：unlocker 后台施法（511+ 次验收）、Lumine2 适配层（状态注入+
   assisted 监工）、PrintWindow 后台抓帧。
 - current.md「下一条具体行动」已更新为 Route A 第一步（pbread 重标）。
+
+## 2026-12-16 06:1x ★M1 完成：pbread 重标 71427 全链路打通
+- 派生成果（tools/derive_anchors_71427.py，自包含：磁盘 PE 自动解析 usage RVA，
+  不再硬编码）：usage_rva=0x57059c0（.rdata，活体验证 OK）、
+  lea=0x2be6c07（唯一命中）、real=0x2be66f0（.data 边界 0x2be66f0..0x2be6d54，
+  lea-real 差 0x517 与 71309/71139 同族）。
+- **L 主 VM 槽 = 0x817f7b8**：find_l2 全内存扫描（6.63GB 采集 27s——★Wow 被最小化
+  时工作集被裁剪导致 RPM 硬页故障，恢复窗口后 27s 跑完之前 30 分钟卡住的扫描）
+  → 2 mainthread 交叉 + 13353 .data 槽 → 主 VM 标记键（UnitHealth/CastSpellByID/
+  RunScript）唯一通过验证。
+- pbread 实测（pid 18324 在世界）：L=0x1baea9142c8；PBVER=ceil-cd-2、
+  FAVER=fa-bridge-5、PBRNextSpellID=0.0（脱战正确）、PBRDotSecs=000000、
+  PBRVER=v10.9-succt2 全部可读 = **在_world 铁证 + M1 读取链路完成**。
+- 产线更新：build_anchors.json 新增 1.60.1.71427 节（备份
+  tools/_bak/anchors_20261216_061314）；pbread._ANCHOR_RVAS 0x817f7b8 置顶。
+  pytest 230 全绿。
+- 残项：PBPOS 坐标导出已部署（fa-bridge-6 在 AddOns），待用户 /reload 激活
+  → pbread 读 _G.PBPOS = 位置真值（M1 完全体）。GT 闭包走查待 _gt_walk_71427。
+- Route A 后续：M2 = CTM struct RVA 逆向（71427）。

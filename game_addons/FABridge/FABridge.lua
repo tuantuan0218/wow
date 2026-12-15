@@ -45,7 +45,7 @@ local TICK = 0.5
 local REFRESH = 5.0
 local TRIGGER_MAX = 8   -- 单 aura trigger 数上限（暗牧包实测富余）
 
-_G.FAVER = "fa-bridge-5"
+_G.FAVER = "fa-bridge-6"
 _G.FALINK = "boot"
 _G.FADOTSECS = "--"
 _G.FAMBCD = "--"
@@ -498,6 +498,19 @@ f:SetScript("OnUpdate", function(_, el)
     pcall(refreshAuras)
   end
   pcall(scanOnce)
+  -- PBPOS：世界坐标导出（UnitPosition 优先；失败回退地图坐标）。
+  -- 用途：Lumine2 视觉代理的位置真值（pbread 读 _G.PBPOS）+ 卡住检测。
+  local okP, px, py, pz = pcall(UnitPosition, "player")
+  if okP and type(px) == "number" then
+    _G.PBPOS = string.format("%.2f,%.2f,%.2f", px, py, pz or 0)
+  else
+    local okM, mlx, mly = pcall(GetPlayerMapPosition, "player")
+    if okM and type(mlx) == "number" then
+      _G.PBPOS = string.format("map %.4f,%.4f", mlx, mly)
+    else
+      _G.PBPOS = "-"
+    end
+  end
 end)
 
 -- 起动即枚举一次（包已在 → 首拍就有数）
