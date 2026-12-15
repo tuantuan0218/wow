@@ -3233,3 +3233,32 @@
 - 待办：用户完全退出 Wow → 双击桌面入口重开（新 pin 出生挂环）→ truth 双层绿
   → 用户视觉确认销账。**pbread 锚槽/build_anchors.json 仍是 71346 的，补 buff
   产线下次启用前必须重标**（derive_anchors 流程，71346 先例 39836cf）。
+
+## 2026-12-16 00:1x-00:4x 71427 pin 双断链（998 + respawn err=5）→ 当晚「双击又失效」真根因闭环
+- 现象续：22:22:54 用户重开局（pid=17200）launch 全绿（truth ok=True），但 ~2h 后
+  用户报「又失效」。00:14 实测：truth ok=False，byte=0/slots=0（模型层稳绿），
+  **violence=1**（血液层回绿）；pin 16908 已死、无任何 pin 进程。
+- 断链一（violence 998）：_pin_cs.log 尾段整个窗口 `vio=1 lastErr=998`——
+  出生 22:22:54.331 `[violence] armed 0x855df64 1→2` 成功过一次（挂起态页 RW），
+  进世界后该页被客户端翻只读 → WriteProcessMemory 恒 ERROR_NOACCESS(998)。
+  同句柄下 UNCENSOR byte（.data）写持续成功 → **页面级保护差异，非句柄问题**。
+  probe（21:5x 22752 世界内）裸写成功 = 页保护状态动态翻动。
+- 断链二（respawn err=5）：22:37:54 第一代窗口关→自接力成功生成 22524→
+  新代 `OpenProcess(0x1F0FFF) -> 0x0 err=5`（**全日志首个真 5**；71346 时代
+  `-> 0x2f0 err=183` 全是成功噪音）→ 链断 15min 裸奔 → violence 钳回 1 无人补写。
+  12-14「删 --handle 改子代自己 OpenProcess」系误诊：「同值碰巧成功」实为
+  .NET Framework Process.Start 固定 bInheritHandles=TRUE 的真继承，
+  08:25 GetProcessId=0 是传了非可继承裸值。
+- 修复（pin.cs 三处 + watcher + 新工具）：
+  ①ViolenceFix 增 WriteViolence2：写失败→VirtualProtectEx(PAGE_READWRITE) 重写→
+    还原旧保护（vioVpLogged 一次性诊断行）；
+  ②Respawn：DuplicateHandle(可继承) 传 --handle（失败兜底传父代原值——父代句柄
+    本身可继承）；子代校验失败不再硬退，落回 OpenProcess 尝试；
+  ③uncensor_watch.spawn_pin：python 开句柄→可继承 dup→--handle + close_fds=False；
+  ④新工具 tools/_attach_pin.py（对已运行局补挂，71427 era 唯一活路）。
+- 编译：csc 零错，pin.exe 00:26:10（16384B）。
+- 活体救活：`python tools/_attach_pin.py 17200` → pin 9268 HANDLE READY
+  source=inherited → `[violence] armed 0x855df64 1→2`（00:27:08.352，世界内 plain
+  write 直接成功，VPEx 兜底未触发=页保护已翻回）→ truth ok=True / check 双绿。
+  pytest 230 绿（2.54s）。备份 .longtask/backups/20261216-pinfix/。
+- 待验：9268 窗口 ~00:42:08 到期，自接力带 --handle 是否存活（respawn 修复实证点）。

@@ -1,23 +1,28 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v5.0，2026-12-15 22:1x：**71427 客户端更新致一键入口失效**
-> → 三 RVA 活体扫描唯一定点重标 + pin 重编译 + 当前局 violence 已翻红实证；
-> 待用户重开游戏视觉销账。单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
+> 快照式 current.md（v5.1，2026-12-16 00:3x：**71427 pin 双断链修毕**
+> ——violence 页 RO 998 + respawn OpenProcess err=5，VPEx 兜底 + --handle 继承链；
+> 当前局 17200 已救活双绿；待 00:42 自接力实证 + 用户视觉销账。
+> 单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
 
 ## 最终目标
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-15 22:1x：pid=22752 在世界=71427 无环局；偏移已重标待重登）
-- **★71427 客户端更新事故（12-15 21:4x，progress.md 详录）**：用户双击桌面入口
-  `[FAIL] pin 提前退出 code=0` = 版本闸正确自停（Wow.exe 12-15 06:12 更新为
-  1.60.1.71427，防旧偏移盲写新 .data，非回归）。活体重标（pid 22752 实扫唯一点）：
-  **svc=0x85E1510 / uncensor=svc+0xB8=0x85E15C8 / violence=0x855DF64**，
-  服务对象布局与 71346 一致（+0x120 三元组/+0x158 当前值/四槽'1'）。
-  已改：pin.cs（常量+版本闸+注释）、_uncensor_check（单源）、uncensor_truth（注释）、
-  uncensor_watch、_violence_probe；pin.exe 22:09 重编译零错；pytest 230 绿；
-  **当前局 violence 1→2 写入回读稳定（血液层已翻红）**；备份
-  `.longtask/backups/20261215-71427/`。archive 层需走入口重开才完整。
+## 当前状态（2026-12-16 00:3x：pid=17200 在世界=71427；双断链已修，当前局已救活双绿）
+- **★71427 pin 双断链（12-16 00:1x 定案，progress.md 详录）**：22:22:54 用户重开局
+  launch 全绿，但 ~2h 后「又失效」。根因两条：①violence 页进世界被客户端翻只读 →
+  pin 补写恒 998（armed 一次后 vio 恒 1）；②22:37:54 自接力的新代 OpenProcess err=5
+  （71427 新现象，71346 时代 err=183 噪音=成功）→ 链断 15min 裸奔 → 血液回绿。
+  修复：pin.cs WriteViolence2（写失败→VPEx RW 重写→还原）+ Respawn DuplicateHandle
+  可继承传 --handle（误诊翻案：同值成功=bInheritHandles=TRUE 真继承）+ 子代校验失败
+  落回 OpenProcess + watcher spawn 同款 + 新工具 `tools/_attach_pin.py`。
+  pin.exe 00:26:10 重编译；`_attach_pin.py 17200` 救活当前局（pin 9268 HANDLE READY
+  inherited，violence armed plain write 直接成功）→ truth/check 双层绿；pytest 230 绿；
+  备份 `.longtask/backups/20261216-pinfix/`。
+- 前情：71427 三 RVA 重标定（12-15 22:1x 完成）：**svc=0x85E1510 /
+  uncensor=0x85E15C8 / violence=0x855DF64**，服务对象布局与 71346 一致。
+  版本闸 1.60.1.71427。备份 `.longtask/backups/20261215-71427/`。
 - ⚠ **pbread 锚槽/build_anchors.json 仍是 71346 的**：补 buff 产线（keeper 等）
   下次启用前必须按 derive_anchors 流程重标（先例 39836cf），否则静默盲读。
 - **FABridge fa-bridge-5 已部署生效**（06:1x，实测 FAVER=fa-bridge-5）：
@@ -36,17 +41,11 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   → `tools\start_wow_uncensored.cmd`（launch 出生双写环，精简形态无 watcher；
   pin --gens 96 自接力≈24h）。前置=先完全退出已有 Wow（fail-closed）。
   判据：uncensor_truth/_uncensor_check 双层（overrideArchive=0 且 violence=2）。
-- 反和谐根因四连修（progress.md 详录）：①violenceLevel 层补写（12-07 起从未覆盖）；
-  ②自接力句柄 bug（Respawn 不再传 --handle）；③watcher 补链闭环实证；
-  ④birth 台账假警报修复。截图为证通道=ddagrab+sub2api 多模态判读。
-- **反和谐根因定案（12-14，progress.md 详录）**：「反复失效」=写集只盖一半——
-  pin 自 12-07 起只写 overrideArchive，violenceLevel（血液/gore 层）从未写过
-  （上游 CNWoW_Patcher [forever] violence_rva=0x82CE124 + 活体签名扫描双源确认，
-  修复前现值=1 绿血档）。已修：pin.cs 补写（回读≠2 补 2，进世界钳 1 后 ~190ms
-  内自动翻回；写 2 逐效果生效无需重登），07:16:38 armed 1→2 实证=2。
-  附带修复：①launch 直启补 birth 台账（此前每局必报假警报「覆盖=False 需重登」，
-  42192 视觉通过那局也被误报）；②07:09-07:16 pin 链到限+watcher 已死=写环全灭
-  15min 裸奔，watcher 已重启（覆盖=True），后续 gen 链到限时靠 watcher 补链。
+- 反和谐历史定案（progress.md 详录）：「反复失效」三层——①写集只盖一半
+  （violenceLevel 12-07 起从未写过，12-14 补写修）；②launch 假警报（birth 台账修）；
+  ③写环全灭裸奔（watcher 补链修）。写 2 逐效果生效无需重登。
+  ⚠**12-14「Respawn 不传 --handle」的决定已被 12-16 推翻**（见上，err=5 实锤），
+  现行=--handle 继承链，勿按旧注回改。
 - 历史关键结论（仍有效）：CD 真值=ActionButton7Cooldown 帧直读+施法回执账
   （`infer_cd_left`）；DoT 真值=PBRDotSecs 回执账（勿用目标光环通道）；
   键 5=灭翻页宏；pin 写集不可收窄；出生期挂 pin 必崩；build_anchors 缺条目=
@@ -66,16 +65,20 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 - 验收工具：`python -X utf8 tools/combat_acceptance.py [--since HH:MM[:SS]]`
   （C1=按8后3s/40行内无9/0/[插队；C2=[不切]滤自匹配再聚簇>60s/≥5条；
   C3=段窗口jsonl<800ms连击；exit 0/1/2=PASS/FAIL/数据不足）
-1. 反和谐：71427 重标定完成，**等用户退游戏重开视觉终验**（新局 truth 双绿+肉眼）
-   通过即销账。
+1. 反和谐：71427 双断链修毕，当前局（17200）已救活双绿——**等用户肉眼确认血液红**
+   + 00:42 后看 _pin_cs.log 自接力是否带 --handle 存活（respawn 修复实证），
+   两项通过即销账。
 2. 打完跑 `latency_audit.py` 分段（latency_probe 需在新游戏上重开）。
 3. UIERR 归因噪声提案（计数消耗制+GetTime 归属门+环境msg黑名单）待实弹后实施；
    keeper 心火豁免前台复现仍欠；AHDriver v0.4.0 实测仍欠。
 4. SIO 线已终结（用户裁定不买卡密）；`sio_mitm_v3.py` 等并行会话现场不动。
 
 ## 下一条具体行动
-1. **反和谐收尾（等用户）**：完全退出 Wow → 双击桌面「魔兽世界（反和谐）」→
-   新 pin（1.60.1.71427）出生挂环 → truth/check 双层绿 → 用户视觉确认销账。
+1. **反和谐收尾（等用户+定时点）**：①~00:42 后查 `tools\_pin_cs.log` 尾部——
+   9268 窗口到期应 `[pin] respawned self -> ... --handle` 且新代
+   `HANDLE READY source=inherited`（不能再出现 OpenProcess err=5 行）；
+   ②用户当前局肉眼确认红血（violence=2 已实证）；③若用户重登，双击桌面入口
+   （出生链不变）+ 重登后 truth 复核。三项过即销账。
 2. 用户打一场 → `combat_acceptance.py` + `fa_watch.py -w 60` 战斗实测。
    fa-bridge-5 待验点：①FATRG `do=`（durationObject）战斗中是否明文返回
    DoT/CD 剩余（FAMBCD 明文性首选）；②sa 触发器战斗中 state 是否出现

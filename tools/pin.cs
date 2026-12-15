@@ -39,6 +39,12 @@ static class Pin {
     [DllImport("kernel32")] static extern uint GetCurrentThreadId();
     [DllImport("kernel32", SetLastError=true, CharSet=CharSet.Unicode)]
     static extern bool QueryFullProcessImageNameW(IntPtr h, uint flags, System.Text.StringBuilder path, ref uint size);
+    // ★2026-12-16 两修新增 P/Invoke（71427 双断链实证，见 Respawn/ViolenceFix 注释）：
+    [DllImport("kernel32", SetLastError=true)]
+    static extern bool VirtualProtectEx(IntPtr h, IntPtr addr, IntPtr size, uint newProt, out uint oldProt);
+    [DllImport("kernel32", SetLastError=true)]
+    static extern bool DuplicateHandle(IntPtr srcProc, IntPtr src, IntPtr dstProc, out IntPtr dst, uint access, bool inherit, uint options);
+    [DllImport("kernel32")] static extern IntPtr GetCurrentProcess();
 
     static IntPtr hProc;
     static IntPtr baseAddr;
@@ -286,12 +292,33 @@ static class Pin {
             return;
         }
         if (v != 2) {
-            if (WriteBytes(addr, two4)) {
+            if (WriteViolence2(addr)) {
                 Interlocked.Increment(ref vioWrites);
                 if (Interlocked.Read(ref vioWrites) == 1)
                     Log("[violence] armed rva=0x" + VIOLENCE_RVA.ToString("x") + " 1→2");
             }
         }
+    }
+
+    static bool vioVpLogged = false;
+    // ★2026-12-16 修 71427 violence 补写 998：出生时 armed 一次成功（22:22:54.331，
+    //   页仍 RW），进世界后该页被客户端翻只读 → WriteProcessMemory 恒 ERROR_NOACCESS(998)、
+    //   vio 恒 1（同句柄 .data byte 写持续成功 → 是页面级保护差异，非句柄问题）。
+    //   修法：写失败即 VirtualProtectEx→PAGE_READWRITE 重写一次，写完还原旧保护
+    //   （窗口 ~µs；游戏自身钳 1 也要经它自己的保护切换，还原避免静态保护检测）。
+    static bool WriteViolence2(IntPtr addr) {
+        if (WriteBytes(addr, two4)) return true;
+        int err = Marshal.GetLastWin32Error();
+        uint old;
+        if (!VirtualProtectEx(hProc, addr, (IntPtr)4, 0x04u /*PAGE_READWRITE*/, out old)) {
+            if (!vioVpLogged) { vioVpLogged = true; Log("[violence] write err=" + err + " AND VPEx err=" + Marshal.GetLastWin32Error()); }
+            return false;
+        }
+        bool ok = WriteBytes(addr, two4);
+        uint tmp;
+        VirtualProtectEx(hProc, addr, (IntPtr)4, old, out tmp);
+        if (ok && !vioVpLogged) { vioVpLogged = true; Log("[violence] page was RO (err=" + err + ") → VPEx RW armed"); }
+        return ok;
     }
 
     static void WriterLoop(object arg) {
@@ -380,16 +407,21 @@ static class Pin {
         //   同 token Python 全掩码可开、旧版/改名 pin 同被拒，实测）。启动器
         //   CreateProcess 返回的 pi.process 本就是全权限句柄 → 可继承 DuplicateHandle
         //   传给 pin，pin 不再自己 OpenProcess（首启与 Respawn 接力同一条路）。
+        bool handleOk = false;
         if (inheritedHandle != 0) {
             hProc = (IntPtr)inheritedHandle;
             uint actualPid = GetProcessId(hProc);
-            if (actualPid == 0 || actualPid != (uint)pid) {
-                Log("[pin] FAIL inherited handle invalid (GetProcessId=" + actualPid + " expected=" + pid + ")");
-                return;
+            if (actualPid != 0 && actualPid == (uint)pid) {
+                handleOk = true;
+                // 启动器只认这行（pid 校验后的非零句柄）；OpenProcess 行不作为 ready 依据。
+                Log("[pin] HANDLE READY pid=" + pid + " handle=0x" + hProc.ToString("x") + " source=inherited");
+            } else {
+                // ★2026-12-16：继承句柄校验失败不再硬退，落回 OpenProcess 尝试
+                //   （本机 err=5 预期必败，但保留最后一搏 + 明确日志，别静默死）。
+                Log("[pin] warn inherited handle invalid (GetProcessId=" + actualPid + " expected=" + pid + ") -> try OpenProcess");
             }
-            // 启动器只认这行（pid 校验后的非零句柄）；OpenProcess 行不作为 ready 依据。
-            Log("[pin] HANDLE READY pid=" + pid + " handle=0x" + hProc.ToString("x") + " source=inherited");
-        } else {
+        }
+        if (!handleOk) {
         hProc = OpenProcess(0x1F0FFF, false, pid);
         int openErr = Marshal.GetLastWin32Error();
         // forcedPid 模式失败退一次；--any/standby 模式回待机继续轮询。
@@ -477,12 +509,20 @@ static class Pin {
             if (WaitForSingleObject(hProc, 0) == 0) { Log("[pin] respawn skipped: target gone"); return; }
             var psi = new ProcessStartInfo();
             psi.FileName = exe;
-            // ★2026-12-14 修自接力句柄失效：句柄值是 per-process 的，旧版把父进程
-            //   hProc 数值经 --handle 传给子进程，子进程继承后数值未必一致——
-            //   08:25:08 实测 GetProcessId=0 → 自接力失败（此前几代仅碰巧同值成功）。
-            //   子进程自己 OpenProcess 原生 Wow 即可（watcher spawn 路径一直如此且成功；
-            //   本机 err=5 过滤针对的是「打开 pin」而非「pin 打开 Wow」）。
-            psi.Arguments = "--any " + pid + " --gens " + (gen - 1);
+            // ★2026-12-16 修 71427 自接力断链（22:37:54 实证）：respawn 子代走
+            //   OpenProcess(0x1F0FFF) -> 0x0 err=5（ACCESS_DENIED，全日志首次真失败；
+            //   71346 时代 -> 0x2f0 err=183 成功史不再成立）→ 链断 15min 裸奔，
+            //   violence 被 zhCN 钳回 1 无人补写 = 用户「双击又失效」的当晚根因。
+            //   12-14 那版「去掉 --handle 改子代自己 OpenProcess」是基于误诊：
+            //   「同值碰巧成功」其实是 .NET Framework Process.Start 固定
+            //   bInheritHandles=TRUE 的真继承，08:25 的 GetProcessId=0 是因为
+            //   传了非可继承的裸值。修法：父代显式 DuplicateHandle 出可继承句柄
+            //   传值，子代 GetProcessId 校验（不变）。父代 hProc 本身就是启动器
+            //   DuplicateHandle(True) 的可继承句柄（继承保留 inherit 标志），双保险。
+            IntPtr hInh;
+            if (!DuplicateHandle(GetCurrentProcess(), hProc, GetCurrentProcess(), out hInh, 0, true, 0x2 /*DUPLICATE_SAME_ACCESS*/))
+                hInh = hProc;   // 兜底：父代句柄本身可继承，直接传原值
+            psi.Arguments = "--any " + pid + " --handle " + hInh + " --gens " + (gen - 1);
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
             var p = Process.Start(psi);

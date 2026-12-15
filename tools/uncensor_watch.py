@@ -243,7 +243,26 @@ def spawn_pin(pid, why=''):
     #   导致同 pid 多条 4×HIGHEST 热旋写线程无界累积。watcher 若被批量杀掉，
     #   45min 兜底足够用户发现/恢复，不再造 24h 野链。
     try:
-        pin_proc = subprocess.Popen([PIN_EXE, '--any', str(pid), '--gens', '3'], cwd=HERE,
+        # ★2026-12-16 修 71427 spawn 断链：pin.exe 自己 OpenProcess(Wow) 一律 err=5
+        #   （22:37:54 _pin_cs.log 实证，71346 时代 err=183 成功史不再成立），
+        #   裸 --any 拉起的 pin 秒死。改走 launch 同款：python 开句柄 →
+        #   DuplicateHandle(可继承) → --handle 传值 + close_fds=False（bInheritHandles
+        #   =TRUE，子代同值有效）。OpenProcess 失败时退回裸 --any（赌 OpenProcess 恢复）。
+        args = [PIN_EXE, '--any', str(pid), '--gens', '3']
+        close_fds = True
+        k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        h = k32.OpenProcess(0x1F0FFF, False, pid)
+        if h:
+            inh = wt.HANDLE()
+            k32.DuplicateHandle.argtypes = [wt.HANDLE, wt.HANDLE, wt.HANDLE,
+                                            ctypes.POINTER(wt.HANDLE), wt.DWORD, wt.BOOL, wt.DWORD]
+            k32.DuplicateHandle.restype = wt.BOOL
+            k32.GetCurrentProcess.restype = wt.HANDLE
+            if k32.DuplicateHandle(k32.GetCurrentProcess(), h, k32.GetCurrentProcess(),
+                                   ctypes.byref(inh), 0, True, 0x2):
+                args += ['--handle', str(inh.value)]
+                close_fds = False   # 必须关：否则可继承句柄不进子代表
+        pin_proc = subprocess.Popen(args, cwd=HERE, close_fds=close_fds,
                                     creationflags=0x08000000)  # CREATE_NO_WINDOW
     except Exception as e:
         log(f'[watch] spawn FAIL: {e}')
