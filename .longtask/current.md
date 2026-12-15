@@ -1,15 +1,15 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）
 
-> 快照式 current.md（v5.1，2026-12-16 00:3x：**71427 pin 双断链修毕**
-> ——violence 页 RO 998 + respawn OpenProcess err=5，VPEx 兜底 + --handle 继承链；
-> 当前局 17200 已救活双绿；待 00:42 自接力实证 + 用户视觉销账。
+> 快照式 current.md（v5.2，2026-12-16 00:5x：**反和谐 71427 全链销账**
+> ——双断链修复 + 自接力 27472 实证 + 当前局用户「好用的」视觉确认。
+> 反和谐专项完结；下一个大项=pbread 锚槽 71427 重标（补 buff 产线启用前必做）。
 > 单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
 
 ## 最终目标
 WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_autopress
 施法 → keeper 补 buff，用户零空按；全流程可由磁盘文件恢复现场。
 
-## 当前状态（2026-12-16 00:3x：pid=17200 在世界=71427；双断链已修，当前局已救活双绿）
+## 当前状态（2026-12-16 00:5x：pid=17200 在世界=71427；反和谐 71427 全链已销账）
 - **★71427 pin 双断链（12-16 00:1x 定案，progress.md 详录）**：22:22:54 用户重开局
   launch 全绿，但 ~2h 后「又失效」。根因两条：①violence 页进世界被客户端翻只读 →
   pin 补写恒 998（armed 一次后 vio 恒 1）；②22:37:54 自接力的新代 OpenProcess err=5
@@ -20,6 +20,11 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
   pin.exe 00:26:10 重编译；`_attach_pin.py 17200` 救活当前局（pin 9268 HANDLE READY
   inherited，violence armed plain write 直接成功）→ truth/check 双层绿；pytest 230 绿；
   备份 `.longtask/backups/20261216-pinfix/`。
+  **★销账（00:5x）**：自接力新代 27472 `HANDLE READY source=inherited` 存活零
+  err=5（断链修复实锤）+ 当前局 truth ok=True + **用户「现在是好用的」视觉确认**。
+  反和谐专项 12-07 起四轮闭环，至此完结。新铁律：71427+ 时代 pin 对 Wow 的
+  OpenProcess 必败（err=5），任何新拉起的 pin 必须走 `--handle` 继承链
+  （python/启动器开句柄→可继承 dup→close_fds=False）。
 - 前情：71427 三 RVA 重标定（12-15 22:1x 完成）：**svc=0x85E1510 /
   uncensor=0x85E15C8 / violence=0x855DF64**，服务对象布局与 71346 一致。
   版本闸 1.60.1.71427。备份 `.longtask/backups/20261215-71427/`。
@@ -65,20 +70,18 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 - 验收工具：`python -X utf8 tools/combat_acceptance.py [--since HH:MM[:SS]]`
   （C1=按8后3s/40行内无9/0/[插队；C2=[不切]滤自匹配再聚簇>60s/≥5条；
   C3=段窗口jsonl<800ms连击；exit 0/1/2=PASS/FAIL/数据不足）
-1. 反和谐：71427 双断链修毕，当前局（17200）已救活双绿——**等用户肉眼确认血液红**
-   + 00:42 后看 _pin_cs.log 自接力是否带 --handle 存活（respawn 修复实证），
-   两项通过即销账。
+1. ~~反和谐~~ **已销账（12-16 00:5x）**：双断链修复+自接力实证+用户视觉确认，
+   truth/check 双绿。桌面入口日常双击即用；若未来再失效先看 `_pin_cs.log`
+   尾部（err=5/998 即客户端又更新或保护加码，按本轮流程重标）。
 2. 打完跑 `latency_audit.py` 分段（latency_probe 需在新游戏上重开）。
 3. UIERR 归因噪声提案（计数消耗制+GetTime 归属门+环境msg黑名单）待实弹后实施；
    keeper 心火豁免前台复现仍欠；AHDriver v0.4.0 实测仍欠。
 4. SIO 线已终结（用户裁定不买卡密）；`sio_mitm_v3.py` 等并行会话现场不动。
 
 ## 下一条具体行动
-1. **反和谐收尾（等用户+定时点）**：①~00:42 后查 `tools\_pin_cs.log` 尾部——
-   9268 窗口到期应 `[pin] respawned self -> ... --handle` 且新代
-   `HANDLE READY source=inherited`（不能再出现 OpenProcess err=5 行）；
-   ②用户当前局肉眼确认红血（violence=2 已实证）；③若用户重登，双击桌面入口
-   （出生链不变）+ 重登后 truth 复核。三项过即销账。
+1. **pbread 锚槽重标（71427）**：derive_anchors 流程（先例 39836cf），
+   补 buff 产线（keeper 等）启用前必做；顺带核对 pbread.py/pdata 偏移。
+   ⚠ 未重标前勿开 keeper——build_anchors.json 还是 71346 的，静默盲读。
 2. 用户打一场 → `combat_acceptance.py` + `fa_watch.py -w 60` 战斗实测。
    fa-bridge-5 待验点：①FATRG `do=`（durationObject）战斗中是否明文返回
    DoT/CD 剩余（FAMBCD 明文性首选）；②sa 触发器战斗中 state 是否出现
@@ -88,9 +91,7 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
    **不作在位信号**。
    ⚠ Git Bash 里发键必须 `MSYS_NO_PATHCONV=1`，否则 `/reload` 被 MSYS
    改写成 `D:/Git/reload`（03:50/06:0x 两轮实锤，非游戏问题）。
-2. **pbread 锚槽重标（71427）**：derive_anchors 流程（先例 39836cf），补 buff
-   产线启用前必做；顺带核对 pbread.py/pdata 偏移。
-3. 收工：`verify-longtask` exit 0 + commit（本轮已预 commit 71427 重标定）。
+3. 收工：`verify-longtask` exit 0 + commit。
 
 ## 验收方法
 - 例行：`prod_status.py` PASS / `verify-longtask.ps1` exit 0（**必须 pwsh 跑**，

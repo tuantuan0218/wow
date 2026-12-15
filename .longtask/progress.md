@@ -3262,3 +3262,6 @@
   write 直接成功，VPEx 兜底未触发=页保护已翻回）→ truth ok=True / check 双绿。
   pytest 230 绿（2.54s）。备份 .longtask/backups/20261216-pinfix/。
 - 待验：9268 窗口 ~00:42:08 到期，自接力带 --handle 是否存活（respawn 修复实证点）。
+- **销账（00:5x）**：用户「现在是好用的」视觉确认 + 自接力 27472 实证存活
+  （00:42:08 窗口到期 → 新代 HANDLE READY source=inherited，写环连续 lastErr=0）
+  → 反和谐 71427 全链闭环，专项完结。下一大项=pbread 锚槽 71427 重标。
