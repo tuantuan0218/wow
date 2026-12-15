@@ -1,0 +1,25 @@
+{
+  "source": "C:/ProgramData/Huorong/Sysdiag/config.db (subkey=power)",
+  "note": "1=开启 0=关闭",
+  "switches": {
+    "appnetctrl": 0,
+    "appprot": 0,
+    "behavior": 0,
+    "browserprot": 0,
+    "customprot": 1,
+    "daemon_enable": 1,
+    "filemon": 0,
+    "hips_pua": 0,
+    "instmon": 0,
+    "intrusion": 1,
+    "ipattack": 1,
+    "kmodblock": 0,
+    "mail": 0,
+    "privacydev": 0,
+    "pua": 0,
+    "risksw": 0,
+    "sysprot": 0,
+    "udiskmon": 0,
+    "webscan": 0
+  }
+}
