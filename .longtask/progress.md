@@ -3275,3 +3275,10 @@
 ## 2026-12-16 01:0x hygiene: .longtask/tmp/ 退出版本库
 - .gitignore L117 规则已在，但文件先前已入库，补 git rm -r --cached .longtask/tmp/ 生效。
 - 效果：新克隆（伙伴拉取）不再含 sio_token_aes_crack.py 等带抓包 token 的临时脚本；历史 blob 保留，转公开前 filter-repo 备忘不变。
+
+## 2026-12-16 01:1x 转公开前全历史清洗（filter-repo）
+- 动因：用户定案仓库转公开；此前备忘"转公开前 filter-repo 清洗"触发。
+- 全历史扫描（gitleaks --all，1098 commits/115MB）：14 命中 7 文件。定性：tmp token 脚本×3 + .claude-flow 会话记忆×2 => 清；progress/docs AES key×3（自研客户端知识产物）、dotimer_page.html×3（公开页快照）、api_env_names.json×3（纯环境变量名）=> 有意保留。
+- pickaxe 补查（POSIX 安全正则）：192.168/10.x/172.16-31 全零；C:\Users 仅 Administrator+SYCS-VM-WORK（通用机器名）；作者邮箱全 noreply。
+- 执行：git-filter-repo --invert-paths --path .longtask/tmp --path .claude-flow --force（1153 commits 重写，11s）；备份 bundle=.longtask/backups/20261216-pre-public-rewrite.bundle；v4-swap-base 先落本地备份分支再随写回推。
+- 注意：filter-repo 会移除 origin remote，已重加；各分支需 --force 推送。

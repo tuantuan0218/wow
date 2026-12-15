@@ -116,3 +116,6 @@ tools/_prod_logs/
 tools/_downloads/
 .longtask/tmp/
 dot_autopress.hb
+
+# 工具会话记忆（claude-flow 运行时产物，不入库）
+.claude-flow/
