@@ -3302,3 +3302,16 @@
   ③SetForegroundWindow 前台锁异常→ALT-技巧回退。
 - 待办：Tuan 大脑地址（IP:端口/key）→ /health 校验 → 真大脑冒烟 →
   写 wow prompt → 上 Wow 实测。
+
+## 2026-12-16 05:5x ★Route A 立项（长期目标 goal-6ae21a36）——自动寻路纯后台
+- 用户定案：正经方案=自动寻路。资产决定性确认：
+  **D:\sio_analysis\runtime\maps\forever 3064 个 mmtile、1.5GB 在盘**
+  （SIO 已生成直接复用，68 图网格生成工程量归零）。
+- Detour/Recast 源码在库（TrinityCore-3.3.5\dep\recastnavigation）；
+  蓝图=SIO-M03 报告（Recast+PathFinder+Precision_Walk/Mount+AvoidObstacles
+  +卡位恢复 全架构）。
+- 里程碑：M1 pbread 重标 71427（位置真值，与主线 pbread 重标合并）
+  → M2 CTM 写坐标自动走 → M3 Detour A→B 寻路 → M4 最小化窗口自主练级。
+- 配套已就位：unlocker 后台施法（511+ 次验收）、Lumine2 适配层（状态注入+
+  assisted 监工）、PrintWindow 后台抓帧。
+- current.md「下一条具体行动」已更新为 Route A 第一步（pbread 重标）。

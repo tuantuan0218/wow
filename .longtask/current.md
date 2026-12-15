@@ -79,8 +79,12 @@ WoW 客户端自动循环产线稳定：CD 真值 → PBRotate 决策 → dot_au
 4. SIO 线已终结（用户裁定不买卡密）；`sio_mitm_v3.py` 等并行会话现场不动。
 
 ## 下一条具体行动
-1. **pbread 锚槽重标（71427）**：derive_anchors 流程（先例 39836cf），
-   补 buff 产线（keeper 等）启用前必做；顺带核对 pbread.py/pdata 偏移。
+1. ★Route A 纯后台立项（长期目标 goal-6ae21a36）：**mmtile 寻路网格已确认在盘**
+   D:\sio_analysis\runtime\maps\forever 3064 瓦片 1.5GB（SIO 做好直接复用）。
+   第一步=pbread 锚槽重标（71427，derive_anchors 流程先例 39836cf）——既是
+   补 buff 产线启用前提，也是纯后台寻路的位置真值输入；后续 M2=CTM RVA
+   逆向、M3=Detour 集成（源码在库 TrinityCore-3.3.5\dep\recastnavigation，
+   蓝图=docs\sio_combat\SIO战斗模块架构与原理报告-20261213.md）。
    ⚠ 未重标前勿开 keeper——build_anchors.json 还是 71346 的，静默盲读。
 2. 用户打一场 → `combat_acceptance.py` + `fa_watch.py -w 60` 战斗实测。
    fa-bridge-5 待验点：①FATRG `do=`（durationObject）战斗中是否明文返回
