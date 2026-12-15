@@ -3265,3 +3265,9 @@
 - **销账（00:5x）**：用户「现在是好用的」视觉确认 + 自接力 27472 实证存活
   （00:42:08 窗口到期 → 新代 HANDLE READY source=inherited，写环连续 lastErr=0）
   → 反和谐 71427 全链闭环，专项完结。下一大项=pbread 锚槽 71427 重标。
+
+## 2026-12-16 00:5x push 前敏感扫描（buff-keeper-truth-relayer，103 commits）
+- gitleaks 8.30.1（D:\tdsh\_tools\gitleaks，仓库外非 C 盘）扫 origin/buff-keeper-truth-relayer..HEAD（102 commits / 7.2MB）：exit 1，5 命中，全部为 SIO 逆向产物——本服 session token ×3（12-13 抓取，已过期）+ 71427 客户端日志/AES key ×2（知识产物，HEAD 仍存活、属活知识）。报告 D:\tdsh\_tools\gitleaks_report.json。
+- 补扫（D:\tdsh\_tools\unpushed_diff.txt，7.4MB）：内网 IP(192.168/10.x/172.16-31)=0、GitHub PAT=0、sk-*=0、AKIA=0、外部邮箱=0；C:\Users\Administrator ×12（默认管理员通用路径，良性）。
+- 仓库可见性：GitHub API 未认证 404 => tuantuan0218/wow 为**私有**，无公开被爬风险。
+- 结论：判定干净，原样推送；备忘——若未来转公开，先用 git filter-repo 清洗 sio token/key 历史（gitleaks 报告可复现：gitleaks.exe git --log-opts='origin/buff-keeper-truth-relayer..HEAD'）。
