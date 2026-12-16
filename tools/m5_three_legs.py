@@ -19,7 +19,9 @@ for ln in q.splitlines():
             if t in ('Active', 'Disc', 'Disconnected'):
                 admin_state = t
 print("SESSION_STATE:", admin_state)
-inject = admin_state in ('Disc', 'Disconnected')
+dual_session = ('wowbot' in q and 'Active' in q)
+print('DUAL_SESSION:', dual_session)
+inject = admin_state in ('Disc', 'Disconnected') or dual_session
 print("INJECT_LEG:", "ON" if inject else "SKIPPED (user present)")
 
 u32 = ctypes.WinDLL('user32')
@@ -111,6 +113,7 @@ if inject:
 else:
     verdict.append("INJECT_SKIPPED_USER_PRESENT")
 print("VERDICT:", " | ".join(verdict))
+
 
 
 
