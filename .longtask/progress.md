@@ -3632,3 +3632,14 @@
   mstsc/wfreerdp/预飞 run.py 全部停用；后续切换实验前不再做任何前台动作。
 - 黑帧教训链：pf3 14067B 黑帧=显示 DC 选位图+CLIENTONLY 双杀；亮度判据
   mean>10 且 max-min 拉开。
+
+## 2026-12-16 19:4x M5-B2 全部前置完成，等用户切会话（唯一剩余动作）
+- crop 旁路已提交（57f2f73）：BG 抓屏帧=窗口坐标系，跳过屏幕绝对裁剪
+  （实测 origin=(-5,-5)，错位仅 5px/0.3%——旁路后归零，另避 DPI 虚拟化坑）。
+- B2 组件清单全绿：wrap(3389 监听+内存补丁实证) / wowbot 账号+RD 组 /
+  BG_CAPTURE 混合模式（PW 分支零焦点 23fps 真画面）/ crop 旁路 / 游戏在世
+  界（32344，PBPOS 活）/ 注入腿 M4e 已证 / _drive_login 8s 驱回成熟。
+- 用户 30 秒动作（协议 .longtask/tmp/m5_switch_protocol.md）：Win+L → 其他用户
+  → wowbot → 密码（.longtask/tmp/wowbot_credential.txt）→ 说「已切换」。
+- 切换后我方三腿连环（抓帧A→W注入→2s→B帧+PBPOS）→ 客户端 BG_CAPTURE=1
+  发射 → 纯后台达成。回滚=Win+L 切回 administrator。
