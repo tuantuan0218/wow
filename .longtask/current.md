@@ -1,8 +1,8 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）+ Route A 大模型玩魔兽
 
-> 快照式 current.md（v9，2026-12-16 23:3x：**M5-B2 纯后台复原完成**（rdpwrap 四栈绿+
-> wowbot 重建），等用户 30 秒切换后跑模型长挂；skydive 感知半边切后叠加。
-> 单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
+> 快照式 current.md（v10，2026-12-17 00:0x：**B2 二次收档（wowbot 全清，零残留），
+> M4 前台制现役**；战斗实弹差分待用户打一场；skydive 感知半边（帧哈希校验器）
+> 可直接叠进 M4。单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
 
 ## 最终目标
 ① WoW 产线稳定自动循环（CD 真值→PBRotate→dot_autopress→keeper，用户零空按）；
@@ -38,25 +38,22 @@
 - 前情：反和谐 71427 全链销账（12-16 00:5x）；fa_watch 对 24168 实测全通道正常
   （err=ok/beat 跳动/pid 自动发现免疫变更）。
 
-## 当前阻塞点（23:3x 刷新：B2 已复原）
-1. **M5-B2 用户 30 秒切换**（唯一主阻塞，用户触发）：Win+L → 其他用户 → wowbot
-   （凭据 .longtask\tmp\wowbot_credential.txt）→ 说「已切换」→ 我跑
-   `tools\m5_post_switch.py` 一键（三腿验证+PBPOS 不可读自动驱回+发射 BG_CAPTURE bot+报告）。
-   复原细节：progress 23:2x（rdpwrap.dll 原件幸存零下载、PendingRename 坑已排、
-   FreeRDP 不复原）。
+## 当前阻塞点（00:0x 刷新：B2 已清空）
+1. **M4 直接跑模型**（用户说跑就跑）：驱回世界（_drive_login）→ 发射模板发射。
+   约束如实：bot 跑时用户别碰键盘（单键盘互斥，打字会顶掉 bot 按键）。
 2. 用户可选（不阻塞）：RTX 40 系 16GB+（Lumine2 server 本机原生部署，
    需求清单见 vault 交接）。
 3. 挂起待窗口：战斗实弹差分 / UIERR 归因 / keeper 心火豁免 / AHDriver v0.4.0 /
-   本地帧哈希校验器（skydive 感知半边叠加进 B2，压延迟杠杆）。
+   本地帧哈希校验器（skydive 感知半边，压延迟杠杆，M4 同样适用）。
 
 ## 已结案（勿再投入）：网关 400（瞬时抖动，监控）；venv 拦截根因（Low IL 实锤）；
    M5-B2 双会话/FreeRDP（用户裁决收档，功能已验证）；OpenSkydive 框架选型
    （借架构定案，不再调研）；黑帧守卫+帧过期签名+VDD 兜底就绪。
 
 ## 下一条具体行动
-1. **M5-B2 纯后台跑模型（已复原，23:29 全绿）**：等用户 Win+L 切 wowbot →
-   「已切换」→ `m5_post_switch.py` 一键到判定 → 长挂 `m5_launch_bot.cmd 0`
-   （停=Ctrl+F12 或杀客户端 pid）。skydive 感知半边（帧哈希校验器）切后叠加。
+1. **M4 前台跑模型（用户令发射即执行）**：`_drive_login` 驱回 → 发射模板
+   （PYTHONPATH 桥 + MODEL_API_URL + LUMINE_BG_INPUT=0 → run.py）。
+   帧哈希校验器（skydive 感知半边）作延迟优化叠加项。
 2. **战斗实弹差分**：fa_watch 挂着，用户打完整一场对照 21:1x 基线读三待验点
    （FATRG do= 明文性 / FASPCD !rS / FADOTSECS 语义）。
 3. 模型能力升级线：Lumine2 官方 server（RTX 40 系 16GB+ 原生 Win 可跑，
