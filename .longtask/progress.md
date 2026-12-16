@@ -3387,3 +3387,23 @@
   移动保护墙分辨（零参 shellcode 改造 vs CTM 内存写）。
 - 并行：subagent 77968bf8 搜 D:\sio_analysis 逆向资产的移动注入实现
   （CTM 结构/原生 call，SIO 框架 DirMove 底层通道）——结果决定纯后台移动路线。
+
+## 2026-12-16 08:5x 纯后台动作通道深探：v4 --zero 未用武之地 + format 哨兵 30s 零调用
+- **v4 壳原生支持 --zero 零参调用**（mode_zero: L->top=func+0x18，flash_tap.py
+  230 行起）——此前一参抛错可能只是参数校验（MoveForwardStart() 严格零参），
+  非保护墙。为免改原文件，复制 flash_tap_w30.py（等待窗口 1.5s→30s，
+  两处 while t0<1.5 均改）。
+- **format 哨兵 30s 窗口 counter=0**——UI Lua 的 string.format 也零调用。
+  结合 strfind=0/format=0：**UI Lua 整体低活动或全停**（v2.8「OnUpdate 停摆
+  原因未明」的真面目假说=抛错 errorJmp 穿透杀 UI Lua 主循环，非单驱动）。
+  game_addons 的 FlashTapDriver.lua 已是 v2.9（pcall 捕获+last_err）但游戏内
+  FlashTapDriverDB 显示 v2.6 旧字段——**repo v2.9 未部署到 Interface\AddOns**
+  （两步走的第二步欠账），历史悬案顺带定位。
+- 哨兵全景：strfind/string.find（同一闭包 0x1549c513930，Lua 5.1 别名注册）
+  =唯一高频源=FlashTapDriver（死）；format/gsub 低频；GetTime/GetFramerate
+  零参（v4.1 注释：arg1 栈外陈旧 TValue 野读 AV 风险，弃）。
+- **免哨兵路径盘点**：①RIP 劫持（SuspendThread+SetThreadContext，主线程上下文
+  跑 Lua 调用，线程安全 ✓ 但 AC 监控面未知+2-4h 工程）；②CTM 结构内存写
+  （移动专用，subagent 77968bf8 搜证中）；③游戏内 /reload 复活哨兵（用户 5 秒）。
+  决策：/reload 仍为全局最优；RIP 劫持与 CTM 为长期免求人方案。
+- flash_tap_w30.py 留档（--zero+长窗口组合对低频哨兵场景复用）。
