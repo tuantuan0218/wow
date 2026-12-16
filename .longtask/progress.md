@@ -3756,3 +3756,10 @@
 - 正确重启：`Get-NetTCPConnection -LocalPort 8765 | 选 OwningProcess` → Stop-Process
   该 pid（父随子退出由 launcher 处理，必要时补杀）。
 - 当前：新 adapter（A/D 交替脱困版）已就位，监听 pid 28732，policy=assisted 实证。
+
+## 2026-12-16 20:4x 健康快照（切会话前最后巡检）
+- pin 链正常：自接力至 13032（20:24:30 代）；truth ok=True violence=2；写环供血中。
+  （Get-Process pin 空读=恰撞换代间隙，非断链；_attach_pin.py 幂等确认。）
+- 游戏 32344：FABEAT 走动、PBPOS 活、Responding=True——最小化态挂机 3h+ 稳定。
+- adapter（22564/28732）assisted + A/D 交替脱困新代码就位。
+- B2 全绿待切换状态不变。
