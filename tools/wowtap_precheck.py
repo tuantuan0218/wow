@@ -90,8 +90,9 @@ class Proc(MemReader):
     """进程只读访问 + Lua 表走查。句柄/模块基址/rd-q-b1 继承自 luaenv.MemReader。"""
 
     def find_L(self):
+        # 0x817f7b8 = 1.60.1.71427 主 VM 槽（2026-12-16 find_l2 全扫实证）；
         # 0x7ff1878 = 1.60.1.71139 实测槽（2026-11-26 find_l2）；后三个 70959 旧锚保留回退
-        for rva in (0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8):
+        for rva in (0x817f7b8, 0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8):
             cand = self.q(self.BASE + rva)
             if not (0x100000000 < cand < 0x800000000000):
                 continue

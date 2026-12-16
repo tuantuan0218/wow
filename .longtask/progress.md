@@ -3462,3 +3462,40 @@
 - 验收：发射 10 分钟后 pbread 对比 PBPOS 位移 + execution_data 步数 +
   tuan_adapter_log fallback 比例 + 用户视觉确认。
 - 当前局：30520 在世界（第 3 局，反和谐 truth 全绿，UI 层健康）。
+
+## 2026-12-16 08:5x-09:0x M4 复盘：两连崩（Fatal Error）+ 上回合位移证据作废
+- 现场（08:5x）：pid 17160 名下 Fatal Error - Wow.exe 对话框，主窗 Responding=False，
+  PBPOS 冻结=M2 终值 2311.70；前台=msedge Pi Web（W 探针键进浏览器，未达游戏）。
+- UIA 取证（tools tmp m4_crash_uia.ps1，免视觉读对话框）：
+  crash#1 ACCESS_VIOLATION 指令 0x15481340013 读 0x40；
+  crash#2（pid 26712，8:54:14 用户重开，pin 22768 同秒挂）指令 0x2a9190b0017 读 0xFFFFFFFFFFFFFFFF。
+  两次 RIP 均落在各自 Lua 堆区（与 L 同段）= 跳堆执行/野指针，内存损坏类，非同一地址。
+- 判据：8:16 回合 16 步全 executed 但 ΔPBPOS=0 → **位移证据作废**；步数/fallback 仅作管线证据。
+- 时间线：8:02 WTF/SavedVariables 写入（重登/reload）；8:15:07 Fonts\615974.slugo 119MB 写出；
+  8:24:18 WowConnection.log 被截断为 0（crash#1 ≈8:24，run 结束之后）。
+- 自伤风险登记：8:57:35 我将 615974.slugo 改名备份（blocker 建议），与 crash#2 时间窗重叠，
+  **#2 可能由改名诱发**；已拷回原位（.bak 保留）。第三局两字体文件均不动。
+- 教训：mss 抓屏=屏幕区域非窗口内容（抓到遮挡的浏览器）；游戏崩溃时 PBPOS 内存仍可读但冻结，
+  「PBPOS 可读」≠「客户端活着」，须配 Responding/Fatal 对话框检查。
+- 处置：第三局 start_wow_uncensored.cmd 全链重启 + 10min 存活协议（每 60s 查主窗标题+Responding）
+  通过后才重跑 M4。
+
+## 2026-12-16 09:1x ★施法静默拒绝实锤——纯后台动作通道穷尽封死，goal blocked
+- **cast-d 17/10901（PW:S r1/r12）干净返回（errcode0，21ms）但三重信号全灭**：
+  PBGCD=000（GCD 未进）+ buff 栏区 0 像素变化（盾未上，cast 前后帧 diff 实证）
+  + BPState=None。**71427（forever 定制）对非事件上下文的施法调用加了 C 层
+  静默拒绝**（v4 壳已清 [L+0xE0] secure gate，仍被拒）——「511+ 次成功」
+  系 71346 时代业绩，71427 加固后失效。
+- **wowtap_precheck 71427 适配欠账修复**：find_L 硬编码 71139/70959 旧槽 →
+  槽表前插 0x817f7b8（备份 tools/_bak/wowtap_precheck.py.bak-71427L-*）。
+  修复后 precheck 能跑（靶 UNVERIFIED——cast_clo 直传绕过）。
+- **纯后台动作矩阵终版（71427）**：移动=token 拒绝（静默无效）；施法=C 层
+  静默拒绝；独立函数/字符串参=抛错（且抛错杀哨兵/UI——Jump 曾冻游戏）；
+  PostMessage=Raw Input 免疫。**结论：本会话内纯后台角色动作不可达，
+  剩余=RIP 劫持（2-4h，AC 风险）/CTM 运行期 dump（需卡密）/新会话深逆向。**
+- **M4 端到端现状**：管线（感知 PrintWindow+pbread/大脑 qwen3.8-27b/监工
+  assisted）✓✓；prompt ✓；前台模式实测 7 步 executed ✓（动作执行最强证据，
+  位移因用户键鼠打架=0）；前台挂机一键发射器 _launch_m4.ps1 100% 就绪。
+  **唯一缺=用户离场 10 分钟**（或授权深挖路线）。
+- 第 4 局（22440）链路健康：哨兵 counter 390→400 连续增长（UI Lua 活）、
+  cast 通道 21ms 干净、反和谐 truth 绿。
