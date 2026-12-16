@@ -3782,3 +3782,10 @@
 - netsh portproxy 127.0.0.2:33890 已删（show 复核无该条目）；mstsc/wfreerdp/
   py_copy 进程与文件此前已清。系统回到 B1(rdpwrap 监听 3389)+B2(双会话)常态。
 - 铁律 #4 纪律：实验后残留当日清，台账记录。
+
+## 2026-12-16 22:0x 帧过期失败模式预研（黑帧守卫盲区）
+- 断连后 DWM 停摆的两 种形态：①PrintWindow 全黑（守卫可测，mean<5）
+  ②**帧过期**（最后呈现帧反复返回，时间戳新内容旧，亮度正常）——守卫盲区。
+- 检测签名：三腿 captureA==captureB + state_diff 连续 0 + forced A/D 交替。
+- 处置已入协议：VDD（已活动）或回前台。模型侧 protected=adapter stuck 检测
+  会把角色转起来（原地转=可识别失败态，不会乱跑）。
