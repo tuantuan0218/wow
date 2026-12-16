@@ -3732,3 +3732,11 @@
   真正短板=速度（1.2-3.2s/步）与卡墙脱困策略弱（顶墙 w 连发）。
 - 已对症：提示词强化（禁连续零动作+脱困优先级+dx 幅度）；若 B2 切换后
   行为仍差，下一步=adapter assisted 策略加「状态静止检测→强制转向建议」。
+
+## 2026-12-16 21:1x 旧行准备：fa-bridge-6 脱战基线（战斗实弹前置）
+- 用途：战斗实弹时 fa_watch 的差分基线（FATRG do= 明文性/FASPCD !rS/FADOTSECS
+  语义三待验点，需战斗中数据对照）。
+- 脱战基线（32344，21:1x）：FASPCD='-'（无 CD 触发）；FADOTSECS='000000'（无 DoT）；
+  FALINK='on:74'；FASTAT='scan=7376 hit=0 sec=0'；FAMAP=完整触发器地图（sa/sp/un/aur
+  组合，首次见全量导出）；FAERR=392 行 secret boolean pcall（已知常驻，非阻塞）。
+- 战斗实测流程就绪：用户打一场 → fa_watch.py 挂着 → 对照本基线读差分。
