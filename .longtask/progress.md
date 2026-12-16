@@ -3512,3 +3512,25 @@
   快死更可能=干扰伪影(slugo改名/出生期异常)而非路径本身。
 - M4 前置：adapter 23604 已死需重启(显式 assisted 环境变量)；等过 9:26:26 首个 pin 接力；
   PBPOS 活性用「聚焦+W 1.5s→重读」复核(FG_IS_WOW 必须 True，上次 W 进了浏览器)。
+
+## 2026-12-16 10:1x-10:3x M4 双根因闭环 + 桥接实证（里程碑级）
+- **根因①（API）**：本客户端按 VK 层读键，windows_input.py 的 scancode-only SendInput（wVk=0）
+  对其不可见。干净 A/B（无 keybd_event 混淆）：venv+scancode 单独跑 PBPOS 逐位不变；
+  打补丁发 wVk（keybd_event 语义）后异步态 50/50 翻转、800ms hold 位移 1.8 单位。
+  windows_input.py 已补丁（备份 tools_stub\_bak_windows_input.scancode_orig.py）。
+- **根因②（进程）**：D:\tdsh\lumine2\client\.venv314\Scripts\python.exe 来源的合成输入被静默吞
+  （keybd_event/SendInput 全灭，同点位同朝向 I:\Python314 同 API 正常）——路径/二进制级拦截
+  （火绒嫌疑，未定案）。修复=PYTHONPATH 桥：I:\Python314\python.exe + venv site-packages 跑
+  run.py（BRIDGE_OK，cv2/mss/requests 全过）。
+- **根因③（桥接被揑死）**：run.py:15 INPUT_HANDOFF_GRACE_SECONDS=0.100 → 推理 5-15s 必超时
+  → 移动键每步只 hold 200ms（本客户端 autorepeat 语义≈0.1 单位/步=爬行）。
+  已补丁 12s（备份 tools_stub\_bak_run.py.20261216）；config.json wow_test_cn
+  handoff_release_keys=[]（备份 _bak_config.json.20261216）。jsonl 实证 action_input_grace_ms=
+  12015.1 = 键真保持 12s。
+- **判别方法论沉淀**：PBPOS 位移判输入必须防「顶墙混淆」——本回合 3 次把墙滑移误读成
+  输入死亡/进程拦截；turn_w（转身+W）是免疫墙的探针；相邻帧差判转向有效（0.4%=没转）。
+- **崩溃台账修正**：两连崩的「输入死亡@+20min」模式作废（是 run.py 注入无效+顶墙的假象）；
+  #1/#2/#3 三崩溃仍无归因（签名各异），22440 已 +80min 稳定。
+- **网关抖动**：M4d step1/2 遇 HTTP 400「unsupported JSON type」+ 重试超时 → adapter 兜底
+  noop（fallback=True），40s/步。旧「图必须带 text 分片」问题在部分请求形态复发。
+- M4d 现状：模型能出 w/RMB 动作块，但零动作比例高+顶墙循环，净位移慢（已知模型天花板）。
