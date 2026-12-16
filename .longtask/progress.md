@@ -3763,3 +3763,9 @@
 - 游戏 32344：FABEAT 走动、PBPOS 活、Responding=True——最小化态挂机 3h+ 稳定。
 - adapter（22564/28732）assisted + A/D 交替脱困新代码就位。
 - B2 全绿待切换状态不变。
+
+## 2026-12-16 21:3x lumine2 仓保险备份
+- git bundle --all → D:\tdsh\_tools\lumine2_m4m5_backup_20261216.bundle（4.98MB，
+  verify okay）。保护今日 M4/M5 全部补丁（wVk/grace12s/BG_CAPTURE/A-D交替/
+  黑帧守卫/hwnd box 交接/crop 旁路）——30+ commit 此前仅存 D:\tdsh\lumine2
+  单点（勿 push 纪律不变，bundle 是冷备）。
