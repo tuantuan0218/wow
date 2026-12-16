@@ -3454,3 +3454,11 @@
     出位移铁证）即 M4 端到端达成。
 - 工具沉淀：_bgmove_run.py/_action_chain.py/_tgt_verify.py/_ctm_scan_71427.py/
   _ctm_xref.py/_ctm_ptrref.py/_str_probe*.py/flash_tap_w30.py（--zero+长窗）。
+
+## 2026-12-16 09:0x M4 一键发射器就绪（_launch_m4.ps1）
+- 功能：adapter 死活自检重启 + PBPOS 基线落盘 _m4_baseline.json + run.py
+  发射（--max-steps 300 默认，Ctrl+F12 可停）。
+- 前置：操作者离开电脑（前台挂机模式，人键鼠勿动）。
+- 验收：发射 10 分钟后 pbread 对比 PBPOS 位移 + execution_data 步数 +
+  tuan_adapter_log fallback 比例 + 用户视觉确认。
+- 当前局：30520 在世界（第 3 局，反和谐 truth 全绿，UI 层健康）。
