@@ -4030,3 +4030,12 @@
 - T1 性质改为：**无法判定（inconclusive）**。要定论须换旁证：
   服管/群公告/官网、或用户亲眼看着屏幕手打 `.bot help` 读回复（最可靠零工具），
   或换 WGC/PrintWindow RENDERFULLCONTENT 验证过的截图通道。
+
+## 2026-12-17 05:4x-06:5x Mac(192.168.1.7/.3) 远程接管专项
+- 接续 session-af506611。SSH 公钥直登 Mac 全程可用；.3(有线 dock)/.7(Wi-Fi) 同机实证(hostname+ifconfig)。
+- VNC 直控打通：kickstart VncWow2026 + vncdotool 2.0 去 ARD handler 补丁 + 首帧黑需两帧。
+- 磁盘清理已执行 +31Gi(27Gi→57Gi)：.omp/logs 14G、.omp/cache 325M、Caches≈15.4G(留 ms-playwright)、Battle.net/WoW logs。
+  lima 7.6G 缓存删除可能影响既有 VM 引用(可重拉)；.omp 工具复核存活。
+- UU 掉线：非清理所致(5:52 已 33.9% loss)；重启 UURemote 后直连云端 42.186.187.245:443 上线。高延迟=Wi-Fi 腿+负载 9-10。
+- WoW 仍 3.4.5.62256 旧版、进程 47471 运行中(目录锁定)，升级待退游戏后 Battle.net 扫描。
+- 候选删除清单≈20G 已报用户待批。专项文档 .longtask/mac_wow_20261217.md；脚本 tools/mac_disk_report.sh；vnc 客户端 tools/vncenv。
