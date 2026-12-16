@@ -31,4 +31,3 @@ Early prototype. Star or watch the repo to follow along.
 ---
 
 *OpenSkydive is an independent community project. It is not affiliated with, endorsed by or sponsored by OpenAI. "Skydive" is used only to describe the kind of product this is an alternative to.*
-

@@ -348,4 +348,3 @@ The HTTP API, its events, the agent settings and multi-target grounding are desc
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
