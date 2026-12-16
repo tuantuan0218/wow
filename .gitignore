@@ -120,3 +120,6 @@ dot_autopress.hb
 # 工具会话记忆（claude-flow 运行时产物，不入库）
 .claude-flow/
 
+
+# 调研用浅克隆（可重取，不入库）
+_research/clones/

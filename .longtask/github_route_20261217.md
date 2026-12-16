@@ -52,3 +52,28 @@
 「换路线」最实在的换法 = 分岔 B：**wrath-mcp + mod-playerbots**，模型从「看屏幕猜状态」
 变成「读包做决策」，慢/瞎/卡墙三类问题同时消掉，且全栈现成可复用。
 分岔 A 则无现成驱动轮子，只能改良自研（价值=保住 Forever 现有角色与产线）。
+
+## 第二轮搜索（01:0x，Forever 服专属生态）——重大发现 ★★★
+- **TortoiseBots/TortoiseBotsForever**（已克隆 `_research\clones\TortoiseBotsForever`，
+  4740 文件，AGPL-3.0，v0.1.0-beta 2026-12-02，PR 序号 600+ 极活跃）：
+  **ForeverCore（Karrz1/TrinityCore branch forever，WoW Forever Classic 1.60.1 服内核）
+  的原生 PlayerBots 模块**。插 core 模块系统不改内核；bot=无头会话登入的普通角色。
+  - 杀手功能：**自己的角色登成 bot**（summon/进队/带打）+ 自主练级（#92 a bot
+    levels by itself）+ 副本自清（坦克 bot 带队 RFC）+ 任务/公会/AH 仪表盘。
+  - 玩家控制面：`.bot` 命令 + TortoiseBotsForeverManager（`/tbfm` 插件），无需 GM。
+  - 前置：核心必须换/合并 Karrz1/TrinityCore forever 分支（模块跟 core 走）。
+- **Forever 服仓库群盘点**：
+  | repo | 内容 | 需要什么权限 |
+  |---|---|---|
+  | Karrz1/TrinityCore (forever 分支) | Forever 服内核 | 跑服=自建同款内核 |
+  | TortoiseBots/TortoiseBotsForever | playerbots 模块 | 装进内核（服侧） |
+  | TortoiseBots/TortoiseBotsForeverManager | /tbfm 玩家控制插件 | 普通玩家 |
+  | blairham/Overseer | Forever GM 面板 | GM |
+  | blairham/ForeverAddons | Karrz bot tree 插件包 | 普通玩家 |
+  | Patzlinger/ForeverCore | Forever addon suit | 普通玩家 |
+  | TravinDSO/woweye | addon+MCP 只读感知 | 普通玩家 |
+  | Lairon43/wow-forever-auto-farm-v1.01 | Forever 打怪刷金 **闭源 EXE**（mediafire+zip 密码）| 普通玩家；来源不明二进制，跑前沙箱 |
+- 结论修正：用户所玩 Forever 服 = Classic 1.60.1 自定义服（71346 客户端），
+  **其服务端生态在 GitHub 完全公开**。若用户能影响服主（或自建同款内核），
+  TortoiseBotsForever 的「自己角色登成 bot」= 最短路线（模型层仍可作大脑叠加）。
+- GitHub API 限流（60/h 无鉴权已耗尽）→ 改用 jsdelivr + git clone 继续挖。
