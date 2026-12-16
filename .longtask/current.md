@@ -1,8 +1,7 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）+ Route A 大模型玩魔兽
 
-> 快照式 current.md（v8，2026-12-16 23:1x：**战斗线解锁**——fa-bridge-7 /reload 成功
-> （FAVER ✓ FAERR=ok ✓），B1/B2 双会话按用户裁决收档，M4 前台制现役；
-> skydive 调研定案：本地帧哈希校验器=压模型步延迟的最大杠杆。
+> 快照式 current.md（v9，2026-12-16 23:3x：**M5-B2 纯后台复原完成**（rdpwrap 四栈绿+
+> wowbot 重建），等用户 30 秒切换后跑模型长挂；skydive 感知半边切后叠加。
 > 单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
 
 ## 最终目标
@@ -39,27 +38,27 @@
 - 前情：反和谐 71427 全链销账（12-16 00:5x）；fa_watch 对 24168 实测全通道正常
   （err=ok/beat 跳动/pid 自动发现免疫变更）。
 
-## 当前阻塞点（23:1x 刷新）
-1. **战斗实弹**（唯一主阻塞，用户触发）：打完整一场（脱战→进战→脱战），
-   fa_watch 挂着自动抓；对照 21:1x 基线读三待验点（FATRG do= 明文性 /
-   FASPCD !rS / FADOTSECS 语义）。
+## 当前阻塞点（23:3x 刷新：B2 已复原）
+1. **M5-B2 用户 30 秒切换**（唯一主阻塞，用户触发）：Win+L → 其他用户 → wowbot
+   （凭据 .longtask\tmp\wowbot_credential.txt）→ 说「已切换」→ 我跑
+   `tools\m5_post_switch.py` 一键（三腿验证+PBPOS 不可读自动驱回+发射 BG_CAPTURE bot+报告）。
+   复原细节：progress 23:2x（rdpwrap.dll 原件幸存零下载、PendingRename 坑已排、
+   FreeRDP 不复原）。
 2. 用户可选（不阻塞）：RTX 40 系 16GB+（Lumine2 server 本机原生部署，
    需求清单见 vault 交接）。
-3. 挂起待窗口：UIERR 归因 / keeper 心火豁免 / AHDriver v0.4.0 /
-   本地帧哈希校验器（提速项，见下条行动 2）。
+3. 挂起待窗口：战斗实弹差分 / UIERR 归因 / keeper 心火豁免 / AHDriver v0.4.0 /
+   本地帧哈希校验器（skydive 感知半边叠加进 B2，压延迟杠杆）。
 
 ## 已结案（勿再投入）：网关 400（瞬时抖动，监控）；venv 拦截根因（Low IL 实锤）；
    M5-B2 双会话/FreeRDP（用户裁决收档，功能已验证）；OpenSkydive 框架选型
    （借架构定案，不再调研）；黑帧守卫+帧过期签名+VDD 兜底就绪。
 
 ## 下一条具体行动
-1. **战斗实弹差分（就绪，只差用户打一场）**：fa_watch.py 挂着（pid 自动发现，
-   24168 实测 err=ok）；用户打完整一场后对照 21:1x 基线读三待验点——
-   FATRG do= 明文性 / FASPCD !rS / FADOTSECS 语义。
-   教训在案：msedge 前台时聚焦注入偶发 FOCUS_FAIL，失败即让位不恋战。
-2. **提速项（排队，M4 延迟最大杠杆）**：本地帧哈希校验器——借 Mars 版
-   `hash`/OCR 模式（zh-Hans 优先）本地化进 lumine2 动作校验/脱困检测，
-   替换「每步等模型看一眼」循环；细节 `.longtask\skydive_recon_20261216.md`。
+1. **M5-B2 纯后台跑模型（已复原，23:29 全绿）**：等用户 Win+L 切 wowbot →
+   「已切换」→ `m5_post_switch.py` 一键到判定 → 长挂 `m5_launch_bot.cmd 0`
+   （停=Ctrl+F12 或杀客户端 pid）。skydive 感知半边（帧哈希校验器）切后叠加。
+2. **战斗实弹差分**：fa_watch 挂着，用户打完整一场对照 21:1x 基线读三待验点
+   （FATRG do= 明文性 / FASPCD !rS / FADOTSECS 语义）。
 3. 模型能力升级线：Lumine2 官方 server（RTX 40 系 16GB+ 原生 Win 可跑，
    精确需求清单见 vault 交接）；输入侧顺带盯正主 openskydive/skydive
    Windows 适配器进展（SendInput 路线）。

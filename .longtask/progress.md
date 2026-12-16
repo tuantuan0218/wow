@@ -3953,3 +3953,19 @@
 - **prod_status FAIL(7 红) 重新定性**：DEAD 全是旧 PBRotate 产线组件
   （dot_autopress/keeper/cd_channel/buffprobe/bp_tape/auto_rotator，日志静默 ~48h），
   非用户 FA 路径；FA 线验收走 fa_watch/fa-bridge-7，不走 prod_status。
+
+## 2026-12-16 23:2x ★M5-B2 纯后台复原完成（用户令：要纯后台用模型打魔兽）
+- 需求转向：用户明确要回 B2 纯后台（skydive 调研结论不变——框架替代不了分会话，
+  感知半边后续叠加）。按台账 21:3x-22:0x 流程复原，23:29 全绿：
+  ①坑先排：收档挂的 PendingFileRenameOperations（rdpwrap 三件重启删）仍在队列
+    （30.3h 未重启）→ 已整值清除，防下次重启静默删文件；
+  ②文件零下载：rdpwrap.dll 原件幸存（157184B=台账值，TermService 内存锁保它没被删），
+    ini 重新拉取 sebaxakerhtc（fastly jsdelivr，580186B，[10.0.19041.6926] 段在）；
+  ③wowbot 账号重建（RD 组，凭据 .longtask/tmp/wowbot_credential.txt 非入库）；
+  ④注册表：备份 _bak\termsvc_params_pre_b2_reinstall_20261216.reg →
+    ServiceDll=_rdpwrap\rdpwrap.dll + fDenyTSConnections=0 + 防火墙 RDP-3389-local TCP/UDP；
+  ⑤TermService 重启验证：pid 29384，3389 TCP/UDP 四栈 LISTENING + 模块表含
+    rdpwrap.dll ✓（与 18:1x B1 验收口径一致）。
+- FreeRDP（319MB）不复原：Win+L 控制台切换主路径用不到；要 RDP 客户端路子再拉。
+- 用户侧剩余=30 秒切换（Win+L → wowbot，角色此刻在登录屏无妨——
+  m5_post_switch.py 自带 PBPOS 不可读自动 _drive_login 驱回，断连会话内注入零打扰）。
