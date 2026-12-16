@@ -3576,3 +3576,26 @@
   宿主自由使用；GameViewer 虚拟显示器资产已在）；C=维持 M4 现状（前台纪律，
   用户离开电脑时挂机）。用户定题"纯后台"→ 默认推进 B（便宜且成熟），A 挂起待窗口。
 - bg 实验脚本：.longtask/tmp/m5_bg_w.ps1（判据：FG≠Wow + iconic=False + PBPOS 前后）。
+
+## 2026-12-16 18:1x ★M5-B1 落地：rdpwrap 部署成功，3389 监听（用户批准临时 C 例外）
+- 环境盘点：Win10 专业版 19045、rdpwrap 未装、TermService Manual；termsrv.dll
+  FileVersion=10.0.19041.7291 但**内部 PE 版本=10.0.19041.6926**（安装器读数证实）
+  → 社区 ini 的 [10.0.19041.6926] 段**精确命中，零偏移试错**。
+- 安装器（2016 RDPWInst.exe，Delphi 私有容器）不可解包（7z/7zr/innounp×2/tar/
+  字节扫描全灭，两代安装器均非标准容器）→ 用户批准唯一落 C 例外 → 预建目录重跑
+  安装器仍吞文件（火绒 HipsDaemon 在跑嫌疑，日志被独占锁读不了）→ 终解=
+  **anhkgg/SuperRDP bin/ 直接有预编译 RDPWrap.dll**（157184B MZ，gh api 拉取）
+  + sebaxakerhtc ini（580186B，含 6926 段）。
+- 部署（全 D 盘，铁律 #1 无永久例外）：D:\tdsh\wow\tools\_rdpwrap\{rdpwrap.dll,
+  rdpwrap.ini}；ServiceDll → 该路径（注册表备份 tools/_bak/termsvc_params_20261216.reg，
+  默认值 %SystemRoot%\System32\termsrv.dll）；fDenyTSConnections 1→0；防火墙规则
+  RDP-3389-local（Enabled/Allow）；C:\Program Files\RDP Wrapper 残目录已删。
+- **验证**：TermService 自立 svchost（pid 25832）加载 rdpwrap.dll（Get-Process
+  -Module 实证 d:\tdsh\wow\tools\_rdpwrap\rdpwrap.dll + termsrv.dll 被包装）+
+  **3389 TCP/UDP 四栈 LISTENING**。✅
+- 期望管理（记录）：wrap 靠 6926 段（FileVersion 名义 7291）——Windows 更新会变
+  offsets，更新后 RDP 可能启动即崩，届时回滚=还原 ServiceDll 默认值。
+- 待验：真实 RDP 协议登录（用户 mstsc 127.0.0.1 + wowbot 凭据
+  .longtask/tmp/wowbot_credential.txt，非入库）→ quser 应出现 rdp-tcp 会话。
+- 回滚包：termsvc_params reg 备份 + ServiceDll 默认值 + fDenyTSConnections=1
+  + 删防火墙规则 + 删 D:\tdsh\wow\tools\_rdpwrap。
