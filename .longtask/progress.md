@@ -4041,3 +4041,5 @@
 - 候选删除清单≈20G 已报用户待批。专项文档 .longtask/mac_wow_20261217.md；脚本 tools/mac_disk_report.sh；vnc 客户端 tools/vncenv。
 
 ## 07:0x Mac 第二轮：WoW+战网卸载(用户裁决) + 批准项删除，终态 96Gi 可用(累计+69Gi)
+
+## 07:3x 删 idleassetsd 动态壁纸缓存 4.7G(守护自启重建空壳目录属正常)，终态 98Gi 可用(累计+71Gi)
