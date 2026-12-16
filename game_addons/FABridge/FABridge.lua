@@ -45,7 +45,7 @@ local TICK = 0.5
 local REFRESH = 5.0
 local TRIGGER_MAX = 8   -- 单 aura trigger 数上限（暗牧包实测富余）
 
-_G.FAVER = "fa-bridge-6"
+_G.FAVER = "fa-bridge-7"
 _G.FALINK = "boot"
 _G.FADOTSECS = "--"
 _G.FAMBCD = "--"
@@ -375,7 +375,17 @@ local function probeAura(id, fam)
   if type(inst) == "table" then
     local vis = {}
     for _, it in ipairs(inst) do
-      vis[#vis + 1] = (type(it) == "table" and it.visible) and "v" or "h"
+      -- fa-bridge-7：it.visible 可能是 secret boolean，裸真值测试同 392 雷型
+      local vis_char = "h"
+      if type(it) == "table" then
+        local okV, vis_v = pcall(function() return it.visible end)
+        if okV and isSecret(vis_v) then
+          vis_char = "s"
+        elseif okV then
+          vis_char = vis_v and "v" or "h"
+        end
+      end
+      vis[#vis + 1] = vis_char
     end
     parts[#parts + 1] = "i" .. #vis .. "(" .. table.concat(vis) .. ")"
     local c = type(inst[1]) == "table" and inst[1].container or nil
@@ -389,7 +399,18 @@ local function probeAura(id, fam)
             for j = 1, math.min(#kids, 6) do
               local k = kids[j]
               local okS, sh = pcall(k.IsShown, k)
-              bits[#bits + 1] = (okS and sh) and "1" or "0"
+              -- fa-bridge-7：IsShown 返回值可能是 secret boolean，直接真值测试
+              -- 会被客户端拒绝（392 行 FAERR，handler 每拍死亡）——
+              -- 走 isSecret 先验：secret 标 's'，明文才测真值（isSecret 先验配方）。
+              local bit = "0"
+              if okS then
+                if isSecret(sh) then
+                  bit = "s"
+                else
+                  bit = sh and "1" or "0"
+                end
+              end
+              bits[#bits + 1] = bit
             end
           end
         end
