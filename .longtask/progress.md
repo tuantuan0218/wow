@@ -3407,3 +3407,14 @@
   （移动专用，subagent 77968bf8 搜证中）；③游戏内 /reload 复活哨兵（用户 5 秒）。
   决策：/reload 仍为全局最优；RIP 劫持与 CTM 为长期免求人方案。
 - flash_tap_w30.py 留档（--zero+长窗口组合对低频哨兵场景复用）。
+
+## 2026-12-16 09:0x ★subagent 移动机制搜证完成（SIO 控制角色移动的底层实现）
+- 结论：SIO 移动执行=进程内 native 引擎核心（每版本加密载荷），非输入注入/非协议伪造；CTM写 vs 原生call 的最终原语在加密载荷内（卡密+filestamp 双门禁），静态不可判别。
+- 铁证：
+  1. 引擎容器 runtime\data\files\20d17abba...（PE32+ 控制台，导入 NtReadVirtualMemory；嵌入式资源含 wow.exe/wowclassic.exe/explorer.exe + LZ4/raw 标记 @0xA3210；两个加密段 0x4C0FD6/0x2604B4 entropy 7.79/7.58；段内动态解析 GetProcAddress/LoadLibrary/NtReadVirtualMemory）。明文无 SendInput/keybd_event/mouse_event/PostMessage/SendMessage/WPM/CRT。
+  2. eg.dat.json：引擎按游戏键分发（wow_classic_titan=MoP Classic、**wowf=forever 私服专用引擎×4**、common=26ed...）；log-loader-*.txt "Unsupported WoW filestamp ... Loader status: 11"=每版本 filestamp 门禁→每版本硬编码 RVA。
+  3. 游戏内 Lua=Lua 5.1 编译字节码：LUNIw 组 28 块=base64(流密码(luac))，公共前缀恰 12B=标准 Lua5.1 头（1B 4C 75 61 51...）[crib 实测]；Drk+ 路由块 215B keystream 解出 [标题][源文件名]LuaQ。GlueServerLoad 180 hash=函数（runtime\Logs\261201_1.log:3-15）。
+  4. 寻路=Recast mmtile 3064 瓦片 + Rust 调度器 /api/PathFinder/FindPath（sched_strings.txt:42314）。设置面 NavTab: UseServerPathFinder/Precision_Walk/Mount/Z/UnstuckTime（client-settings.json）。
+  5. 排除：.NET 客户端零游戏内存 P/Invoke（decomp/decomp_full 全 grep）；nv.dat=注入器+CEF 桥无移动代码；mitm=授权服务器 MITM 非游戏协议；"85ctm" 文件夹名=Cataclysm(大灾变)缩写，非 ClickToMove，勿当证据。
+- 复现：I:\Python314\python.exe 用 offline drk_ks_215.bin XOR runtime\data\files\<hash> base64 解码体（Drk+ 组）；LUNIw 头 crib=12B Lua5.1 header。
+- 对 Route A：SIO 纯后台移动=进程内写（可行存在性证明）；我方 M2 待办仍=71427 CTM struct RVA 逆向（progress.md:3336 已立）。

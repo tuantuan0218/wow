@@ -1,7 +1,7 @@
 {
  "strlen": {
   "table": "l_gt",
-  "va": "0x1ba4f7dba38",
+  "va": "0x22f0a2c5a48",
   "tt": 6,
   "cf": "0x7ff6f3a2fb10",
   "cf_rva": "0x435fb10",
@@ -10,7 +10,7 @@
  },
  "strfind": {
   "table": "l_gt",
-  "va": "0x1ba4f7db920",
+  "va": "0x22f0a2c5930",
   "tt": 6,
   "cf": "0x7ff6f3a30420",
   "cf_rva": "0x4360420",
@@ -19,7 +19,7 @@
  },
  "CastSpellByID": {
   "table": "l_gt",
-  "va": "0x1bb87ae8ae0",
+  "va": "0x2306d10d720",
   "tt": 6,
   "cf": "0x7ff6efd73880",
   "cf_rva": "0x6a3880",
@@ -28,7 +28,7 @@
  },
  "RunScript": {
   "table": "l_gt",
-  "va": "0x1bb1ec6a5a0",
+  "va": "0x2301483f600",
   "tt": 6,
   "cf": "0x7ff6f0a1aa20",
   "cf_rva": "0x134aa20",
@@ -37,7 +37,7 @@
  },
  "CastSpellByName": {
   "table": "l_gt",
-  "va": "0x1bb87ae8a60",
+  "va": "0x2306d10d6a0",
   "tt": 6,
   "cf": "0x7ff6efd73880",
   "cf_rva": "0x6a3880",
@@ -46,7 +46,7 @@
  },
  "UseAction": {
   "table": "l_gt",
-  "va": "0x1bb87ae8b60",
+  "va": "0x2306d10d7a0",
   "tt": 6,
   "cf": "0x7ff6efd73880",
   "cf_rva": "0x6a3880",
@@ -55,7 +55,7 @@
  },
  "UnitHealth": {
   "table": "l_gt",
-  "va": "0x1bb221dc650",
+  "va": "0x23016d33660",
   "tt": 6,
   "cf": "0x7ff6f159f320",
   "cf_rva": "0x1ecf320",
@@ -64,7 +64,7 @@
  },
  "UnitHealthMax": {
   "table": "l_gt",
-  "va": "0x1bb221dc490",
+  "va": "0x23016d334a0",
   "tt": 6,
   "cf": "0x7ff6f159cfb0",
   "cf_rva": "0x1eccfb0",
@@ -73,7 +73,7 @@
  },
  "UnitName": {
   "table": "l_gt",
-  "va": "0x1bb221de608",
+  "va": "0x23016d35618",
   "tt": 6,
   "cf": "0x7ff6f15bd1c0",
   "cf_rva": "0x1eed1c0",
@@ -82,7 +82,7 @@
  },
  "MoveForwardStart": {
   "table": "l_gt",
-  "va": "0x1bb32562840",
+  "va": "0x23064136670",
   "tt": 6,
   "cf": "0x7ff6efd73880",
   "cf_rva": "0x6a3880",
@@ -91,7 +91,7 @@
  },
  "MoveForwardStop": {
   "table": "l_gt",
-  "va": "0x1bb325628c0",
+  "va": "0x230641366f0",
   "tt": 6,
   "cf": "0x7ff6efd73880",
   "cf_rva": "0x6a3880",
@@ -100,7 +100,7 @@
  },
  "TurnLeftStart": {
   "table": "l_gt",
-  "va": "0x1bb32562940",
+  "va": "0x23064136770",
   "tt": 6,
   "cf": "0x7ff6efd73880",
   "cf_rva": "0x6a3880",
@@ -109,7 +109,7 @@
  },
  "TurnRightStart": {
   "table": "l_gt",
-  "va": "0x1bb32562b40",
+  "va": "0x23064136970",
   "tt": 6,
   "cf": "0x7ff6efd73880",
   "cf_rva": "0x6a3880",
@@ -118,7 +118,7 @@
  },
  "JumpOrAscendStart": {
   "table": "l_gt",
-  "va": "0x1bb18e9f6b0",
+  "va": "0x23012ca4720",
   "tt": 6,
   "cf": "0x7ff6f1b58ff0",
   "cf_rva": "0x2488ff0",
