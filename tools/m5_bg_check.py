@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # M5-BG 回合报告器：解析 hangrun jsonl + adapter log → 模式验收判定
 # 用法: I:\Python314\python.exe tools\m5_bg_check.py [jsonl路径] [起始HH:MM]
-import json, sys, glob, os
+import json, sys, glob, os, base64
 
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 jsonl = sys.argv[1] if len(sys.argv) > 1 else r"D:\tdsh\lumine2\client\execution_data\hangrun_m5bg.jsonl"
@@ -67,3 +67,4 @@ if t0:
 verdict = ("EXEC_OK" if executed == n and n > 0 else "EXEC_PROBLEM") + " + " + \
           ("CONTENT_OK" if sizes and avg >= 20000 else "BLACK_SUSPECT")
 print("VERDICT:", verdict)
+
