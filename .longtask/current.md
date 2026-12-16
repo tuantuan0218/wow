@@ -43,8 +43,11 @@
 4. 战斗实弹（旧产线）/UIERR 归因 / keeper 心火豁免 / AHDriver v0.4.0 实测——挂起待窗口。
 
 ## 下一条具体行动
-1. 用户视觉确认后 M4 销账；随后优先排「网关 400 形态修复」（回收 40s/步）。
-2. venv 拦截根因：查火绒拦截日志，定案后决定是否恢复 venv 直跑。
+1. **M5 纯后台线（用户定题）**：bg executor——模型动作块翻译成进程内调用
+   （MoveForwardStart/Stop、TurnLeft/Right，锚点已在 build_anchors.json 71427 节，
+   产线 unlocker 同通道 511+ 次验收）；PrintWindow 抓帧验证（LUMINE_BG_INPUT=1）。
+   验收=窗口最小化时角色被模型操作（PBPOS 位移+帧非黑）。
+2. 网关 400 形态修复（回收 40s/步）；venv 注入拦截根因（火绒日志未查）。
 3. 模型能力升级线：Lumine2 官方 server 部署点（SM89+/16GB 硬件信息）仍待用户提供。
 4. 收工例行：verify-longtask exit 0 + commit。
 
