@@ -3909,3 +3909,17 @@
   M4 前台模式（时段制）为现役方案。
 - 另：_research/skydive_* 为并行会话产物（22:49-22:53 创建，OpenSkydive 项目），
   非本线产物不处理；verify「git 工作区净」红=该外部因素。
+
+## 2026-12-16 23:0x skydive 调研回收落盘（pi 会话产物，本会话接手）
+- pi 会话（22:48-22:56，日志 D:\pi\agent\sessions\--D--tdsh-wow--\01a27f53*.jsonl）
+  完成 OpenSkydive 开源平替调研但未回写任务记录；本会话从日志恢复结论并落盘
+  `.longtask\skydive_recon_20261216.md`。
+- 结论：无现成 OpenSkydive 能后台驱动 WoW；借架构=Mars 版（WGC 单窗口截屏 +
+  hash 帧哈希/OCR 本地校验，**压 qwen 1.2-3.2s/步延迟的最大杠杆**，M4 前台制同样适用）；
+  输入侧盯正主 openskydive/skydive 的 Windows 适配器（SendInput 路线，未实现）。
+  Mars 版 win 文档禁止跨窗 SendInput + WM_* 投递不更新 async key state（12-16 wVk 实证
+  同源），对 WoW 输入不可用。
+- 修正：原结论引用的 RDP 分会话已按用户裁决收档（22:5x），M4 前台制现役；提速项
+  （本地帧哈希校验器）不受影响。
+- 存档 4 份：_research\skydive_{readme_mars,win_executor,win_input_spike,canon_README}.md
+  → 本 commit 一并入库，消掉 23:0x 记录的「git 净」红外部因素。
