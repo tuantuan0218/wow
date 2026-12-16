@@ -3939,3 +3939,17 @@
   原版 termsrv.dll 加载。台账记「休眠中的 rdpwrap.dll，重启即净」。
 - 用户可见状态：桌面干净、无监听、无账号、338MB 已释放；残留仅 737KB 目录
   （重启自清）。
+
+## 2026-12-16 23:1x 双线实测复核（用户求证「一键宏+反和谐搞定」）
+- **反和谐 ✅ 实测绿**：uncensor_truth.py ok=True byte=0 slots=[0,0] triple_zero=True
+  pid=24168；_uncensor_check.py violence=2（双层真值：overrideArchive=0 + violenceLevel=2）
+  双脚本 exit 0。
+- **用户澄清：一键宏=用户自制 FA（ForeverAuras 触发器串），非旧 PBRotate 宏线**。
+  磁盘部署实测：Interface\AddOns\ForeverAuras 全家在位 + FABridge.lua:48
+  `_G.FAVER="fa-bridge-7"` ✓；23:0x 在世界已实测 FAVER=fa-bridge-7+FAERR=ok（392 雷清零）。
+- **此刻活体拍不了**：两次 fa_watch（间隔 1min）FAVER=None + prod_status 判「角色不在世界」
+  （PBVER/PBRVER/PBBOOT 不可读，pid 24168 存活）——角色在角色选择/掉线态，
+  Lua 全局表空属预期，非 FA 故障。
+- **prod_status FAIL(7 红) 重新定性**：DEAD 全是旧 PBRotate 产线组件
+  （dot_autopress/keeper/cd_channel/buffprobe/bp_tape/auto_rotator，日志静默 ~48h），
+  非用户 FA 路径；FA 线验收走 fa_watch/fa-bridge-7，不走 prod_status。
