@@ -3650,3 +3650,13 @@
   真黑帧基准 pf3 mean≈1.0；误杀防护=WoW 读条/暗场景短暂 <8 不触发。
 - 守卫后回归：PW 分支 24fps、亮度 36.1 全域、零焦点 ✅。
 - 状态不变：B2 全前置绿，等用户 30 秒切换（m5_switch_protocol.md）。
+
+## 2026-12-16 19:5x 网关 400 结案：瞬时抖动，非请求形态问题
+- 全量对比 adapter log（10:00 后 40 条 completion）：400 集中在 10:27-10:34（M4d 窗口，
+  6/12）；M4e（17:4x）与全部预飞（19:1x-19:2x，含 pf3/pf4/pf5 共 12+ completion）
+  **零 400**、全 fallback=False。形态字段（policy/model/images/roles/system_chars）
+  在 400 与非 400 条目间无差异 → 网关侧瞬时不稳定， adapter 兜底有效，无客户端问题。
+- 处置：撤销「400 形态修复」待办；监控即可（再发再查）。
+- 附：预飞 pf4/pf5 在被杀前实际各跑了 4 步（19:19:24-49 completion），混合模式
+  （PrintWindow 抓屏+SendInput 注入+无 400）端到端已在控制台会话验证过 4 步；
+  pf5 jsonl 空=杀进程早于 flush，帧黑帧验证以模块级探针（23fps lum35 全域）为准。
