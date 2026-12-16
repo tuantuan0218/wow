@@ -3610,3 +3610,13 @@
   还差最后一步实测——切会话后同法验证。若断连黑帧，备选=启用 GameViewer
   虚拟显示器给会话 1 当常驻渲染目标（VDD 资产在，GameViewerService Running）。
 - M4 遗留改进项照旧挂起（网关 400 形态修复回收 40s/步）。
+
+## 2026-12-16 18:5x M5-B2 准备就绪：BG_CAPTURE 混合模式补丁完成
+- windows_desktop.py：bg_capture_forced()（LUMINE_BG_CAPTURE=1）→ start_capture 走
+  PrintWindow 线，输入保持 SendInput（备份 _bak_windows_desktop.prebgcap.py；
+  事故记录：早前原子编辑回滚导致函数未定义+已提交 NameError，本批修复 b2be64b）。
+- M5-B2 执行方案：①用户 Win+L 切到 wowbot（协议 .longtask/tmp/m5_switch_protocol.md）
+  ②会话 1 断连，验证三腿连环：PrintWindow A帧→keybd_event W→2s→B帧+PBPOS（A≠B 且
+  位移>阈值=渲染/抓屏/注入三腿全活）③客户端带 LUMINE_BG_CAPTURE=1 LUMINE_BG_INPUT=0
+  发射（run.py 照 PYTHONPATH 桥）④黑帧守卫=连续 N 帧 mean<8 停注入（集成待做）。
+- 已知风险：断连后 D3D 呈现可能停（黑帧）→ 备选 GameViewer VDD 当会话 1 渲染目标。
