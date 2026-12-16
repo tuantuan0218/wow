@@ -3988,3 +3988,17 @@
 - M5 终态：双会话方案完整两轮（装→拆→装→拆），功能验收记录均在案
   （22:4x 验收 + progress 21:3x-23:2x 复原流程），用户随时可再装（~20 分钟）。
 - 现役=M4 前台制（时段制）：bot 跑时用户不碰键盘；发射模板见 current.md。
+
+## 2026-12-17 00:5x ★GitHub 换路线调研（用户令：去 GitHub 找路线）
+- 背景：用户「完全不好使」→ 决定换路线找现成方案。GitHub API 三轮搜索 + 7 份 README
+  抓取存档 _research\gh_*；调研全文 `.longtask\github_route_20261217.md`。
+- 决定性分岔=在哪个服务器玩：
+  - 分岔 B（自建 AzerothCore）：**wrath-mcp（packets-not-pixels，MCP 直控角色，
+    整条像素/注入/视觉栈作废）+ mod-playerbots（1259★，副本/战场 bot 微操）**
+    = GitHub 真正现成的路线；qwen 从「看屏幕猜」变「读包决策」，慢/瞎/卡墙同治。
+  - 分岔 A（Forever 服现有角色）：无现成驱动轮子；woweye（同服！addon+MCP）
+    只读非实时当感知腿；驱动腿维持自研借 Cradle skill memory + 帧哈希 + 
+    computer-use-for-all-agents（10★ MCP 感知服务）。
+- 顺手：wowbot 配置残留清除实证（C:\Users\wowbot + ProfileList SID，CIM 删除双绿，
+  补 00:1x 收档漏项）。
+- 待用户裁决分岔 A/B。
