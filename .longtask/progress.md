@@ -3789,3 +3789,8 @@
 - 检测签名：三腿 captureA==captureB + state_diff 连续 0 + forced A/D 交替。
 - 处置已入协议：VDD（已活动）或回前台。模型侧 protected=adapter stuck 检测
   会把角色转起来（原地转=可识别失败态，不会乱跑）。
+
+## 2026-12-16 21:6x Lumine2 server 精确硬件需求提取（vault 文档已同步）
+- RTX 40 系(SM89)起支持**原生 Windows 免编译**；128K 峰值 13.1-13.6GB(FP8)，
+  16GB 卡同跑游戏设 MAX_LEN=32768，优先 24GB；分机部署两端均无需 WSL2。
+- 用户行动项：确认/采购 RTX 40 系 16GB+ 或提供 Linux GPU 主机。
