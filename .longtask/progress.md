@@ -3969,3 +3969,11 @@
 - FreeRDP（319MB）不复原：Win+L 控制台切换主路径用不到；要 RDP 客户端路子再拉。
 - 用户侧剩余=30 秒切换（Win+L → wowbot，角色此刻在登录屏无妨——
   m5_post_switch.py 自带 PBPOS 不可读自动 _drive_login 驱回，断连会话内注入零打扰）。
+
+## 2026-12-16 22:5x++ PendingFileRenameOperations 复核证据链闭合
+- 首版 reg add 内联命令畸形（参数 NUL 截断成单串）——台账已标注；
+  Set-ItemProperty -Type MultiString 数组重写后，**原始数组定案**：
+  GetValue 显示 6 元素：[0]=dll路径 [1]=空(删) [2]=ini路径 [3]=空(删)
+  [4]=目录路径 [5]=空(删)。删除操作注册正确，下次重启自动清空。
+- 复核方法论：reg query 对 MULTI_SZ 的空串不显示（显示吞行），
+  必须用 GetValue().Count+逐元素枚举取证（本批实践）。
