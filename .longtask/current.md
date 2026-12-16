@@ -28,8 +28,11 @@
   + MODEL_API_URL=http://127.0.0.1:8765 + LUMINE_BG_INPUT=0 →
   `I:\Python314\python.exe run.py --game wow_test_cn ...`（Start-Process 分离+日志重定向）。
   adapter 照旧（venv 跑无妨，不做输入）。
-- 模型层现状（已知天花板，非管线问题）：qwen3.8-27b 零动作比例高、顶墙循环、
-  1.2-3.2s/步；网关间歇 400 烧 40s/步。真练级需 Lumine2 官方 server（SM89+/16GB）。
+- 模型层现状（21:0x 数据分析修正）：qwen3.8-27b 零动作=场景函数（自由 2-12%，
+  卡墙 42%——卡墙时合理放弃），动作组合丰富（w61/rmb44/a28@91 步长跑）；
+  真短板=速度 1.2-3.2s/步 + 脱困策略弱（提示词已对症：禁连续零动作+
+  脱困优先级+dx 幅度）。网关 400 已结案（10:2x 瞬时抖动，17:42 后零复发，监控）。
+  真练级需 Lumine2 官方 server（SM89+/16GB）。详见 progress 21:0x。
 - M1/M2 ✅（pbread 71427 重标 + keybd_event 移动，progress.md 详录）；PBPOS 全可读。
 - 前情：反和谐 71427 全链销账（12-16 00:5x，双击即用）；FABridge fa-bridge-7 已部署（392/378 secret 真值雷修复，/reload 待切换后）；
   22440 已 +85min 稳定（今日三连崩台账见 progress.md，#1/#2/#3 未归因但已不复现）。
