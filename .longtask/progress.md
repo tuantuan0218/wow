@@ -3534,3 +3534,16 @@
 - **网关抖动**：M4d step1/2 遇 HTTP 400「unsupported JSON type」+ 重试超时 → adapter 兜底
   noop（fallback=True），40s/步。旧「图必须带 text 分片」问题在部分请求形态复发。
 - M4d 现状：模型能出 w/RMB 动作块，但零动作比例高+顶墙循环，净位移慢（已知模型天花板）。
+
+## 2026-12-16 10:4x ★M4 管线级验收完成（hangrun_m4d.jsonl）
+- 步数：12 记录 / 10 executed / 1 cancelled（Ctrl+F12）/ 模型自主出键（w、w+RMB、dx=8 微调）。
+- Ctrl+F12 停机：pwsh keybd_event Ctrl+F12 → 进程 29928 退出 + "Model-controlled keys and
+  mouse buttons released" + jsonl 收尾，全程 <4s。✅
+- fallback 比例：6/12=0.50（全部=HTTP 400 "unsupported JSON type"+重试超时 → adapter 兜底
+  noop；兜底有效但烧 40s/步）。✅（有账）
+- PBPOS 位移：2297.30,-5353.60 → 2298.30,-5355.50（净 ~2.3 单位模型驱动；桥接保持期
+  走动实证 ×4：grace_ms=12015/12013/9500——autorepeat 语义 800ms→1.8 单位标定）。
+  障碍区+网关抖动拖慢净位移；「用户体感在操作」待用户确认。
+- 发射模板已固化进 current.md（PYTHONPATH 桥 + I:\Python314 + 12s grace + handoff_release_keys=[])。
+- 待办移交：网关 400 形态修复（对比 fallback 真/假步的 content 结构）；venv 拦截根因
+  （火绒日志 C:\ProgramData\Huorong\Sysdiag\logs 未查）。
