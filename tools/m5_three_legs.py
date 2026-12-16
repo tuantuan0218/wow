@@ -77,6 +77,14 @@ if u32.IsIconic(ctypes.c_void_p(WOW_HWND)):
         print('RESTORED_MINIMIZED (noactivate)')
     else:
         print('WOW_MINIMIZED: Active态不还原(不扰民), 抓帧可能黑')
+# 自愈：PBPOS 不可读（掉登录屏）→ 自动 _drive_login 驱回再读
+pos_pre = read_pbpos()
+if pos_pre is None:
+    print("PBPOS unreadable -> auto _drive_login...")
+    subprocess.run([r'I:\Python314\python.exe', r'D:\tdsh\wow\tools\_drive_login.py',
+                    str(PID), '180'], capture_output=True)
+    pos_pre = read_pbpos()
+    print("after heal: pos=%s" % pos_pre)
 a_mean = printwindow_mean(WOW_HWND)
 pos_a = read_pbpos()
 print("LEG1 captureA mean=%.1f posA=%s" % (a_mean if a_mean else -1, pos_a))
@@ -103,5 +111,6 @@ if inject:
 else:
     verdict.append("INJECT_SKIPPED_USER_PRESENT")
 print("VERDICT:", " | ".join(verdict))
+
 
 
