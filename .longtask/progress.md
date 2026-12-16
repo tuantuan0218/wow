@@ -3681,3 +3681,11 @@
 - venv 解沙箱=火绒信任区/自定义规则（用户配置决定，不代做）；台账「待查」关闭。
 - 附：IL 解析脚本教训=whoami /groups 逐解释器 subprocess 最可靠（ctypes
   GetTokenInformation 的 TOKEN_MANDATORY_LABEL 解析两次翻车）。
+
+## 2026-12-16 20:0x+ 根因表述修正：判定维度=路径信任区
+- 拷贝测试精读：同字节 python.exe 拷到 D:\tdsh\wow\.longtask\tmp\ 也 Low IL+60 进程
+  → 火绒沙箱判定维度是**路径信任区**（I:\Python314 受信任；D:\tdsh 下新位置不受信），
+  非 exe 文件本体/签名。venv launcher 只是恰好在不受信路径。
+- py_copy.exe 探针文件已删（铁律 #4）。
+- 用户可选项（不代做）：火绒信任区加 D:\tdsh\lumine2（恢复 venv 直跑）
+  或维持现行 I:\Python314 PYTHONPATH 桥（零改动，已验证全绿）。
