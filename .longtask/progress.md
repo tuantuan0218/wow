@@ -3547,3 +3547,18 @@
 - 发射模板已固化进 current.md（PYTHONPATH 桥 + I:\Python314 + 12s grace + handoff_release_keys=[])。
 - 待办移交：网关 400 形态修复（对比 fallback 真/假步的 content 结构）；venv 拦截根因
   （火绒日志 C:\ProgramData\Huorong\Sysdiag\logs 未查）。
+
+## 2026-12-16 17:4x ★★★M4 销账：Route A 端到端全验收通过（用户视觉确认）
+- 时间线补充：wow 第 4 次挂死发生在 10:34 停机后 ~7h 空置期（用户离开，17:2x 回来），
+  与注入活动无因果；17:39 反和谐链重启（32344，truth 绿），_drive_login 7s 进世界，
+  turn_w 探针验证通道后发射 M4e。
+- **M4e 观测回合（hangrun_m4e.jsonl，17:40:49-17:43:2x，--max-steps 8 自停）**：
+  8/8 executed，模型自主 w/w+RMB/dx 微调；角色 2303.70,-5342.30 → 2302.90,-5333.40
+  （~9 单位，step1 桥接保持期连走 8.9 单位=「模型按住 W」语义实感）；后半段顶墙
+  停滞（点位障碍密度已知短板）。
+- **验收清单全过**：①jsonl 步数>0 且 executed（M4d 10/12、M4e 8/8）；
+  ②fallback 比例有账（M4d 6/12，全=网关 400+超时）；③PBPOS 位移实证；
+  ④Ctrl+F12 停机（进程退出+键释放）；⑤**用户视觉确认「看到了，在动」**。
+- 遗留改进项（不阻塞 M4 销账）：网关 400 形态修复（回收 40s/步）；venv 注入拦截
+  根因（火绒日志未查）；模型策略弱（零动作/顶墙）→ 待 Lumine2 官方 server。
+- 发射模板/判别方法论已固化 current.md；lumine2 仓补丁已提交（7917897）。
