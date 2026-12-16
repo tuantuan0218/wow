@@ -4020,3 +4020,13 @@
 - 按用户令全部停止：无残留进程、剪贴板已还原、聊天框若开着用户按 Esc 即关。
 - 工具沉淀：tools/_bot_probe.py（探测脚本保留可复用；截图部分需换 WGC/PrintWindow
   RENDERFULLCONTENT 通道才可靠）。
+
+## 2026-12-17 02:4x 勘误：T1 结论撤回（inconclusive，非"基本排除"）
+- 撤回上条"无限服大概率未开 bot 模块"的倾向性结论。两条论据都站不住：
+  ①45s 插件提示行本身是服务器**可选开关**（getting-started.md 原文"A server that
+    enables the add-on hint sends..."）——没见到提示 ≠ 模块未开；
+  ②两次探测截图均为冻结帧——Enter 是否打开聊天框、粘贴是否送达均未验证，
+    用户"没收到"只是弱负信号。
+- T1 性质改为：**无法判定（inconclusive）**。要定论须换旁证：
+  服管/群公告/官网、或用户亲眼看着屏幕手打 `.bot help` 读回复（最可靠零工具），
+  或换 WGC/PrintWindow RENDERFULLCONTENT 验证过的截图通道。
