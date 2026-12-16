@@ -93,3 +93,21 @@
   - （原「联系服主」并入 T1 前置询问：群里问一句服主开没开 bot。）
 - 附证：DungeonsForever（无限副本手册）也来自 Forever 生态（github.com/ayuanbro），
   用户 AddOns 里的 DF_* 全家=同生态插件，佐证服=ForeverCore 系。
+
+## 第四轮：skydive 生态全量验尸（02:0x，用户令"看看 skydive 有没有好的开源方案"）
+- 生态一夜爆到 56 仓；抓 4 个新候选 README 存档 `skydive2_*_README.md`：
+  wr-web/openskydive（12★，Electron 实时前台视觉）、cyanseek/OpenSkydive-Windows
+  （C# 指针引导）、afei337/OpenSkydive-Windows（Mars 系 Windows 后台执行器：
+  UIA+窗口消息投递，明确只点名计算器/记事本/画图）、Samad126/ghosthand
+  （Rust，README 478 行明文：background 模式仅无障碍树，"no way to send synthetic
+  key events to a background window"）。
+- Mars 版 win-executor 重拉核对（15293B）：政策未变——92 行明文禁止对别窗
+  SetForegroundWindow/SendInput/UIA SetFocus；type=投递 WM_CHAR（不更新 async
+  key state，对 WoW 战斗键无效——12-16 实测同源）。
+- **定案：skydive 全系（8 仓验尸）没有能后台驱动自绘游戏客户端的方案。**
+  它们的"后台"=无障碍树/窗口消息，对办公应用有效；WoW 按 VK 层读键的物理
+  无解于全系。正主 openskydive/skydive README 未变（1606B），Windows 仍在路线图。
+- 对「模型打魔兽」，GitHub 全量搜完（两晚）最优现成轮子仍=无限服服务端生态
+  （TortoiseBotsForever）；纯客户端侧无现成方案。
+- T1 补充谨慎项（advisor）：若服上已开 bot，正式使用前先确认服规/问服主
+  （服务端 bot 对 GM 和玩家可见度远高于客户端侧工具）；裸 `.bot` 探测本身无害。

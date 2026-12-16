@@ -163,4 +163,3 @@ Windows, and a Windows e2e drives Calculator to a checked result over MCP at nor
   messages. English only. Files 200 lines or fewer, hard limit 300. Stage explicit paths only.
 - macOS keeps working: `npm test` passes on the Mac before every push; platform code branches on `process.platform`.
 - Live tests on a Windows host hold that host's GUI lock and run in its interactive session at normal integrity.
-
