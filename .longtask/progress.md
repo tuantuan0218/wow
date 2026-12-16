@@ -3769,3 +3769,11 @@
   verify okay）。保护今日 M4/M5 全部补丁（wVk/grace12s/BG_CAPTURE/A-D交替/
   黑帧守卫/hwnd box 交接/crop 旁路）——30+ commit 此前仅存 D:\tdsh\lumine2
   单点（勿 push 纪律不变，bundle 是冷备）。
+
+## 2026-12-16 21:4x lumine2 测试套件回归验证（base python 桥路径）
+- pytest 67 项：66 passed / 1 failed / 85 skipped + 92 subtests passed。
+- 唯一失败 test_launcher_hooks::test_the_option_needs_a_game_and_an_open_input：
+  worktree 基线（今日补丁前 70425b9）**同样失败**=既有环境性失败（pytest 下
+  stdin 关闭使 --stop-on-stdin-close 报错先于 --game 检查触发），与今日补丁无关。
+- 今日补丁面（windows_input/windows_desktop/game_env/capture/crop）相关测试全绿：
+  pointer_confine/action_continuity/frame_size/capture_pipeline 等 66 项含 92 子测。
