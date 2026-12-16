@@ -3930,3 +3930,12 @@
   （.gitignore 123-124），本 commit 显式收尾。
 - 协调口径：_research 归档循例可跟踪（cnwow_readme.md 等先例）；skydive 存档归本线
   （pi 会话接手线）所有，后续 skydive 相关新增研究文件默认入库，并行会话无需再处理。
+
+## 2026-12-16 22:5x+ 清理收尾：_rdpwrap 残留注销（重启自清）
+- 根因：TermService 内存中仍加载 rdpwrap.dll（fDenyTSConnections=1 压住无监听，
+  但 dll 不卸载）→ 目录删不掉；强停 TermService 被拒（保护控制台会话，不硬磕）。
+- 处置：PendingFileRenameOperations 注册重启删除（rdpwrap.dll/ini/目录三条，
+  MULTI_SZ 格式已 reg query 复核）——下次重启自动清空，之后 TermService 以
+  原版 termsrv.dll 加载。台账记「休眠中的 rdpwrap.dll，重启即净」。
+- 用户可见状态：桌面干净、无监听、无账号、338MB 已释放；残留仅 737KB 目录
+  （重启自清）。
