@@ -3923,3 +3923,10 @@
   （本地帧哈希校验器）不受影响。
 - 存档 4 份：_research\skydive_{readme_mars,win_executor,win_input_spike,canon_README}.md
   → 本 commit 一并入库，消掉 23:0x 记录的「git 净」红外部因素。
+
+## 2026-12-16 23:1x .gitignore 协调收尾（skydive 忽略行删除）
+- 23:0x 并行会话为消 verify 红加的 `_research/skydive_*.md` 忽略行与本线入库决策冲突
+  （1447682 已强制跟踪 4 份存档，忽略行变惰性矛盾，误导后续会话）→ 已删该行
+  （.gitignore 123-124），本 commit 显式收尾。
+- 协调口径：_research 归档循例可跟踪（cnwow_readme.md 等先例）；skydive 存档归本线
+  （pi 会话接手线）所有，后续 skydive 相关新增研究文件默认入库，并行会话无需再处理。

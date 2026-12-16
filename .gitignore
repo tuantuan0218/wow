@@ -120,5 +120,3 @@ dot_autopress.hb
 # 工具会话记忆（claude-flow 运行时产物，不入库）
 .claude-flow/
 
-# 并行会话研究笔记（非本线产物，勿清）
-_research/skydive_*.md
