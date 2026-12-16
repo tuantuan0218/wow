@@ -3620,3 +3620,15 @@
   位移>阈值=渲染/抓屏/注入三腿全活）③客户端带 LUMINE_BG_CAPTURE=1 LUMINE_BG_INPUT=0
   发射（run.py 照 PYTHONPATH 桥）④黑帧守卫=连续 N 帧 mean<8 停注入（集成待做）。
 - 已知风险：断连后 D3D 呈现可能停（黑帧）→ 备选 GameViewer VDD 当会话 1 渲染目标。
+
+## 2026-12-16 19:3x M5-B2 抓屏腿闭环：PW 分支零焦点真验证
+- 修复链（lumine2 仓 4 commit）：①PW 线程 store_frame 带 captured_monotonic kwarg；
+  ②GetWindowDC+GetWindowRect+去 CLIENTONLY；③**内存 DC 修复**（原代码把 DIB 选进
+  显示 DC=必败，CreateCompatibleDC+SelectObject(mem)+PrintWindow(hwnd,mem)+DeleteDC）。
+- 验证（m5_nofocus_cap.py，LUMINE_BG_CAPTURE=1+BACKEND=printwindow）：
+  'PrintWindow attached; frame 1717x931'（窗口尺寸=游戏窗非显示器）+ 23 帧/秒 +
+  亮度 35.7 全域 = **真游戏画面、零前台打扰** ✅。PBPOS 3s 静止=无粘键。
+- 用户反馈「别抢我前台」已吸收：所有验证改零焦点路径（独立抓帧模块测试），
+  mstsc/wfreerdp/预飞 run.py 全部停用；后续切换实验前不再做任何前台动作。
+- 黑帧教训链：pf3 14067B 黑帧=显示 DC 选位图+CLIENTONLY 双杀；亮度判据
+  mean>10 且 max-min 拉开。
