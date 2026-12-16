@@ -3667,3 +3667,17 @@
   （非网关问题）。10:35:30 后 15+ completion 零 fallback。
 - 结论不变且加固：HTTP 400=10:2x 网关瞬时事件，已绝迹；「回收 40s/步」项关闭。
 - 区分两类 fallback：网关 400 兜底（应监控）vs 畸形输出归一（assisted 应尽职责）。
+
+## 2026-12-16 20:0x venv 注入拦截根因定案：火绒自动沙箱（Low IL）
+- 决定性三连测（m5_venv_diag.py + whoami 对比 + 拷贝测试）：
+  ①I:\Python314\python.exe：High IL(S-1-16-12288) + EnumProcesses 351 + 注入有效；
+  ②venv python.exe（255KB launcher）：**Low IL(S-1-16-4096)** + 枚举 60/351 + 注入全灭；
+  ③**base python.exe 原样拷贝到新路径（py_copy.exe）：同样 Low IL + 60 进程**！
+- 结论：拦截与 venv launcher 二进制无关——**火绒「自动处理」沙箱把不受信任 exe
+  （新路径/无信任标记）降级为 Low IL**：UIPI 静默丢弃一切对中/高 IL 窗口的
+  SendInput/keybd_event（0xC0000135 式无声失败）+ 进程枚举受限。双方均不在
+  Job 对象（排除作业对象机制）。
+- 现行 PYTHONPATH 桥（I:\Python314\python.exe = 火绒信任老程序）即正解，无需变更。
+- venv 解沙箱=火绒信任区/自定义规则（用户配置决定，不代做）；台账「待查」关闭。
+- 附：IL 解析脚本教训=whoami /groups 逐解释器 subprocess 最可靠（ctypes
+  GetTokenInformation 的 TOKEN_MANDATORY_LABEL 解析两次翻车）。
