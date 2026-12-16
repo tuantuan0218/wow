@@ -40,3 +40,14 @@ p = subprocess.Popen(cmd, cwd=r"D:\tdsh\lumine2\client", env=env,
                      stdout=open(r"D:\tdsh\lumine2\tools_stub\m5bg_client_out.log", "wb"),
                      stderr=open(r"D:\tdsh\lumine2\tools_stub\m5bg_client_err.log", "wb"))
 print("[LAUNCHED] client pid=%d （8 步自停；日志 tools_stub\\m5bg_client_*.log）" % p.pid)
+print("[WAIT] 等待客户端退出（上限 420s）后自动出报告...")
+try:
+    rc = p.wait(timeout=420)
+    print("[EXIT] client rc=%s" % rc)
+except subprocess.TimeoutExpired:
+    print("[TIMEOUT] 420s 未退出（可能长推理）——报告器仍可手动跑")
+rpt = subprocess.run([sys.executable, os.path.join(WOW, "tools", "m5_bg_check.py"),
+                      os.path.join(r"D:\tdsh\lumine2\client\execution_data", "hangrun_m5bg.jsonl")],
+                     capture_output=True)
+print(rpt.stdout.decode('utf-8', errors='replace'))
+
