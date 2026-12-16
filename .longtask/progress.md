@@ -3418,3 +3418,39 @@
   5. 排除：.NET 客户端零游戏内存 P/Invoke（decomp/decomp_full 全 grep）；nv.dat=注入器+CEF 桥无移动代码；mitm=授权服务器 MITM 非游戏协议；"85ctm" 文件夹名=Cataclysm(大灾变)缩写，非 ClickToMove，勿当证据。
 - 复现：I:\Python314\python.exe 用 offline drk_ks_215.bin XOR runtime\data\files\<hash> base64 解码体（Drk+ 组）；LUNIw 头 crib=12B Lua5.1 header。
 - 对 Route A：SIO 纯后台移动=进程内写（可行存在性证明）；我方 M2 待办仍=71427 CTM struct RVA 逆向（progress.md:3336 已立）。
+
+## 2026-12-16 08:4x-09:2x 纯后台动作通道实验矩阵终版 + 第 3 局自动恢复链实证
+- **事故复盘（11476 局死因）**：arm 挂着 gadget 未及时 call（~30s 暴露窗）→
+  AC 扫到非模块地址 c.f → 进程正常退出（无 WER）。纪律：**arm→call→disarm
+  必须一体化无缝**（_bgmove_run.py/_action_chain.py 落地）。
+- **游戏主线程冻结实锤（17160 局）**：MoveForwardStart 一参抛错 errorJmp 穿透
+  （v4 壳无 setjmp 保护）→ 3s CPU 增量=0/117 线程全 Wait/Responding=False。
+  **抛错类靶=冻结炸弹**。自动恢复链（杀+launch 出生环+_drive_login 8s 进世界
+  +_attach_pin）三轮实证 ≈3 分钟/次，全程无人工。
+- **v4 --zero 零参通道验证**：MoveForwardStart/Stop --zero 干净返回 errcode0
+  ——一参抛错=参数校验（非保护墙）。**但位移=0**（状态被移动管理器回滚，
+  疑硬件事件 token 检查）。
+- **实验矩阵终版**：
+  | 靶 | c.f | 结果 |
+  |---|---|---|
+  | CastSpellByID | 分发器 0x6a3880 | ✅ 511+ 次（产线通道）|
+  | MoveForwardStart/Stop | 分发器 | ✅ 干净返回 ❌ 静默无效（位移0）|
+  | RunScript | 分发器 | ❌ 门2 封存 |
+  | UnitName/TargetNearestEnemy/Jump | 独立函数 | ❌ 全抛错（Jump 曾冻游戏）|
+  规律：分发器型数字参=安全；独立函数/字符串参=抛错；移动系=token 拒绝。
+- **CTM 静态逆向断线**：'autointeract' MISSING（私服改名/移除）；'autoInteract'
+  存在但 0 引用（孤儿字符串）；'CTM' 7 处=随机碰撞。磁盘 PE 静态路线暂无抓手。
+- **SIO 搜证（subagent 77968bf8 交付，已验）**：SIO 移动=进程内加密载荷
+  （卡密+filestamp 双门禁），静态抄不了；自研 CTM struct RVA 是唯一同款路。
+- **TargetNearestEnemy 独立函数 --zero 抛错（第 3 局实证）**→ 目标选择通道 ✗
+  → 施法闭环（cast-d 19279+PBRDotSecs 回执）暂无法验证。
+- **现状与决策**：
+  - 前台挂机模式（start_agent.cmd 原设计）：**管线 100% 就绪**（7 步 executed
+    铁证+assisted 监工+Ctrl+F12 可停），唯一前置=用户离开电脑。
+  - 纯后台模式：感知链 ✓（PrintWindow+pbread）/大脑 ✓（qwen3.8-27b）/
+    动作 ✗（施法缺目标/移动 token 拒绝）——剩余=RIP 劫持（2-4h，AC 风险）
+    或 CTM 运行期 dump（需卡密）/更深的静态逆向。
+  - 桌上现状：**等用户离场 → start_agent.cmd 一键发射**（模型全权操作 10 分钟
+    出位移铁证）即 M4 端到端达成。
+- 工具沉淀：_bgmove_run.py/_action_chain.py/_tgt_verify.py/_ctm_scan_71427.py/
+  _ctm_xref.py/_ctm_ptrref.py/_str_probe*.py/flash_tap_w30.py（--zero+长窗）。
