@@ -4008,3 +4008,15 @@
   TortoiseBotsForever 的 Classic 1.60.1 一致；用户=无限服玩家（版本门禁事故+SIO 竞品研究佐证）。
 - T1 查服上 bot 功能（10 分钟）/ T2 自建 Forever-Bots repack（一晚）/
   T3 客户端侧自研改良（现役）。详见 github_route_20261217.md。
+
+## 2026-12-17 02:3x T1 探测中止（用户令停：无响应，全关闭）
+- 探测动作：Wow 前台（pid 24168，角色在世界），剪贴板通道注入 Enter→Ctrl+V(.bot help)→Enter
+  ×2 次，截图 bot_probe_1/2.png。
+- **结果=无法判定**：两张截图相隔 10 分钟 sha256 完全相同（e2ca7f9b…）= BitBlt 抓到冻结帧
+  （与账本「帧过期」失败模式同源，GetWindowDC/BitBlt 对该 D3D 客户端不可靠），截图通道判不了；
+  用户目视确认：**没收到任何 .bot 回应**。
+- **倾向性结论（待登录提示佐证）**：用户在线数小时从未见过 45s 登录提示行
+  （TortoiseBots 模块开启时登录 45s 必发插件下载链接）→ 无限服大概率未开 bot 模块。
+- 按用户令全部停止：无残留进程、剪贴板已还原、聊天框若开着用户按 Esc 即关。
+- 工具沉淀：tools/_bot_probe.py（探测脚本保留可复用；截图部分需换 WGC/PrintWindow
+  RENDERFULLCONTENT 通道才可靠）。
