@@ -31,7 +31,7 @@
 - 模型层现状（已知天花板，非管线问题）：qwen3.8-27b 零动作比例高、顶墙循环、
   1.2-3.2s/步；网关间歇 400 烧 40s/步。真练级需 Lumine2 官方 server（SM89+/16GB）。
 - M1/M2 ✅（pbread 71427 重标 + keybd_event 移动，progress.md 详录）；PBPOS 全可读。
-- 前情：反和谐 71427 全链销账（12-16 00:5x，双击即用）；FABridge fa-bridge-6 生效；
+- 前情：反和谐 71427 全链销账（12-16 00:5x，双击即用）；FABridge fa-bridge-7 已部署（392/378 secret 真值雷修复，/reload 待切换后）；
   22440 已 +85min 稳定（今日三连崩台账见 progress.md，#1/#2/#3 未归因但已不复现）。
 
 ## 当前阻塞点
@@ -61,7 +61,7 @@
 - Route A M4：hangrun_m4*.jsonl 步数>0 executed / tuan_adapter_log fallback 比例 /
   PBPOS 位移 / Ctrl+F12 可停（均已实测）/ 用户视觉确认（待）
 - 反和谐：uncensor_truth.py exit 0（内存）+ _uncensor_check.py violence=2
-- FA 桥：fa_watch.py（FAVER=fa-bridge-6）；/reload 后必须验版本串
+- FA 桥：fa_watch.py（/reload 后必须验 FAVER=fa-bridge-7 + FAERR 清零）
 
 ## 恢复顺序（新会话照做，勿依赖聊天记忆）
 1. `AGENTS.md` → 本文件 → `progress.md -Tail 150` → `tools\verify-longtask.ps1`
