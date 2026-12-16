@@ -70,6 +70,13 @@ def read_pbpos():
             return ln.split('=')[-1].strip().strip("'")
     return None
 
+if u32.IsIconic(ctypes.c_void_p(WOW_HWND)):
+    if inject:
+        u32.ShowWindow(ctypes.c_void_p(WOW_HWND), 4)  # SW_SHOWNOACTIVATE: 断连侧还原不抢焦点
+        time.sleep(1.0)
+        print('RESTORED_MINIMIZED (noactivate)')
+    else:
+        print('WOW_MINIMIZED: Active态不还原(不扰民), 抓帧可能黑')
 a_mean = printwindow_mean(WOW_HWND)
 pos_a = read_pbpos()
 print("LEG1 captureA mean=%.1f posA=%s" % (a_mean if a_mean else -1, pos_a))
@@ -96,4 +103,5 @@ if inject:
 else:
     verdict.append("INJECT_SKIPPED_USER_PRESENT")
 print("VERDICT:", " | ".join(verdict))
+
 
