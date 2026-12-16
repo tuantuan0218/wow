@@ -3862,3 +3862,11 @@
 - 全链自愈：掉线（~2.5h 周期）→PBPOS 不可读→_drive_login 驱回（3 次实战 8-15s）；
   游戏进程死→start_wow_uncensored+_drive_login 全后台重启（22:34 实战）。
 - 遗留：帧过期签名待断连长测；Lumine2 server 待硬件；战斗实弹待 fa-bridge-7 reload。
+
+## 2026-12-16 23:0x fa-bridge-7 /reload 成功（战斗线解锁）
+- 会话 1 内注入 /reload（用户在会话 2 无感）：FAVER=fa-bridge-7 ✓ FAERR=ok ✓
+  （392 secret 雷清零，handler 存活）。
+- 战斗实弹流程就绪：用户打一场 → fa_watch.py → 差分基线（21:1x 采集）对照
+  三待验点（FATRG do= 明文性/FASPCD !rS/FADOTSECS 语义）。
+- 教训：AttachThreadInput+SetForegroundWindow 在 msedge 前台时偶发 FOCUS_FAIL
+  （系统拒），失败即退出交代理侧重聚焦，不恋战。
