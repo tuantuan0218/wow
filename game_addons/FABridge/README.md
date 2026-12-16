@@ -59,6 +59,16 @@ cd_channel / auto_rotator / dot_autopress（外部产线）
 - `seg()` 的 SS 判据 `sflag and not shown` 是死代码（两者同时置位），
   机密会被错标成 TT；改为 SS 优先于 TT。
 
+## fa-bridge-6→7 变更（2026-12-16，secret boolean 真值测试雷修复）
+
+- 根因：本客户端 IsShown/region.visible 返回值可为 secret boolean；
+  FAPROBE 指纹段 392/378 两处裸真值测试被拒（FAERR 392 每 tick 死亡，
+  FASTAT hit=0 从未命中）。
+- 修法（自家 isSecret 先验配方）：392 secret 标 's'，明文才测真值；
+  378 pcall 取 it.visible + isSecret → 's'/'v'/'h' 降级。
+- 语义变化：指纹 c 段与 i() 段可能出现新字符 's'（=secret，保密不可测）。
+- 生效：/reload 后 FAVER=fa-bridge-7 + FAERR 应清零（handler 存活）。
+
 ## 铁律
 - 纯读 + 导出：绝不施法、绝不改宏、绝不写 SavedVariables。
 - aura 枚举用公开 API `ForeverAurasAPI:GetAuras()`；states 走
