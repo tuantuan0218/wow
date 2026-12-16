@@ -37,13 +37,16 @@
 - 前情：反和谐 71427 全链销账（12-16 00:5x，双击即用）；FABridge fa-bridge-7 已部署（392/378 secret 真值雷修复，/reload 待切换后）；
   22440 已 +85min 稳定（今日三连崩台账见 progress.md，#1/#2/#3 未归因但已不复现）。
 
-## 当前阻塞点
-1. **用户视觉确认**（M4 终验最后一条）：M4d 期间角色被模型操作（走动/转向），
-   待用户「模型在操作角色」体感确认。
-2. 网关 400（6/12 步被烧）：adapter 的 400 兜底路径有效但浪费 40s/步；
-   修法候选=定位 400 的请求形态差异（对比 fallback True/False 的 content 结构）。
-3. venv python 注入拦截根因未定案（火绒日志未查：C:\ProgramData\Huorong\Sysdiag\logs）。
-4. 战斗实弹（旧产线）/UIERR 归因 / keeper 心火豁免 / AHDriver v0.4.0 实测——挂起待窗口。
+## 当前阻塞点（21:1x 全量刷新）
+1. **M5-B2 用户切换**（唯一主阻塞）：全组件就绪，30 秒物理切换（协议
+   tmp/m5_switch_protocol.md）；切后 `tools/m5_post_switch.py` 一键到判定。
+2. 用户可选（不阻塞）：火绒信任区加 D:\tdsh\lumine2（恢复 venv 直跑）；
+   RTX 40 系 16GB+（Lumine2 server 本机原生部署，需求清单见 vault 交接）。
+3. 战斗实弹（fa-bridge-7 /reload 后打一场读差分）/ UIERR 归因 / keeper 心火
+   豁免 / AHDriver v0.4.0——挂起待窗口。
+
+## 已结案（勿再投入）：网关 400（瞬时抖动，监控）；venv 拦截根因（火绒路径
+   信任区 Low IL，拷贝测试实锤）；黑帧守卫+帧过期签名+VDD 兜底就绪。
 
 ## 下一条具体行动
 1. **M5 纯后台线（已实验重定，17:5x；18:0x 已建 wowbot 备用账号）**：
