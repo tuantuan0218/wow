@@ -49,17 +49,15 @@
    信任区 Low IL，拷贝测试实锤）；黑帧守卫+帧过期签名+VDD 兜底就绪。
 
 ## 下一条具体行动
-1. **M5 纯后台线（已实验重定，17:5x；18:0x 已建 wowbot 备用账号）**：
-   单系统四路全灭（进程内调用位移0/后台键位移0/PostMessage 消息过滤/CTM 静态
-   断线，progress.md 17:5x 节）。三变体待用户选边：
-   **B2=快速用户切换**（零安装；已建本地账号 wowbot，凭据在
-   .longtask/tmp/wowbot_credential.txt 非入库；断连会话内注入有效+PrintWindow
-   抓帧；门槛=切会话会暂时断本工具链，回来需用户操作）；
-   **B1=rdpwrap**（需 patch termsrv.dll，须用户显式批准+查 19045 ini 支持）；
-   **B3=VM 最重**。C=维持 M4 前台纪律（已验收）。
-   A=CTM struct 逆向 71427 挂起待窗口。
-2. 网关 400 形态修复（回收 40s/步）；venv 注入拦截根因（火绒日志未查）。
-3. 模型能力升级线：Lumine2 官方 server 部署点（SM89+/16GB 硬件信息）仍待用户提供。
+1. **M5-B2 双会话（路线已定，全组件就绪）**：唯一剩余=用户 30 秒切换
+   （Win+L→wowbot；协议 tmp/m5_switch_protocol.md 已重写 9 节终版）。
+   切后一键：`tools/m5_post_switch.py`（三腿联锁验证+自愈+自动发射+自动报告）。
+   tools/ 三件套：m5_three_legs.py / m5_post_switch.py / m5_launch_bot.cmd。
+   历史包袱：单系统四路全灭与三变体选边过程见 progress.md 17:5x-20:0x；
+   rdpwrap 已装（3389 监听，留作监听层）。
+2. 切换后：fa-bridge-7 /reload（断连侧）→ 战斗实弹差分。
+3. 模型能力升级线：Lumine2 官方 server（RTX 40 系 16GB+ 原生 Win 可跑，
+   精确需求清单见 vault 交接）。
 4. 收工例行：verify-longtask exit 0 + commit。
 
 ## 验收方法
