@@ -3870,3 +3870,10 @@
   三待验点（FATRG do= 明文性/FASPCD !rS/FADOTSECS 语义）。
 - 教训：AttachThreadInput+SetForegroundWindow 在 msedge 前台时偶发 FOCUS_FAIL
   （系统拒），失败即退出交代理侧重聚焦，不恋战。
+
+## 2026-12-16 22:4x 战斗线工具就绪确认（fa_watch 对 24168 实测）
+- fa_watch.py -w 2：自动发现新 pid 24168，全通道读取正常
+  （FA=000000/link=on:74/diag2=S0 P1 L1 D1 M2 keys/**err=ok**/PBR=000000 why=脱战）。
+- **err=ok = fa-bridge-7 的 392 雷清零在监控端实证** ✓。
+- 战斗实弹只剩用户触发：打一场（脱战→进战→脱战完整一场），fa_watch 挂着，
+  差分对照 21:1x 基线读三待验点。
