@@ -43,10 +43,11 @@
 4. 战斗实弹（旧产线）/UIERR 归因 / keeper 心火豁免 / AHDriver v0.4.0 实测——挂起待窗口。
 
 ## 下一条具体行动
-1. **M5 纯后台线（用户定题）**：bg executor——模型动作块翻译成进程内调用
-   （MoveForwardStart/Stop、TurnLeft/Right，锚点已在 build_anchors.json 71427 节，
-   产线 unlocker 同通道 511+ 次验收）；PrintWindow 抓帧验证（LUMINE_BG_INPUT=1）。
-   验收=窗口最小化时角色被模型操作（PBPOS 位移+帧非黑）。
+1. **M5 纯后台线（已实验重定，17:5x）**：单系统四路全灭（进程内调用位移0/
+   后台键位移0/PostMessage 消息过滤/CTM 静态断线，progress.md 17:5x 节）。
+   默认推进 **B=VM 隔离**（游戏在 VM 内当前台，宿主自由用；GameViewer 虚拟
+   显示器资产已在）；A=CTM struct 逆向 71427 挂起待窗口；C=维持 M4 前台纪律
+   （用户离开电脑时挂机，已验收）。
 2. 网关 400 形态修复（回收 40s/步）；venv 注入拦截根因（火绒日志未查）。
 3. 模型能力升级线：Lumine2 官方 server 部署点（SM89+/16GB 硬件信息）仍待用户提供。
 4. 收工例行：verify-longtask exit 0 + commit。
