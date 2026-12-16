@@ -36,6 +36,17 @@ env.update({
 cmd = [r"I:\Python314\python.exe", "run.py", "--process-name", "Wow.exe",
        "--game", "wow_test_cn", "--start-delay", "5", "--max-steps", "8",
        "--execution-data-path", r"execution_data\hangrun_m5bg.jsonl"]
+
+def read_pbpos():
+    r = subprocess.run([r"I:\Python314\python.exe", r"D:\tdsh\wow\tools\pbread.py",
+                        "32344", "PBPOS"], capture_output=True)
+    for ln in r.stdout.decode('utf-8', errors='replace').splitlines():
+        if 'PBPOS' in ln and '=' in ln:
+            return ln.split('=')[-1].strip().strip("'")
+    return None
+
+pos_pre = read_pbpos()
+print("[PBPOS] pre=%s" % pos_pre)
 p = subprocess.Popen(cmd, cwd=r"D:\tdsh\lumine2\client", env=env,
                      stdout=open(r"D:\tdsh\lumine2\tools_stub\m5bg_client_out.log", "wb"),
                      stderr=open(r"D:\tdsh\lumine2\tools_stub\m5bg_client_err.log", "wb"))
@@ -50,4 +61,6 @@ rpt = subprocess.run([sys.executable, os.path.join(WOW, "tools", "m5_bg_check.py
                       os.path.join(r"D:\tdsh\lumine2\client\execution_data", "hangrun_m5bg.jsonl")],
                      capture_output=True)
 print(rpt.stdout.decode('utf-8', errors='replace'))
+pos_post = read_pbpos()
+print("[PBPOS] post=%s  (pre=%s)  moved=%s" % (pos_post, pos_pre, pos_post != pos_pre and pos_pre is not None))
 
