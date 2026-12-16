@@ -3352,3 +3352,38 @@
   UnitHealth=0x1ecf320, UnitHealthMax=0x1eccfb0, UnitName=0x1eed1c0,
   JumpOrAscendStart=0x2488ff0, MoveForwardStart/Stop/TurnLeft/TurnRight
   共享分发器 c.f=0x6a3880。pytest 230 绿。
+
+## 2026-12-16 08:1x-08:4x ★大模型玩魔兽端到端首发：管线 GREEN，纯后台动作通道三探（goal-7f7885b9）
+- **端到端首发（08:16-08:17）**：tuan_adapter(9916, 8765, assisted)+run.py(25732,
+  --game wow_test_cn --max-steps 0) 接管 pid 17160。**7 步全 executed，
+  qwen3.8-27b 自主出招**（W 前进/RMB 转视角，reasoning_tokens 275~1590，
+  fallback=true 1 次被 1600 token 截断→适配层 no-op 兜底→下步自主恢复）。
+  铁证：execution_data/hangrun_e2e.jsonl 985KB + tuan_adapter_log.jsonl
+  （upstream_ms 3006~11635）。画面 state_diff 0.49~0.93=镜头在转。
+- **但 PBPOS 位移=0**（2311.70,-5346.50 全程不动）。前台 GetForegroundWindow
+  实锤=浏览器（用户在用电脑），SendInput 与用户输入互相打架 → 用户定案：
+  **纯后台**。client 已停（25732 杀），adapter 留守。
+- **纯后台输入通道三探**：
+  ①PostMessage 键盘 WM_KEYDOWN（12×125ms 连发+真扫描码 lParam）→ PBPOS 零位移，
+    MoP 引擎 Raw Input 免疫伪造消息，**此路永久封死**；
+  ②WM_CHAR / WM_IME_CHAR（聊天框 IME 路径假说）→ arm 探活均失败，无效；
+  ③PrintWindow 后台抓帧 → 可用（861x647 非黑帧，mean=47）。
+- **flash_tap 原生调用链实验（纯后台唯一动作通道）**：
+  gt 走查重定（L=0x154b53d6228，堆地址随会话变，旧 va 全过期）：
+  MoveForwardStart=0x155f1968560 / Stop=0x155f19685e0 / TurnLeft=0x155f1968660 /
+  Jump=0x155a8602720 / CastSpellByID=0x15486069900（共享分发器 c.f=0x6a3880）。
+  call MoveForwardStart → **stage=0x20（swap 后抛错，longjmp 走游戏 errorJmp）**
+  ——移动函数为暴雪保护 API，从调用链调抛 Lua 错误（一参嫌疑 or 保护墙，未分辨）。
+- **★事故与教训：抛错穿透杀 tap 驱动**。strfind 哨兵 probe 从 120/0.4s → 0
+  （v2.8 教训「驱动 OnUpdate 停摆原因未明」复现）。disarm→重 arm 失败
+  （无活跃候选）。 rescue 尝试：format(0x1549c513968)/gsub 哨兵 override
+  （string.find 与 strfind 同一闭包对象=无救）→ call UnitName counter=0
+  （format 低频，插件 UI Lua 整体低活动）。**驱动复活唯一路径=游戏内 /reload**
+  （纯后台无输入通道可代敲，①②已证死）。产线施法链同依赖驱动（当前未运行，
+  实际影响=后续实验）。
+  **铁律（新增）：对共享分发器闭包做 call 实验前必须先纯读靶验证；
+  任何抛错都可能杀驱动 → 纯后台场景下不可自我修复，勿裸试。**
+- 待办：用户 /reload（5 秒）→ 重 arm 验证 → UnitName('player') 通道验证 →
+  移动保护墙分辨（零参 shellcode 改造 vs CTM 内存写）。
+- 并行：subagent 77968bf8 搜 D:\sio_analysis 逆向资产的移动注入实现
+  （CTM 结构/原生 call，SIO 框架 DirMove 底层通道）——结果决定纯后台移动路线。
