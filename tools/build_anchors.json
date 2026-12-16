@@ -118,14 +118,14 @@
   "castspellbyid_lea_rva": "0x2be6c07",
   "castspellbyid_real": "0x2be66f0",
   "castspellbyid_real_end": "0x2be6d54",
-  "runscript_cf": null,
-  "strlen_cf": null,
-  "strfind_cf": null,
+  "runscript_cf": "0x134aa20",
+  "strlen_cf": "0x435fb10",
+  "strfind_cf": "0x4360420",
   "validator_rva": null,
   "lua_d_call_rva": null,
   "setjmp_rva": null,
-  "gadget_scan_rva": null,
-  "slot1_rva": null,
+  "gadget_scan_rva": "0x3db9c81",
+  "slot1_rva": "0x5ec1670",
   "L_slots_main_vm": [
    "0x817f7b8"
   ],
@@ -138,7 +138,32 @@
    "lea 唯一命中 0x2be6c07，.data 函数边界 0x2be66f0..0x2be6d54；lea-real 差 0x517（71309=0x4cb/71139=0x50a 同族）",
    "L 主 VM 槽 0x817f7b8：find_l2 全内存扫描（2 mainthread 交叉 + 13353 .data 槽）→ 主 VM 标记键验证唯一通过；pbread 实测 PBVER/FAVER/PBRNextSpellID/PBRDotSecs/PBRVER 全部可读（2026-12-16 06:1x pid 18324 在世界）",
    "GT 闭包走查（runscript/strlen/strfind/wrapper c.f）待 _gt_walk_71427 补做",
-   "纯后台 Route A：M1 pbread 重标完成（除 PBPOS 坐标导出待 /reload 激活 fa-bridge-6）；M2=CTM RVA 逆向"
-  ]
+   "纯后台 Route A：M1 pbread 重标完成（除 PBPOS 坐标导出待 /reload 激活 fa-bridge-6）；M2=CTM RVA 逆向",
+   "2026-12-16 07:2x GT 走查补全：strlen/strfind/UnitHealth 系/移动系闭包全定（gt_walk_71427.json）；移动系闭包 c.f=0x6a3880=CastSpellByID 共享分发器（施法 511+ 次验收同通道）",
+   "2026-12-16 07:4x slot/gadget 派生完成：FF25→.data 共 133 槽（71139 同数）；71427 无 ret0 桩（槽值均指向真函数/NULL），10 个候选冷槽全 1s 稳定。slot1=0x5ec1670（11 thunk，冷），gadget=0x3db9c81（ff25 disp32 布局验证通过）。arm 所需锚点齐备。",
+   "2026-12-16 07:5x：castspellbyid_wrapper=0x6a3880（71427 上 CastSpellByID/ByName/UseAction/MoveForward* 共享分发器 c.f，GT 走查实证）；runscript_cf=0x134aa20（GT 走查）。门禁闭合。"
+  ],
+  "unithealth_cf": "0x1ecf320",
+  "unithealthmax_cf": "0x1eccfb0",
+  "unitname_cf": "0x1eed1c0",
+  "jumporascendstart_cf": "0x2488ff0",
+  "closure_vas": {
+   "strlen": "0x1ba4f7dba38",
+   "strfind": "0x1ba4f7db920",
+   "CastSpellByID": "0x1bb87ae8ae0",
+   "RunScript": "0x1bb1ec6a5a0",
+   "CastSpellByName": "0x1bb87ae8a60",
+   "UseAction": "0x1bb87ae8b60",
+   "UnitHealth": "0x1bb221dc650",
+   "UnitHealthMax": "0x1bb221dc490",
+   "UnitName": "0x1bb221de608",
+   "MoveForwardStart": "0x1bb32562840",
+   "MoveForwardStop": "0x1bb325628c0",
+   "TurnLeftStart": "0x1bb32562940",
+   "TurnRightStart": "0x1bb32562b40",
+   "JumpOrAscendStart": "0x1bb18e9f6b0"
+  },
+  "gadget_thunk_group": "11 个 FF25 thunk 指向 slot1（0x3db9c81/0x3dc622e/0x3dc69b8/0x3dc6ba4/0x3dcc87c...）",
+  "castspellbyid_wrapper": "0x6a3880"
  }
 }

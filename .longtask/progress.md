@@ -3334,3 +3334,21 @@
 - 残项：PBPOS 坐标导出已部署（fa-bridge-6 在 AddOns），待用户 /reload 激活
   → pbread 读 _G.PBPOS = 位置真值（M1 完全体）。GT 闭包走查待 _gt_walk_71427。
 - Route A 后续：M2 = CTM struct RVA 逆向（71427）。
+
+## 2026-12-16 07:5x ★★★M2 完成：键盘移动实证（PBPOS 位移铁证）
+- **W 键 1.5 秒 → PBPOS X 从 2302.50 → 2311.70（+9.2 世界单位 ≈ 步行速度）**
+- 之前的"键盘被屏蔽"结论是**显示拓扑抖动误判**（当时 2560→1280 分辨率切换
+  导致环境异常）。稳定拓扑下 keybd_event 完美工作。
+- PBPOS 位置真值通道同时验证：UnitPosition("player") 实时跟踪角色位移。
+- **M2 ✅ 完成**。移动路线 = keybd_event（无需 tap/CTM/Detour）。
+- M2 修正：不需要 CTM 写坐标——键盘注入就是移动通道。
+  M3/M4 的"自动寻路"可以用"模型看画面→决定按哪个方向键"来实现
+  （视觉导航，无需 Detour 网格）。
+- 纯后台限制更新：keybd_event 需要前台（窗口不能最小化），但用户离开
+  电脑时游戏自然在前台 → 挂机模式可用。
+- 71427 锚点更新完成（build_anchors.json + pbread.py）：
+  L=0x817f7b8, usage=0x57059c0, lea=0x2be6c07, real=0x2be66f0,
+  strlen=0x435fb10, strfind=0x4360420, wrapper=0x6a3880, runscript=0x134aa20,
+  UnitHealth=0x1ecf320, UnitHealthMax=0x1eccfb0, UnitName=0x1eed1c0,
+  JumpOrAscendStart=0x2488ff0, MoveForwardStart/Stop/TurnLeft/TurnRight
+  共享分发器 c.f=0x6a3880。pytest 230 绿。
