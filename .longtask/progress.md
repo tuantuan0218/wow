@@ -3829,3 +3829,9 @@
 - 结论：A/D 交替 3 行逻辑+语法已验，合成触发需模型先输出 W（静态帧下不会）；
   真实验证留切换后 8 步回合（三腿+bg_check 自动出报告）。time-box 到此为止。
 - 附带发现：合成请求 9-37s/次（网关延迟波动大），无 400 复发。
+
+## 2026-12-16 21:0x+ wow 仓远端同步：68 commits push 至 origin
+- buff-keeper-truth-relayer: 16de6d0..8396873（今日 M4 销账/M5 全部补丁与工具链/
+  fa-bridge-7/台账）。当日新增代码已过敏感自查（无凭据：wowbot 凭据文件在 tmp
+  gitignored；adapter .env 在 lumine2 仓 gitignored）。
+- lumine2 仓保持本地+bundle 冷备（勿 push 纪律不变）。
