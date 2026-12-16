@@ -3643,3 +3643,10 @@
   → wowbot → 密码（.longtask/tmp/wowbot_credential.txt）→ 说「已切换」。
 - 切换后我方三腿连环（抓帧A→W注入→2s→B帧+PBPOS）→ 客户端 BG_CAPTURE=1
   发射 → 纯后台达成。回滚=Win+L 切回 administrator。
+
+## 2026-12-16 19:5x 黑帧守卫集成完成（等切换期间的非阻塞改进）
+- PW 抓屏线程内置守卫：连续 60 帧（≈2s@30fps）采样亮度（[::16,::16] 降采样）
+  mean<5 → 只 fire 一次 capture_failed（明确文案=断连后 D3D 停，需 VDD 或回前台）。
+  真黑帧基准 pf3 mean≈1.0；误杀防护=WoW 读条/暗场景短暂 <8 不触发。
+- 守卫后回归：PW 分支 24fps、亮度 36.1 全域、零焦点 ✅。
+- 状态不变：B2 全前置绿，等用户 30 秒切换（m5_switch_protocol.md）。
