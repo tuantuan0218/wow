@@ -3740,3 +3740,12 @@
   FALINK='on:74'；FASTAT='scan=7376 hit=0 sec=0'；FAMAP=完整触发器地图（sa/sp/un/aur
   组合，首次见全量导出）；FAERR=392 行 secret boolean pcall（已知常驻，非阻塞）。
 - 战斗实测流程就绪：用户打一场 → fa_watch.py 挂着 → 对照本基线读差分。
+
+## 2026-12-16 21:2x fa-bridge-7：392/378 secret boolean 雷修复（部署待 /reload）
+- 根因：IsShown/it.visible 返回值在本客户端可为 secret boolean，裸真值测试
+  （392 (okS and sh)、378 it.visible）被客户端拒绝 → handler 每 tick 死亡
+  → FASTAT scan=7376 hit=0 从未命中（fa-bridge 线阻塞）。
+- 修法（自家 isSecret 先验配方，FABridge:76）：392 secret 标 's'，明文才测真值；
+  378 pcall 取 it.visible + isSecret → 's'/'v'/'h' 降级。FAVER 升 fa-bridge-7。
+- 部署：repo → Interface\AddOns 已拷贝；/reload 生效留待切换后断连侧注入
+  （或用户同意的前台时机）。战斗实弹依赖 /reload 后 FAVER=fa-bridge-7 + FAERR 清零。
