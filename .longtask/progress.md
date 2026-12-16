@@ -3895,3 +3895,17 @@
 - M5 线终态：B2 双会话已实验达成并按用户意愿收档；纯后台功能验证完成
   （位移+交替脱困+自愈全链）；M4 前台模式（时段制）为现役方案。
 - 通用工具保留：7zr/7zip/innounp（非 FreeRDP 专属）。
+
+## 2026-12-16 22:5x 用户裁决：双会话/FreeRDP 全部清除（B1/B2 收档）
+- 用户「这些都不要了」→ 完整回滚执行：
+  ①wowbot 会话 logoff + 账号删除 ✓
+  ②rdpwrap 回滚：TermService 停→ServiceDll 原值(%SystemRoot%\System32\termsrv.dll)
+    →fDenyTSConnections=1→防火墙规则删→起服务→3389 监听消失 ✓
+  ③目录删除：_rdpwrap(737KB)/freerdp_pkg(319MB)/rdpwrap_dl(10.7MB)/rdpwrap(2.3MB)/
+    offsetfinder(6.1MB) = 释放 ~338MB ✓
+- 保留：游戏 24168+pin 33780（反和谐链 truth 绿）；台账记录（重装可按
+  21:3x-22:0x 流程复原， ServiceDll 原值已记）。
+- M5 线终态：B2 双会话实验达成并按用户意愿收档；纯后台功能验证完成；
+  M4 前台模式（时段制）为现役方案。
+- 另：_research/skydive_* 为并行会话产物（22:49-22:53 创建，OpenSkydive 项目），
+  非本线产物不处理；verify「git 工作区净」红=该外部因素。
