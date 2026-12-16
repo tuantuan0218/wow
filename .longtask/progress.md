@@ -3777,3 +3777,8 @@
   stdin 关闭使 --stop-on-stdin-close 报错先于 --game 检查触发），与今日补丁无关。
 - 今日补丁面（windows_input/windows_desktop/game_env/capture/crop）相关测试全绿：
   pointer_confine/action_continuity/frame_size/capture_pipeline 等 66 项含 92 子测。
+
+## 2026-12-16 21:5x 系统态卫生：mstsc 自连实验残留清理
+- netsh portproxy 127.0.0.2:33890 已删（show 复核无该条目）；mstsc/wfreerdp/
+  py_copy 进程与文件此前已清。系统回到 B1(rdpwrap 监听 3389)+B2(双会话)常态。
+- 铁律 #4 纪律：实验后残留当日清，台账记录。
