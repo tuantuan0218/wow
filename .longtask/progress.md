@@ -3599,3 +3599,14 @@
   .longtask/tmp/wowbot_credential.txt，非入库）→ quser 应出现 rdp-tcp 会话。
 - 回滚包：termsvc_params reg 备份 + ServiceDll 默认值 + fDenyTSConnections=1
   + 删防火墙规则 + 删 D:\tdsh\wow\tools\_rdpwrap。
+
+## 2026-12-16 18:4x M5-B2 预检：遮挡 PrintWindow 抓帧 OK（断连方案关键前提）
+- 期间发现游戏又掉回登录屏一次（L 变址 0x2237→0x2242，第 5 次世界态丢失，
+  时机=我最小化探针前后，归因不明；_drive_login 8s 驱回，流程已成熟）。
+- 正确遮挡实验（置顶灰窗全盖 Wow rect 1717x931，不最小化）：
+  PrintWindow(PW_RENDERFULLCONTENT) ok=1，亮度 mean=26.6、min=0 max=255
+  = **真实游戏画面穿透遮罩被捕获** ✅（早前黑帧=最小化丢 DWM 重定向面的假阴性）。
+- 结论：遮挡≠最小化，B2 双会话的抓屏前提部分成立；断连场景（无可见桌面）
+  还差最后一步实测——切会话后同法验证。若断连黑帧，备选=启用 GameViewer
+  虚拟显示器给会话 1 当常驻渲染目标（VDD 资产在，GameViewerService Running）。
+- M4 遗留改进项照旧挂起（网关 400 形态修复回收 40s/步）。
