@@ -4002,3 +4002,9 @@
 - 顺手：wowbot 配置残留清除实证（C:\Users\wowbot + ProfileList SID，CIM 删除双绿，
   补 00:1x 收档漏项）。
 - 待用户裁决分岔 A/B。
+
+## 2026-12-17 01:4x 无限服=Forever 锤实（用户记录在案）+ 玩家三路线收拢
+- 锤证：progress 2928/3187 行（无限服=_forever_=wowf=Interface 16001）与
+  TortoiseBotsForever 的 Classic 1.60.1 一致；用户=无限服玩家（版本门禁事故+SIO 竞品研究佐证）。
+- T1 查服上 bot 功能（10 分钟）/ T2 自建 Forever-Bots repack（一晚）/
+  T3 客户端侧自研改良（现役）。详见 github_route_20261217.md。

@@ -77,3 +77,19 @@
   **其服务端生态在 GitHub 完全公开**。若用户能影响服主（或自建同款内核），
   TortoiseBotsForever 的「自己角色登成 bot」= 最短路线（模型层仍可作大脑叠加）。
 - GitHub API 限流（60/h 无鉴权已耗尽）→ 改用 jsdelivr + git clone 继续挖。
+
+## 第三轮：身份锤实 + 玩家路线收拢（01:4x）
+- **无限服=WoW Forever 锤实（用户自己记录在案）**：progress 2928「支持无限服 _forever_」、
+  3187「客户端=Forever 无限服（.flavor=wowf，Interface 16001）」——Interface 16001 与
+  TortoiseBotsForever 的 Classic 1.60.1 精确一致。用户身份=无限服玩家
+  （12-07 被服务端版本门禁 331 卡过；研究过竞品 SIO 挂机引擎=uupan 卡密产品）。
+- **玩家在无限服用 bot 的三条路线**：
+  - **T1（10 分钟可测）：查服上是否已开 bot**——装 TortoiseBotsForeverManager（/tbfm）
+    或直接游戏里敲 `.bot`。若服主已随 Karrz1 内核带模块=白捡。需游戏重启装新插件。
+  - **T2（一晚）：自建同款服玩 bot**——Karrz1 官方 repack `WoW-Forever-Bots-*.zip`
+    开箱带 bot；71346 客户端能否连需对 client-builds.txt（服曾要求 70399）。
+  - **T3（持续）：客户端侧自研改良**——现役 lumine2+FA+PixelBridge 路线
+    + skydive 帧哈希 + Cradle skill memory。无限服角色不动。
+  - （原「联系服主」并入 T1 前置询问：群里问一句服主开没开 bot。）
+- 附证：DungeonsForever（无限副本手册）也来自 Forever 生态（github.com/ayuanbro），
+  用户 AddOns 里的 DF_* 全家=同生态插件，佐证服=ForeverCore 系。
