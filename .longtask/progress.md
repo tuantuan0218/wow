@@ -3749,3 +3749,10 @@
   378 pcall 取 it.visible + isSecret → 's'/'v'/'h' 降级。FAVER 升 fa-bridge-7。
 - 部署：repo → Interface\AddOns 已拷贝；/reload 生效留待切换后断连侧注入
   （或用户同意的前台时机）。战斗实弹依赖 /reload 后 FAVER=fa-bridge-7 + FAERR 清零。
+
+## 2026-12-16 20:3x+ 运维备注：adapter 重启要按监听 pid 杀
+- venv python.exe 是 launcher（父子两进程）：Start-Process 返回父（22564），
+  8765 监听真身在子（28732）。只杀父=僵尸监听占 8765，下次启动撞「端口被占」。
+- 正确重启：`Get-NetTCPConnection -LocalPort 8765 | 选 OwningProcess` → Stop-Process
+  该 pid（父随子退出由 launcher 处理，必要时补杀）。
+- 当前：新 adapter（A/D 交替脱困版）已就位，监听 pid 28732，policy=assisted 实证。
