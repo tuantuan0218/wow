@@ -4080,3 +4080,18 @@
   对话证据在既有任务"检查与Windows的连接状态"里，用户自己的窗口未被破坏（borrow→return 原位归还）。
 - ZCode 顺带汇报：Mac 有豆包输入法安装授权弹窗卡着（与连接无关，ZCode 自己在处理/取消）。
 - 结论：**验收达成**——我↔ZCode 对话 + 我连 Mac（LAN SSH + pinggy 公网双通道）全部有实证。
+
+## 2026-12-18 01:0x 事故响应：Wow.exe ×14 雪崩（用户报"爆炸"急停）
+- 现象 0:53:46-0:55:11 两波（父 10472×6@5s 间隔 + 25084×8@3s 间隔，均短命 Battle.net 实例）
+  另 0:55:50/0:56:23 再起 Battle.net+Agent，峰值 15 个 Wow.exe，命令行全部 -launcherlogin -uid wowf。
+- 处置：taskkill 树杀 java 源头 24180 + Battle.net/Agent/overlay 全家 + 其余 Wow；复查四类=0，
+  可用内存 45.3GB；产线会话 23808 亦已不在（混乱中同灭，现场全清）。
+- 根因链（实证）：hss-manage.ps1 start（WMI Win32_Process.Create 脱树启动，脚本内注释自证）
+  → D:\tdsh\炉石传说\hs-script\hs-script-embedded-v5.jar --pause=false（0:53:31 起，父=WmiPrvSE 2928，
+  hss_java.pid 0:53:36）→ 炉石 bot 启动循环：启动战网→等炉石→超时"重新执行启动器链"→反复拉 Battle.net；
+  战网每次起来按上次产品 wowf（无限服）续拉 Wow.exe，bot 检测不到炉石→死循环。
+  佐证：plugin/lin.drawfix5 0:45:52 新落、script.ini 0:53:33 改、hs_script.log 全程记录启动链循环。
+- 触发侧：PSReadLine 历史显示炉石项目由 pi agent 会话（provider tuan/model Tuan，工作区 D:\tdsh\炉石传说）
+  驱动管理，0:45-0:53 的插件/配置/启动时间线与之吻合。
+- 复活监听：Register-CimIndicationEvent 未注册成功，以杀后 6 分钟全零复查替代，无复活。
+- 遗留建议：再开炉石脚本前先关 Battle.net「继续上次会话」或把 wowf 从战网摘除，否则必复炸。
