@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: PBRotate
-## Notes: v10.4 — 决策导出 + 单键分发 + 痛容器真值（/pbrpain 摸底）
+## Notes: v10.7 — 决策导出 + 单键分发 + 本地事件 GCD/busy 冻结 + PBRWhy 诊断
 ## Author: local
-## Version: 10.4
+## Version: 10.7
 ## SavedVariables: PBRotateDB PBFinalDB2
 PBRotate.lua

@@ -1,0 +1,312 @@
+{
+  "source": "C:/ProgramData/Huorong/Sysdiag/hips.db",
+  "tables": {
+    "HipsUser_60": "自定义规则",
+    "HipsUserAuto_60": "自动处理规则"
+  },
+  "custom_rules": [
+    {
+      "id": 1,
+      "recname": "自定义规则",
+      "procname": "D:\\Battle.net\\Battle.net.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "power": 1,
+      "tm": 1,
+      "pols": [
+        {
+          "montype": 1,
+          "action_type": 15,
+          "res_cmdline": "*",
+          "res_path": "I:\\RESCUE_DIR\\*",
+          "log": true
+        },
+        {
+          "montype": 1,
+          "action_type": 15,
+          "res_path": "D:\\DATA_DIR\\*",
+          "log": true,
+          "res_cmdline": "*"
+        },
+        {
+          "montype": 1,
+          "action_type": 15,
+          "log": true,
+          "res_cmdline": "*",
+          "res_path": "D:\\tdsh\\*"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "recname": "自定义规则1",
+      "procname": "D:\\Games\\Battle.net-Setup.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "power": 1,
+      "tm": 1,
+      "pols": [
+        {
+          "montype": 1,
+          "action_type": 15,
+          "res_cmdline": "*",
+          "res_path": "I:\\RESCUE_DIR\\*",
+          "log": true
+        },
+        {
+          "montype": 1,
+          "action_type": 15,
+          "res_path": "D:\\DATA_DIR\\*",
+          "log": true,
+          "res_cmdline": "*"
+        },
+        {
+          "montype": 1,
+          "action_type": 15,
+          "log": true,
+          "res_cmdline": "*",
+          "res_path": "D:\\tdsh\\*"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "recname": "自定义规则2",
+      "procname": "D:\\Hearthstone\\Hearthstone Beta Launcher.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "power": 1,
+      "tm": 1,
+      "pols": [
+        {
+          "montype": 1,
+          "action_type": 15,
+          "res_cmdline": "*",
+          "res_path": "D:\\DATA_DIR\\*",
+          "log": true
+        },
+        {
+          "montype": 1,
+          "action_type": 15,
+          "log": true,
+          "res_cmdline": "*",
+          "res_path": "D:\\tdsh\\*"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "recname": "自定义规则3",
+      "procname": "D:\\Hearthstone\\Hearthstone Beta Launcher.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "power": 1,
+      "tm": 1,
+      "pols": [
+        {
+          "montype": 1,
+          "action_type": 15,
+          "log": true,
+          "res_cmdline": "*",
+          "res_path": "D:\\DATA_DIR\\*"
+        },
+        {
+          "montype": 1,
+          "action_type": 15,
+          "res_cmdline": "*",
+          "res_path": "D:\\tdsh\\*",
+          "log": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "recname": "自定义规则4",
+      "procname": "D:\\Hearthstone\\Hearthstone.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "power": 1,
+      "tm": 1,
+      "pols": [
+        {
+          "montype": 1,
+          "action_type": 15,
+          "res_cmdline": "*",
+          "res_path": "D:\\DATA_DIR\\*",
+          "log": true
+        },
+        {
+          "montype": 1,
+          "action_type": 15,
+          "res_path": "D:\\tdsh\\*",
+          "res_cmdline": "*",
+          "log": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "recname": "自定义规则5",
+      "procname": "C:\\ProgramData\\Battle.net\\Agent\\Agent.*\\Agent.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "power": 1,
+      "tm": 1,
+      "pols": [
+        {
+          "montype": 1,
+          "action_type": 15,
+          "res_cmdline": "*",
+          "res_path": "D:\\tdsh\\炉石传说\\*",
+          "log": true
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "recname": "自定义规则6",
+      "procname": "C:\\ProgramData\\Battle.net\\Agent\\Agent.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "power": 1,
+      "tm": 1,
+      "pols": [
+        {
+          "montype": 1,
+          "action_type": 15,
+          "log": true,
+          "res_cmdline": "*",
+          "res_path": "I:\\RESCUE_DIR\\*"
+        },
+        {
+          "montype": 1,
+          "action_type": 15,
+          "res_cmdline": "*",
+          "log": true,
+          "res_path": "D:\\tdsh\\*"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "recname": "自定义规则7",
+      "procname": "D:\\World of Warcraft\\World of Warcraft Launcher.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "power": 1,
+      "tm": 1,
+      "pols": [
+        {
+          "montype": 1,
+          "action_type": 15,
+          "res_cmdline": "*",
+          "res_path": "I:\\RESCUE_DIR\\*",
+          "log": true
+        },
+        {
+          "montype": 1,
+          "action_type": 15,
+          "log": true,
+          "res_cmdline": "*",
+          "res_path": "D:\\tdsh\\*"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "recname": "自定义规则8",
+      "procname": "D:\\World of Warcraft\\_forever_\\Wow.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "power": 1,
+      "tm": 1,
+      "pols": [
+        {
+          "montype": 1,
+          "action_type": 15,
+          "res_cmdline": "*",
+          "res_path": "I:\\RESCUE_DIR\\*",
+          "log": true
+        },
+        {
+          "montype": 1,
+          "action_type": 15,
+          "log": true,
+          "res_cmdline": "*",
+          "res_path": "D:\\tdsh\\*"
+        }
+      ]
+    }
+  ],
+  "auto_rules": [
+    {
+      "id": 2,
+      "procname": "D:\\Hearthstone\\Hearthstone.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "respath": "D:\\tdsh\\*",
+      "rescmdline": "*",
+      "mt": 1,
+      "at": 15,
+      "tm": 3
+    },
+    {
+      "id": 3,
+      "procname": "D:\\Hearthstone\\Hearthstone.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "respath": "D:\\DATA_DIR\\*",
+      "rescmdline": "*",
+      "mt": 1,
+      "at": 15,
+      "tm": 3
+    },
+    {
+      "id": 4,
+      "procname": "D:\\Battle.net\\Battle.net.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "respath": "D:\\tdsh\\*",
+      "rescmdline": "*",
+      "mt": 1,
+      "at": 15,
+      "tm": 3
+    },
+    {
+      "id": 5,
+      "procname": "D:\\World of Warcraft\\_forever_\\Wow.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "respath": "D:\\tdsh\\*",
+      "rescmdline": "*",
+      "mt": 1,
+      "at": 15,
+      "tm": 3
+    },
+    {
+      "id": 6,
+      "procname": "D:\\World of Warcraft\\_forever_\\Wow.exe",
+      "cmdline": "*",
+      "p_procname": "*",
+      "p_cmdline": "*",
+      "respath": "I:\\RESCUE_DIR\\*",
+      "rescmdline": "*",
+      "mt": 1,
+      "at": 15,
+      "tm": 3
+    }
+  ]
+}

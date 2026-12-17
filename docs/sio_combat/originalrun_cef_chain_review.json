@@ -1,0 +1,592 @@
+{
+  "pass": true,
+  "fail_count": 0,
+  "failures": [],
+  "checks": [
+    {
+      "name": "OriginalRun_export@0x1001bc3c",
+      "pass": true,
+      "expected": "push ebp",
+      "found": "push ebp",
+      "source": "OriginalRun_export@0x1001bc3c"
+    },
+    {
+      "name": "OriginalRun_export@0x1001bc3f",
+      "pass": true,
+      "expected": "mov ecx, dword ptr [ebp + 0x10]",
+      "found": "mov ecx, dword ptr [ebp + 0x10]",
+      "source": "OriginalRun_export@0x1001bc3f"
+    },
+    {
+      "name": "OriginalRun_export@0x1001bc42",
+      "pass": true,
+      "expected": "call 0x1001ae90",
+      "found": "call 0x1001ae90",
+      "source": "OriginalRun_export@0x1001bc42"
+    },
+    {
+      "name": "OriginalRun_export@0x1001bc48",
+      "pass": true,
+      "expected": "ret 0x10",
+      "found": "ret 0x10",
+      "source": "OriginalRun_export@0x1001bc48"
+    },
+    {
+      "name": "OriginalRun_body@0x1001aebf",
+      "pass": true,
+      "expected": "call 0x10018756",
+      "found": "call 0x10018756",
+      "source": "OriginalRun_body@0x1001aebf"
+    },
+    {
+      "name": "OriginalRun_body@0x1001aef6",
+      "pass": true,
+      "expected": "call 0x100181c0",
+      "found": "call 0x100181c0",
+      "source": "OriginalRun_body@0x1001aef6"
+    },
+    {
+      "name": "OriginalRun_body@0x1001af23",
+      "pass": true,
+      "expected": "call 0x10018306",
+      "found": "call 0x10018306",
+      "source": "OriginalRun_body@0x1001af23"
+    },
+    {
+      "name": "OriginalRun_body@0x1001af95",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0dc]",
+      "found": "call dword ptr [0x1003f0dc]",
+      "source": "OriginalRun_body@0x1001af95"
+    },
+    {
+      "name": "OriginalRun_body no push 0x404",
+      "pass": true,
+      "expected": "absent:push 0x404",
+      "found": "push 0x404",
+      "source": "OriginalRun_body"
+    },
+    {
+      "name": "OriginalRun_body no virtualallocex",
+      "pass": true,
+      "expected": "absent:virtualallocex",
+      "found": "virtualallocex",
+      "source": "OriginalRun_body"
+    },
+    {
+      "name": "OriginalRun_body no writeprocessmemory",
+      "pass": true,
+      "expected": "absent:writeprocessmemory",
+      "found": "writeprocessmemory",
+      "source": "OriginalRun_body"
+    },
+    {
+      "name": "OriginalRun_body no createremotethread",
+      "pass": true,
+      "expected": "absent:createremotethread",
+      "found": "createremotethread",
+      "source": "OriginalRun_body"
+    },
+    {
+      "name": "OriginalRun_body no resumethread",
+      "pass": true,
+      "expected": "absent:resumethread",
+      "found": "resumethread",
+      "source": "OriginalRun_body"
+    },
+    {
+      "name": "OriginalRun_body@0x1001afc6",
+      "pass": true,
+      "expected": "push dword ptr [ebp - 0x80]",
+      "found": "push dword ptr [ebp - 0x80]",
+      "source": "OriginalRun_body@0x1001afc6"
+    },
+    {
+      "name": "OriginalRun_body@0x1001afd1",
+      "pass": true,
+      "expected": "push dword ptr [ebp - 0x84]",
+      "found": "push dword ptr [ebp - 0x84]",
+      "source": "OriginalRun_body@0x1001afd1"
+    },
+    {
+      "name": "OriginalRun_body@0x1001aed0",
+      "pass": true,
+      "expected": "mov ecx, 0x1004e744",
+      "found": "mov ecx, 0x1004e744",
+      "source": "OriginalRun_body@0x1001aed0"
+    },
+    {
+      "name": "OriginalRun_body@0x1001aefb",
+      "pass": true,
+      "expected": "mov edx, 0x1004e774",
+      "found": "mov edx, 0x1004e774",
+      "source": "OriginalRun_body@0x1001aefb"
+    },
+    {
+      "name": "OriginalRun_body@0x1001af10",
+      "pass": true,
+      "expected": "push 0x10049e64",
+      "found": "push 0x10049e64",
+      "source": "OriginalRun_body@0x1001af10"
+    },
+    {
+      "name": "OriginalRun_body@0x1001afa7",
+      "pass": true,
+      "expected": "mov ecx, 0x1004e780",
+      "found": "mov ecx, 0x1004e780",
+      "source": "OriginalRun_body@0x1001afa7"
+    },
+    {
+      "name": "OriginalRun_body@0x1001afe0",
+      "pass": true,
+      "expected": "mov ecx, 0x1004e7ac",
+      "found": "mov ecx, 0x1004e7ac",
+      "source": "OriginalRun_body@0x1001afe0"
+    },
+    {
+      "name": "export OriginalRun",
+      "pass": true,
+      "expected": "0x1001bc3c",
+      "found": "0x1001bc3c",
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "CreateProcessW OriginalRun",
+      "pass": true,
+      "expected": "0x1001af95",
+      "found": [
+        "0x10016dbd",
+        "0x1001af95",
+        "0x1001b27e"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "CreateProcessW BattleRun",
+      "pass": true,
+      "expected": "0x1001b27e",
+      "found": [
+        "0x10016dbd",
+        "0x1001af95",
+        "0x1001b27e"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "CreateProcessW runexe",
+      "pass": true,
+      "expected": "0x10016dbd",
+      "found": [
+        "0x10016dbd",
+        "0x1001af95",
+        "0x1001b27e"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "v8_injection_region@0x1001083e",
+      "pass": true,
+      "expected": "mov edi, dword ptr [0x1003f098]",
+      "found": "mov edi, dword ptr [0x1003f098]",
+      "source": "v8_injection_region@0x1001083e"
+    },
+    {
+      "name": "v8_injection_region@0x1001088e",
+      "pass": true,
+      "expected": "push 0x1004a828",
+      "found": "push 0x1004a828",
+      "source": "v8_injection_region@0x1001088e"
+    },
+    {
+      "name": "v8_injection_region@0x100108ae",
+      "pass": true,
+      "expected": "push 0x1004a834",
+      "found": "push 0x1004a834",
+      "source": "v8_injection_region@0x100108ae"
+    },
+    {
+      "name": "v8_injection_region@0x100108d2",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f030]",
+      "found": "call dword ptr [0x1003f030]",
+      "source": "v8_injection_region@0x100108d2"
+    },
+    {
+      "name": "v8_injection_region@0x10010a5b",
+      "pass": true,
+      "expected": "push 0x1004a8cc",
+      "found": "push 0x1004a8cc",
+      "source": "v8_injection_region@0x10010a5b"
+    },
+    {
+      "name": "v8_injection_region@0x10010ad4",
+      "pass": true,
+      "expected": "push 0x1004a900",
+      "found": "push 0x1004a900",
+      "source": "v8_injection_region@0x10010ad4"
+    },
+    {
+      "name": "v8_injection_region@0x10010c0b",
+      "pass": true,
+      "expected": "push 0x1004a950",
+      "found": "push 0x1004a950",
+      "source": "v8_injection_region@0x10010c0b"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x100118b3",
+      "pass": true,
+      "expected": "push 0xd0",
+      "found": "push 0xd0",
+      "source": "nativeValue_dispatcher@0x100118b3"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x100119c1",
+      "pass": true,
+      "expected": "mov edx, 0x1004d13c",
+      "found": "mov edx, 0x1004d13c",
+      "source": "nativeValue_dispatcher@0x100119c1"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011b1c",
+      "pass": true,
+      "expected": "mov edx, 0x1004d19c",
+      "found": "mov edx, 0x1004d19c",
+      "source": "nativeValue_dispatcher@0x10011b1c"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011b6a",
+      "pass": true,
+      "expected": "mov edx, 0x1004d200",
+      "found": "mov edx, 0x1004d200",
+      "source": "nativeValue_dispatcher@0x10011b6a"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011c54",
+      "pass": true,
+      "expected": "mov edx, 0x1004d248",
+      "found": "mov edx, 0x1004d248",
+      "source": "nativeValue_dispatcher@0x10011c54"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011c89",
+      "pass": true,
+      "expected": "mov edx, 0x1004d250",
+      "found": "mov edx, 0x1004d250",
+      "source": "nativeValue_dispatcher@0x10011c89"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011ac7",
+      "pass": true,
+      "expected": "call 0x1001676c",
+      "found": "call 0x1001676c",
+      "source": "nativeValue_dispatcher@0x10011ac7"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011bc4",
+      "pass": true,
+      "expected": "call 0x10012dab",
+      "found": "call 0x10012dab",
+      "source": "nativeValue_dispatcher@0x10011bc4"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011d61",
+      "pass": true,
+      "expected": "call 0x10012c22",
+      "found": "call 0x10012c22",
+      "source": "nativeValue_dispatcher@0x10011d61"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011b45",
+      "pass": true,
+      "expected": "push 0x1004d1b8",
+      "found": "push 0x1004d1b8",
+      "source": "nativeValue_dispatcher@0x10011b45"
+    },
+    {
+      "name": "script-status no commit",
+      "pass": true,
+      "expected": "absent:0x10012c22",
+      "found": "0x10012c22",
+      "source": "nativeValue_dispatcher"
+    },
+    {
+      "name": "script-status log format",
+      "pass": true,
+      "expected": "0x1004d1b8",
+      "found": "0x1004d1b8",
+      "source": "nativeValue_dispatcher"
+    },
+    {
+      "name": "nv_cef_bridge.js marker window.__sioNativeValue",
+      "pass": true,
+      "expected": "window.__sioNativeValue",
+      "found": null,
+      "source": "nv_cef_bridge.js"
+    },
+    {
+      "name": "nv_cef_bridge.js marker window.__sioNativeNotify",
+      "pass": true,
+      "expected": "window.__sioNativeNotify",
+      "found": null,
+      "source": "nv_cef_bridge.js"
+    },
+    {
+      "name": "nv_cef_bridge.js marker window.__g = state",
+      "pass": true,
+      "expected": "window.__g = state",
+      "found": null,
+      "source": "nv_cef_bridge.js"
+    },
+    {
+      "name": "nv_cef_bridge.js marker nativeValue('set', String(key), text)",
+      "pass": true,
+      "expected": "nativeValue('set', String(key), text)",
+      "found": null,
+      "source": "nv_cef_bridge.js"
+    },
+    {
+      "name": "nv_cef_bridge.js marker nativeValue('get', String(key))",
+      "pass": true,
+      "expected": "nativeValue('get', String(key))",
+      "found": null,
+      "source": "nv_cef_bridge.js"
+    },
+    {
+      "name": "nv_cef_bridge.js marker nativeValue('clear', String(key))",
+      "pass": true,
+      "expected": "nativeValue('clear', String(key))",
+      "found": null,
+      "source": "nv_cef_bridge.js"
+    },
+    {
+      "name": "nv_cef_bridge.js marker nativeValue('runexe', exePath, args)",
+      "pass": true,
+      "expected": "nativeValue('runexe', exePath, args)",
+      "found": null,
+      "source": "nv_cef_bridge.js"
+    },
+    {
+      "name": "nv_cef_bridge.js marker window.setInterval(drain, 100)",
+      "pass": true,
+      "expected": "window.setInterval(drain, 100)",
+      "found": null,
+      "source": "nv_cef_bridge.js"
+    },
+    {
+      "name": "nv_cef_bridge.js marker window.__sio_bridge_ready__",
+      "pass": true,
+      "expected": "window.__sio_bridge_ready__",
+      "found": null,
+      "source": "nv_cef_bridge.js"
+    },
+    {
+      "name": "nv_cef_bridge.js marker window.__sio_injected__",
+      "pass": true,
+      "expected": "window.__sio_injected__",
+      "found": null,
+      "source": "nv_cef_bridge.js"
+    },
+    {
+      "name": "nv_bootstrap_wrapper.js marker pending",
+      "pass": true,
+      "expected": "pending",
+      "found": null,
+      "source": "nv_bootstrap_wrapper.js"
+    },
+    {
+      "name": "nv_bootstrap_wrapper.js marker running",
+      "pass": true,
+      "expected": "running",
+      "found": null,
+      "source": "nv_bootstrap_wrapper.js"
+    },
+    {
+      "name": "nv_bootstrap_wrapper.js marker succeeded",
+      "pass": true,
+      "expected": "succeeded",
+      "found": null,
+      "source": "nv_bootstrap_wrapper.js"
+    },
+    {
+      "name": "nv_bootstrap_wrapper.js marker failed: ",
+      "pass": true,
+      "expected": "failed: ",
+      "found": null,
+      "source": "nv_bootstrap_wrapper.js"
+    },
+    {
+      "name": "nv_bootstrap_wrapper.js marker script-status",
+      "pass": true,
+      "expected": "script-status",
+      "found": null,
+      "source": "nv_bootstrap_wrapper.js"
+    },
+    {
+      "name": "battle_webview.js marker enqueueRunCommand",
+      "pass": true,
+      "expected": "enqueueRunCommand",
+      "found": null,
+      "source": "battle_webview.js"
+    },
+    {
+      "name": "battle_webview.js marker runQuickStartPlan",
+      "pass": true,
+      "expected": "runQuickStartPlan",
+      "found": null,
+      "source": "battle_webview.js"
+    },
+    {
+      "name": "battle_webview.js marker callSetValForRunCommand",
+      "pass": true,
+      "expected": "callSetValForRunCommand",
+      "found": null,
+      "source": "battle_webview.js"
+    },
+    {
+      "name": "battle_webview.js marker callRunExeForRunCommand",
+      "pass": true,
+      "expected": "callRunExeForRunCommand",
+      "found": null,
+      "source": "battle_webview.js"
+    },
+    {
+      "name": "battle_webview.js marker phoenix.games.playGame",
+      "pass": true,
+      "expected": "phoenix.games.playGame",
+      "found": null,
+      "source": "battle_webview.js"
+    },
+    {
+      "name": "battle_webview.js marker window.phxSendRpc",
+      "pass": true,
+      "expected": "window.phxSendRpc",
+      "found": null,
+      "source": "battle_webview.js"
+    },
+    {
+      "name": "battle_webview.js marker PHOENIX_GAMES_SERVICE_ID",
+      "pass": true,
+      "expected": "PHOENIX_GAMES_SERVICE_ID",
+      "found": null,
+      "source": "battle_webview.js"
+    },
+    {
+      "name": "battle_webview.js marker PHOENIX_PLAY_GAME_METHOD_ID",
+      "pass": true,
+      "expected": "PHOENIX_PLAY_GAME_METHOD_ID",
+      "found": null,
+      "source": "battle_webview.js"
+    },
+    {
+      "name": "battle_webview.js marker // const pdSuccess = await sendPdAndWait(task);",
+      "pass": true,
+      "expected": "// const pdSuccess = await sendPdAndWait(task);",
+      "found": null,
+      "source": "battle_webview.js"
+    },
+    {
+      "name": "js_session_add_0x10012885@0x10012908",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f160]",
+      "found": "call dword ptr [0x1003f160]",
+      "source": "js_session_add_0x10012885@0x10012908"
+    },
+    {
+      "name": "js_session_add_0x10012885@0x10012945",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f020]",
+      "found": "call dword ptr [0x1003f020]",
+      "source": "js_session_add_0x10012885@0x10012945"
+    },
+    {
+      "name": "js_session_add_0x10012885@0x100129b1",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f024]",
+      "found": "call dword ptr [0x1003f024]",
+      "source": "js_session_add_0x10012885@0x100129b1"
+    },
+    {
+      "name": "js_session_add_0x10012885@0x100129c2",
+      "pass": true,
+      "expected": "mov edx, 0x534a5631",
+      "found": "mov edx, 0x534a5631",
+      "source": "js_session_add_0x10012885@0x100129c2"
+    },
+    {
+      "name": "js_session_init_0x100125f0@0x1001269e",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0bc]",
+      "found": "call dword ptr [0x1003f0bc]",
+      "source": "js_session_init_0x100125f0@0x1001269e"
+    },
+    {
+      "name": "js_session_init_0x100125f0@0x100126a4",
+      "pass": true,
+      "expected": "cmp eax, 0x24",
+      "found": "cmp eax, 0x24",
+      "source": "js_session_init_0x100125f0@0x100126a4"
+    },
+    {
+      "name": "report marker `OriginalRun` 是普通启动",
+      "pass": true,
+      "expected": "`OriginalRun` 是普通启动",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker CEF 里的 `runexe` 也是普通启动",
+      "pass": true,
+      "expected": "CEF 里的 `runexe` 也是普通启动",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker OriginalRun @0x1001AE90",
+      "pass": true,
+      "expected": "OriginalRun @0x1001AE90",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker nativeValue_dispatcher @0x100118B3",
+      "pass": true,
+      "expected": "nativeValue_dispatcher @0x100118B3",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker `runexe` 的 native 端是普通 `CreateProcessW`",
+      "pass": true,
+      "expected": "`runexe` 的 native 端是普通 `CreateProcessW`",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker script-status` 在 native 侧只写日志并回显，不写共享值",
+      "pass": true,
+      "expected": "script-status` 在 native 侧只写日志并回显，不写共享值",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker Local\\SIO_JSValues_<GUID>",
+      "pass": true,
+      "expected": "Local\\SIO_JSValues_<GUID>",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "core VAs appear in report",
+      "pass": true,
+      "expected": "all core VAs in report",
+      "found": [],
+      "source": "report"
+    }
+  ],
+  "summary": {
+    "checked": 81,
+    "passed": 81,
+    "failed": 0,
+    "scope": "offline static cross-check only; no injection, execution, or network"
+  }
+}

@@ -1,31 +1,26 @@
 # 运行日志（启动剪枝/轮转产物，随时重建）
 pb_log*.jsonl*
-
 # Python 缓存
 __pycache__/
 *.pyc
 .pytest_cache/
-
 # 运行日志与残留锁
 *.log
+*.err
 auto.lock
-
+# 停机旗标（存在即令产线进程退出，属运行时控制件）
+tools/*.stop
 # 视觉路由运行产物
 .dsh-vision-router/
-
 # CASC 提取临时区（当前为空）
 casc_extract/
-
 # 二进制工具（解壳产物，不入户）
 *.exe
-
 # 系统垃圾
 Thumbs.db
 desktop.ini
-
 # 验证工具的抓帧输出（一次性）
 _verify_*.png
-
 pain_template.npz
 _check_*.py
 _find_*.py
@@ -35,31 +30,92 @@ _validate_*.py
 _watch_*.py
 _hpbar_val.txt
 _bottom.png
-
 # 一次性诊断产物（下划线前缀即临时，2026-11-18 定案）
 _*.png
 _*.py
 _*.txt
-
+# 豁免：常备探针（第四轮考古 2026-12-09 定案入库，_aura3=双通道对拍常备）
+!tools/_aura3.py
+# 豁免：71346 标定复现链（2026-12-09 23:5x；npz 缓存忽略，生成器/扫描器源码入库）
+!tools/_find_l2_fast.py
+!tools/_scan_svc_71346.py
+!tools/_scan_svc_full.py
+!tools/_scan_svc_deref.py
+# 一次性运行产物（flash_tap/hook_arm2 会重写，忽略防脏树；2026-12-09 档0-2/0-3 定案）
+flash_tap_cands.json
+gt_closures2_now.json
+# 归档区豁免（2026-12-02：archive 内的一次性探针要入库防丢失，
+# 与根目录的"临时"规则区分——已归档 = 有档案价值）
+!archive/**/_*.py
+!archive/**/_*.png
+!archive/**/_*.txt
 # 诊断临时件（2026-11-19：5.7MB bmp 曾误入库）
 tmp_*
 *.tmp
 *.bmp
-
 !archive/probes/_h3_live.log
-
 # 外部参考/待消化区（2026-11-23 考古定案：不入库，上游可重取）
 deps/
 _incoming/
 archive/_incoming_rxp/
 CLAUDE.md
-
 # 运行时数据交接文件（reader→keeper，秒级重建）
 tools/aura_data*.json
 tools/last_pool.json*
 tools/keymux.json
-
+tools/dot_autopress.lock
+# ★2026-12-02 运行时产物治理（三分类报告档0-5）：pid 文件是活链
+# （auto_recover 按它拉起进程），只忽略不删；canary.pid 已确认孤儿。
+tools/*.pid
+tools/buffprobe_state.json
+tools/aura_reader_v12.log*
+tools/keeper_stdout.log
+tools/keeper_stderr.log
+tools/reader_stdout.log
+tools/reader_stderr.log
+tools/probe_stdout.log
+tools/probe_stderr.log
+tools/_watch_v021.json
+tools/_tmp_sv*.lua
+tools/_pain_str_snaps/
+tools/.pain_mem_base.json
 # flash_tap 运行时产物
 flash_tap_state.json
 gadgets_*.json
 flash_tap_hot.json
+tools/bp_tape.jsonl
+tools/bp_tape.jsonl.*
+TrinityCore-3.3.5/
+WoWUnit.cs
+cd_mem*.json
+cd_mem_dbl_2*.json
+cd_mem_era_*.json
+cd_mem_se_*.json
+cd_mem_small_*.json
+cd_mem_watch.jsonl
+# 全扫候选缓存（可再生；通配含 71346 起新标定产物，勿入库）
+tools/l2_fast_*_cands.npz
+
+.longtask/backups/
+tools/_bak/
+# 反和谐运行时状态/台账（watcher 每拍重写，随时重建）
+tools/uncensor_state.json
+tools/uncensor_birth.json
+tools/latency_press.jsonl
+# 运行时备份（日志/状态的时间戳副本，随时可弃）
+tools/*.bak-*
+.longtask/backups/
+# 延迟实测输出（latency 批次可重建的采样/报告）
+tools/latency_report.json
+tools/latency_samples.jsonl
+tools/latency_press.jsonl
+
+# 产线运行日志目录（deploy_prod 各组件 stdout/stderr，随时重建）
+tools/_prod_logs/
+# 外部调查下载暂存（GitHub 包可重取，2026-12-14 定案）
+tools/_downloads/
+.longtask/tmp/
+dot_autopress.hb
+
+# 工具会话记忆（claude-flow 运行时产物，不入库）
+.claude-flow/

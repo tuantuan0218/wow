@@ -1,0 +1,30 @@
+{
+ "pid": 18324,
+ "base": "0x7ff6ef6d0000",
+ "live_image_size": "0x8a29000",
+ "usage_rva": "0x57059c0",
+ "usage_string_live_ok": true,
+ "castspellbyid_lea_rvas": [
+  "0x2be6c07"
+ ],
+ "text_lo": "0x1000",
+ "text_hi": "0x440ddac",
+ "pdata_funcs": 220370,
+ "disasm_head": [
+  "0x2be6b07: add byte ptr [rax - 0x75], cl",
+  "0x2be6b0a: test dword ptr [rax], ebx",
+  "0x2be6b0c: add dword ptr [rax], eax",
+  "0x2be6b0e: add byte ptr [rax + 0x35], cl",
+  "0x2be6b11: rcl byte ptr [rdx], 0",
+  "0x2be6b14: add byte ptr [rax - 0x77], cl",
+  "0x2be6b17: test dword ptr [rax], ebx",
+  "0x2be6b19: add dword ptr [rax], eax",
+  "0x2be6b1b: add byte ptr [rax - 0x75], cl",
+  "0x2be6b1e: test dword ptr [rax], ebx",
+  "0x2be6b20: add dword ptr [rax], eax",
+  "0x2be6b22: add byte ptr [rax + 5], cl",
+  "0x2be6b25: jno 0x7ff6f22b6b22"
+ ],
+ "castspellbyid_real": "0x2be66f0",
+ "castspellbyid_real_end": "0x2be6d54"
+}

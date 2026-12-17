@@ -90,8 +90,9 @@ class Proc(MemReader):
     """进程只读访问 + Lua 表走查。句柄/模块基址/rd-q-b1 继承自 luaenv.MemReader。"""
 
     def find_L(self):
+        # 0x817f7b8 = 1.60.1.71427 主 VM 槽（2026-12-16 find_l2 全扫实证）；
         # 0x7ff1878 = 1.60.1.71139 实测槽（2026-11-26 find_l2）；后三个 70959 旧锚保留回退
-        for rva in (0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8):
+        for rva in (0x817f7b8, 0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8):
             cand = self.q(self.BASE + rva)
             if not (0x100000000 < cand < 0x800000000000):
                 continue
@@ -289,7 +290,7 @@ def main():
     if worst != 'OK':
         print('    （只有 OK 可进产线；RISK/UNVERIFIED 需先用 strlen 式零副作用流程实测）')
     # 退出码语义：0=OK 可进产线；2=判据性失败（RISK/UNVERIFIED）；
-    # 3=NOT-FOUND（= 没进世界/表中无此键，非判据失败——verify_chain 等上游勿当致命错）
+    # 3=NOT-FOUND（= 没进世界/表中无此键，非判据失败——上游勿当致命错；原 verify_chain 已归档）
     sys.exit(0 if worst == 'OK' else (3 if worst == 'NOT-FOUND' else 2))
 
 

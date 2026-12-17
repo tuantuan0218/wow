@@ -46,7 +46,11 @@ ARGS = sys.argv[3:]
 CMD = sys.argv[2] if len(sys.argv) > 2 else 'arm'
 PID = int(sys.argv[1])
 
-STATE = 'flash_tap_state.json'
+# ★2026-12-04：STATE 必须绝对路径——相对路径版从仓库根目录跑
+# `python tools/flash_tap.py` 会读到根目录的陈旧 state（pid 29612 死地址），
+# disarm 对野地址 WPM（本日实测：WPM 硬拒侥幸未腐蚀，但 disarm 链路已断）。
+# 产线调用方（auto_recover/unlocker）都用 cwd=TOOLS/HERE，此处再兜一层。
+STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flash_tap_state.json')
 
 # ══ build 感知锚点（2026-11-27，71139 事件驱动）══
 # 旧版在此硬编码 70959 rva（lua_d_call=0x42c2a10 / setjmp=0x446fa00 /
@@ -315,7 +319,7 @@ def build_shellcode_v4(code_page):
     mode_str = len(sc)
     sc += b'\x48\x8b\x4e\x18'                            # mov rcx, [rsi+0x18]     TString*（call --str 预写 code page 数据区）
     sc += b'\x48\x89\x4a\x18'                            # mov [rdx+0x18], rcx     arg1.value
-    sc += b'\x48\xc7\x42\x20\x04\x00\x00\x00'            # mov qword [rdx+0x20], 4 arg1.tt = string
+    sc += b'\x48\xc7\x42\x20\x44\x00\x00\x00'            # mov qword [rdx+0x20], 0x44 arg1.tt = ctb(LUA_VSHRSTR)=4|64（官方 5.4：栈上 collectable TValue 带 ctb 位；Node 里 4/20 无 ctb 是 Table 编码——number tt=3 成功/string tt=4、0x14 全抛错与此吻合）
     sc += b'\x48\xc7\x42\x30\x00\x00\x00\x00'            # mov qword [rdx+0x30], 0 arg2.value = nil
     sc += b'\x48\xc7\x42\x38\x00\x00\x00\x00'            # mov qword [rdx+0x38], 0 arg2.tt = nil
     sc += b'\x48\x8d\x4a\x30'                            # lea rcx, [rdx+0x30]     1 参调用
@@ -347,6 +351,7 @@ def build_shellcode_v4(code_page):
     # ---- 直调目标 c.f（无 precall，无守卫；包装器经 -10003 读 ci->func=刚换的闭包）----
     nosec1 = len(sc)
     sc += b'\x48\x8b\x4e\x10'                            # mov rcx, [rsi+0x10]     target closure
+    sc += b'\x48\x89\x0a'                                # mov [rdx], rcx           ★func.value = target（v4.7 补回：注释声称换柱但写入在重构中丢失——包装器型 c.f（0x6965e0）经 -10003 读 ci->func 取 upvalue 真身，func 不换则读 strfind 的 upvalue → 行为未定义/炸；还原逻辑 386-406 行本来就在，证明设计本意是换）
     sc += b'\x48\x8b\x41\x30'                            # mov rax, [rcx+0x30]     target c.f
     sc += b'\x48\x89\xd9'                                # mov rcx, rbx            rcx = L
     sc += b'\xff\xd0'                                    # call rax                eax = nresults

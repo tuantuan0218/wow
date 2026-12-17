@@ -1,0 +1,2489 @@
+
+#ifndef UNICODE
+#define UNICODE
+#endif
+#ifndef _UNICODE
+#define _UNICODE
+#endif
+#include <windows.h>
+#include <bcrypt.h>
+#include <winver.h>
+#include <tlhelp32.h>
+#include <winreg.h>
+#include <shellapi.h>
+#include <stdio.h>
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#ifndef min
+#define min(a, b) ((a) < (b) ? (a) : (b))
+#endif
+
+#ifdef _MSC_VER
+#pragma comment(lib, "user32.lib")
+#pragma comment(lib, "kernel32.lib")
+#pragma comment(lib, "advapi32.lib")
+#pragma comment(lib, "shell32.lib")
+#pragma comment(lib, "comctl32.lib")
+#pragma comment(lib, "wbemuuid.lib")
+#endif
+#include <wbemidl.h>
+
+#define COL_BG       RGB(0x16,0x17,0x1D)
+#define COL_PANEL    RGB(0x1E,0x20,0x26)
+#define COL_TEXT     RGB(0xF8,0xF8,0xF8)
+#define COL_MUTED    RGB(0x8F,0x96,0xA3)
+#define COL_ACCENT   RGB(0x00,0x74,0xE0)
+#define COL_ACCENT_H RGB(0x44,0xA4,0xFC)
+#define COL_ACCENT_HV RGB(0x1F,0x8A,0xF0)
+#define COL_GREEN    RGB(0x35,0xC4,0x7A)
+#define COL_ORANGE   RGB(0xE8,0x94,0x3A)
+#define COL_GRAY     RGB(0x5C,0x64,0x70)
+#define COL_GOLD     RGB(0xFF,0xD7,0x00)
+#define APP_VER  L"v1.24.1"
+#define APP_AUTH L"Adavak"
+
+#define IDC_BNET_DOT   1001
+#define IDC_BNET_LBL   1002
+#define IDC_START_BTN  1003
+#define IDC_STATUS_DOT 1004
+#define IDC_STATUS_LBL 1005
+#define IDC_CHAOS      1006
+#define IDC_HINT_LBL   1007
+#define IDC_TOP_LBL    1008
+#define IDM_CHAOS_RANDOM 2000
+
+#define WM_TRAYICON  (WM_APP + 1)
+#define WM_APP_LOG   (WM_APP + 3)
+
+static HWND g_hwnd, g_hwndLog;
+static HWND g_btnStart, g_lblStatus, g_dotStatus, g_lblBnet, g_dotBnet, g_chkChaos, g_lblHint;
+static HFONT g_fontUI, g_fontTitle, g_fontSmall, g_fontMono;
+static HBRUSH g_brBG, g_brPanel;
+static NOTIFYICONDATAW g_nid;
+static volatile BOOL g_gameRunning = FALSE;
+static volatile BOOL g_retailRunning = FALSE;
+static volatile BOOL g_retailAny = FALSE;   // 有正式服进程（不管 textLocale）
+static volatile BOOL g_otherClient = FALSE; // 有经典系客户端在运行（是否已适配看 g_otherReady）
+static volatile BOOL g_otherReady = FALSE;  // 运行中的经典系客户端已在 ini 配置偏移
+static volatile int g_otherKind = 0;        // g_otherReady 对应的 ClientKind
+static volatile BOOL g_localeDone = FALSE;  // 正式服载入界面的运行时表已修正
+static volatile BOOL g_localeExpired = FALSE; // 已过处理窗口仍未见到运行时表
+static volatile int g_lastValue = 11;
+static COLORREF g_hintColor = COL_ORANGE;
+static volatile BOOL g_logOpen = FALSE;
+static CRITICAL_SECTION g_logCS;
+static wchar_t g_logBuf[64][160];
+static int g_logCount = 0;
+static int g_logHead = 0;
+static int g_logStart = 0;
+static BOOL g_thrRunning = TRUE;
+static volatile BOOL g_chaosOn = FALSE;
+static volatile int g_chaosFixed = 0;       // 0 = random, 1..12 = fixed version
+static CRITICAL_SECTION g_patchCS;
+static CRITICAL_SECTION g_pinCS;
+static struct { ULONGLONG time; int fixed; BOOL chaos; } g_history[64];
+static int g_historyN = 0;
+
+static void RecordMode(void) {
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    ULONGLONG t = ((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
+    EnterCriticalSection(&g_patchCS);
+    if (g_historyN >= 64) {
+        memmove(g_history, g_history + 1, sizeof(g_history[0]) * 63);
+        g_historyN = 63;
+    }
+    g_history[g_historyN].time = t;
+    g_history[g_historyN].fixed = g_chaosFixed;
+    g_history[g_historyN].chaos = g_chaosOn;
+    g_historyN++;
+    LeaveCriticalSection(&g_patchCS);
+}
+
+static BOOL ChaosChecked(void) {
+    return g_chaosOn;
+}
+static int TargetForMode(void) {
+    if (!ChaosChecked()) return 11;
+    if (g_chaosFixed >= 1 && g_chaosFixed <= 12) return g_chaosFixed - 1;
+    return rand() % 12;
+}
+static int TargetForProcess(ULONGLONG startTime) {
+    for (int i = g_historyN - 1; i >= 0; i--) {
+        if (g_history[i].time <= startTime) {
+            if (!g_history[i].chaos) return 11;
+            if (g_history[i].fixed >= 1 && g_history[i].fixed <= 12) return g_history[i].fixed - 1;
+            return rand() % 12;
+        }
+    }
+    return TargetForMode();
+}
+
+// 12.1.7 Locale common_data signatures.
+static const unsigned char RAW_CDE[24] = {
+    0x06,0,0,0, 0x06,0,0,0, 0x09,0,0,0, 0x01,0,0,0,
+    0x10,0,0,0, 0x01,0,0,0
+};
+static const unsigned char PAIR_65[8] = { 0x06,0,0,0, 0x05,0,0,0 };
+static const unsigned char PAIR_84[8] = { 0x08,0,0,0, 0x04,0,0,0 };
+static const unsigned char SENTINEL[4] = { 0xFE,0xFF,0xFF,0xFF };
+
+static int ContainsBytes(const unsigned char *hay, SIZE_T haylen, const unsigned char *needle, SIZE_T nlen) {
+    if (nlen == 0 || haylen < nlen) return 0;
+    for (SIZE_T i = 0; i + nlen <= haylen; i++) {
+        if (memcmp(hay + i, needle, nlen) == 0) return 1;
+    }
+    return 0;
+}
+
+#define MAX_PROC 16
+// 补丁窗口：进程启动后的前 10 秒决定一切（注册在 ~759 ms，载入界面的运行时表
+// 也在启动早期建立）。窗口结束后完全放手，只保留新进程监视。
+#define PATCH_ACTIVE_MS 10000
+static struct { DWORD pid; ULONGLONG startTime; int target; BOOL parsedDone; BOOL t2Scan; } g_targets[MAX_PROC];
+static int g_targetCount = 0;
+static DWORD g_done[MAX_PROC];
+static struct { DWORD pid; ULONGLONG start; } g_pinPids[MAX_PROC];
+static int g_pinN = 0;
+static int g_doneN = 0;
+
+static wchar_t g_keyBuf[16];
+static int g_keyBufLen = 0;
+static wchar_t g_wordBuf[32];
+static int g_wordBufLen = 0;
+
+static void LogMsg(const wchar_t *fmt, ...) {
+    wchar_t line[160];
+    va_list ap;
+    va_start(ap, fmt);
+    _vsnwprintf(line, 159, fmt, ap);
+    va_end(ap);
+    EnterCriticalSection(&g_logCS);
+    wchar_t ts[16];
+    SYSTEMTIME st; GetLocalTime(&st);
+    swprintf(ts, 16, L"[%02d:%02d:%02d] ", st.wHour, st.wMinute, st.wSecond);
+    swprintf(g_logBuf[g_logHead], 160, L"%ls%ls", ts, line);
+    g_logHead = (g_logHead + 1) % 64;
+    if (g_logCount < 64) g_logCount++;
+    else g_logStart = (g_logStart + 1) % 64;
+    LeaveCriticalSection(&g_logCS);
+    if (g_logOpen && g_hwndLog) PostMessageW(g_hwndLog, WM_APP_LOG, 0, 0);
+}
+
+static BOOL IsWowName(const wchar_t *n) {
+    return _wcsicmp(n, L"wow.exe") == 0 || _wcsicmp(n, L"wow") == 0 ||
+           _wcsicmp(n, L"wowclassic.exe") == 0 || _wcsicmp(n, L"wowclassic") == 0;
+}
+static BOOL IsBnetName(const wchar_t *n) {
+    return _wcsicmp(n, L"battle.net.exe") == 0 || _wcsicmp(n, L"battle.net") == 0 ||
+           _wcsicmp(n, L"battle.net launcher.exe") == 0 || _wcsicmp(n, L"battle.net launcher") == 0;
+}
+
+// 客户端类型：按安装目录名区分。经典系（经典旧世/周年服/时光服/怀旧服）
+// 的进程是 WowClassic.exe，正式服与无限服是 Wow.exe。
+typedef enum { CK_RETAIL, CK_FOREVER, CK_CLASSIC_ERA, CK_ANNIVERSARY, CK_CLASSIC_TITAN, CK_CLASSIC, CK_NONE } ClientKind;
+// 反和谐状态（按客户端类型）：0=未知/处理中 1=已生效 2=未配置 3=非国服 4=签名不符 5=窗口已过
+static volatile LONG g_kindAnti[8];
+static void AntiSetKind(ClientKind k, LONG st) { if ((int)k >= 0 && (int)k < 8) g_kindAnti[k] = st; }
+// 大小写不敏感的子串查找：安装目录可能是 _Retail_、_Classic_Era_ 等
+// 大小写变体（Windows 路径本身不区分大小写），不能按原样 wcsstr。
+static BOOL ContainsNoCase(const wchar_t *hay, const wchar_t *needle) {
+    size_t n = wcslen(needle);
+    if (!n) return TRUE;
+    for (const wchar_t *p = hay; *p; p++)
+        if (_wcsnicmp(p, needle, n) == 0) return TRUE;
+    return FALSE;
+}
+static ClientKind KindFromPath(const wchar_t *path) {
+    if (!path || !path[0]) return CK_RETAIL;  // 拿不到路径时保持原行为（按正式服）
+    if (ContainsNoCase(path, L"_forever_")) return CK_FOREVER;
+    if (ContainsNoCase(path, L"_classic_era")) return CK_CLASSIC_ERA;
+    if (ContainsNoCase(path, L"_anniversary_")) return CK_ANNIVERSARY;
+    if (ContainsNoCase(path, L"_classic_titan_")) return CK_CLASSIC_TITAN;  // 时光服（泰坦重铸）
+    if (ContainsNoCase(path, L"_classic_")) return CK_CLASSIC;              // 熊猫人等怀旧服
+    if (ContainsNoCase(path, L"_retail_")) return CK_RETAIL;
+    return CK_NONE;
+}
+typedef struct {
+    ClientKind kind;
+    const wchar_t *dir;      // 安装目录名
+    const wchar_t *label;    // 界面/日志名
+    const wchar_t *product;  // 战网产品 ID（agent/catalog 用）
+} ClientMeta;
+static const ClientMeta g_metaClients[] = {
+    { CK_RETAIL,        L"_retail_",        L"正式服",     L"wow" },
+    { CK_FOREVER,       L"_forever_",       L"无限服",     L"wowf" },
+    { CK_CLASSIC_TITAN, L"_classic_titan_", L"时光服",     L"wow_classic_titan" },
+    { CK_CLASSIC,       L"_classic_",       L"熊猫人怀旧", L"wow_classic" },
+    { CK_ANNIVERSARY,   L"_anniversary_",   L"周年服",     L"wow_anniversary" },
+    { CK_CLASSIC_ERA,   L"_classic_era_",   L"经典旧世",   L"wow_classic_era" },
+};
+static const ClientMeta *MetaForKind(ClientKind k) {
+    for (int i = 0; i < (int)(sizeof(g_metaClients) / sizeof(g_metaClients[0])); i++)
+        if (g_metaClients[i].kind == k) return &g_metaClients[i];
+    return NULL;
+}
+
+// 快速进程枚举：NtQuerySystemInformation(SystemProcessInformation) 单次系统调用，
+// 比 Toolhelp 快一个数量级，适合 100ms 级轮询。布局只取到 UniqueProcessId（x64）。
+typedef struct { USHORT Length, MaximumLength; PWSTR Buffer; } UNI_STR;
+typedef struct {
+    ULONG NextEntryOffset;
+    ULONG NumberOfThreads;
+    LARGE_INTEGER WorkingSetPrivateSize;
+    ULONG HardFaultCount;
+    ULONG NumberOfThreadsHighWatermark;
+    ULONGLONG CycleTime;
+    LARGE_INTEGER CreateTime;
+    LARGE_INTEGER UserTime;
+    LARGE_INTEGER KernelTime;
+    UNI_STR ImageName;
+    LONG BasePriority;
+    HANDLE UniqueProcessId;
+} SPI_HEAD;
+
+static int FindProcessesFast(BOOL (*match)(const wchar_t*), DWORD *pids, int max) {
+#ifdef _WIN64
+    typedef LONG (WINAPI *NtQSI)(ULONG, PVOID, ULONG, PULONG);
+    static NtQSI qsi = NULL;
+    static BOOL tried = FALSE;
+    if (!tried) {
+        tried = TRUE;
+        qsi = (NtQSI)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQuerySystemInformation");
+    }
+    if (!qsi) return -1;
+    ULONG size = 2 << 20;
+    BYTE *buf = NULL;
+    for (int tries = 0; tries < 8; tries++) {
+        buf = malloc(size);
+        if (!buf) return -1;
+        ULONG ret = 0;
+        LONG st = qsi(5, buf, size, &ret);  // SystemProcessInformation
+        if (st == 0) break;
+        free(buf);
+        buf = NULL;
+        if ((ULONG)st != 0xC0000004UL) return -1;  // STATUS_INFO_LENGTH_MISMATCH 之外不重试
+        size = ret + 0x10000;
+    }
+    if (!buf) return -1;
+    int n = 0;
+    BYTE *p = buf;
+    for (;;) {
+        SPI_HEAD *spi = (SPI_HEAD*)p;
+        if (spi->ImageName.Buffer && spi->ImageName.Length >= 2) {
+            wchar_t name[64];
+            int len = spi->ImageName.Length / (int)sizeof(wchar_t);
+            if (len > 63) len = 63;
+            memcpy(name, spi->ImageName.Buffer, len * sizeof(wchar_t));
+            name[len] = 0;
+            if (match(name) && n < max) pids[n++] = (DWORD)(ULONG_PTR)spi->UniqueProcessId;
+        }
+        if (!spi->NextEntryOffset) break;
+        p += spi->NextEntryOffset;
+    }
+    free(buf);
+    return n;
+#else
+    return -1;
+#endif
+}
+
+static int FindProcesses(BOOL (*match)(const wchar_t*), DWORD *pids, int max) {
+    int fast = FindProcessesFast(match, pids, max);
+    if (fast >= 0) return fast;
+    // 兜底：Toolhelp 快照
+    int n = 0;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return 0;
+    PROCESSENTRY32W pe;
+    pe.dwSize = sizeof(pe);
+    if (Process32FirstW(snap, &pe)) {
+        do {
+            if (match(pe.szExeFile) && n < max) pids[n++] = pe.th32ProcessID;
+        } while (Process32NextW(snap, &pe));
+    }
+    CloseHandle(snap);
+    return n;
+}
+
+// 轻量新进程检测：EnumProcesses 只返回 pid 数组（微秒级），只对首次出现的 pid
+// 查询进程名。用于 100ms 级监视 Wow 启动，开销远低于每次枚举全部进程名。
+static int GetProcessPath(DWORD pid, wchar_t *buf, int cap);
+static BOOL GetProcBaseName(DWORD pid, wchar_t *out, int cap) {
+    wchar_t path[1024];
+    if (!GetProcessPath(pid, path, 1024)) return FALSE;
+    const wchar_t *base = wcsrchr(path, L'\\');
+    base = base ? base + 1 : path;
+    wcsncpy(out, base, cap - 1);
+    out[cap - 1] = 0;
+    return TRUE;
+}
+#define SEEN_PIDS_MAX 1024
+static DWORD g_seenPids[SEEN_PIDS_MAX];
+static int g_seenN = 0;
+static int FindNewWowPids(DWORD *out, int max) {
+    typedef BOOL (WINAPI *EnumProcFn)(DWORD*, DWORD, DWORD*);
+    static EnumProcFn enumProc = NULL;
+    static BOOL tried = FALSE;
+    if (!tried) {
+        tried = TRUE;
+        enumProc = (EnumProcFn)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "K32EnumProcesses");
+    }
+    if (!enumProc) return -1;
+    DWORD pids[SEEN_PIDS_MAX];
+    DWORD needed = 0;
+    if (!enumProc(pids, sizeof(pids), &needed)) return -1;
+    int np = needed / sizeof(DWORD);
+    if (np > SEEN_PIDS_MAX) np = SEEN_PIDS_MAX;
+    DWORD cur[SEEN_PIDS_MAX];
+    int nc = 0, nout = 0;
+    for (int i = 0; i < np; i++) {
+        BOOL known = FALSE;
+        for (int j = 0; j < g_seenN; j++) if (g_seenPids[j] == pids[i]) { known = TRUE; break; }
+        if (!known) {
+            wchar_t name[64];
+            if (GetProcBaseName(pids[i], name, 64) && IsWowName(name) && nout < max)
+                out[nout++] = pids[i];
+        }
+        if (nc < SEEN_PIDS_MAX) cur[nc++] = pids[i];
+    }
+    memcpy(g_seenPids, cur, nc * sizeof(DWORD));
+    g_seenN = nc;
+    return nout;
+}
+
+static ULONGLONG GetProcStartTime(DWORD pid) {
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return 0;
+    FILETIME ct, et, kt, ut;
+    ULONGLONG t = 0;
+    if (GetProcessTimes(h, &ct, &et, &kt, &ut))
+        t = ((ULONGLONG)ct.dwHighDateTime << 32) | ct.dwLowDateTime;
+    CloseHandle(h);
+    return t;
+}
+
+static BOOL BattleNetRunning(void) {
+    DWORD pids[16];
+    return FindProcesses(IsBnetName, pids, 16) > 0;
+}
+
+static int GetProcessPath(DWORD pid, wchar_t *buf, int cap) {
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return 0;
+    DWORD sz = cap;
+    BOOL ok = QueryFullProcessImageNameW(h, 0, buf, &sz);
+    CloseHandle(h);
+    return ok ? (int)sz : 0;
+}
+
+
+static void PinLog(const char *fmt, ...);
+static void RecAddr(SIZE_T *rec, int *nrec, int cap, SIZE_T addr) {
+    for (int k = 0; k < *nrec; k++) if (rec[k] == addr) return;
+    if (*nrec < cap) rec[(*nrec)++] = addr;
+}
+// 写 4 字节 Locale 值并打日志；成功返回 1。
+static int WriteLocaleDword(HANDLE h, SIZE_T addr, unsigned cur, unsigned want, const char *tag) {
+    SIZE_T written = 0;
+    if (!WriteProcessMemory(h, (BYTE*)addr, &want, 4, &written) || written != 4) return 0;
+    MEMORY_BASIC_INFORMATION vm;
+    unsigned long long rb = 0, rs = 0;
+    if (VirtualQueryEx(h, (BYTE*)addr, &vm, sizeof(vm))) {
+        rb = (unsigned long long)(SIZE_T)vm.BaseAddress;
+        rs = (unsigned long long)vm.RegionSize;
+    }
+    PinLog("loc write %s addr=%llx old=%u new=%u rbase=%llx rsize=%llx",
+           tag, (unsigned long long)addr, cur, want, rb, rs);
+    return 1;
+}
+static int ScanRegion(HANDLE h, unsigned char *buf, SIZE_T size, SIZE_T baseAddr, int target, SIZE_T limit,
+                      int *parsedWritten, SIZE_T *t2rec, int *t2n, int t2cap) {
+    int patched = 0;
+    SIZE_T end = (limit < size) ? limit : size;
+    // 用 memchr 预筛首字节再逐个核对，避免逐字节多分支比较：整内存扫描快一个
+    // 数量级，运行时解析表出现后几百毫秒内就能改到（载入界面的关键时序）。
+    // 只认 12.1.7 的 t2/t3 严格签名；旧的 5 字节记录匹配太宽松，在 12.1.7
+    // 的堆上会误中随机数据写坏内存（实测导致 ACCESS_VIOLATION），已废弃。
+    for (SIZE_T i = 0; i < end; ) {
+        unsigned char *p = memchr(buf + i, 0x06, end - i);
+        if (!p) break;
+        SIZE_T j = (SIZE_T)(p - buf);
+        if (j + 24 <= size && buf[j+1] == 0 && buf[j+2] == 0 && buf[j+3] == 0) {
+            // 12.1.7+: the zhCN Locale row is 8 bytes = 4-byte Name_lang + packed
+            // ID | WowLocale<<6 | FontFileDataID<<10. ClientDisplayExpansion moved
+            // out of the row into the DB2 common_data map (ID 6 -> 6, Legion).
+            // Patch the raw common_data copy first (harmless; the client may keep
+            // several copies), then the parsed runtime map.
+            if (memcmp(buf + j + 8, RAW_CDE + 8, 16) == 0) {
+                unsigned int want = (unsigned int)target;
+                unsigned int cur = 0;
+                memcpy(&cur, buf + j + 4, 4);
+                // ClientDisplayExpansion is an enum 0..11. Anything else means
+                // this is a false positive in unrelated heap data (a pointer
+                // half or metadata); never write it.
+                if (cur <= 11 && cur != want && WriteLocaleDword(h, baseAddr + j + 4, cur, want, "t2")) {
+                    patched++;
+                    if (t2rec) RecAddr(t2rec, t2n, t2cap, baseAddr + j + 4);
+                }
+            }
+            // Parsed common_data map entry for record 6: key (6, any) followed by
+            // the 0xFFFFFFFE sentinel; the Locale Cfg pairs (6,5) and (8,4) are
+            // nearby. The value can be any expansion (chaos mode), so match the key
+            // only. Patch the value, leaving the row ID and WowLocale untouched.
+            if (j + 12 <= size && memcmp(buf + j + 8, SENTINEL, 4) == 0) {
+                SIZE_T lo = j > 0x100 ? j - 0x100 : 0;
+                SIZE_T hi = j + 0x100; if (hi > size) hi = size;
+                if (ContainsBytes(buf + lo, hi - lo, PAIR_65, 8) &&
+                    ContainsBytes(buf + lo, hi - lo, PAIR_84, 8)) {
+                    unsigned int want = (unsigned int)target;
+                    unsigned int cur = 0;
+                    memcpy(&cur, buf + j + 4, 4);
+                    if (cur <= 11 && cur != want && WriteLocaleDword(h, baseAddr + j + 4, cur, want, "t3")) {
+                        patched++;
+                        if (parsedWritten) (*parsedWritten)++;
+                    }
+                }
+            }
+        }
+        i = j + 1;
+    }
+    return patched;
+}
+
+// 可写内存区域：私有可写页 + 映射文件的可写时复制页（DB2 源数据可能在这里；
+// 写 COW 页只会产生进程内副本，不会改磁盘文件）。
+static int WritableRegion(const MEMORY_BASIC_INFORMATION *m) {
+    if (m->State != MEM_COMMIT) return 0;
+    if (m->Type == MEM_PRIVATE)
+        return (m->Protect & (PAGE_READWRITE | PAGE_EXECUTE_READWRITE | PAGE_WRITECOPY)) != 0;
+    if (m->Type == MEM_MAPPED)
+        return (m->Protect & (PAGE_WRITECOPY | PAGE_EXECUTE_WRITECOPY)) != 0;
+    return 0;
+}
+
+typedef struct { HANDLE h; unsigned char *base; SIZE_T size; int target; int result; int parsedWritten;
+                 SIZE_T t2rec[4]; int t2n; } ScanJob;
+static DWORD WINAPI ScanWorker(LPVOID p) {
+    ScanJob *job = (ScanJob*)p;
+    job->result = 0;
+    job->parsedWritten = 0;
+    job->t2n = 0;
+    SIZE_T maxChunk = min(4*1024*1024 + 0x220, job->size);
+    unsigned char *buf = malloc(maxChunk);
+    if (!buf) return 0;
+    for (SIZE_T off = 0; off < job->size; off += 4*1024*1024) {
+        SIZE_T chunk = min(4*1024*1024, job->size - off);
+        SIZE_T want = min(chunk + 0x220, job->size - off);
+        SIZE_T read = 0;
+        if (ReadProcessMemory(job->h, job->base + off, buf, want, &read) && read > 0)
+            job->result += ScanRegion(job->h, buf, read, (SIZE_T)(job->base + off), job->target, chunk,
+                                      &job->parsedWritten, job->t2rec, &job->t2n, 4);
+    }
+    free(buf);
+    return 0;
+}
+static int PatchPid(DWORD pid, int target, int *outParsedWritten, SIZE_T *outT2, int *outT2N) {
+    *outParsedWritten = 0;
+    *outT2N = 0;
+    HANDLE h = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_VM_OPERATION, FALSE, pid);
+    if (!h) return 0;
+    int cap = 256;
+    ScanJob *jobs = malloc(sizeof(ScanJob) * cap);
+    if (!jobs) { CloseHandle(h); return 0; }
+    int nj = 0;
+    unsigned char *addr = NULL;
+    MEMORY_BASIC_INFORMATION mbi;
+    while (VirtualQueryEx(h, addr, &mbi, sizeof(mbi))) {
+        SIZE_T base = (SIZE_T)mbi.BaseAddress;
+        SIZE_T size = mbi.RegionSize;
+        addr = (unsigned char*)(base + size);
+        if (!WritableRegion(&mbi)) continue;
+        if (nj == cap) {
+            cap *= 2;
+            ScanJob *njobs = realloc(jobs, sizeof(ScanJob) * cap);
+            if (!njobs) break;
+            jobs = njobs;
+        }
+        jobs[nj].h = h;
+        jobs[nj].base = (unsigned char*)base;
+        jobs[nj].size = size;
+        jobs[nj].target = target;
+        jobs[nj].result = 0;
+        nj++;
+    }
+    int total = 0;
+    const int NT = 8;
+    for (int i = 0; i < nj; i += NT) {
+        HANDLE th[NT];
+        int nt = 0;
+        for (int t = 0; t < NT && i + t < nj; t++)
+            th[nt++] = CreateThread(NULL, 0, ScanWorker, &jobs[i + t], 0, NULL);
+        WaitForMultipleObjects(nt, th, TRUE, INFINITE);
+        for (int t = 0; t < nt; t++) { CloseHandle(th[t]); total += jobs[i + t].result; }
+    }
+    for (int j = 0; j < nj; j++) {
+        *outParsedWritten += jobs[j].parsedWritten;
+        for (int k = 0; k < jobs[j].t2n; k++)
+            RecAddr(outT2, outT2N, 4, jobs[j].t2rec[k]);
+    }
+    free(jobs);
+    CloseHandle(h);
+    return total;
+}
+
+// DB2 原始副本（t2）出现后，运行时表（t3）通常在同一堆区几 MB 外，而且只在
+// 载入界面生成前后存在很短一段时间。全量扫描一轮太慢，这里围绕 t2 地址开
+// 一个 ±16 MB 的高频窗口，每 20 ms 扫一轮，直到抓到 t3 或窗口结束。
+#define T2_SCAN_RADIUS 0x1000000
+typedef struct { DWORD pid; int target; SIZE_T center[4]; int n; ULONGLONG endTick; } T2ScanJob;
+static int ScanWindow(HANDLE h, unsigned char *buf, SIZE_T lo, SIZE_T hi, int target, int *parsedWritten) {
+    int patched = 0;
+    unsigned char *addr = (unsigned char*)lo;
+    MEMORY_BASIC_INFORMATION mbi;
+    while ((SIZE_T)addr < hi && VirtualQueryEx(h, addr, &mbi, sizeof(mbi))) {
+        SIZE_T base = (SIZE_T)mbi.BaseAddress;
+        SIZE_T next = base + mbi.RegionSize;
+        if (WritableRegion(&mbi)) {
+            SIZE_T s = base > lo ? base : lo;
+            SIZE_T e = next < hi ? next : hi;
+            for (SIZE_T off = s; off < e; off += 4 * 1024 * 1024) {
+                SIZE_T chunk = min(4 * 1024 * 1024, e - off);
+                SIZE_T want = min(chunk + 0x220, e - off);
+                SIZE_T read = 0;
+                if (ReadProcessMemory(h, (BYTE*)off, buf, want, &read) && read > 0)
+                    patched += ScanRegion(h, buf, read, off, target, chunk, parsedWritten, NULL, NULL, 0);
+            }
+        }
+        if (next <= (SIZE_T)addr) break;
+        addr = (unsigned char*)next;
+    }
+    return patched;
+}
+static DWORD WINAPI T2ScanThread(LPVOID p) {
+    T2ScanJob *j = (T2ScanJob*)p;
+    HANDLE h = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_VM_OPERATION, FALSE, j->pid);
+    BOOL done = FALSE;
+    if (h) {
+        unsigned char *buf = malloc(4 * 1024 * 1024 + 0x220);
+        if (buf) {
+            while (g_thrRunning && GetTickCount64() < j->endTick) {
+                int parsed = 0;
+                for (int c = 0; c < j->n && !parsed; c++) {
+                    SIZE_T lo = j->center[c] > T2_SCAN_RADIUS ? j->center[c] - T2_SCAN_RADIUS : 0;
+                    ScanWindow(h, buf, lo, j->center[c] + T2_SCAN_RADIUS, j->target, &parsed);
+                }
+                if (parsed > 0) { done = TRUE; break; }
+                if (WaitForSingleObject(h, 0) == WAIT_OBJECT_0) break;
+                Sleep(20);
+            }
+            free(buf);
+        }
+        CloseHandle(h);
+    }
+    EnterCriticalSection(&g_patchCS);
+    for (int i = 0; i < g_targetCount; i++) {
+        if (g_targets[i].pid == j->pid && g_targets[i].target == j->target) {
+            if (done) g_targets[i].parsedDone = TRUE;
+            g_targets[i].t2Scan = FALSE;
+            break;
+        }
+    }
+    LeaveCriticalSection(&g_patchCS);
+    free(j);
+    return 0;
+}
+
+// 全量扫描实测可达 25 秒（跨进程读内存受换页限制），放在后台线程跑，避免
+// 堵住状态轮询。同一时间只允许一个全量扫描。
+typedef struct { DWORD pid; int target; } FullScanJob;
+static volatile LONG g_fullScanBusy = 0;
+static int g_scanTurn = 0;
+static DWORD WINAPI FullScanThread(LPVOID p) {
+    FullScanJob *j = (FullScanJob*)p;
+    int parsedWritten = 0;
+    SIZE_T t2[4]; int t2n = 0;
+    ULONGLONG t0 = GetTickCount64();
+    int c = PatchPid(j->pid, j->target, &parsedWritten, t2, &t2n);
+    ULONGLONG dur = GetTickCount64() - t0;
+    if (dur >= 500)
+        PinLog("scan slow pid=%lu ms=%llu", (unsigned long)j->pid, (unsigned long long)dur);
+    EnterCriticalSection(&g_patchCS);
+    for (int i = 0; i < g_targetCount; i++) {
+        if (g_targets[i].pid == j->pid && g_targets[i].target == j->target) {
+            if (parsedWritten > 0) g_targets[i].parsedDone = TRUE;
+            else if (t2n > 0 && !g_targets[i].t2Scan && g_targets[i].startTime) {
+                FILETIME nft; GetSystemTimeAsFileTime(&nft);
+                ULONGLONG nnow = ((ULONGLONG)nft.dwHighDateTime << 32) | nft.dwLowDateTime;
+                ULONGLONG age = nnow > g_targets[i].startTime ? (nnow - g_targets[i].startTime) / 10000 : 0;
+                if (age < PATCH_ACTIVE_MS) {
+                    T2ScanJob *tj = (T2ScanJob*)malloc(sizeof(T2ScanJob));
+                    if (tj) {
+                        tj->pid = j->pid; tj->target = j->target; tj->n = t2n;
+                        for (int k = 0; k < t2n; k++) tj->center[k] = t2[k];
+                        ULONGLONG span = PATCH_ACTIVE_MS - age;
+                        if (span > 5000) span = 5000;
+                        tj->endTick = GetTickCount64() + span;
+                        g_targets[i].t2Scan = TRUE;
+                        HANDLE t = CreateThread(NULL, 0, T2ScanThread, tj, 0, NULL);
+                        if (t) { CloseHandle(t); PinLog("t2 scan begin pid=%lu n=%d", (unsigned long)j->pid, t2n); }
+                        else { g_targets[i].t2Scan = FALSE; free(tj); }
+                    }
+                }
+            }
+            if (c > 0) {
+                LogMsg(L"pid %lu: 已修改 %d 处 → 值 %d", (unsigned long)j->pid, c, j->target);
+                PinLog("locale patch pid=%lu count=%d target=%d", (unsigned long)j->pid, c, j->target);
+            }
+            break;
+        }
+    }
+    LeaveCriticalSection(&g_patchCS);
+    InterlockedExchange(&g_fullScanBusy, 0);
+    free(j);
+    return 0;
+}
+
+// ---- 反和谐: overrideArchive 默认值锁定 ----
+// 12.1.7 的注册代码在启动 ~759ms 时按 region==5 把 CVar 默认值写成 1，
+// StartupService 初始化立即读走并存入服务对象，之后再改 CVar 无效。
+// 代码段受 Warden 保护不可写，只能在该窗口内盲写 .data 里的默认值字节。
+// 版本相关偏移。默认值对应当前适配的客户端；exe 同目录的
+// "CN-WoW Patcher.ini" 可以覆盖，客户端更新后只改 ini 即可，不必重新编译。
+// 偏移全部留空，第一次运行时从正在运行的客户端里自动扫描并写入 ini。
+typedef struct { DWORD uncensor_rva, svc_rva, region_rva, sig_rva, svc_value_off; } ClientOffsets;
+static ClientOffsets g_offRetail  = { 0, 0, 0, 0, 0 };
+static ClientOffsets g_offForever = { 0, 0, 0, 0, 0 };
+// 其他国服客户端同样是空配置，扫描后写入 ini；全 0 表示未适配（跳过）
+static ClientOffsets g_offClassicEra   = { 0, 0, 0, 0, 0 };  // _classic_era_  永久 60
+static ClientOffsets g_offAnniversary  = { 0, 0, 0, 0, 0 };  // _anniversary_  周年服（TBC）
+static ClientOffsets g_offClassicTitan = { 0, 0, 0, 0, 0 };  // _classic_titan_ 时光服
+static ClientOffsets g_offClassic      = { 0, 0, 0, 0, 0 };  // _classic_      熊猫人怀旧
+static BOOL OffReady(const ClientOffsets *o) {
+    return o && o->uncensor_rva && o->svc_rva && o->region_rva && o->sig_rva && o->svc_value_off;
+}
+static const ClientOffsets *OffForKind(ClientKind k) {
+    switch (k) {
+    case CK_RETAIL: return &g_offRetail;
+    case CK_FOREVER: return &g_offForever;
+    case CK_CLASSIC_ERA: return &g_offClassicEra;
+    case CK_ANNIVERSARY: return &g_offAnniversary;
+    case CK_CLASSIC_TITAN: return &g_offClassicTitan;
+    case CK_CLASSIC: return &g_offClassic;
+    default: return NULL;
+    }
+}
+static BYTE *FindWowModuleBaseFast(DWORD pid) {
+    // 快路径：PEB->ImageBaseAddress，直接读主模块基址。
+    // Toolhelp 快照会等目标进程的加载器锁，客户端启动时可能阻塞几百毫秒，
+    // 导致 pin 线程晚于 StartupService 读取（启动竞速输掉）。
+    typedef struct { PVOID Reserved1; PVOID PebBaseAddress; PVOID Reserved2[2]; ULONG_PTR UniqueProcessId; PVOID Reserved3; } PBI;
+    typedef LONG (WINAPI *NtQIP)(HANDLE, ULONG, PVOID, ULONG, PULONG);
+    static NtQIP fn = NULL;
+    if (!fn) fn = (NtQIP)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationProcess");
+    if (!fn) return NULL;
+    HANDLE h = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pid);
+    if (!h) return NULL;
+    PBI pbi;
+    ULONG len = 0;
+    BYTE *base = NULL;
+    if (fn(h, 0, &pbi, sizeof(pbi), &len) >= 0 && pbi.PebBaseAddress)
+        ReadProcessMemory(h, (BYTE*)pbi.PebBaseAddress + 0x10, &base, 8, NULL);
+    CloseHandle(h);
+    return base;
+}
+
+static BYTE *FindWowModuleBase(DWORD pid) {
+    BYTE *base = FindWowModuleBaseFast(pid);
+    if (base) return base;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid);
+    if (snap == INVALID_HANDLE_VALUE) return NULL;
+    MODULEENTRY32W me;
+    me.dwSize = sizeof(me);
+    base = NULL;
+    if (Module32FirstW(snap, &me)) {
+        do {
+            if (_wcsicmp(me.szModule, L"Wow.exe") == 0) { base = me.modBaseAddr; break; }
+        } while (Module32NextW(snap, &me));
+    }
+    CloseHandle(snap);
+    return base;
+}
+
+// 日志只保留最近 20 次运行（含当前；每次启动先写 "session start"），
+// 另有 4 MB 上限兜底，避免 %TEMP%\cnwow_pin.log 无限增长。
+#define PIN_LOG_MAX_SESSIONS 20
+#define PIN_LOG_MAX_BYTES (4 * 1024 * 1024)
+
+static void TrimPinLog(const wchar_t *path) {
+    FILE *f = _wfopen(path, L"rb");
+    if (!f) return;
+    if (_fseeki64(f, 0, SEEK_END) != 0) { fclose(f); return; }
+    long long sz = _ftelli64(f);
+    if (sz <= 0) { fclose(f); return; }
+    long long readStart = sz > PIN_LOG_MAX_BYTES ? sz - PIN_LOG_MAX_BYTES : 0;
+    size_t len = (size_t)(sz - readStart);
+    if (_fseeki64(f, readStart, SEEK_SET) != 0) { fclose(f); return; }
+    char *buf = (char*)malloc(len + 1);
+    if (!buf) { fclose(f); return; }
+    size_t got = fread(buf, 1, len, f);
+    fclose(f);
+    buf[got] = 0;
+    size_t base = 0;
+    if (readStart > 0) {
+        // 从中间读起时，丢掉第一行残片，只按完整行判断会话。
+        char *nl = (char*)memchr(buf, '\n', got);
+        if (!nl) { free(buf); return; }
+        base = (size_t)(nl - buf) + 1;
+    }
+    const char *marker = "session start";
+    size_t mlen = strlen(marker);
+    size_t keep = base;
+    int found = 0;
+    size_t end = got;
+    while (end > base) {
+        while (end > base && buf[end - 1] == '\n') end--;  // 跳过行尾换行（含 CRLF）
+        if (end <= base) break;
+        size_t start = end;
+        while (start > base && buf[start - 1] != '\n') start--;
+        if (end - start >= mlen && memcmp(buf + start, marker, mlen) == 0) {
+            // 当前会话的 session start 还没写：保留 19 个旧会话，加上当前共 20。
+            if (++found == PIN_LOG_MAX_SESSIONS - 1) { keep = start; break; }
+        }
+        end = start;
+    }
+    if (got - keep > PIN_LOG_MAX_BYTES) {
+        size_t target = got - PIN_LOG_MAX_BYTES;
+        if (target > keep) {
+            char *nl = (char*)memchr(buf + target, '\n', got - target);
+            keep = nl ? (size_t)(nl - buf) + 1 : got;
+        }
+    }
+    if (readStart == 0 && keep == 0) { free(buf); return; }
+    FILE *w = _wfopen(path, L"wb");
+    if (!w) { free(buf); return; }
+    fwrite(buf + keep, 1, got - keep, w);
+    fclose(w);
+    free(buf);
+}
+
+static FILE *g_pinLog = NULL;
+static void PinLog(const char *fmt, ...) {
+    if (!g_pinLog) {
+        wchar_t wpath[MAX_PATH];
+        GetTempPathW(MAX_PATH, wpath);
+        wcscat(wpath, L"cnwow_pin.log");
+        TrimPinLog(wpath);
+        char path[MAX_PATH * 4];
+        WideCharToMultiByte(CP_ACP, 0, wpath, -1, path, sizeof(path), NULL, NULL);
+        g_pinLog = fopen(path, "a");
+        if (!g_pinLog) return;
+    }
+    SYSTEMTIME st; GetLocalTime(&st);
+    fprintf(g_pinLog, "%02d:%02d:%02d.%03d ", st.wHour, st.wMinute, st.wSecond, st.wMilliseconds);
+    va_list ap; va_start(ap, fmt); vfprintf(g_pinLog, fmt, ap); va_end(ap);
+    char nl = (char)10;
+    fputc(nl, g_pinLog); fflush(g_pinLog);
+}
+
+// ---- 偏移配置（exe 同目录 CN-WoW Patcher.ini） ----
+// 客户端更新后只需改 ini 里的 RVA，不用重新编译。缺失/非法值保留内置默认。
+// 0 = 明确未配置（placeholder）；RVA 的 1..0xFFFF 视为写错，回退默认。
+static DWORD IniRead(const wchar_t *ini, const wchar_t *section, const wchar_t *key, DWORD def, BOOL small) {
+    wchar_t buf[64] = L"";
+    GetPrivateProfileStringW(section, key, L"", buf, 64, ini);
+    if (!buf[0]) return def;
+    wchar_t *end = NULL;
+    unsigned long v = wcstoul(buf, &end, 0);
+    while (end && (*end == L' ' || *end == L'\t' || *end == L'\r' || *end == L'\n')) end++;
+    if (!end || *end || v >= 0x80000000UL || (!small && v != 0 && v < 0x10000UL)) {
+        PinLog("ini ignore %ls/%ls=%ls", section, key, buf);
+        return def;
+    }
+    return (DWORD)v;
+}
+static DWORD IniRva(const wchar_t *ini, const wchar_t *section, const wchar_t *key, DWORD def) {
+    return IniRead(ini, section, key, def, FALSE);
+}
+// svc_value_off 是对象内相对偏移，可以很小（如 0x120），不能套用 RVA 的最小值检查。
+static DWORD IniU32(const wchar_t *ini, const wchar_t *section, const wchar_t *key, DWORD def) {
+    return IniRead(ini, section, key, def, TRUE);
+}
+
+static void LoadOffsets(void) {
+    wchar_t path[1200];
+    DWORD n = GetModuleFileNameW(NULL, path, 1200);
+    if (!n || n >= 1200) return;
+    wchar_t *slash = wcsrchr(path, L'\\');
+    if (!slash) return;
+    wcscpy(slash + 1, L"CN-WoW Patcher.ini");
+    if (GetFileAttributesW(path) == INVALID_FILE_ATTRIBUTES) return;
+    static const struct { const wchar_t *sec; ClientOffsets *off; } sections[] = {
+        { L"retail",        &g_offRetail },
+        { L"forever",       &g_offForever },
+        { L"classic_era",   &g_offClassicEra },
+        { L"anniversary",   &g_offAnniversary },
+        { L"classic_titan", &g_offClassicTitan },
+        { L"classic",       &g_offClassic },
+    };
+    for (int i = 0; i < (int)(sizeof(sections) / sizeof(sections[0])); i++) {
+        ClientOffsets *o = sections[i].off;
+        o->uncensor_rva  = IniRva(path, sections[i].sec, L"uncensor_rva", 0);
+        o->svc_rva       = IniRva(path, sections[i].sec, L"svc_rva", 0);
+        o->region_rva    = IniRva(path, sections[i].sec, L"region_rva", 0);
+        o->sig_rva       = IniRva(path, sections[i].sec, L"sig_rva", 0);
+        o->svc_value_off = IniU32(path, sections[i].sec, L"svc_value_off", 0);
+    }
+    PinLog("ini loaded retail(u=0x%lX svc=0x%lX region=0x%lX sig=0x%lX) forever(u=0x%lX svc=0x%lX region=0x%lX sig=0x%lX)",
+           (unsigned long)g_offRetail.uncensor_rva, (unsigned long)g_offRetail.svc_rva,
+           (unsigned long)g_offRetail.region_rva, (unsigned long)g_offRetail.sig_rva,
+           (unsigned long)g_offForever.uncensor_rva, (unsigned long)g_offForever.svc_rva,
+           (unsigned long)g_offForever.region_rva, (unsigned long)g_offForever.sig_rva);
+    PinLog("ini clients classic_era=%d anniversary=%d classic_titan=%d classic=%d (1=已配置)",
+           OffReady(&g_offClassicEra), OffReady(&g_offAnniversary),
+           OffReady(&g_offClassicTitan), OffReady(&g_offClassic));
+}
+
+// ---- 首次运行自动扫描偏移 ----
+// 从正在运行（登录界面 .text 已解密）的客户端里抓 RVA，写回 ini。
+// 检测模式与 tools/scan_offsets.py 一致：
+//   overrideArchive 字符串 -> LEA ref -> sete bl + store bl
+//   region：返回 5 的小 getter（mov eax,[rip]; ret）+ 直接 caller
+//   svc_value_off：svc 指针对象里的 overrideArchive 名 + 后面的 1.0/1/1 值字段
+typedef struct { DWORD va, size; } PeSection;
+
+static BOOL GetPeSection(HANDLE h, BYTE *base, const char *want, PeSection *out) {
+    IMAGE_DOS_HEADER dos;
+    if (!ReadProcessMemory(h, base, &dos, sizeof(dos), NULL)) return FALSE;
+    if (dos.e_magic != IMAGE_DOS_SIGNATURE || dos.e_lfanew <= 0 || dos.e_lfanew > 0x1000) return FALSE;
+    BYTE hdr[4 + 20];
+    if (!ReadProcessMemory(h, base + dos.e_lfanew, hdr, sizeof(hdr), NULL)) return FALSE;
+    if (*(DWORD*)hdr != IMAGE_NT_SIGNATURE) return FALSE;
+    WORD num = *(WORD*)(hdr + 4 + 2);
+    WORD opt = *(WORD*)(hdr + 4 + 16);
+    if (!num || num > 64) return FALSE;
+    BYTE secs[64 * 40];
+    if (!ReadProcessMemory(h, base + dos.e_lfanew + 4 + 20 + opt, secs, num * 40, NULL)) return FALSE;
+    for (WORD i = 0; i < num; i++) {
+        IMAGE_SECTION_HEADER *s = (IMAGE_SECTION_HEADER*)(secs + i * 40);
+        char name[9];
+        memcpy(name, s->Name, 8);
+        name[8] = 0;
+        if (_stricmp(name, want) == 0) {
+            out->va = s->VirtualAddress;
+            out->size = s->Misc.VirtualSize;
+            return out->size != 0;
+        }
+    }
+    return FALSE;
+}
+
+static BYTE *ReadSection(HANDLE h, BYTE *base, const PeSection *s) {
+    if (!s->size || s->size > 0x10000000) return NULL;
+    BYTE *buf = (BYTE*)malloc(s->size);
+    if (!buf) return NULL;
+    SIZE_T got = 0;
+    if (!ReadProcessMemory(h, base + s->va, buf, s->size, &got) || got != s->size) {
+        free(buf);
+        return NULL;
+    }
+    return buf;
+}
+
+static BOOL MemFind(const BYTE *buf, DWORD size, const char *needle, DWORD *pos) {
+    DWORD n = 0;
+    while (needle[n]) n++;
+    if (!n || size < n) return FALSE;
+    for (DWORD i = 0; i <= size - n; i++) {
+        if (buf[i] == (BYTE)needle[0] && memcmp(buf + i, needle, n) == 0) {
+            *pos = i;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+#define CT_CAP (1u << 22)
+static BOOL ScanWowOffsets(HANDLE h, BYTE *base, ClientOffsets *out) {
+    memset(out, 0, sizeof(*out));
+    PeSection text, rdata, data, rodata;
+    if (!GetPeSection(h, base, ".text", &text) || !GetPeSection(h, base, ".rdata", &rdata)) return FALSE;
+    BOOL hasData = GetPeSection(h, base, ".data", &data);
+    BOOL hasRodata = GetPeSection(h, base, ".rodata", &rodata);
+
+    DWORD strRva = 0;
+    BYTE *rb = ReadSection(h, base, &rdata);
+    if (rb) {
+        DWORD p = 0;
+        if (MemFind(rb, rdata.size, "overrideArchive", &p)) strRva = rdata.va + p;
+        free(rb);
+    }
+    if (!strRva && hasData) {
+        BYTE *db = ReadSection(h, base, &data);
+        if (db) {
+            DWORD p = 0;
+            if (MemFind(db, data.size, "overrideArchive", &p)) strRva = data.va + p;
+            free(db);
+        }
+    }
+    if (!strRva && hasRodata) {
+        BYTE *ob = ReadSection(h, base, &rodata);
+        if (ob) {
+            DWORD p = 0;
+            if (MemFind(ob, rodata.size, "overrideArchive", &p)) strRva = rodata.va + p;
+            free(ob);
+        }
+    }
+    if (!strRva) {
+        PinLog("scan: overrideArchive string not found");
+        return FALSE;
+    }
+
+    BYTE *tx = ReadSection(h, base, &text);
+    if (!tx) {
+        PinLog("scan: .text read failed");
+        return FALSE;
+    }
+    DWORD sigRva = 0, uncRva = 0;
+    for (DWORD i = 0; i + 7 < text.size; i++) {
+        if ((tx[i] & 0xF8) != 0x48 || tx[i + 1] != 0x8D || (tx[i + 2] & 0xC7) != 0x05) continue;
+        int disp = *(int*)(tx + i + 3);
+        if (text.va + i + 7 + disp != strRva) continue;
+        DWORD win = (text.size - i > 0x400) ? 0x400 : (text.size - i);
+        for (DWORD j = 0; j + 3 < win; j++) {
+            if (tx[i + j] != 0x0F || tx[i + j + 1] != 0x94 || tx[i + j + 2] != 0xC3) continue;
+            DWORD after = i + j + 0x200;
+            if (after > text.size) after = text.size;
+            for (DWORD k = i + j + 3; k + 6 <= after; k++) {
+                if (tx[k] != 0x88 || tx[k + 1] != 0x1D) continue;
+                int d2 = *(int*)(tx + k + 2);
+                sigRva = text.va + i + j;
+                uncRva = (text.va + k) + 6 + d2;
+                break;
+            }
+            if (sigRva) break;
+        }
+        if (sigRva) break;
+    }
+    if (!sigRva || !uncRva) {
+        PinLog("scan: registration signature not found");
+        free(tx);
+        return FALSE;
+    }
+
+    DWORD *ctKeys = (DWORD*)calloc(CT_CAP, 4);
+    DWORD *ctVals = (DWORD*)calloc(CT_CAP, 4);
+    DWORD regionRva = 0;
+    if (ctKeys && ctVals) {
+        for (DWORD i = 0; i + 5 < text.size; i++) {
+            if (tx[i] != 0xE8) continue;
+            int rel = *(int*)(tx + i + 1);
+            DWORD t = text.va + i + 5 + rel;
+            if (t < text.va || t >= text.va + text.size) continue;
+            DWORD hsh = (t * 2654435761u) & (CT_CAP - 1);
+            for (DWORD p = 0; p < CT_CAP; p++) {
+                DWORD idx = (hsh + p) & (CT_CAP - 1);
+                if (!ctKeys[idx]) { ctKeys[idx] = t; ctVals[idx] = 1; break; }
+                if (ctKeys[idx] == t) { ctVals[idx]++; break; }
+            }
+        }
+        DWORD bestCallers = 0;
+        for (DWORD i = 0; i + 10 < text.size; i++) {
+            if (tx[i] != 0x8B || tx[i + 1] != 0x05) continue;
+            BOOL hasRet = FALSE;
+            for (DWORD k = 6; k < 12; k++) if (tx[i + k] == 0xC3) { hasRet = TRUE; break; }
+            if (!hasRet) continue;
+            int disp = *(int*)(tx + i + 2);
+            DWORD target = text.va + i + 6 + disp;
+            DWORD val = 0;
+            if (!ReadProcessMemory(h, base + target, &val, 4, NULL) || val != 5) continue;
+            DWORD getter = text.va + i;
+            DWORD callers = 0;
+            DWORD hsh = (getter * 2654435761u) & (CT_CAP - 1);
+            for (DWORD p = 0; p < 64; p++) {
+                DWORD idx = (hsh + p) & (CT_CAP - 1);
+                if (!ctKeys[idx]) break;
+                if (ctKeys[idx] == getter) { callers = ctVals[idx]; break; }
+            }
+            if (callers > bestCallers) {
+                bestCallers = callers;
+                regionRva = target;
+            }
+        }
+    }
+    free(ctKeys);
+    free(ctVals);
+    free(tx);
+
+    DWORD svcValueOff = 0;
+    ULONGLONG svcPtr = 0;
+    BOOL nameFound = FALSE, tripleFound = FALSE;
+    if (ReadProcessMemory(h, base + (uncRva - 0xB8), &svcPtr, 8, NULL) && svcPtr) {
+        BYTE obj[0x400];
+        SIZE_T got = 0;
+        if (ReadProcessMemory(h, (BYTE*)(ULONG_PTR)svcPtr, obj, sizeof(obj), &got)) {
+            DWORD namePos = 0;
+            if (MemFind(obj, (DWORD)got, "overrideArchive", &namePos)) {
+                nameFound = TRUE;
+                for (DWORD k = namePos; k + 12 <= got; k++) {
+                    if (*(DWORD*)(obj + k) == 0x3F800000 &&
+                        *(DWORD*)(obj + k + 4) == 1 &&
+                        *(DWORD*)(obj + k + 8) == 1) {
+                        svcValueOff = k;
+                        tripleFound = TRUE;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    out->uncensor_rva = uncRva;
+    out->svc_rva = uncRva - 0xB8;
+    out->sig_rva = sigRva;
+    out->region_rva = regionRva;
+    out->svc_value_off = svcValueOff;
+    PinLog("scan: u=0x%lX svc=0x%lX region=0x%lX sig=0x%lX voff=0x%lX svcptr=0x%llX name=%d triple=%d",
+           (unsigned long)out->uncensor_rva, (unsigned long)out->svc_rva,
+           (unsigned long)out->region_rva, (unsigned long)out->sig_rva,
+           (unsigned long)out->svc_value_off, (unsigned long long)svcPtr, (int)nameFound, (int)tripleFound);
+    return out->uncensor_rva && out->region_rva && out->sig_rva && out->svc_value_off;
+}
+
+static void GetIniPath(wchar_t *path, DWORD cap) {
+    DWORD n = GetModuleFileNameW(NULL, path, cap);
+    if (!n || n >= cap) { path[0] = 0; return; }
+    wchar_t *slash = wcsrchr(path, L'\\');
+    if (!slash) { path[0] = 0; return; }
+    wcscpy(slash + 1, L"CN-WoW Patcher.ini");
+}
+
+static const wchar_t *SectionForKind(ClientKind k) {
+    switch (k) {
+    case CK_RETAIL: return L"retail";
+    case CK_FOREVER: return L"forever";
+    case CK_CLASSIC_ERA: return L"classic_era";
+    case CK_ANNIVERSARY: return L"anniversary";
+    case CK_CLASSIC_TITAN: return L"classic_titan";
+    case CK_CLASSIC: return L"classic";
+    default: return NULL;
+    }
+}
+
+static void GetExeVersion(const wchar_t *path, wchar_t *out, DWORD cap) {
+    out[0] = 0;
+    // 优先读安装根的 .build.info：Version!STRING:0 字段就是 12.1.7.71319
+    {
+        wchar_t root[1200];
+        wcsncpy(root, path, 1199);
+        root[1199] = 0;
+        wchar_t *p = wcsrchr(root, L'\\');
+        if (p) *p = 0;  // 去掉 Wow.exe
+        p = wcsrchr(root, L'\\');
+        if (p) {
+            *p = 0;
+            wcscat(root, L"\\.build.info");
+            FILE *bf = _wfopen(root, L"rb");
+            if (bf) {
+                char head[4096] = "", line[4096] = "";
+                if (fgets(head, sizeof(head), bf) && fgets(line, sizeof(line), bf)) {
+                    int idx = -1, i = 0;
+                    for (char *tok = strtok(head, "|\r\n"); tok; tok = strtok(NULL, "|\r\n"), i++)
+                        if (strncmp(tok, "Version", 7) == 0) { idx = i; break; }
+                    if (idx >= 0) {
+                        i = 0;
+                        for (char *tok = strtok(line, "|\r\n"); tok; tok = strtok(NULL, "|\r\n"), i++)
+                            if (i == idx) {
+                                MultiByteToWideChar(CP_UTF8, 0, tok, -1, out, cap);
+                                break;
+                            }
+                    }
+                }
+                fclose(bf);
+            }
+        }
+    }
+    if (out[0]) return;
+    DWORD dummy = 0;
+    DWORD sz = GetFileVersionInfoSizeW(path, &dummy);
+    if (!sz) return;
+    BYTE *buf = (BYTE*)malloc(sz);
+    if (!buf) return;
+    if (GetFileVersionInfoW(path, 0, sz, buf)) {
+        struct { WORD lang, cp; } *tr = NULL;
+        UINT len = 0;
+        if (VerQueryValueW(buf, L"\\VarFileInfo\\Translation", (LPVOID*)&tr, &len) && tr && len >= 4) {
+            wchar_t sub[64];
+            swprintf(sub, 64, L"\\StringFileInfo\\%04x%04x\\FileVersion", tr[0].lang, tr[0].cp);
+            wchar_t *val = NULL;
+            UINT vlen = 0;
+            if (VerQueryValueW(buf, sub, (LPVOID*)&val, &vlen) && val && vlen) {
+                wcsncpy(out, val, cap - 1);
+                out[cap - 1] = 0;
+            }
+        }
+        if (!out[0]) {
+            VS_FIXEDFILEINFO *fi = NULL;
+            if (VerQueryValueW(buf, L"\\", (LPVOID*)&fi, &len) && fi) {
+                swprintf(out, cap, L"%u.%u.%u.%u",
+                         (unsigned)HIWORD(fi->dwFileVersionMS), (unsigned)LOWORD(fi->dwFileVersionMS),
+                         (unsigned)HIWORD(fi->dwFileVersionLS), (unsigned)LOWORD(fi->dwFileVersionLS));
+            }
+        }
+    }
+    free(buf);
+}
+
+static void GetExeSha256(const wchar_t *path, wchar_t *out, DWORD cap) {
+    out[0] = 0;
+    BCRYPT_ALG_HANDLE alg = NULL;
+    BCRYPT_HASH_HANDLE hh = NULL;
+    PUCHAR obj = NULL, hash = NULL;
+    FILE *f = _wfopen(path, L"rb");
+    DWORD objLen = 0, hashLen = 0, cb = 0;
+    if (!f) return;
+    if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, NULL, 0) != 0) goto done;
+    BCryptGetProperty(alg, BCRYPT_OBJECT_LENGTH, (PUCHAR)&objLen, 4, &cb, 0);
+    BCryptGetProperty(alg, BCRYPT_HASH_LENGTH, (PUCHAR)&hashLen, 4, &cb, 0);
+    if (!objLen || !hashLen) goto done;
+    obj = (PUCHAR)malloc(objLen);
+    hash = (PUCHAR)malloc(hashLen);
+    if (!obj || !hash) goto done;
+    if (BCryptCreateHash(alg, &hh, obj, objLen, NULL, 0, 0) != 0) goto done;
+    {
+        BYTE *buf = (BYTE*)malloc(1 << 20);
+        if (buf) {
+            size_t n;
+            while ((n = fread(buf, 1, 1 << 20, f)) > 0)
+                BCryptHashData(hh, buf, (ULONG)n, 0);
+            free(buf);
+        }
+    }
+    if (BCryptFinishHash(hh, hash, hashLen, 0) != 0) goto done;
+    for (DWORD i = 0; i < hashLen && i * 2 + 1 < cap; i++)
+        swprintf(out + i * 2, cap - i * 2, L"%02X", hash[i]);
+done:
+    if (hh) BCryptDestroyHash(hh);
+    if (alg) BCryptCloseAlgorithmProvider(alg, 0);
+    free(obj);
+    free(hash);
+    fclose(f);
+}
+
+static void SaveOffsets(ClientKind k, const ClientOffsets *o, const wchar_t *exePath) {
+    const wchar_t *sec = SectionForKind(k);
+    const ClientMeta *meta = MetaForKind(k);
+    if (!sec || !meta) return;
+    wchar_t ini[1200];
+    GetIniPath(ini, 1200);
+    if (!ini[0]) return;
+
+    wchar_t ver[64] = L"?";
+    wchar_t sha[80] = L"?";
+    if (exePath && exePath[0]) {
+        GetExeVersion(exePath, ver, 64);
+        GetExeSha256(exePath, sha, 80);
+    }
+
+    wchar_t blockW[2048];
+    _snwprintf(blockW, 2048,
+        L"[%ls]\n; %ls %ls (%ls)\n; version = %ls\n; sha256  = %ls\n"
+        L"uncensor_rva = 0x%lX\nsvc_rva      = 0x%lX\nregion_rva   = 0x%lX\nsig_rva      = 0x%lX\nsvc_value_off = 0x%lX\n\n",
+        sec, meta->label, meta->dir, meta->product, ver, sha,
+        (unsigned long)o->uncensor_rva, (unsigned long)o->svc_rva,
+        (unsigned long)o->region_rva, (unsigned long)o->sig_rva,
+        (unsigned long)o->svc_value_off);
+    char block[4096];
+    int bl = WideCharToMultiByte(CP_UTF8, 0, blockW, -1, block, sizeof(block), NULL, NULL);
+    if (bl <= 1) return;
+    bl--;  // drop NUL
+
+    char header[64];
+    _snprintf(header, sizeof(header), "[%ls]", sec);
+    size_t hl = strlen(header);
+
+    char *data = NULL;
+    size_t len = 0;
+    FILE *f = _wfopen(ini, L"rb");
+    if (f) {
+        fseek(f, 0, SEEK_END);
+        long sz = ftell(f);
+        fseek(f, 0, SEEK_SET);
+        if (sz > 0) {
+            data = (char*)malloc((size_t)sz + 1);
+            if (data) { len = fread(data, 1, (size_t)sz, f); data[len] = 0; }
+        }
+        fclose(f);
+    }
+
+    size_t found = (size_t)-1;
+    for (size_t i = 0; i + hl <= len; i++) {
+        if ((i == 0 || data[i - 1] == '\n') && memcmp(data + i, header, hl) == 0 &&
+            (i + hl == len || data[i + hl] == '\r' || data[i + hl] == '\n')) {
+            found = i;
+            break;
+        }
+    }
+    size_t blockEnd = len;
+    if (found != (size_t)-1) {
+        blockEnd = found + hl;
+        while (blockEnd < len && data[blockEnd] != '\n') blockEnd++;
+        if (blockEnd < len) blockEnd++;
+        for (size_t i = blockEnd; i < len; i++) {
+            if ((i == 0 || data[i - 1] == '\n') && data[i] == '[') {
+                blockEnd = i;
+                break;
+            }
+            blockEnd = i + 1;
+        }
+    }
+
+    FILE *w = _wfopen(ini, L"wb");
+    if (!w) { free(data); return; }
+    if (found != (size_t)-1) {
+        fwrite(data, 1, found, w);
+        fwrite(block, 1, (size_t)bl, w);
+        fwrite(data + blockEnd, 1, len - blockEnd, w);
+    } else {
+        if (data && len) {
+            fwrite(data, 1, len, w);
+            if (data[len - 1] != '\n') fputc('\n', w);
+            fputc('\n', w);
+        }
+        fwrite(block, 1, (size_t)bl, w);
+    }
+    fclose(w);
+    free(data);
+}
+
+// 正式服只做默认值字节锁定（v1.11 行为）：注册代码在 +759ms 把默认值写成 1，
+// StartupService 随即读走。反汇编证实存 1（0x3138C9）与读走（0x312F2C）之间
+// 只隔几条调用，且服务对象出生后客户端很快就把材质状态烘焙进去（事后改值
+// 来不及，实测会缺件）。观察式轮询抢不进 1~2µs 的存-读窗口，改为单线程
+// 持续盲写覆盖。不压 region。
+#define PIN_WRITERS 2
+
+// 直写 ntdll：WriteProcessMemory 的 kernel32 包装带参数检查，热路径上省一点
+typedef LONG (NTAPI *NtWvmFn)(HANDLE, PVOID, PVOID, SIZE_T, PSIZE_T);
+static BOOL WriteFast(HANDLE h, PVOID addr, const void *buf, SIZE_T size) {
+    static NtWvmFn fn = NULL;
+    static BOOL tried = FALSE;
+    if (!tried) {
+        tried = TRUE;
+        fn = (NtWvmFn)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtWriteVirtualMemory");
+    }
+    SIZE_T wr = 0;
+    if (fn) return fn(h, addr, (PVOID)buf, size, &wr) >= 0 && wr == size;
+    return WriteProcessMemory(h, addr, buf, size, &wr);
+}
+
+typedef struct { DWORD pid; DWORD rva; BYTE *base; ULONGLONG endTick; } PinArg;
+
+// 从客户端自己的 WTF/Config.wtf 里读指定 SET 项的值；找到返回 TRUE
+static BOOL ReadWtfValue(const wchar_t *exePath, const char *key, wchar_t *out, int cap) {
+    wchar_t path[1200];
+    wcsncpy(path, exePath, 1199); path[1199] = 0;
+    wchar_t *slash = wcsrchr(path, (wchar_t)92);
+    if (!slash) return FALSE;
+    *slash = 0;
+    wcscat(path, L"/WTF/Config.wtf");
+    FILE *f = _wfopen(path, L"rb");
+    if (!f) return FALSE;
+    char buf[65536];
+    size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+    fclose(f);
+    buf[n] = 0;
+    for (size_t i = 0; i + strlen(key) < n; i++) {
+        if (_strnicmp(buf + i, key, strlen(key)) != 0) continue;
+        const char *q = strchr(buf + i, '"');
+        if (!q) continue;
+        const char *e = strchr(q + 1, '"');
+        if (!e || e - q - 1 >= cap) continue;
+        int k = 0;
+        for (const char *c = q + 1; c < e && k < cap - 1; c++) out[k++] = (wchar_t)*c;
+        out[k] = 0;
+        return TRUE;
+    }
+    return FALSE;
+}
+static BOOL ReadWtfPortal(const wchar_t *exePath, wchar_t *out, int cap) {
+    return ReadWtfValue(exePath, "SET portal", out, cap);
+}
+
+// 在 "1" 字面量附近找共享的 "0" 字面量（同一字符串池内，实测相距 0x88）。
+// 找不到返回 0，由调用方改用进程内自定义分配。
+static ULONGLONG FindZeroLiteral(HANDLE h, ULONGLONG onePtr) {
+    if (!onePtr) return 0;
+    ULONGLONG start = (onePtr > 0x2000) ? onePtr - 0x2000 : 0x10000;
+    BYTE win[0x4000];
+    SIZE_T got = 0;
+    if (!ReadProcessMemory(h, (BYTE*)(ULONG_PTR)start, win, sizeof(win), &got) || got < 16) return 0;
+    ULONGLONG best = 0, bestDist = ~0ULL;
+    for (SIZE_T i = 0; i + 16 <= got; i++) {
+        if (win[i] != '0') continue;
+        BOOL ok = TRUE;
+        for (int k = 1; k < 16; k++) { if (win[i + k]) { ok = FALSE; break; } }
+        if (!ok) continue;
+        if (i > 0 && win[i - 1] != 0) continue;  // 必须是字面量起点
+        ULONGLONG addr = start + i;
+        ULONGLONG dist = (addr < onePtr) ? onePtr - addr : addr - onePtr;
+        if (dist < bestDist) { bestDist = dist; best = addr; }
+    }
+    return best;
+}
+
+// 把 svc 对象的值表示整体归零，保持字符串/浮点/整数三套视图一致：
+//   字符串槽（+0x08/+0x50/+0x118/+0x160，实测都指向共享 "1" 字面量）改指 "0"；
+//   +0x10 浮点、+0x14/+0x18 整数、+voff 起默认值三处写 0。
+// 只改服务对象里的指针，绝不改共享字面量内容（会连累其他 CVar）。
+// 先用 +0x88 处的 "overrideArchive" 名称确认是真服务对象，避免启动早期的
+// 短暂非零指针指向别的对象。
+// 读服务对象指针，并用 +0x88 处的名称确认是真对象（启动早期可能短暂非零）。
+static ULONGLONG RealSvcPtr(HANDLE h, BYTE *base, DWORD svcRva) {
+    ULONGLONG svc = 0;
+    char name[0x10] = {0};
+    if (!svcRva) return 0;
+    if (!ReadProcessMemory(h, base + svcRva, &svc, 8, NULL) || !svc) return 0;
+    if (!ReadProcessMemory(h, (BYTE*)(ULONG_PTR)svc + 0x88, name, 0x10, NULL)) return 0;
+    if (memcmp(name, "overrideArchive", 15) != 0) return 0;
+    return svc;
+}
+
+static void SvcNormalize(HANDLE h, BYTE *base, DWORD svcRva, DWORD voff, ULONGLONG *zeroStr, BOOL fullViews) {
+    ULONGLONG svcObj = RealSvcPtr(h, base, svcRva);
+    SIZE_T written = 0;
+    if (!svcObj) return;
+    // 偏移可能来自 ini（本次不扫描），写入线程会在服务对象就绪前启动。
+    // 写之前必须确认 svcObj 真的是 overrideArchive 的 CVar，并且 +voff 是
+    // 数值三元组（1.0/1/1 或 0/0/0）；对象不对时那里可能是指针，清零会崩
+    // （5.5.4 实测启动 1 秒闪退）。
+    BYTE obj[0x400];
+    SIZE_T got = 0;
+    if (!ReadProcessMemory(h, (BYTE*)(ULONG_PTR)svcObj, obj, sizeof(obj), &got) || got < 12) return;
+    DWORD namePos = 0;
+    if (!MemFind(obj, (DWORD)got, "overrideArchive", &namePos)) return;
+    if (!voff) voff = 0x120;
+    DWORD cur[3] = {0};
+    if (!ReadProcessMemory(h, (BYTE*)(ULONG_PTR)svcObj + voff, cur, sizeof(cur), &got) || got != sizeof(cur)) return;
+    BOOL atOne = (cur[0] == 0x3F800000 && cur[1] == 1 && cur[2] == 1);
+    BOOL atZero = (cur[0] == 0 && cur[1] == 0 && cur[2] == 0);
+    if (!atOne && !atZero) return;
+    ULONGLONG zero4 = 0;
+    // 12.x 正式服/无限服的服务对象布局：0x08/0x50/0x118/0x160 是字符串视图，
+    // 0x10/0x14/0x18 是浮点/整数视图。经典系（5.5/1.15 等）布局不同，这些
+    // 偏移可能是指针；只写扫描验证过的数值三元组（voff），避免写坏指针。
+    if (fullViews) {
+        if (!*zeroStr) {
+            ULONGLONG one = 0;
+            const DWORD slots[4] = { 0x08, 0x50, 0x118, 0x160 };
+            for (int i = 0; i < 4 && !one; i++) {
+                ULONGLONG q = 0;
+                if (ReadProcessMemory(h, (BYTE*)(ULONG_PTR)svcObj + slots[i], &q, 8, NULL) && q) {
+                    BYTE sb = 0;
+                    if (ReadProcessMemory(h, (BYTE*)(ULONG_PTR)q, &sb, 1, NULL) && sb == '1') one = q;
+                }
+            }
+            *zeroStr = FindZeroLiteral(h, one);
+            if (!*zeroStr && one) {
+                BYTE *p = (BYTE*)VirtualAllocEx(h, NULL, 0x1000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+                const char z[2] = { '0', 0 };
+                if (p && WriteProcessMemory(h, p, z, 2, &written)) *zeroStr = (ULONGLONG)(ULONG_PTR)p;
+            }
+        }
+        if (*zeroStr) {
+            const DWORD slots[4] = { 0x08, 0x50, 0x118, 0x160 };
+            for (int i = 0; i < 4; i++)
+                WriteProcessMemory(h, (BYTE*)(ULONG_PTR)svcObj + slots[i], zeroStr, 8, &written);
+        }
+        WriteProcessMemory(h, (BYTE*)(ULONG_PTR)svcObj + 0x10, &zero4, 4, &written);
+        WriteProcessMemory(h, (BYTE*)(ULONG_PTR)svcObj + 0x14, &zero4, 4, &written);
+        WriteProcessMemory(h, (BYTE*)(ULONG_PTR)svcObj + 0x18, &zero4, 4, &written);
+    }
+    WriteProcessMemory(h, (BYTE*)(ULONG_PTR)svcObj + voff, &zero4, 4, &written);
+    WriteProcessMemory(h, (BYTE*)(ULONG_PTR)svcObj + voff + 4, &zero4, 4, &written);
+    WriteProcessMemory(h, (BYTE*)(ULONG_PTR)svcObj + voff + 8, &zero4, 4, &written);
+}
+
+// 辅助线程：启动 10 秒内作为第二个写线程参与字节竞速（提高抢中概率）。
+// 普通优先级，不抢游戏 CPU。
+static DWORD WINAPI UncensorWriter(LPVOID param) {
+    PinArg *a = (PinArg*)param;
+    HANDLE h = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_VM_OPERATION, FALSE, a->pid);
+    if (h) {
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL);
+        unsigned char zero = 0;
+        LONG fails = 0;
+        LONG iters = 0;
+        while (g_thrRunning && GetTickCount64() < a->endTick) {
+            if (WriteFast(h, a->base + a->rva, &zero, 1)) {
+                fails = 0;
+            } else if (++fails > 64) {
+                break;
+            }
+            if ((++iters & 0xFFF) == 0 && WaitForSingleObject(h, 0) == WAIT_OBJECT_0) break;
+        }
+        CloseHandle(h);
+    }
+    free(a);
+    return 0;
+}
+
+static DWORD WINAPI UncensorPinThread(LPVOID param) {
+    DWORD pid = (DWORD)(ULONG_PTR)param;
+    BYTE *base = NULL;
+    ULONGLONG waitUntil = GetTickCount64() + 5000;
+    while (!base && GetTickCount64() < waitUntil) {
+        base = FindWowModuleBase(pid);
+        if (!base) Sleep(5);
+    }
+    if (!base) return 0;
+    HANDLE h = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_VM_OPERATION, FALSE, pid);
+    if (!h) return 0;
+    wchar_t path[1024] = L"";
+    DWORD psz = 1024;
+    BOOL havePath = QueryFullProcessImageNameW(h, 0, path, &psz);
+    ClientKind kind = havePath ? KindFromPath(path) : CK_RETAIL;
+    const ClientOffsets *off = OffForKind(kind);
+    if (!off) {
+        // 无法识别的安装目录（不在已知客户端列表里）：不处理，避免后续空指针。
+        PinLog("skip unknown client pid=%lu", (unsigned long)pid);
+        CloseHandle(h);
+        return 0;
+    }
+    // 偏移为空：第一次运行，从正在运行的客户端里自动扫描，写入 ini。
+    if (!OffReady(off)) {
+        ClientOffsets sc;
+        BOOL scanOk = FALSE;
+        ULONGLONG scanEnd = GetTickCount64() + 5000;
+        PinLog("scan begin kind=%d pid=%lu", (int)kind, (unsigned long)pid);
+        // .text 启动早期是加密的（约 190ms 才解密），刚 pin 上时扫描会失败；
+        // 5 秒内重试，直到 .text 解密、注册代码和 svc 对象就绪。
+        while (!scanOk && GetTickCount64() < scanEnd) {
+            scanOk = ScanWowOffsets(h, base, &sc);
+            if (!scanOk) {
+                if (WaitForSingleObject(h, 0) == WAIT_OBJECT_0) break;
+                Sleep(100);
+            }
+        }
+        if (scanOk) {
+            SaveOffsets(kind, &sc, havePath ? path : NULL);
+            *((ClientOffsets*)off) = sc;
+            AntiSetKind(kind, 2);
+            PinLog("scan saved kind=%d", (int)kind);
+            LogMsg(L"已抓取客户端偏移，请正常退出游戏，再次进入即可生效");
+            MessageBoxW(NULL, L"已抓取客户端偏移。\n\n请正常退出游戏，再次进入即可生效。", L"CN-WoW Patcher", MB_OK | MB_ICONINFORMATION);
+        } else {
+            PinLog("scan failed kind=%d pid=%lu", (int)kind, (unsigned long)pid);
+            LogMsg(L"偏移扫描失败，请确认游戏已到登录界面后重试");
+        }
+        CloseHandle(h);
+        return 0;
+    }
+    DWORD rva = off->uncensor_rva;
+    // 区域判断：读客户端 WTF 的 portal，非 CN 区域（美服等）天然不和谐，直接跳过
+    {
+        wchar_t portal[32] = L"";
+        if (havePath && ReadWtfPortal(path, portal, 32) && _wcsicmp(portal, L"CN") != 0) {
+            AntiSetKind(kind, 3);
+            PinLog("skip portal=%ls pid=%lu", portal, (unsigned long)pid);
+            LogMsg(L"pid %lu: 客户端区域为 %ls（非国服），反和谐无需处理", (unsigned long)pid, portal);
+            CloseHandle(h);
+            return 0;
+        }
+    }
+    // 版本保护：注册代码处应为 sete bl (0F 94 C3)。.text 在启动早期是加密的
+    // （实测约 190ms 才解密，期间还会短暂不可读），不能只查一瞬间：
+    // 轮询到解密后再校验，超时仍不符才按未适配跳过。
+    {
+        DWORD sigRva = off->sig_rva;
+        BOOL ok = FALSE;
+        ULONGLONG sigEnd = GetTickCount64() + 2500;
+        while (GetTickCount64() < sigEnd) {
+            unsigned char sig[3] = { 0 };
+            SIZE_T got = 0;
+            if (ReadProcessMemory(h, base + sigRva, sig, 3, &got) && got == 3 &&
+                sig[0] == 0x0F && sig[1] == 0x94 && sig[2] == 0xC3) {
+                ok = TRUE;
+                break;
+            }
+            if (WaitForSingleObject(h, 10) == WAIT_OBJECT_0) break;
+        }
+        if (!ok) {
+            // 客户端更新后偏移失效：自动重扫新版本并写回 ini（自更新开着时会走到）。
+            ClientOffsets sc;
+            BOOL scanOk = FALSE;
+            ULONGLONG scanEnd = GetTickCount64() + 5000;
+            PinLog("rescan begin kind=%d pid=%lu", (int)kind, (unsigned long)pid);
+            while (!scanOk && GetTickCount64() < scanEnd) {
+                scanOk = ScanWowOffsets(h, base, &sc);
+                if (!scanOk) {
+                    if (WaitForSingleObject(h, 0) == WAIT_OBJECT_0) break;
+                    Sleep(100);
+                }
+            }
+            if (scanOk) {
+                SaveOffsets(kind, &sc, havePath ? path : NULL);
+                *((ClientOffsets*)off) = sc;
+                PinLog("rescan saved kind=%d (build changed)", (int)kind);
+                LogMsg(L"客户端版本已更新，已重新抓取偏移：请正常退出游戏，再次进入即可生效");
+                MessageBoxW(NULL, L"客户端版本已更新，已重新抓取偏移。\n\n请正常退出游戏，再次进入即可生效。", L"CN-WoW Patcher", MB_OK | MB_ICONINFORMATION);
+                CloseHandle(h);
+                return 0;
+            }
+            AntiSetKind(kind, 4);
+            PinLog("skip unsupported build pid=%lu", (unsigned long)pid);
+            LogMsg(L"pid %lu: 未适配的客户端版本，已跳过反和谐", (unsigned long)pid);
+            CloseHandle(h);
+            return 0;
+        }
+    }
+    // 运行时区域参考：该全局在 .data 的 BSS 段，启动早期可能是临时默认值
+    // （实测 forever CN 构建在 ~800ms 读到 1，之后才由启动器 portal 改成 5），
+    // 不能据此判定非国服；只记录，门控仍以 WTF 的 portal 为准。
+    {
+        DWORD rv = 0;
+        if (ReadProcessMemory(h, base + off->region_rva, &rv, 4, NULL))
+            PinLog("region probe=%lu pid=%lu", (unsigned long)rv, (unsigned long)pid);
+    }
+    ULONGLONG pinEnd;
+    {
+        ULONGLONG ct = GetProcStartTime(pid);
+        FILETIME nowft; GetSystemTimeAsFileTime(&nowft);
+        ULONGLONG now = ((ULONGLONG)nowft.dwHighDateTime << 32) | nowft.dwLowDateTime;
+        ULONGLONG ageMs = ct ? (now - ct) / 10000 : 0;
+        PinLog("pin start pid=%lu rva=0x%lX delta=%lldms", (unsigned long)pid, (unsigned long)rva, ct ? (long long)ageMs : -1LL);
+        // 启动 10 秒后注册已经结束，后续写入没有任何意义，直接放手
+        if (ct && ageMs >= PATCH_ACTIVE_MS) {
+            AntiSetKind(kind, 5);
+            PinLog("pin skip age=%lldms pid=%lu", (long long)ageMs, (unsigned long)pid);
+            CloseHandle(h);
+            return 0;
+        }
+        pinEnd = GetTickCount64() + (ct ? (PATCH_ACTIVE_MS - ageMs) : PATCH_ACTIVE_MS);
+    }
+    AntiSetKind(kind, 1);
+    for (int i = 1; i < PIN_WRITERS; i++) {
+        PinArg *a = (PinArg*)malloc(sizeof(PinArg));
+        if (!a) break;
+        a->pid = pid; a->rva = rva; a->base = base; a->endTick = pinEnd;
+        HANDLE t = CreateThread(NULL, 0, UncensorWriter, a, 0, NULL);
+        if (t) CloseHandle(t); else free(a);
+    }
+    // 保持 HIGHEST：TIME_CRITICAL（优先级 15）会饿死系统服务线程（12-13），
+    // 多开时整机假死；HIGHEST（10）已经高于游戏线程的普通优先级，足够抢到时间片。
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+    unsigned char zero = 0;
+    LONG writes = 0;
+    LONG fails = 0;
+    ULONGLONG zeroStr = 0;
+    // 只有 12.x 正式服/无限服使用完整的服务对象视图；经典系只写扫描验证过的
+    // 数值三元组，避免把不同布局里的指针写坏（5.5.4 实测崩溃）。
+    BOOL fullViews = (kind == CK_RETAIL || kind == CK_FOREVER);
+    // 主线程：启动 10 秒内满速盲写默认值字节（ntdll 直写，另一个写线程
+    // 同时参与）。不压 region，游戏正常上报 CN。观察式实测抢不进 1~2µs
+    // 的存-读窗口，只能写覆盖。
+    while (g_thrRunning && GetTickCount64() < pinEnd) {
+        if (WriteFast(h, base + rva, &zero, 1)) {
+            fails = 0;
+            writes++;
+            if ((writes & 0xFF) == 0)
+                SvcNormalize(h, base, off->svc_rva, off->svc_value_off, &zeroStr, fullViews);
+            if ((writes & 0xFFF) == 0 && WaitForSingleObject(h, 0) == WAIT_OBJECT_0) break;
+        } else if (++fails > 64) {
+            break;  // 目标已退出或不可访问，线程不再空转
+        }
+    }
+    SvcNormalize(h, base, off->svc_rva, off->svc_value_off, &zeroStr, fullViews);
+    if (writes > 0)
+        LogMsg(L"反和谐: overrideArchive 默认值已锁定 (pid %lu, %ld 次, rva 0x%lX)", (unsigned long)pid, writes, (unsigned long)rva);
+    CloseHandle(h);
+    return 0;
+}
+
+// 只保留仍在运行（且 pid 未被复用）的 Wow 进程去重记录。v1.15.0 之前
+// 每轮按存活 pid 清理；改成按"最早加入"驱逐后，表满时会把仍在运行的客户端
+// 挤掉，看门狗随后重新 PinOnce，重复叠加出多条永不退出的写线程。
+// 注意不能用进程名快照判断存活：快照偶发失败会被误判成全部退出。
+static void PrunePinPids(void) {
+    EnterCriticalSection(&g_pinCS);
+    int w = 0;
+    for (int i = 0; i < g_pinN; i++) {
+        BOOL keep = TRUE;
+        HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, g_pinPids[i].pid);
+        if (!h) {
+            // ERROR_INVALID_PARAMETER = pid 已不存在；其他失败（权限/瞬态）保守保留
+            if (GetLastError() == ERROR_INVALID_PARAMETER) keep = FALSE;
+        } else {
+            FILETIME ct, et, kt, ut;
+            if (GetProcessTimes(h, &ct, &et, &kt, &ut)) {
+                ULONGLONG st = ((ULONGLONG)ct.dwHighDateTime << 32) | ct.dwLowDateTime;
+                if (st != g_pinPids[i].start) keep = FALSE;  // pid 已被新进程复用
+            }
+            CloseHandle(h);
+        }
+        if (keep) g_pinPids[w++] = g_pinPids[i];
+    }
+    g_pinN = w;
+    LeaveCriticalSection(&g_pinCS);
+}
+
+static BOOL PinOnce(DWORD pid) {
+    // 按 pid + 进程启动时间去重：pid 复用时新进程仍会被重新锁定
+    ULONGLONG st = GetProcStartTime(pid);
+    if (!st) return FALSE;  // 拿不到启动时间（刚退出/权限不足）：下一轮再看，避免 0 与有效值不匹配导致重复 pin
+    EnterCriticalSection(&g_pinCS);
+    for (int i = 0; i < g_pinN; i++) {
+        if (g_pinPids[i].pid == pid && g_pinPids[i].start == st) { LeaveCriticalSection(&g_pinCS); return FALSE; }
+    }
+    if (g_pinN >= MAX_PROC) {
+        // 表满说明同时运行的客户端已达到跟踪上限；不能挤掉活进程的记录，
+        // 否则被挤掉的进程会被看门狗重复 pin，线程无限叠加。
+        LeaveCriticalSection(&g_pinCS);
+        return FALSE;
+    }
+    g_pinPids[g_pinN].pid = pid; g_pinPids[g_pinN].start = st; g_pinN++;
+    LeaveCriticalSection(&g_pinCS);
+    HANDLE t = CreateThread(NULL, 0, UncensorPinThread, (LPVOID)(ULONG_PTR)pid, 0, NULL);
+    if (t) CloseHandle(t);
+    return TRUE;
+}
+
+static DWORD WINAPI UncensorWatchThread(LPVOID) {
+    // HIGHEST 足够；监视线程不能和写线程一起用 TIME_CRITICAL，否则系统线程被饿死
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+    while (g_thrRunning) {
+        PrunePinPids();
+        DWORD pids[16];
+        int n = FindNewWowPids(pids, 16);
+        if (n < 0)
+            n = FindProcesses(IsWowName, pids, 16);  // 轻量 API 不可用时退回全量
+        for (int i = 0; i < n; i++) {
+            PinOnce(pids[i]);  // 内部按 pid+启动时间去重
+        }
+        Sleep(100);  // 100ms 轮询：Wow 启动 ~759ms 就要注册默认值，需要尽快 pin
+    }
+    return 0;
+}
+
+// 初始化/重置一个扫描目标（新进程或 pid 复用）。
+static void ResetTarget(int slot, DWORD pid, ULONGLONG st) {
+    g_targets[slot].pid = pid;
+    g_targets[slot].startTime = st;
+    g_targets[slot].target = TargetForProcess(st);
+    g_targets[slot].parsedDone = FALSE;
+    g_targets[slot].t2Scan = FALSE;
+}
+static void PatchAll(void) {
+    EnterCriticalSection(&g_patchCS);
+    DWORD all[16];
+    int na = FindProcesses(IsWowName, all, 16);
+    DWORD pids[16];
+    int n = 0;
+    BOOL anyRetail = FALSE;
+    BOOL anyOther = FALSE;
+    BOOL anyOtherReady = FALSE;
+    ClientKind otherKind = CK_RETAIL;
+    // 界面修复只针对正式服（_retail_），且载入界面跟着语言走：textLocale=zhCN 才修。
+    // 美服简体客户端同样是 7.0 载入图，也需要修复；非 zhCN 正式服只做反和谐。
+    for (int i = 0; i < na; i++) {
+        // 已处理过的进程不再读路径/WTF：只监视有没有新的客户端启动。
+        BOOL known = FALSE;
+        for (int j = 0; j < g_targetCount; j++) if (g_targets[j].pid == all[i]) { known = TRUE; break; }
+        if (!known)
+            for (int j = 0; j < g_doneN; j++) if (g_done[j] == all[i]) { known = TRUE; break; }
+        if (known) {
+            anyRetail = TRUE;
+            pids[n++] = all[i];
+            continue;
+        }
+        wchar_t path[1024];
+        BOOL have = GetProcessPath(all[i], path, 1024);
+        ClientKind kind = have ? KindFromPath(path) : CK_RETAIL;
+        if (kind == CK_RETAIL) {
+            anyRetail = TRUE;
+        } else if (kind != CK_FOREVER) {
+            anyOther = TRUE;  // 经典系：界面修复只做正式服
+            if (OffReady(OffForKind(kind))) { anyOtherReady = TRUE; otherKind = kind; }
+            continue;
+        }
+        if (kind != CK_RETAIL) continue;
+        if (have) {
+            wchar_t tl[32] = L"";
+            if (!ReadWtfValue(path, "SET textLocale", tl, 32) || _wcsicmp(tl, L"zhCN") != 0) {
+                static ULONGLONG lastSkipLog = 0;
+                ULONGLONG nowt = GetTickCount64();
+                if (nowt - lastSkipLog > 10000) {
+                    lastSkipLog = nowt;
+                    PinLog("locale skip textLocale=%ls pid=%lu", tl, (unsigned long)all[i]);
+                }
+                continue;
+            }
+        }
+        pids[n++] = all[i];
+    }
+    g_retailAny = anyRetail;
+    g_otherClient = anyOther;
+    g_otherReady = anyOtherReady;
+    g_otherKind = (int)otherKind;
+    if (n == 0) { g_gameRunning = (na > 0); g_retailRunning = FALSE; g_targetCount = 0; g_doneN = 0; LeaveCriticalSection(&g_patchCS); return; }
+    g_gameRunning = TRUE;
+    g_retailRunning = TRUE;
+    int w = 0;
+    for (int i = 0; i < g_targetCount; i++) {
+        BOOL alive = FALSE;
+        for (int j = 0; j < n; j++) if (g_targets[i].pid == pids[j]) { alive = TRUE; break; }
+        if (alive) g_targets[w++] = g_targets[i];
+    }
+    g_targetCount = w;
+    w = 0;
+    for (int i = 0; i < g_doneN; i++) {
+        BOOL alive = FALSE;
+        for (int j = 0; j < n; j++) if (g_done[i] == pids[j]) { alive = TRUE; break; }
+        if (alive) g_done[w++] = g_done[i];
+    }
+    g_doneN = w;
+    for (int i = 0; i < n; i++) {
+        ULONGLONG st = GetProcStartTime(pids[i]);
+        // 启动已超过 10 秒窗口的客户端：不再扫描、不再写，直接放手。
+        // （重启 patcher 时已在游戏中的进程就属于这一类。）
+        if (st) {
+            FILETIME nft; GetSystemTimeAsFileTime(&nft);
+            ULONGLONG nnow = ((ULONGLONG)nft.dwHighDateTime << 32) | nft.dwLowDateTime;
+            if ((nnow - st) / 10000 >= PATCH_ACTIVE_MS) {
+                BOOL doneAlready = FALSE;
+                for (int d = 0; d < g_doneN; d++) if (g_done[d] == pids[i]) { doneAlready = TRUE; break; }
+                if (!doneAlready && g_doneN < MAX_PROC) {
+                    g_done[g_doneN++] = pids[i];
+                    PinLog("skip old process pid=%lu", (unsigned long)pids[i]);
+                }
+                continue;
+            }
+        }
+        int j;
+        for (j = 0; j < g_targetCount; j++) if (g_targets[j].pid == pids[i]) break;
+        if (j == g_targetCount) {
+            if (g_targetCount < MAX_PROC) {
+                // pid 被新进程复用时清掉旧的 done 记录，否则新进程会被误跳过
+                for (int d = 0; d < g_doneN; d++) if (g_done[d] == pids[i]) { g_done[d] = g_done[--g_doneN]; break; }
+                LogMsg(L"检测到游戏进程 (pid %lu)", (unsigned long)pids[i]);
+                ResetTarget(g_targetCount, pids[i], st);
+                g_targetCount++;
+                PinOnce(pids[i]);
+            }
+        } else if (g_targets[j].startTime != st) {
+            ResetTarget(j, pids[i], st);
+            PinOnce(pids[i]);
+            for (int d = 0; d < g_doneN; d++) if (g_done[d] == pids[i]) { g_done[d] = g_done[--g_doneN]; break; }
+        }
+    }
+    int lastVal = 11, jackpot = 0;
+    BOOL localeDone = FALSE, localeExpired = FALSE;
+    FILETIME nowft; GetSystemTimeAsFileTime(&nowft);
+    ULONGLONG nowFile = ((ULONGLONG)nowft.dwHighDateTime << 32) | nowft.dwLowDateTime;
+    BOOL canScan[MAX_PROC] = { FALSE };
+    for (int i = 0; i < g_targetCount; i++) {
+        BOOL done = FALSE;
+        for (int d = 0; d < g_doneN; d++) if (g_done[d] == g_targets[i].pid) { done = TRUE; break; }
+        if (!done) {
+            ULONGLONG ageMs = g_targets[i].startTime ? (nowFile - g_targets[i].startTime) / 10000 : 0;
+            if (ageMs >= PATCH_ACTIVE_MS) {
+                if (g_doneN < MAX_PROC) g_done[g_doneN++] = g_targets[i].pid;
+                done = TRUE;
+            } else if (!g_targets[i].parsedDone) {
+                canScan[i] = TRUE;  // 还没写进运行时解析表：参与全量扫描轮转
+            }
+        }
+        // 已处理完的进程完全放手：不校验、不重扫、不长期持有句柄
+        if (g_targets[i].parsedDone) localeDone = TRUE;
+        else if (done && g_targets[i].startTime) {
+            ULONGLONG ageMs = (nowFile - g_targets[i].startTime) / 10000;
+            if (ageMs > PATCH_ACTIVE_MS) localeExpired = TRUE;
+        }
+        if (g_targets[i].target == 6) jackpot = 1;
+        else if (g_targets[i].target == 2) jackpot = 2;
+        else if (g_targets[i].target == 1) jackpot = 3;
+        lastVal = g_targets[i].target;
+    }
+    // 全量扫描慢（实测可达 25 秒），同一时间只跑一个；按 g_scanTurn 轮转，
+    // 多开时每个客户端在启动窗口内都能轮到，避免第一个进程一直占着扫描槽。
+    if (!g_fullScanBusy) {
+        for (int k = 0; k < g_targetCount; k++) {
+            int idx = (g_scanTurn + k) % g_targetCount;
+            if (!canScan[idx]) continue;
+            FullScanJob *job = (FullScanJob*)malloc(sizeof(FullScanJob));
+            if (!job) break;
+            job->pid = g_targets[idx].pid;
+            job->target = g_targets[idx].target;
+            if (InterlockedExchange(&g_fullScanBusy, 1) == 0) {
+                HANDLE t = CreateThread(NULL, 0, FullScanThread, job, 0, NULL);
+                if (t) CloseHandle(t);
+                else { InterlockedExchange(&g_fullScanBusy, 0); free(job); }
+                g_scanTurn = (idx + 1) % g_targetCount;
+            } else {
+                free(job);
+            }
+            break;
+        }
+    }
+    g_lastValue = lastVal;
+    g_localeDone = localeDone;
+    g_localeExpired = localeExpired;
+    if (jackpot == 1) LogMsg(L"你中奖了！扎昆守护着你！");
+    if (jackpot == 2) LogMsg(L"龙飞走了，堡垒化了…");
+    if (jackpot == 3) LogMsg(L"光源远征了…");
+    LeaveCriticalSection(&g_patchCS);
+}
+static void TrayShow(void) { Shell_NotifyIconW(NIM_ADD, &g_nid); }
+static void TrayHide(void) { Shell_NotifyIconW(NIM_DELETE, &g_nid); }
+
+static LRESULT WINAPI OnCtlColor(HWND hwnd, HDC hdc, HWND child, int) {
+    int id = GetDlgCtrlID(child);
+    SetBkMode(hdc, TRANSPARENT);
+    if (id == IDC_STATUS_LBL || id == IDC_BNET_LBL || id == IDC_HINT_LBL || id == IDC_TOP_LBL) {
+        if (id == IDC_HINT_LBL) SetTextColor(hdc, g_hintColor);
+        else if (id == IDC_TOP_LBL) SetTextColor(hdc, COL_MUTED);
+        else SetTextColor(hdc, COL_TEXT);
+        return (LRESULT)g_brBG;
+    }
+    if (id == IDC_CHAOS) {
+        SetTextColor(hdc, COL_TEXT);
+        return (LRESULT)g_brBG;
+    }
+    return DefWindowProcW(hwnd, WM_CTLCOLORBTN, (WPARAM)hdc, (LPARAM)child);
+}
+static COLORREF g_bnetColor = COL_GRAY, g_statusColor = COL_GRAY;
+static BOOL g_btnHover = FALSE;
+static void SetDot(HWND dot, COLORREF *store, COLORREF c) {
+    if (*store == c) return;
+    *store = c;
+    InvalidateRect(dot, NULL, TRUE);
+}
+static void SetTextIfChanged(HWND h, const wchar_t *s) {
+    wchar_t cur[256];
+    GetWindowTextW(h, cur, 256);
+    if (wcscmp(cur, s) != 0) SetWindowTextW(h, s);
+}
+// 不做运行期校验：补丁只在进程启动后的 10 秒窗口内有效，
+// 窗口外的进程完全放手，只保留新进程监视。
+static DWORD WINAPI PollThread(LPVOID) {
+    while (g_thrRunning) {
+        PatchAll();
+        Sleep(500);
+    }
+    return 0;
+}
+// 取运行中 Wow 的区域（portal）：返回 TRUE 表示需要反和谐（portal=CN 或读取失败），
+// 非 CN 时把 portal 名写入 out（状态栏显示“US 服无需反和谐”这类文案）。
+static BOOL GetRunningPortal(wchar_t *out, size_t cap) {
+    out[0] = 0;
+    DWORD pids[16];
+    int n = FindProcesses(IsWowName, pids, 16);
+    for (int i = 0; i < n; i++) {
+        wchar_t path[1024], portal[32] = L"";
+        if (!GetProcessPath(pids[i], path, 1024)) continue;
+        ClientKind kind = KindFromPath(path);
+        if (!OffReady(OffForKind(kind))) continue;  // 未配置偏移的客户端不参与状态判断
+        if (!ReadWtfPortal(path, portal, 32)) return TRUE;
+        if (!out[0]) { wcsncpy(out, portal, cap - 1); out[cap - 1] = 0; }
+        if (_wcsicmp(portal, L"CN") == 0) return TRUE;
+    }
+    return FALSE;
+}
+static const wchar_t *AntiStateText(LONG st) {
+    if (st == 3) return L"非国服无需反和谐";
+    if (st == 4) return L"反和谐未适配";
+    if (st == 5) return L"反和谐已过窗口";
+    return L"反和谐";
+}
+static void UpdateUI(void) {
+    if (!g_hwnd) return;
+    // 进程快照 + WTF 读取每 5 秒一次即可，窗口刷新由 1 秒 timer 驱动
+    static ULONGLONG lastProbe = 0;
+    static BOOL bnetCached = FALSE, antiCached = TRUE;
+    static wchar_t portalCached[32] = L"";
+    ULONGLONG probeNow = GetTickCount64();
+    if (probeNow - lastProbe >= 5000) {
+        lastProbe = probeNow;
+        bnetCached = BattleNetRunning();
+        portalCached[0] = 0;
+        antiCached = GetRunningPortal(portalCached, 32);
+    }
+    BOOL bnet = bnetCached;
+    SetTextIfChanged(g_lblBnet, bnet ? L"战网：运行中" : L"战网：未运行");
+    SetDot(g_dotBnet, &g_bnetColor, bnet ? COL_GREEN : COL_GRAY);
+    if (bnet) {
+        SetTextIfChanged(g_lblHint, L"多开/重开后若未生效，请反馈");
+        g_hintColor = COL_GOLD;
+    } else {
+        SetTextIfChanged(g_lblHint, L"⚠ 战网未运行");
+        g_hintColor = COL_ORANGE;
+    }
+    if (g_gameRunning) {
+        BOOL anti = antiCached;
+        wchar_t *portal = portalCached;
+        wchar_t noAnti[48] = L"非国服无需反和谐";
+        if (!anti && portal[0])
+            swprintf(noAnti, 48, L"%ls 服无需反和谐", portal);
+        BOOL did = FALSE;
+        wchar_t buf[128];
+        if (g_retailRunning) {
+            LONG st = g_kindAnti[CK_RETAIL];
+            BOOL antiBad = anti && (st == 3 || st == 4 || st == 5);
+            BOOL locale = g_localeDone;
+            const wchar_t *antiText = anti ? (antiBad ? AntiStateText(st) : L"反和谐") : noAnti;
+            const wchar_t *head = locale ? L"已生效"
+                                 : (g_localeExpired ? L"已过处理窗口" : L"处理中");
+            swprintf(buf, 128, L"%ls · %ls → %d.0 · %ls", head,
+                     ChaosChecked() ? L"混乱模式" : L"载入界面版本",
+                     g_lastValue + 1, antiText);
+            SetTextIfChanged(g_lblStatus, buf);
+            did = locale && (anti ? !antiBad : TRUE);
+        } else if (g_retailAny) {
+            // 正式服但 textLocale 不是 zhCN：只做反和谐，载入界面跟着语言走不用管
+            LONG st = g_kindAnti[CK_RETAIL];
+            if (!anti) {
+                swprintf(buf, 128, L"游戏运行中 · %ls", noAnti);
+                SetTextIfChanged(g_lblStatus, buf);
+            } else if (st == 3 || st == 4 || st == 5) {
+                swprintf(buf, 128, L"游戏运行中 · %ls（正式服）", AntiStateText(st));
+                SetTextIfChanged(g_lblStatus, buf);
+            } else {
+                SetTextIfChanged(g_lblStatus, L"已生效 · 反和谐（正式服）");
+                did = TRUE;
+            }
+        } else if (g_otherClient) {
+            LONG st = (LONG)g_kindAnti[g_otherKind];
+            if (!g_otherReady) {
+                SetTextIfChanged(g_lblStatus, L"游戏运行中 · 该客户端尚未适配");
+            } else {
+                const ClientMeta *cm = MetaForKind((ClientKind)g_otherKind);
+                const wchar_t *label = cm ? cm->label : L"客户端";
+                if (!anti) {
+                    swprintf(buf, 128, L"游戏运行中 · %ls · %ls", label, noAnti);
+                    SetTextIfChanged(g_lblStatus, buf);
+                } else if (st == 3 || st == 4 || st == 5) {
+                    swprintf(buf, 128, L"游戏运行中 · %ls · %ls", label, AntiStateText(st));
+                    SetTextIfChanged(g_lblStatus, buf);
+                } else {
+                    swprintf(buf, 128, L"已生效 · 反和谐（%ls）", label);
+                    SetTextIfChanged(g_lblStatus, buf);
+                    did = TRUE;
+                }
+            }
+        } else {
+            LONG st = g_kindAnti[CK_FOREVER];
+            if (!anti) {
+                swprintf(buf, 128, L"游戏运行中 · %ls（无限服）", noAnti);
+                SetTextIfChanged(g_lblStatus, buf);
+            } else if (st == 3 || st == 4 || st == 5) {
+                swprintf(buf, 128, L"游戏运行中 · %ls（无限服）", AntiStateText(st));
+                SetTextIfChanged(g_lblStatus, buf);
+            } else {
+                SetTextIfChanged(g_lblStatus, L"已生效 · 反和谐（无限服）");
+                did = TRUE;
+            }
+        }
+        SetDot(g_dotStatus, &g_statusColor, did ? COL_GREEN : COL_GRAY);
+    } else {
+        SetTextIfChanged(g_lblStatus, L"等待游戏启动…");
+        SetDot(g_dotStatus, &g_statusColor, COL_GRAY);
+    }
+}
+
+static void OpenLogWindow(void);
+// 追加一个按键并维护序列前缀；凑满目标序列返回 TRUE（ci = 不区分大小写）。
+static BOOL FeedKey(wchar_t *buf, int *len, const wchar_t *want, wchar_t ch, BOOL ci) {
+    int n = (int)wcslen(want);
+    buf[(*len)++] = ch;
+    if (*len > n) { memmove(buf, buf + 1, (size_t)n * sizeof(wchar_t)); *len = n; }
+    int match = ci ? _wcsnicmp(buf, want, *len) : wcsncmp(buf, want, *len);
+    if (match != 0) *len = 0;
+    if (*len == n && (ci ? _wcsicmp(buf, want) : wcscmp(buf, want)) == 0) { *len = 0; return TRUE; }
+    return FALSE;
+}
+static void HandleKey(const wchar_t *k) {
+    if (g_logOpen) return;
+    static const wchar_t *KEY_WANT = L"uuddlrlrba";
+    static const wchar_t *WORD_WANT = L"whosyourdaddy";
+    BOOL isDir = (_wcsicmp(k, L"up") == 0 || _wcsicmp(k, L"down") == 0 ||
+                  _wcsicmp(k, L"left") == 0 || _wcsicmp(k, L"right") == 0);
+    if (isDir) {
+        if (FeedKey(g_keyBuf, &g_keyBufLen, KEY_WANT, k[0], FALSE)) {
+            g_wordBufLen = 0;
+            OpenLogWindow();
+        }
+        g_wordBufLen = 0;
+        return;
+    }
+    if (k[0] == L'b' || k[0] == L'a') {
+        if (FeedKey(g_keyBuf, &g_keyBufLen, KEY_WANT, k[0], FALSE)) {
+            g_wordBufLen = 0;
+            OpenLogWindow();
+            return;
+        }
+    } else {
+        g_keyBufLen = 0;
+    }
+    if (FeedKey(g_wordBuf, &g_wordBufLen, WORD_WANT, k[0], TRUE)) {
+        g_keyBufLen = 0;
+        OpenLogWindow();
+    }
+}
+
+static HWND g_logEdit;
+static wchar_t *BuildLogText(void) {
+    EnterCriticalSection(&g_logCS);
+    wchar_t *all = malloc(((size_t)g_logCount * 170 + 8) * sizeof(wchar_t));
+    if (all) {
+        all[0] = 0;
+        for (int i = 0; i < g_logCount; i++) {
+            wcscat(all, g_logBuf[(g_logStart + i) % 64]);
+            wcscat(all, L"\r\n");
+        }
+    }
+    LeaveCriticalSection(&g_logCS);
+    return all;
+}
+// 深色标题栏（Win10 1809+ 的 DWMWA_USE_IMMERSIVE_DARK_MODE）。
+static void SetDarkTitle(HWND hwnd) {
+    HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
+    if (!dwm) return;
+    HRESULT (WINAPI *dwa)(HWND, DWORD, const void*, DWORD) =
+        (HRESULT(WINAPI*)(HWND,DWORD,const void*,DWORD))(void*)GetProcAddress(dwm, "DwmSetWindowAttribute");
+    if (dwa) { int pref = 2; dwa(hwnd, 33, &pref, sizeof(pref)); }
+    FreeLibrary(dwm);
+}
+static void OpenLogWindow(void) {
+    if (g_logOpen) return;
+    g_logOpen = TRUE;
+    g_hwndLog = CreateWindowExW(0, L"CNWoWPatcherLog", L"CN-WoW Patcher · Log",
+        WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_CLIPCHILDREN,
+        CW_USEDEFAULT, CW_USEDEFAULT, 675, 525, NULL, NULL, GetModuleHandleW(NULL), NULL);
+    SetDarkTitle(g_hwndLog);
+    RECT cr; GetClientRect(g_hwndLog, &cr);
+    g_logEdit = CreateWindowExW(0, L"EDIT", L"",
+        WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | WS_VSCROLL,
+        0, 0, cr.right, cr.bottom, g_hwndLog, NULL, GetModuleHandleW(NULL), NULL);
+    SendMessageW(g_logEdit, WM_SETFONT, (WPARAM)g_fontMono, TRUE);
+
+    RECT r; GetWindowRect(g_hwnd, &r);
+    SetWindowPos(g_hwndLog, NULL, r.right + 8, r.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+    ShowWindow(g_hwndLog, SW_SHOW);
+
+    wchar_t *all = BuildLogText();
+    if (all) { SetWindowTextW(g_logEdit, all); free(all); }
+    LogMsg(L"秘籍生效！Log 模式开启");
+}
+
+static void RefreshLog(void) {
+    wchar_t *all = BuildLogText();
+    if (all) { SetWindowTextW(g_logEdit, all); free(all); }
+    SendMessageW(g_logEdit, EM_SETSEL, -1, -1);
+}
+
+static void ShowChaosMenu(HWND h);
+static LRESULT CALLBACK FwdProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    WNDPROC old = (WNDPROC)GetPropW(h, L"OLDPROC");
+    if (h == g_chkChaos && (m == WM_RBUTTONUP || m == WM_CONTEXTMENU)) {
+        ShowChaosMenu(h);
+        return 0;
+    }
+    if (h == g_btnStart) {
+        if (m == WM_MOUSEMOVE) {
+            if (!g_btnHover) {
+                g_btnHover = TRUE;
+                TRACKMOUSEEVENT tme = { sizeof(tme), TME_LEAVE, h, 0 };
+                TrackMouseEvent(&tme);
+                InvalidateRect(h, NULL, TRUE);
+            }
+        } else if (m == WM_MOUSELEAVE) {
+            if (g_btnHover) {
+                g_btnHover = FALSE;
+                InvalidateRect(h, NULL, TRUE);
+            }
+        }
+    }
+    if ((m == WM_CHAR || m == WM_KEYDOWN) && g_hwnd && !g_logOpen)
+        SendMessageW(g_hwnd, m, w, l);
+    return CallWindowProcW(old, h, m, w, l);
+}
+static void Subclass(HWND ctl) {
+    WNDPROC old = (WNDPROC)SetWindowLongPtrW(ctl, GWLP_WNDPROC, (LONG_PTR)FwdProc);
+    SetPropW(ctl, L"OLDPROC", (HANDLE)old);
+}
+
+static void UpdateChaosLabel(void) {
+    if (!ChaosChecked() || g_chaosFixed < 1 || g_chaosFixed > 12) {
+        SetWindowTextW(g_chkChaos, L"混乱模式");
+    } else {
+        wchar_t label[16];
+        swprintf(label, 16, L"%d.0", g_chaosFixed);
+        SetWindowTextW(g_chkChaos, label);
+    }
+}
+static void ApplyChaosSelection(int id) {
+    if (id == IDM_CHAOS_RANDOM) {
+        g_chaosFixed = 0;
+    } else if (id > IDM_CHAOS_RANDOM && id <= IDM_CHAOS_RANDOM + 12) {
+        g_chaosFixed = id - IDM_CHAOS_RANDOM;
+    } else {
+        return;
+    }
+    SendMessageW(g_chkChaos, BM_SETCHECK, BST_CHECKED, 0);
+    g_chaosOn = TRUE;
+    UpdateChaosLabel();
+    RecordMode();
+}
+static void ShowChaosMenu(HWND h) {
+    (void)h;
+    HMENU menu = CreatePopupMenu();
+    if (!menu) return;
+    UINT flags = MF_STRING | (g_chaosFixed == 0 ? MF_CHECKED : 0);
+    AppendMenuW(menu, flags, IDM_CHAOS_RANDOM, L"混乱模式");
+    AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
+    for (int n = 1; n <= 12; n++) {
+        wchar_t label[16];
+        swprintf(label, 16, L"%d.0", n);
+        UINT f = MF_STRING | (g_chaosFixed == n ? MF_CHECKED : 0);
+        AppendMenuW(menu, f, IDM_CHAOS_RANDOM + n, label);
+    }
+    POINT pt;
+    GetCursorPos(&pt);
+    SetForegroundWindow(g_hwnd);
+    TrackPopupMenu(menu, TPM_RIGHTBUTTON, pt.x, pt.y, 0, g_hwnd, NULL);
+    DestroyMenu(menu);
+}
+
+static BOOL FindBattleNetPath(wchar_t *out, int cap) {
+    DWORD pids[16];
+    int n = FindProcesses(IsBnetName, pids, 16);
+    for (int i = 0; i < n; i++) {
+        if (GetProcessPath(pids[i], out, cap) && GetFileAttributesW(out) != INVALID_FILE_ATTRIBUTES) return TRUE;
+    }
+    const wchar_t *cand[] = {
+        L"C:\\Program Files (x86)\\Battle.net\\Battle.net.exe",
+        L"C:\\Program Files\\Battle.net\\Battle.net.exe",
+    };
+    for (int i = 0; i < 2; i++) {
+        if (GetFileAttributesW(cand[i]) != INVALID_FILE_ATTRIBUTES) { wcsncpy(out, cand[i], cap - 1); out[cap - 1] = 0; return TRUE; }
+    }
+    return FALSE;
+}
+// Open the Battle.net launcher; the game is always started from Battle.net.
+static void OpenBattleNet(void) {
+    wchar_t bn[1024];
+    if (!FindBattleNetPath(bn, 1024)) {
+        MessageBoxW(g_hwnd, L"找不到战网，请确认已安装 Battle.net。", L"错误", MB_ICONWARNING);
+        return;
+    }
+    if ((INT_PTR)ShellExecuteW(g_hwnd, L"open", bn, NULL, NULL, SW_SHOWNORMAL) > 32)
+        LogMsg(L"已打开战网");
+    else
+        MessageBoxW(g_hwnd, L"打开战网失败", L"错误", MB_ICONERROR);
+}
+
+static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_CREATE: {
+        g_hwnd = hwnd;
+        g_brBG = CreateSolidBrush(COL_BG);
+        g_brPanel = CreateSolidBrush(COL_PANEL);
+        g_fontUI = CreateFontW(-21, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+        g_fontTitle = CreateFontW(-24, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+        g_fontSmall = CreateFontW(-18, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+        g_fontMono = CreateFontW(-20, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+
+        RECT cr;
+        GetClientRect(hwnd, &cr);
+        int W = cr.right;
+
+
+        CreateWindowExW(0, L"STATIC", L"从战网启动游戏，此程序保持后台运行",
+            WS_CHILD | WS_VISIBLE | SS_CENTER, 0, 21, W, 30, hwnd, (HMENU)IDC_TOP_LBL, NULL, NULL);
+        HWND topLbl = GetDlgItem(hwnd, IDC_TOP_LBL);
+        SendMessageW(topLbl, WM_SETFONT, (WPARAM)g_fontSmall, TRUE);
+
+
+        g_dotBnet = CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_OWNERDRAW,
+            30, 75, 18, 18, hwnd, (HMENU)IDC_BNET_DOT, NULL, NULL);
+        g_lblBnet = CreateWindowExW(0, L"STATIC", L"战网：检测中…", WS_CHILD | WS_VISIBLE,
+            60, 69, 300, 30, hwnd, (HMENU)IDC_BNET_LBL, NULL, NULL);
+        SendMessageW(g_lblBnet, WM_SETFONT, (WPARAM)g_fontUI, TRUE);
+
+
+        int bx = (W - 600) / 2;
+        if (bx < 10) bx = 10;
+        g_btnStart = CreateWindowExW(0, L"BUTTON", L"▶  打开战网",
+            WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, bx, 114, 600, 69, hwnd, (HMENU)IDC_START_BTN, NULL, NULL);
+        SendMessageW(g_btnStart, WM_SETFONT, (WPARAM)g_fontTitle, TRUE);
+        SetClassLongPtrW(g_btnStart, GCLP_HCURSOR, (LONG_PTR)LoadCursorW(NULL, IDC_HAND));
+
+
+        g_dotStatus = CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_OWNERDRAW,
+            30, 207, 18, 18, hwnd, (HMENU)IDC_STATUS_DOT, NULL, NULL);
+        g_lblStatus = CreateWindowExW(0, L"STATIC", L"等待游戏启动…", WS_CHILD | WS_VISIBLE,
+            60, 201, 600, 30, hwnd, (HMENU)IDC_STATUS_LBL, NULL, NULL);
+        SendMessageW(g_lblStatus, WM_SETFONT, (WPARAM)g_fontUI, TRUE);
+
+
+        {
+            HDC hdc = GetDC(g_btnStart);
+            HFONT old = (HFONT)SelectObject(hdc, g_fontUI);
+            SIZE sz;
+            wchar_t chkText[] = L"混乱模式";
+            GetTextExtentPoint32W(hdc, chkText, 4, &sz);
+            SelectObject(hdc, old);
+            ReleaseDC(g_btnStart, hdc);
+            int cw = sz.cx + 30;
+            g_chkChaos = CreateWindowExW(0, L"BUTTON", L"混乱模式",
+                WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX, bx + 600 - cw, 292, cw, 33, hwnd, (HMENU)IDC_CHAOS, NULL, NULL);
+        }
+
+        SendMessageW(g_chkChaos, WM_SETFONT, (WPARAM)g_fontUI, TRUE);
+        Subclass(g_chkChaos);
+        Subclass(g_btnStart);
+
+
+        g_lblHint = CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE,
+            30, 296, W - 184 - 40, 26, hwnd, (HMENU)IDC_HINT_LBL, NULL, NULL);
+        SendMessageW(g_lblHint, WM_SETFONT, (WPARAM)g_fontUI, TRUE);
+
+
+        memset(&g_nid, 0, sizeof(g_nid));
+        g_nid.cbSize = sizeof(g_nid);
+        g_nid.hWnd = hwnd;
+        g_nid.uID = 1;
+        g_nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+        g_nid.uCallbackMessage = WM_TRAYICON;
+        g_nid.hIcon = LoadIconW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(1));
+        wcscpy(g_nid.szTip, L"CN-WoW Patcher   " APP_VER L"   Author: " APP_AUTH);
+
+        {
+            HICON hIcon = LoadIconW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(1));
+            SendMessageW(hwnd, WM_SETICON, ICON_BIG, (LPARAM)hIcon);
+            SendMessageW(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)hIcon);
+        }
+        InitializeCriticalSection(&g_logCS);
+        InitializeCriticalSection(&g_patchCS);
+        InitializeCriticalSection(&g_pinCS);
+        RecordMode();
+        CreateThread(NULL, 0, PollThread, NULL, 0, NULL);
+        CreateThread(NULL, 0, UncensorWatchThread, NULL, 0, NULL);
+        SetTimer(hwnd, 1, 1000, NULL);
+        return 0;
+    }
+    case WM_ERASEBKGND:
+        if (g_brBG) {
+            RECT r; GetClientRect(hwnd, &r);
+            FillRect((HDC)wp, &r, g_brBG);
+            return 1;
+        }
+        break;
+    case WM_DRAWITEM: {
+        DRAWITEMSTRUCT *di = (DRAWITEMSTRUCT*)lp;
+        if (di->CtlType == ODT_BUTTON && di->CtlID == IDC_START_BTN) {
+            HDC hdc = di->hDC;
+            RECT r = di->rcItem;
+            BOOL disabled = (di->itemState & ODS_DISABLED) != 0;
+            BOOL down = !disabled && (di->itemState & ODS_SELECTED) != 0;
+            HBRUSH br = CreateSolidBrush(disabled ? COL_PANEL : (down ? COL_ACCENT_H : (g_btnHover ? COL_ACCENT_HV : COL_ACCENT)));
+            FillRect(hdc, &r, br);
+            DeleteObject(br);
+            SetBkMode(hdc, TRANSPARENT);
+            SetTextColor(hdc, disabled ? COL_MUTED : RGB(255,255,255));
+            DrawTextW(hdc, L"▶  打开战网", -1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+            return TRUE;
+        }
+        if (di->CtlType == ODT_STATIC && (di->CtlID == IDC_BNET_DOT || di->CtlID == IDC_STATUS_DOT)) {
+            HDC hdc = di->hDC;
+            RECT r = di->rcItem;
+            COLORREF c = (di->CtlID == IDC_BNET_DOT) ? g_bnetColor : g_statusColor;
+            HBRUSH bg = CreateSolidBrush(COL_BG);
+            FillRect(hdc, &r, bg);
+            DeleteObject(bg);
+            HBRUSH br = CreateSolidBrush(c);
+            HPEN pen = CreatePen(PS_NULL, 0, 0);
+            HGDIOBJ ob = SelectObject(hdc, br);
+            HGDIOBJ op = SelectObject(hdc, pen);
+            Ellipse(hdc, r.left, r.top, r.right, r.bottom);
+            SelectObject(hdc, ob);
+            SelectObject(hdc, op);
+            DeleteObject(br);
+            DeleteObject(pen);
+            return TRUE;
+        }
+        break;
+    }
+    case WM_CTLCOLORSTATIC:
+    case WM_CTLCOLORBTN:
+        return (LRESULT)OnCtlColor(hwnd, (HDC)wp, (HWND)lp, msg);
+    case WM_TIMER:
+        UpdateUI();
+        return 0;
+    case WM_COMMAND:
+        if (LOWORD(wp) == IDC_START_BTN) {
+            OpenBattleNet();
+            return 0;
+        }
+        if (LOWORD(wp) == IDC_CHAOS) {
+            g_chaosOn = (SendMessageW(g_chkChaos, BM_GETCHECK, 0, 0) == BST_CHECKED);
+            UpdateChaosLabel();
+            RecordMode();
+            return 0;
+        }
+        if (LOWORD(wp) >= IDM_CHAOS_RANDOM && LOWORD(wp) <= IDM_CHAOS_RANDOM + 12) {
+            ApplyChaosSelection(LOWORD(wp));
+            return 0;
+        }
+        return 0;
+    case WM_KEYDOWN: {
+
+        const wchar_t *k = NULL;
+        switch (wp) {
+            case VK_UP: k = L"up"; break;
+            case VK_DOWN: k = L"down"; break;
+            case VK_LEFT: k = L"left"; break;
+            case VK_RIGHT: k = L"right"; break;
+        }
+        if (k) HandleKey(k);
+        return 0;
+    }
+    case WM_CHAR: {
+        wchar_t c = (wchar_t)wp;
+        if ((c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z')) {
+            wchar_t buf[2] = { towlower(c), 0 };
+            HandleKey(buf);
+        }
+        return 0;
+    }
+    case WM_ACTIVATE:
+
+        if (LOWORD(wp) != WA_INACTIVE) SetFocus(hwnd);
+        return 0;
+    case WM_LBUTTONDOWN:
+
+        SetFocus(hwnd);
+        break;
+    case WM_GETMINMAXINFO: {
+        MINMAXINFO *mmi = (MINMAXINFO*)lp;
+        mmi->ptMinTrackSize.x = 700; mmi->ptMinTrackSize.y = 380;
+        return 0;
+    }
+    case WM_TRAYICON:
+        if (LOWORD(lp) == WM_RBUTTONUP) {
+            HMENU menu = CreatePopupMenu();
+            AppendMenuW(menu, MF_STRING, 1, L"显示窗口");
+            AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
+            AppendMenuW(menu, MF_STRING, 2, L"彻底退出");
+            POINT pt; GetCursorPos(&pt);
+            SetForegroundWindow(hwnd);
+            int r = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, NULL);
+            DestroyMenu(menu);
+            if (r == 1) { ShowWindow(hwnd, SW_SHOW); SetForegroundWindow(hwnd); TrayHide(); }
+            else if (r == 2) { DestroyWindow(hwnd); }
+        } else if (LOWORD(lp) == WM_LBUTTONDBLCLK) {
+            ShowWindow(hwnd, SW_SHOW); SetForegroundWindow(hwnd); TrayHide();
+        }
+        return 0;
+    case WM_CLOSE:
+
+        ShowWindow(hwnd, SW_HIDE);
+        TrayShow();
+        return 0;
+    case WM_DESTROY:
+        g_thrRunning = FALSE;
+        TrayHide();
+        DeleteCriticalSection(&g_logCS);
+        PostQuitMessage(0);
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static LRESULT CALLBACK LogWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_ERASEBKGND:
+        if (g_brPanel) {
+            RECT r; GetClientRect(hwnd, &r);
+            FillRect((HDC)wp, &r, g_brPanel);
+            return 1;
+        }
+        break;
+    case WM_CTLCOLOREDIT: {
+        HDC hdc = (HDC)wp;
+        SetBkColor(hdc, COL_PANEL);
+        SetTextColor(hdc, COL_TEXT);
+        return (LRESULT)g_brPanel;
+    }
+    case WM_APP_LOG:
+        RefreshLog();
+        return 0;
+    case WM_SIZE:
+        if (g_logEdit) {
+            RECT cr; GetClientRect(hwnd, &cr);
+            MoveWindow(g_logEdit, 0, 0, cr.right, cr.bottom, TRUE);
+        }
+        return 0;
+    case WM_CLOSE:
+        g_logOpen = FALSE;
+        DestroyWindow(hwnd);
+        return 0;
+    case WM_DESTROY:
+        g_hwndLog = NULL;
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
+    PinLog("session start pid=%lu", (unsigned long)GetCurrentProcessId());
+
+    HMODULE u32 = GetModuleHandleW(L"user32.dll");
+    if (u32) {
+        BOOL (WINAPI *sda)(void*) = (BOOL(WINAPI*)(void*))(void*)GetProcAddress(u32, "SetProcessDpiAwarenessContext");
+        if (sda) sda((void*)-4);
+    }
+    srand((unsigned)time(NULL) ^ GetCurrentProcessId());
+    LoadOffsets();
+
+    WNDCLASSW wc = {0};
+    wc.lpfnWndProc = MainWndProc;
+    wc.hInstance = hInst;
+    wc.hCursor = LoadCursorW(NULL, IDC_ARROW);
+    wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    wc.lpszClassName = L"CNWoWPatcherMain";
+    RegisterClassW(&wc);
+
+    WNDCLASSW wc2 = {0};
+    wc2.lpfnWndProc = LogWndProc;
+    wc2.hInstance = hInst;
+    wc2.hCursor = LoadCursorW(NULL, IDC_ARROW);
+    wc2.lpszClassName = L"CNWoWPatcherLog";
+    RegisterClassW(&wc2);
+
+    HWND hwnd = CreateWindowExW(0, L"CNWoWPatcherMain", L"CN-WoW Patcher   " APP_VER L"   Author: " APP_AUTH,
+        WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN,
+        CW_USEDEFAULT, CW_USEDEFAULT, 720, 400, NULL, NULL, hInst, NULL);
+    if (!hwnd) return 0;
+    SetDarkTitle(hwnd);
+    ShowWindow(hwnd, SW_SHOW);
+
+    {
+        int sw = GetSystemMetrics(SM_CXSCREEN);
+        int sh = GetSystemMetrics(SM_CYSCREEN);
+        RECT wr;
+        GetWindowRect(hwnd, &wr);
+        int w = wr.right - wr.left, h = wr.bottom - wr.top;
+        SetWindowPos(hwnd, NULL, (sw - w) / 2, (sh - h) / 2, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+    }
+
+    MSG msg;
+    while (GetMessageW(&msg, NULL, 0, 0)) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    return (int)msg.wParam;
+}

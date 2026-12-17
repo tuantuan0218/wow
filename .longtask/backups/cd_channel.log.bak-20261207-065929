@@ -1,0 +1,4 @@
+[cd_channel] 成品串 provider 启动（0.25s/拍；停=新建 cd_channel.stop）
+[cd_channel] attach pid=17572 L=0x1f75f5b92c8
+[cd_channel 06:59:17] combat=False {'灭': None, '星辰碎片': None, '震爆': 0, '瘟疫': 0, '拥抱': 0, '痛': 0}  raw={'灭': None, '星辰碎片': None, '震爆': '000'}
+[cd_channel 06:59:17] combat=False {'灭': 0, '星辰碎片': 0, '震爆': 0, '瘟疫': 0, '拥抱': 0, '痛': 0}  raw={'灭': '000', '星辰碎片': '000', '震爆': '000'}

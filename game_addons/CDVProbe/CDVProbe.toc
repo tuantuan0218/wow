@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: CDVProbe
+## Notes: 冷却管理器真值导出（C_CooldownViewer → _G.CDVSTATE）
+## Author: local
+## Version: 1.0
+
+CDVProbe.lua

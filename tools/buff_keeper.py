@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
 # buff_keeper.py - 自动补 buff（独立轻量）
-# 检测：tools\aura_data.json（aura_reader_v12 内存真值，~25ms 热窗口）
-# 补挂（两条路径，press_char）：
-#   · 前台：PostMessage 直投（快、不动焦点），投递失败才 SendInput 兑底；
-#   · 后台紧急：抢前台（AttachThreadInput+SetForegroundWindow+轮询确认真激活）
-#     → PostMessage → SendInput 兑底（33c5d5b 勘误：PostMessage 后台投递成功
-#     但不执行；读图期后台直投会被吞——非紧急后台直接跳过，不抢焦点）。
+# 检测：tools\buffprobe_state.json（BuffProbe UnitAura 游戏真值，唯一数据源）
+# 补挂（press_char，唯一路径）：游戏在前台 → PostMessage 直投（快、不动焦点），
+#   投递失败才 SendInput 兑底；游戏在后台 → 一律静默跳过。
+#   ★2026-12-01 用户定案：只在游戏处于前台时才补 buff，绝不抢前台
+#   （原「后台紧急抢前台」路径 _focus_game/_restore_focus 已删）。
 # 键位：/=心灵之火 ,=神圣之灵 .=真言术：韧 '=暗影防护（2026-11-30 定案）
 # 优先序：心火 > 神圣 > 韧 > 暗影防护；单键冷却 180s；确认成功后按键独立长冷却
 # 2026-11-23 修复（reviewer 复核）：
@@ -13,8 +12,11 @@
 #     改为跟踪 auras 列表本身为空（池漂移/真真空）
 #   ②删 Escape 前置键（聊天框没开时会打开游戏菜单，副作用大于收益）
 #   ③每次按键前校验窗口存活，游戏重启自动重探 hwnd/PID
+# ★2026-12-11 reader 退役（档2-2）：aura_reader_v12 熔断实证（sweep 连续 0 命中
+#   47 次、12-11 全天零供数）+ probe 胜出（供数比 1417:35）→ reader 兜底分支/
+#   _state_from_memory/PROBE_WINS_GRACE 冲突宽限全部删除。probe 不可用 = 静默
+#   （breakers 兑底），不再退回 reader。真值两层：probe → 静默。
 import ctypes, ctypes.wintypes as wt, json, time, sys, os
-import subprocess
 from typing import NamedTuple
 import sys as _sys
 try:
@@ -23,17 +25,13 @@ except Exception:
     pass
 import keymux   # 跨进程发键协调（pixelbridge 1.4s 内发过键则让路）
 
-# ★2026-11-30 真值三层定案（详见交接）：
-#   ① BuffProbe（UnitAura 游戏真值，buffprobe_live.py 经 pbread 内存只读）——健康时赢；
-#   ② 内存 aura reader（aura_data.json）——probe 不可用时退回；blind 旗标=整份置疑；
-#   ③ 色块网格 HP==0 死亡门禁——兜底（grid_dead_check，不变）。
-# 冲突策略：两源打架 → 静默（绝不对着僵尸记录/读图屏抢前台按键）。
+# ★真值两层定案（2026-12-11 reader 退役后）：
+#   ① BuffProbe（UnitAura 游戏真值，buffprobe_live.py 经 pbread 内存只读）——唯一真值；
+#   ② probe 不可用 → 静默（fail-safe：绝不在无真值时按键）。
 PROBE = r"D:\tdsh\wow\tools\buffprobe_state.json"
 WALL_TTL = 3.0        # probe json 落后墙钟超过此秒数 → 视为不可用
-UNHEALTHY_SILENCE = 120.0   # probe fresh 但不健康（noAPI=无光环/读图/死亡）→ 静默上限
-PROBE_WINS_GRACE = 2.0      # probe 说缺失但 reader 说在身：等这么久再信 probe（中途施法斜坡）
-MANA_MIN = 60.0             # 蓝量门禁下限（双数据源：v9 BPState / 网格 MANA 格；
-                            # 都无数据时 dormant fail-open，宁误补不漏补）
+MANA_MIN = 60.0             # 蓝量门禁下限（数据源：v9 BPState；
+                            # 无数据时 dormant fail-open，宁误补不漏补）
 
 def find_wow_pid():
     """自动探测 Wow.exe PID（游戏重启后免手改；2026-11-22 22312→25444 事故根治）"""
@@ -57,7 +55,6 @@ def find_wow_pid():
     return 0
 
 PID = find_wow_pid()
-AURA = r"D:\tdsh\wow\tools\aura_data.json"
 LOG = r"D:\tdsh\wow\tools\buff_keeper.log"
 
 # buff spellId -> (字符键, 名字)
@@ -70,18 +67,22 @@ KEYMAP = {
     976: ("'", '暗影防护'),      # ★2026-11-30 新增第 4 键（用户定案）
 }
 ORDER = [8914, 2791, 19852, 976]     # 补挂优先序：心火 > 神圣 > 韧 > 暗影防护
+# ★2026-12-11 友善目标门适用范围（见 main 内 12-08 门注释 + 12-11 修复）：
+#   只有「会落到当前目标身上」的单体友善 buff 才需要 frd 门；
+#   心灵之火是纯自身 buff（无论目标是谁都落在自己身上），受门=白等。
+_FRD_GATE = {2791, 19852, 976}      # 神圣之灵 / 韧 / 暗影防护；8914 心火豁免
 # ★2026-11-30 删 20% 例行刷新：KEY_CD/KEY_CD_OK/key_last 全部删除（只服务于 20% 档冷却记账）。
-# 防连按靠 URGENT_CD=5s 短保护（防 reader 刷新前旧值竞态）+ 震荡熔断 + 失败退避三道。
+# 防连按靠 URGENT_CD=5s 短保护（防 probe 刷新前旧值竞态）+ 震荡熔断 + 失败退避三道。
 # ★2026-11-28 关键教训：GCD 不能设成毫秒级！
 # 游戏施法有约 1.5 秒全局冷却，按键太快 → 第二、三个 buff 的施法被吞
 # → 确认失败 → 退避 30 秒 → 用户体感「等了半分钟才补上」（实测 22:43:10
 # 三个 buff 同时缺，韧 166ms 成功、灵 3 秒未确认、33 秒后才重试）。
 # 1.6 秒 = 1.5s GCD + 0.1s 余量。
 GCD = 1.6
-SCAN_INTERVAL = 0.05                 # 检测周期（reader 25ms 写一次，50ms 轮询足够）
+SCAN_INTERVAL = 0.05                 # 检测周期（probe POLL 级写入，50ms 轮询足够）
 # ★2026-11-30：例行刷新确认窗 0.8s → 1.2s。体检 §2.3 实证 0.8s 会漏判：
 # 07:12:00 心火真落地（07:13:28 读数 511.6s 反推施法 07:11:59.6），0.8s 内没看见
-# → 判失败连打 21 次。reader 记录重建偶发慢于 0.8s；正常落地 150~200ms，多等 400ms 可接受。
+# → 判失败连打 21 次。probe 记录重建偶发慢于 0.8s；正常落地 150~200ms，多等 400ms 可接受。
 CONFIRM_TIMEOUT = 1.2
 # ★2026-11-29 用户反馈「buff 没到就补了」：原每 240s 无脑刷，
 # 心火 600s 时长 → 还剩 82% 就重施，纯浪费蓝。
@@ -93,8 +94,8 @@ BUFF_DUR = {8914: 600.0, 2791: 3600.0, 19852: 3600.0, 976: 600.0}   # 暗影防�
 # 紧急 15%（心火剩 90s、灵/韧剩 540s）。
 URGENT_RATIO = 0.15
 URGENT_LEFT = {sid: BUFF_DUR[sid] * URGENT_RATIO for sid in ORDER}
-# 紧急续期后的短保护期（秒）：防止 reader 刷新前重复续同一 buff。
-# 施法落地到 reader 反映通常 <1s，5 秒足够宽裕。
+# 紧急续期后的短保护期（秒）：防止 probe 刷新前重复续同一 buff。
+# 施法落地到 probe 反映通常 <1s，5 秒足够宽裕。
 URGENT_CD = 5.0
 # ★2026-11-30 风暴熔断（00:08-00:25 实测 32 次连补）：
 #   「确认补上」→1.6s 后又判缺失→真缺失路径绕过一切冷却再补→循环。
@@ -158,45 +159,8 @@ user32.PostMessageW.argtypes = [ctypes.c_void_p, wt.UINT, ctypes.c_size_t, ctype
 user32.PostMessageW.restype = wt.BOOL
 user32.MapVirtualKeyW.argtypes = [wt.UINT, wt.UINT]
 user32.MapVirtualKeyW.restype = wt.UINT
-user32.SetForegroundWindow.argtypes = [wt.HWND]
-user32.SetForegroundWindow.restype = wt.BOOL
 user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
 user32.GetWindowThreadProcessId.restype = wt.DWORD
-user32.BringWindowToTop.argtypes = [wt.HWND]
-
-
-def _focus_game():
-    """SendInput 需要游戏窗口在前台，否则键进别的窗口。
-    返回 (是否成功, 原前台窗口)。调用方应在发完键后 _restore_focus 还原——
-    否则用户在别的程序打字时，补 buff 会把焦点永久抢走（真实使用里最烦人的点）。"""
-    fg = user32.GetForegroundWindow()
-    if fg == hwnd:
-        return True, None          # 本来就在前台，无需还原
-    k32 = ctypes.WinDLL('kernel32')
-    cur = k32.GetCurrentThreadId()
-    fg_tid = user32.GetWindowThreadProcessId(fg, None)
-    tgt_tid = user32.GetWindowThreadProcessId(hwnd, None)
-    user32.AttachThreadInput(cur, fg_tid, True)
-    user32.AttachThreadInput(cur, tgt_tid, True)
-    user32.SetForegroundWindow(hwnd)
-    user32.BringWindowToTop(hwnd)
-    user32.AttachThreadInput(cur, tgt_tid, False)
-    user32.AttachThreadInput(cur, fg_tid, False)
-    # ★2026-11-29 实测勘误：原来盲信 SetForegroundWindow 成功、只 sleep 5ms 就发键。
-    # 但抢前台是异步生效的，5ms 后游戏可能还没真正激活 → 键被丢弃（06:34 连续15次失败）。
-    # 改为轮询确认前台真的切过来（最多 300ms），没切到就明确返回 False 让上层退避重试。
-    for _ in range(30):
-        if user32.GetForegroundWindow() == hwnd:
-            return True, fg
-        time.sleep(0.01)
-    return False, fg
-
-
-def _restore_focus(prev):
-    """发完键把焦点还给用户原来的窗口"""
-    if prev:
-        user32.SetForegroundWindow(prev)
-
 
 
 def _send_vk(vk, down):
@@ -209,13 +173,11 @@ _WM_KEYUP = 0x0101
 
 
 def post_char(ch):
-    """PostMessage 直接投递按键到游戏窗口——★不需要游戏在前台★。
+    """PostMessage 直投按键到游戏窗口（仅前台路径使用；后台投递已被证伪）。
 
-    ★2026-11-29 真机验证（用户实弹）：PostMessage 发 VK_OEM_2('/') 三次，
-    reader 报心火剩余 146s→598s，施法成功。这是绕开「后台抢前台发键失败」
-    （实测连续15次/105秒才成功）的关键突破。
-    PostMessage 原理是投递 WM_KEYDOWN/UP 到目标窗口的消息队列，与前台无关，
-    所以游戏在后台、你在别的程序打字时都能触发施法。
+    ★历史勘误（勿再考古）：11-29 曾实证「后台 PostMessage 可施法」，
+    12-01 勘误（0a56935）推翻——后台投递成功但客户端不执行（键被开框/焦点
+    状态吞掉）。现仅在前台时由 press_char 调用本函数快投；后台一律静默跳过。
 
     返回 True 表示消息投递成功（≠ 游戏一定执行，真实确认仍靠 read_state 看剩余是否涨）。
     """
@@ -232,46 +194,24 @@ def post_char(ch):
         return False
 
 
-def press_char(ch, urgent=True):
-    """发键：游戏在前台用 PostMessage（快、不打扰）；在后台按 urgent 分流。
+def press_char(ch):
+    """发键：游戏在前台 → PostMessage 直投（快、不动焦点），失败 SendInput 兜底；
+    游戏在后台 → 返回 False（调用方静默跳过）。
 
-    ★2026-11-29 实测勘误（重要）：PostMessage 在游戏「后台」时投递返回成功
-    （WM 消息入队），但游戏不执行——连发5次心火仍缺失。我此前 commit 5d4d88d
-    断言「PostMessage 绕开前台锁」是错的：那次测试恰好游戏在前台。
-    正确语义：PostMessage 只在游戏已前台时可靠；后台仍需抢前台。
-
-    ★2026-11-30 删 20% 例行刷新后，调用方恒传 urgent=True（所有补挂都是紧急：
-    真缺失/快到期）。urgent 参数保留作通用接口：
-      · urgent=True：后台必须抢前台，发完还原焦点；
-      · urgent=False：后台绝不抢前台，返回 False 让上层静默跳过。
-    例外：游戏已在前台时，两种都直接发（不打扰任何人）。
-    """
-    already_fg = (user32.GetForegroundWindow() == hwnd)
-    if already_fg:
-        # 游戏在前台：直接 PostMessage，最快、不动焦点
-        if post_char(ch):
-            return True
-        # 前台投递失败：SendInput 兜底（无需抢焦点，也就无需还原）
-        ok1 = _send_vk(_VK[ch], True)
-        time.sleep(0.004)
-        ok2 = _send_vk(_VK[ch], False)
-        return bool(ok1 and ok2)
-    if not urgent:
-        # 例行刷新 + 游戏在后台：静默跳过，绝不抢焦点（这就是 urgent 的本意）
-        return False
-    # 紧急类 + 游戏在后台：必须抢前台
-    focused, prev = _focus_game()
-    if not focused:
-        return False
-    # 抢到前台后，优先 PostMessage（同一队列）；失败再 SendInput
+    ★2026-12-01 用户定案：只在游戏处于前台时才补 buff，绝不抢前台。
+    原「后台紧急抢前台（_focus_game）」路径已删——后台发键本来就不生效
+    （2026-11-29 实测勘误：PostMessage 后台投递成功但不执行），抢前台又
+    会打断用户在别的程序里的操作，两头不讨好，不如等用户回前台自动恢复。"""
+    if user32.GetForegroundWindow() != hwnd:
+        return False                  # 后台：静默跳过，绝不抢焦点
+    # 前台：PostMessage 直投最快，不动焦点
     if post_char(ch):
-        _restore_focus(prev)
         return True
+    # 前台投递失败：SendInput 兜底（游戏已在前台，无需抢焦点/还原）
     ok1 = _send_vk(_VK[ch], True)
     time.sleep(0.004)
     ok2 = _send_vk(_VK[ch], False)
-    _restore_focus(prev)
-    return ok1 and ok2
+    return bool(ok1 and ok2)
 
 class State(NamedTuple):
     """read_state 的返回结构。
@@ -289,10 +229,11 @@ class State(NamedTuple):
 
 # read_state 最近一次判定的原因（main 循环去重日志用）
 _last_reason = ['init']
-# probe 缺失 vs reader 在身的冲突起点（sid→ts；PROBE_WINS_GRACE 窗口）
-_conflict_since = {}
-# probe fresh-不健康的静默起点
-_unhealthy_since = [0.0]
+# ★2026-12-11 reader 退役清理：_conflict_since/_unhealthy_since/_last_good_probe/
+# PROBE_UNHEALTHY_DEBOUNCE/PROBE_SNAPSHOT_TTL 全部随退回逻辑删除（无消费方）。
+# 抖动源（seen=[] 判不健康）已在 buffprobe_live.normalize 修掉，
+# 此处不再对 probe_unhealthy 做防抖（那会破坏「noAPI→静默」的安全语义，
+# 是 selftest 明确要求的契约）。常量保留仅供后续参考/外部引用。
 
 
 def _probe_read():
@@ -328,22 +269,9 @@ def _state_from_probe(p):
     _trusted_v9 = (p.get('src') == 'BPState')
     dead = bool(p.get('dead')) and _trusted_v9
     mana = p.get('mana') if (_trusted_v9 and isinstance(p.get('mana'), (int, float))) else None
-    # 冲突 grace：probe 说缺失、reader 说在身且剩余充足 → 等一小段再信 probe
-    #（probe 采样与按键落地间有亚秒斜坡；真被点掉 probe 会持续报缺）
-    try:
-        mem = json.load(open(AURA, encoding='utf-8'))
-        mem_present = {a['spellId'] for a in mem.get('auras', [])}
-    except Exception:
-        mem_present = set()
-    now = time.time()
-    for sid in ORDER:
-        if sid in present:
-            _conflict_since.pop(sid, None)
-            continue
-        if sid in mem_present and _conflict_since.get(sid) is None:
-            _conflict_since[sid] = now
-        if sid in _conflict_since and now - _conflict_since[sid] < PROBE_WINS_GRACE:
-            present[sid] = True       # 宽限期内按在身处理，不抢按
+    # ★2026-12-11 reader 退役：原「probe 说缺失、reader 说在身」的冲突宽限
+    #（PROBE_WINS_GRACE + _conflict_since + aura_data.json 读取）随 reader 删除。
+    # probe 是唯一真值，说缺失就是缺失（probe 采样斜坡亚秒级，真被点掉会持续报缺）。
     missing = [sid for sid in ORDER if sid not in present]
     urgent = list(missing)
     for sid in ORDER:
@@ -357,117 +285,35 @@ def _state_from_probe(p):
                  dead, mana)
 
 
-def _state_from_memory():
-    """内存 reader → State（原有逻辑 + blind 整份置疑 + 聋 reader 静默）。
-    blind：aura 池迁移中，present/missing 都可能是旧池镜像 → 整份不可信。
-    聋：最近一次全堆扫（<300s）找到 0 条记录而 probe 曾报有 buff → 记录形状
-    漂移/失效，此时 pool_empty 不能当「真空身」去盲按（2026-11-30 04:25 实测：
-    sweep 5s 完成但 0 热点，v12 形状判据对当前客户端已失效，probe 顶上后不再依赖）。"""
-    try:
-        d = json.load(open(AURA, encoding='utf-8'))
-        if time.time() - d['ts'] > 5 or d.get('stale'):
-            _last_reason[0] = 'reader_stale'
-            return State(None, False, [], {}, False)
-        if d.get('blind'):
-            _last_reason[0] = 'reader_blind'
-            return State(None, False, [], {}, False)
-        if not d.get('auras'):
-            _sd = d.get('swept_done', 0.0)
-            if _sd and time.time() - _sd < 300.0:
-                _last_reason[0] = 'reader_deaf'
-                return State(None, False, [], {}, False)
-        present = set(d.get('present') or [a['spellId'] for a in d['auras']])
-        missing = [sid for sid in ORDER if sid not in present]
-        left = {a['spellId']: a['end_left_ms'] / 1000.0 for a in d.get('auras', [])}
-        urgent = list(missing)
-        for sid in ORDER:
-            thr = URGENT_LEFT.get(sid)
-            if thr is not None and sid not in missing and left.get(sid, 1e9) < thr:
-                urgent.append(sid)            # 快到期：掉之前续上
-        _last_reason[0] = 'reader'
-        return State(missing, len(d['auras']) == 0, urgent, left, True)
-    except Exception:
-        _last_reason[0] = 'reader_err'
-        return State(None, False, [], {}, False)
-
-
 def read_state() -> State:
-    """三层真值合一（见文件头注释）：
-    ① probe fresh+健康 → probe 赢；
-    ② probe fresh+不健康（noAPI=无光环/读图/死亡/换场景）→ 静默 UNHEALTHY_SILENCE，
-       超时仍不健康则退回 reader（防插件坏了永久哑火）；
-    ③ probe 不可用（过期/无 json）→ 直接 reader。
-    两源打架（probe 缺 vs reader 在）→ PROBE_WINS_GRACE 宽限后信 probe。"""
+    """真值两层（2026-12-11 reader 退役后，见文件头注释）：
+    ① probe fresh+健康 → probe 真值；
+    ② probe fresh 但不健康（noAPI=无光环/读图/死亡/换场景）→ 静默；
+    ③ probe 不可用（过期/无 json）→ 静默。
+    不再退回内存 reader：aura_reader_v12 判据失效熔断实证（12-11 全天零供数），
+    probe 坏了就静默（fail-safe），宁漏补不误按。"""
     p = _probe_read()
     if p is not None and p.get('fresh') and p.get('healthy'):
-        _unhealthy_since[0] = 0.0
+        _last_reason[0] = 'probe'
         return _state_from_probe(p)
     if p is not None and p.get('fresh'):
-        # fresh 但不健康：当下无光环/读图/死亡/换场景——先静默
-        now = time.time()
-        if not _unhealthy_since[0]:
-            _unhealthy_since[0] = now
-        if now - _unhealthy_since[0] < UNHEALTHY_SILENCE:
-            _last_reason[0] = 'probe_unhealthy'
-            return State(None, False, [], {}, False)
-        # 持续不健康 → 插件可能坏了，退回 reader（breakers 兑底）
-    _unhealthy_since[0] = 0.0
-    return _state_from_memory()
+        # fresh 但不健康：当下无光环/读图/死亡/换场景——静默
+        _last_reason[0] = 'probe_unhealthy'
+    else:
+        _last_reason[0] = 'probe_unavailable'
+    return State(None, False, [], {}, False)
 
-# ══ 死亡门禁（2026-11-30，接手待办「死亡/蓝量门禁」落地）══════════
+# ══ 死亡门禁（2026-11-30 立项 → 2026-12-11 色格退役换源）══════════
 # 考古定案：UnitHealth/UnitIsDead 经 flash_tap 直调双双 stage=0x20（触发即
 # 抛错，argmode=3 假 TString 通道从未活体验证过、RunScript 又被门2封禁）
-# → API 直调路死。唯一活路 = 色块网格：死亡 ⇔ HP 格=0（死亡时
-# UnitHealth('player')=0，网格明文透传，9a5989d 锚劫持修复后可靠）。
-# fail-open 语义（重要，勿误读）：读不到（CAL_MISSING/游戏后台）≠死亡，
-# 是「宁误补不漏补」——漏补 buff 代价低于误判死亡永不补；死亡期的按键
-# 风暴由既有 4 道护栏（退避/震荡熔断/地图门禁/未确认风暴熔断）兑底。
-# 蓝量门禁：网格无蓝格、API 直调不可行 → 暂缺数据源，挂起（见交接）。
-_DEAD_TTL = 10.0      # 死亡判定缓存秒（死亡态不会瞬时消失）
-_ALIVE_TTL = 5.0      # 存活判定缓存秒（防子进程每按键都拉起）
-
-def grid_dead_check(cache):
-    """死亡判据（色块网格）：hp==0 → True；明确活 → False；读不到 → None。
-
-    数据源 = 子进程 `pixelbridge.py once`（截屏→CAL 多候选→格解码），
-    与 unlocker.read_combat 同款通道（CONTRACT §0 铁律范围：纯截屏零内存）。
-    cache: main 局部 dict，死亡/存活双 TTL 缓存（子进程 ~0.3-1s，不能每轮拉）。
-    """
-    now = time.time()
-    if now < cache.get('until', 0):
-        return True
-    if cache.get('alive_until', 0) > now:
-        return False
-    try:
-        here = os.path.dirname(os.path.abspath(__file__))
-        r = subprocess.run(
-            [sys.executable, os.path.join(here, '..', 'pixelbridge.py'), 'once'],
-            capture_output=True, text=True, timeout=20,
-            encoding='utf-8', errors='replace',
-            cwd=os.path.join(here, '..'))
-        line = [l for l in (r.stdout or '').splitlines() if l.startswith('{')]
-        if not line:
-            return None
-        vals = (json.loads(line[-1]) or {}).get('values')
-        hp = vals.get('hp') if isinstance(vals, dict) else None
-        # ★2026-11-30 增量 48：蓝量门禁数据源（MANA 格）。/reload 前旧布局
-        # 无此格 → mana=None → 门禁 dormant（fail-open，宁误补不漏补不变）；
-        # /reload 后 MANA 格上线，低于 MANA_MIN 拒发键（蓝不够施法必败）。缓存
-        # 10s（蓝量回复慢，10s 内的读数足够门禁用）。
-        if isinstance(vals, dict):
-            m = vals.get('mana')
-            if isinstance(m, (int, float)):
-                cache['mana'] = float(m)
-                cache['mana_ts'] = now
-        if hp == 0:
-            cache['until'] = now + _DEAD_TTL
-            return True
-        if isinstance(hp, int) and hp > 0:
-            cache['alive_until'] = now + _ALIVE_TTL
-            return False
-        return None
-    except Exception:
-        return None
+# → API 直调路死。原方案=色块网格 HP 格（2026-11-30）。
+# ★2026-12-11 色格退役（档2-1）：网格被 hide 后 once 恒 CAL_MISSING（12-02 实测
+# 品红锚 0 像素），grid_dead_check 全史「网格 HP=0」拦截 0 次（💀 全是 probe 报的）、
+# MANA 格兑底 0 次。死亡/蓝量真值现役来源=BPState v9（st.dead/st.mana，已在
+# _state_from_probe 内核验版本门）——死亡时 read_state 直接返回 missing=None 静默，
+# 不再需要独立的网格死亡门禁。fail-open 语义不变：probe 不可用=静默不按键
+# （宁漏补不误按，比原网格 fail-open 更安全）。
+# 蓝量门禁：只认 BPState.mana（网格 MANA 兑底已删，历史 0 次使用）。
 
 def log(msg):
     """毫秒级时间戳（2026-11-28：秒级精度不足以定位延迟）
@@ -493,6 +339,7 @@ def main():
     # main 循环运行态（静默去重游标 / 蓝量日志节流），函数属性挂载避免全局命名空间污染
     main._last_silent = ['init']
     main._last_mana_log = 0.0
+    main._bg_logged = False   # ★2026-12-01 前台门禁去重游标：进后台/回前台各打一次
     hwnd = None
     t0w = time.time()
     while not ensure_hwnd():
@@ -515,7 +362,6 @@ def main():
     _osc = {sid: 0 for sid in ORDER}   # ★2026-11-30 震荡计数：补上后 OSCTT 秒内又缺失的次数
     map_gate_until = 0.0   # ★2026-11-30 地图门禁：≥2 同时真缺失 → 暂停发键（过地图指纹）
     map_gate_armed = True  # 门禁一次性武装：用掉后须等全员在身才重新武装（防门禁死循环）
-    _dead_cache = {}       # 死亡门禁缓存（grid_dead_check 传参，见上方 _DEAD_TTL）
     last_target = None      # 公平轮转游标：上次尝试的键（修 2026-11-28 饿死 bug）
     while time.time() - t0 < dur:
         st = read_state()                 # 具名结构：改字段不再怕解包错位
@@ -525,17 +371,14 @@ def main():
         if missing is None:
             empty_streak = 0
             # ★2026-11-30 静默原因去重日志：probe_unhealthy（读图/死亡/无光环）、
-            # reader_blind（池迁移）、probe_dead（v9 死亡真值）等只打一次，恢复时打一次
+            # probe_dead（v9 死亡真值）等只打一次，恢复时打一次
+            # ★2026-12-11 reader 退役：reader_* 原因分支删除（不再有 reader 数据源）
             if _last_reason[0] != main._last_silent[0]:
                 main._last_silent[0] = _last_reason[0]
                 if _last_reason[0] == 'probe_dead':
                     log('💀 probe 报死亡（BPState v9）——停手，复活自动恢复')
                 elif _last_reason[0] == 'probe_unhealthy':
-                    log(f'⏸ probe 不健康（无光环/读图/死亡？）——静默，≤{UNHEALTHY_SILENCE:.0f}s 后退回 reader')
-                elif _last_reason[0] == 'reader_blind':
-                    log('⏸ reader 盲区（aura 池迁移）——整份置疑，等 sweep 重建')
-                elif _last_reason[0] in ('reader_stale', 'reader_err'):
-                    log(f'⏸ 数据不可信（{_last_reason[0]}）——静默')
+                    log('⏸ probe 不健康（无光环/读图/死亡？）——静默')
                 else:
                     log(f'⏸ 静默（{_last_reason[0]}）')
             time.sleep(SCAN_INTERVAL)
@@ -543,17 +386,17 @@ def main():
         if main._last_silent[0]:
             log(f'▶ 恢复（数据源 {_last_reason[0]}）')
             main._last_silent[0] = ''
-        # ★2026-11-30 蓝量门禁：双数据源——①v9 BPState.mana（reload 后即有）；
-        # ②网格 MANA 格（grid_dead_check 子进程顺手带回，10s 缓存）。两者都无
-        # （v9 未激活 + /reload 前旧布局）→ dormant fail-open，绝不因无数据停摆。
+            # ★2026-12-08：数据源恢复即清 fail_streak——盲区期的未确认不算
+            #   按键失败（02:02:19 那种 4 连败接 60s 退避的误诊链从源头剪断）。
+            fail_streak = 0
+        # ★2026-11-30 蓝量门禁 ★2026-12-11 色格退役：单数据源 v9 BPState.mana
+        # （原网格 MANA 格兑底删——历史 0 次使用）。无数据 → dormant fail-open，
+        # 绝不因无数据停摆。
         _mana = st.mana
-        if _mana is None and time.time() - _dead_cache.get('mana_ts', 0) < 10:
-            _mana = _dead_cache.get('mana')
         if isinstance(_mana, (int, float)) and _mana < MANA_MIN:
             if now - main._last_mana_log > 60:
                 main._last_mana_log = now
-                _src = 'BPState' if st.mana is not None else '网格MANA格'
-                log(f'⚡ 蓝量不足（{_mana:.0f} < {MANA_MIN:.0f}，源 {_src}）——本轮不发键')
+                log(f'⚡ 蓝量不足（{_mana:.0f} < {MANA_MIN:.0f}，源 BPState）——本轮不发键')
             time.sleep(SCAN_INTERVAL)
             continue
         if pool_empty:
@@ -629,7 +472,7 @@ def main():
                     if _osc[sid] >= OSCHIT:
                         backoff_until[sid] = now + OSC_COOL
                         log(f'⚡ {KEYMAP[sid][1]} {OSCHIT} 次震荡（补上{OSCTT:.0f}s内又缺失）'
-                            f'——判 reader 失明，停 {OSC_COOL:.0f}s 等 sweep 重建')
+                            f'——停 {OSC_COOL:.0f}s 防连按循环')
                         _osc[sid] = 0
                         continue
                 else:
@@ -646,25 +489,53 @@ def main():
             log('game window lost, re-probing...')
             time.sleep(5)
             continue
+        # ★2026-12-01 前台门禁（用户定案）：只在游戏处于前台时才补 buff。
+        # 后台期间静默（进/出各打一次日志，不刷屏），绝不抢焦点；用户回前台
+        # 后下一轮自动恢复。注意：这里不计 fail_streak——不是投递失败，是主动等。
+        if user32.GetForegroundWindow() != hwnd:
+            if not main._bg_logged:
+                log('⏸ 游戏不在前台——暂停补挂（回前台自动恢复，绝不抢焦点）')
+                main._bg_logged = True
+            time.sleep(SCAN_INTERVAL)
+            continue
+        if main._bg_logged:
+            main._bg_logged = False
+            log('▶ 游戏回前台——恢复补挂')
         ch, name = KEYMAP[target]
         if not keymux.free():
             log('让路 pixelbridge（1.4s 内有发键），稍后重试')
             time.sleep(SCAN_INTERVAL)
             continue
-        # ★2026-11-30 死亡门禁：hp==0（死亡/幽灵）停补；unknown → fail-open 放行。
-        if grid_dead_check(_dead_cache):
-            log('💀 网格 HP=0（死亡/幽灵）——暂停补 buff（死亡门禁）')
-            time.sleep(SCAN_INTERVAL)
-            continue
+        # ★2026-11-30 死亡门禁 ★2026-12-11 色格退役：死亡判定随 read_state 走——
+        # probe BPState 报 dead → missing=None 静默（💀 probe 报死亡日志），此处
+        # 不再需要独立的网格 hp==0 门（全史 0 次拦截实证）。
         # ★2026-11-29 关键修复：记录按键前的剩余时间，用于「续期」类补挂的真实确认。
         # 旧确认判据是「target not in missing」——但快到期续期时它本来就在 present 里，
         # 死亡时残留记录也在 present 里 → 按键根本没生效也立即判「确认成功」。
         # 实测：神圣之灵掉到 428s 后被每 5 秒「补上」40 次，剩余时间却没涨过（僵尸记录）。
         # 新判据：续期必须看到剩余时间实际增加，才能算成功。
+        # ★2026-12-08 友善目标门（02:02:08-17 韧 5 连败实锤根因）：
+        #   神圣之灵/韧/暗影防护是单体友善 buff——当前目标是友方时施法落在
+        #   目标身上（或被「已有更强法术」拒绝），自己的 buff 永远补不上 →
+        #   连败 → 60s 长退避误诊 → 用户裸奔 2.5min（02:01:55→02:04:26 实锤）。
+        #   frd 来自 BPState v12（'0'=敌对 '1'=友善）。友善 → 本轮跳过（短退避），
+        #   不计 fail_streak（主动等，非投递失败）；目标清空/切敌后自动恢复。
+        #   ★2026-12-11 修复（实锤 tools/_prod_logs/keeper.log 00:36:25→00:39:16）：
+        #   心灵之火 T0→T2 全链路 170s，中间 ~15 连「frd=1 跳过」——心火是纯自身
+        #   buff，目标友善与否根本不影响落点，受门纯属白等（用户体感「不补buff」）。
+        #   门只用于会落在目标身上的神圣之灵/韧/暗影防护（_FRD_GATE）。
+        _p = _probe_read()
+        if target in _FRD_GATE and _p and _p.get('frd') == '1':
+            log(f'⏭ {name}：当前目标友善（frd=1），单体 buff 会落到目标身上——本轮跳过')
+            backoff_until[target] = time.time() + 5.0
+            last_target = target
+            time.sleep(GCD)
+            continue
         _left_before = left_sec.get(target)   # None=真缺失（不在 present）
         _t_press = time.perf_counter()
-        # 删 20% 例行刷新后，missing 全为真缺失/快到期 → 一律紧急（后台会抢前台）。
-        sent = press_char(ch, urgent=True)
+        # ★2026-12-01 用户定案：只在游戏前台时才补。press_char 后台返回 False，
+        # 主循环走下方「投递失败」退避路径（回前台后下一轮自动补上）。
+        sent = press_char(ch)
         _press_ms = (time.perf_counter() - _t_press) * 1000
         if target in _trace:
             log(f'[T1] {name} 发键完成 {_press_ms:.0f}ms'
@@ -746,9 +617,21 @@ def main():
             # 与 d8cd620 的震荡熔断互补：那条治「成功后又缺」，这条治「从未成功」）。
             # 连续 4 次起改 60s 长退避，盖过 reader sweep 盲区（~45s）；单键退避，其余键照常。
             if fail_streak >= 4:
-                wait = 60.0
-                if fail_streak == 4:
-                    log(f'⚡ {name} 连续{fail_streak}次未确认——疑似读图/僵直，改 60s 长退避等 sweep 重建')
+                # ★2026-12-08 误诊修复：60s 长退避的前提是「读图盲区/sweep 重建」，
+                #   但 probe 健康时该前提不成立（02:02:19 实锤：把「按键没生效」
+                #   误诊成「读回像死值」，probe 02:02:38/02:03:21 两次自证复活，
+                #   用户裸奔 2.5min）。probe fresh+健康 → 维持 ≤8s 短退避；
+                #   仅数据源真不可用时才 60s。
+                _pbk = _probe_read()
+                if _pbk and _pbk.get('fresh') and _pbk.get('healthy'):
+                    wait = min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)
+                    if fail_streak == 4:
+                        log(f'⚡ {name} 连续{fail_streak}次未确认——probe 健康非读图盲区，'
+                            f'维持 ≤{wait:.0f}s 短退避（不再 60s）')
+                else:
+                    wait = 60.0
+                    if fail_streak == 4:
+                        log(f'⚡ {name} 连续{fail_streak}次未确认——疑似读图/僵直，改 60s 长退避等 sweep 重建')
             else:
                 wait = min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)
             backoff_until[target] = time.time() + wait

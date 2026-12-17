@@ -1,0 +1,30 @@
+[rotator] 状态驱动待命（读到谁就绪翻到谁那页；优先级 瘟疫>拥抱>灭>震爆>星辰，全冷却兜底鞭子页；R 用户自按；急停=新建 D:\tdsh\wow\tools\auto_rotator.stop）
+[flip 07:05:10] → 页2·瘟疫（瘟疫 可放 left=0 ts龄=0s combat=True）
+[flip 07:05:14] → 页3·拥抱（拥抱 可放 left=0 ts龄=0s combat=True）
+[flip 07:05:15] → 页4·震爆（震爆 帧纠正）
+[flip 07:05:18] → 页6·鞭子（鞭子 可放 left=兜底 ts龄=0s combat=True）
+[flip 07:05:24] → 页4·震爆（震爆 可放 left=0 ts龄=0s combat=True）
+[flip 07:05:27] → 页1·灭（灭 可放 left=0 ts龄=0s combat=True）
+[flip 07:05:28] → 页2·瘟疫（瘟疫 可放 left=0 ts龄=0s combat=True）
+[flip 07:05:29] → 页3·拥抱（拥抱 帧纠正）
+[flip 07:05:30] → 页2·瘟疫（瘟疫 可放 left=0 ts龄=0s combat=True）
+[flip 07:05:30] → 页3·拥抱（拥抱 帧纠正）
+[flip 07:05:31] → 页2·瘟疫（瘟疫 可放 left=0 ts龄=0s combat=True）
+[flip 07:05:32] → 页3·拥抱（拥抱 帧纠正）
+[flip 07:05:33] → 页2·瘟疫（瘟疫 可放 left=0 ts龄=0s combat=True）
+[flip 07:05:33] → 页3·拥抱（拥抱 帧纠正）
+[flip 07:06:10] → 页2·瘟疫（瘟疫 可放 left=0 ts龄=0s combat=True）
+[flip 07:06:11] → 页4·震爆（震爆 可放 left=0 ts龄=0s combat=True）
+[flip 07:06:14] → 页6·鞭子（鞭子 可放 left=兜底 ts龄=0s combat=True）
+[flip 07:06:19] → 页4·震爆（震爆 可放 left=0 ts龄=0s combat=True）
+[flip 07:06:21] → 页6·鞭子（鞭子 可放 left=兜底 ts龄=0s combat=True）
+[flip 07:06:26] → 页2·瘟疫（瘟疫 可放 left=0 ts龄=0s combat=True）
+[flip 07:06:26] → 页3·拥抱（拥抱 帧纠正）
+[flip 07:06:27] → 页2·瘟疫（瘟疫 可放 left=0 ts龄=0s combat=True）
+[flip 07:06:27] → 页3·拥抱（拥抱 帧纠正）
+[flip 07:06:28] → 页2·瘟疫（瘟疫 可放 left=0 ts龄=0s combat=True）
+[flip 07:06:29] → 页3·拥抱（拥抱 帧纠正）
+[flip 07:06:30] → 页2·瘟疫（瘟疫 可放 left=0 ts龄=0s combat=True）
+[flip 07:06:30] → 页3·拥抱（拥抱 帧纠正）
+[flip 07:06:31] → 页2·瘟疫（瘟疫 可放 left=0 ts龄=0s combat=True）
+[flip 07:06:31] → 页3·拥抱（拥抱 帧纠正）

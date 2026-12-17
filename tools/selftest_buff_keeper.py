@@ -140,20 +140,27 @@ ok('wait = 300' not in src, '无「连续6次→停300秒」的整体熔断')
 ok(src.count('backoff_until[target] = time.time() + wait') >= 2, '失败只退避单个键，不冻结全部')
 ok('ALL_KEYS_STOP' not in src and 'for s in ORDER:\n                    backoff_until[s]' not in src,
    '不把退避施加到所有键')
-ok('min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)' in src, '退避快重试：0.3s起、封顶8s（游戏不在前台时快速重抢前台）')
+ok('min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)' in src, '退避快重试：0.3s起、封顶8s（前台投递失败时快速重试）')
 # ★2026-11-30：确认窗 0.8→1.2s。体检 §2.3 实证 0.8s 漏判真落地
 # （07:12:00 心火真落地却判未确认、连打 21 次）。用常量而非裸字面量。
 ok('CONFIRM_TIMEOUT = 1.2' in src, '确认窗常量 CONFIRM_TIMEOUT=1.2s（0.8s 有漏判实证，见体检 §2.3）')
 ok('while time.time() - t_ok0 < 0.8' not in src, '旧 0.8s 裸字面量已移除')
 
-# ══ 5f. urgent 参数保留为通用接口（2026-11-30 删 20% 例行刷新后，调用方恒传 True）══
-print('\n[5f] urgent 语义（API 完整性保留，当前调用方恒传 True）')
+# ══ 5f. 只在游戏前台才补（2026-12-01 用户定案）══
+print('\n[5f] 前台门禁（只在游戏前台时补 buff，绝不抢前台）')
 _pc = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == 'press_char')
 _urgent_refs = [n for n in ast.walk(_pc) if isinstance(n, ast.Name) and n.id == 'urgent']
-ok(len(_urgent_refs) > 0, f'press_char 函数体引用 urgent（AST 实测 {len(_urgent_refs)} 处；曾为 0=死参数）')
-ok('if not urgent' in src, '非紧急键在后台直接返回 False（不抢前台，接口保留）')
-ok('sent = press_char(ch, urgent=True)' in src,
-   '删 20% 后调用方恒传 urgent=True（所有补挂都是真缺失/快到期，紧急）')
+ok(len(_urgent_refs) == 0, f'press_char 已无 urgent 参数/引用（AST 实测 {len(_urgent_refs)} 处）')
+ok('if not urgent' not in src, '旧 urgent 分流已删')
+ok('sent = press_char(ch)' in src, '调用点不传 urgent（前台门禁唯一口径）')
+ok('press_char(ch, urgent' not in src, '全项目无任何 urgent= 调用点（后台不再抢前台）')
+_funcnames = {n.name for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
+ok(not ({'_focus_game', '_restore_focus'} & _funcnames),
+   f'抢前台函数已整体删除（AST 函数表 {len(_funcnames)} 个，无 _focus_game/_restore_focus）')
+ok('SetForegroundWindow' not in src and 'AttachThreadInput' not in src,
+   '无 SetForegroundWindow/AttachThreadInput（绝不抢焦点）')
+ok('main._bg_logged' in src and '游戏不在前台——暂停补挂' in src,
+   '主循环前台门禁 + 进后台/回前台各打一次日志（episode 去重）')
 ok('SKIP_RETRY' not in src, '例行刷新后台跳过已删（SKIP_RETRY 不再存在）')
 
 # ══ 5g. 确认判据统一（删 20% 后只剩真缺失/续期两条路径，同一确认窗同一判据）══
@@ -168,9 +175,7 @@ ok(src.count('while time.time() - t_ok0 < CONFIRM_TIMEOUT') == 1, '确认窗统�
 print('\n[5i] 暗影防护接入')
 _apos = chr(39)                                    # 键位是单引号，避免引号嵌套地狱
 ok(('976: ("' + _apos) in src, 'KEYMAP 含暗影防护（键=单引号）')
-_rsrc = open(os.path.join(HERE, 'aura_reader_v12.py'), encoding='utf-8').read()
-ok('976: ' in _rsrc and '暗影防护' in _rsrc,
-   'reader CASTER 表含 976（实弹探针：dur=600s，三记录同款分布）')
+# ★2026-12-11 reader 退役：原「reader CASTER 表含 976」断言随 aura_reader_v12 移档删除
 for _coll in ('ORDER', 'BUFF_DUR'):
     _v = consts.get(_coll)
     ok(_v is not None and 976 in _v, f'{_coll} 含 976')
@@ -183,19 +188,23 @@ print('\n[5h] 地图门禁 + 未确认风暴熔断')
 ok('map_gate_until' in src and '疑似过地图' in src, '地图门禁：≥2 同时真缺失 → 10s 不发键等复核/sweep')
 ok('map_gate_armed' in src, '门禁一次性武装（防「到期仍缺→再门禁」死循环）')
 ok('if fail_streak >= 4:' in src and 'wait = 60.0' in src, '未确认风暴熔断：连续4次→60s（治从未确认成功的空按风暴）')
-ok(src.count('wait = min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)') == 2, '短退避公式仅保留两处（投递失败+未确认前3次）')
+# ★2026-12-08 误诊修复：probe 健康（fresh+healthy）时非读图盲区，60s 长退避
+#   前提不成立 → 分支回退 ≤8s 短退避（02:02:19 韧误诊实锤：probe 两次自证
+#   复活，真因是友善目标吃走韧，用户裸奔 2.5min）。公式出现 3 处：投递失败、
+#   未确认前 3 次、熔断分支的 probe 健康回退。
+ok(src.count('wait = min(0.3 * (2 ** (min(fail_streak, 6) - 1)), 8)') == 3,
+   '短退避公式三处（投递失败+未确认前3次+熔断分支 probe 健康回退）')
+ok('probe 健康非读图盲区' in src, '熔断分支 probe 健康回退分支在（不再无条件 60s）')
 
 # ══ 5e. PostMessage 发键通道（2026-11-29 后台补挂突破）══
 print('\n[5e] PostMessage 发键')
 ok('def post_char' in src, '有 post_char（PostMessage 通道）')
 ok('PostMessageW' in src, '用 PostMessageW 直接投递按键')
 ok('user32.PostMessageW.argtypes' in src, 'PostMessageW 声明 argtypes（防 HWND 截断）')
-# ★2026-11-29 修正：PostMessage 后台无效（实测连发5次心火不涨），
-#   所以 press_char 必须「后台先抢前台」——already_fg 判定必须存在
-ok('already_fg' in src and 'GetForegroundWindow() == hwnd' in src,
-   'press_char 先判是否已前台（后台必须抢，PostMessage 后台不生效）')
-ok('for _ in range(30)' in src and 'return False, fg' in src,
-   '_focus_game 轮询确认前台切换（不盲信 SetForegroundWindow 返回值）')
+# ★2026-11-29 修正：PostMessage 后台无效（实测连发5次心火不涨）。
+# ★2026-12-01 用户定案：既然如此，后台一律不发（不抢前台），只在已前台时投递。
+ok('GetForegroundWindow() != hwnd' in src,
+   'press_char 后台直接返回 False（只在已前台时发键）')
 ok('_WM_KEYDOWN' in src and '_WM_KEYUP' in src, 'WM_KEYDOWN/UP 常量')
 
 # ══ 5h. 风暴熔断（2026-11-30：00:08-00:25 心火 32 次连补——「确认补上」→1.6s 后
@@ -207,116 +216,73 @@ _osc_v = {k: v for k, v in consts.items() if k in ('OSCTT', 'OSCHIT', 'OSC_COOL'
 ok(_osc_v.get('OSCTT', 0) >= 5, f'OSCTT={_osc_v.get("OSCTT")} ≥5s（太短会把正常补挂误判为震荡）')
 ok(_osc_v.get('OSC_COOL', 0) >= 90, f'OSC_COOL={_osc_v.get("OSC_COOL")} ≥90s（sweep 全堆扫约 90s，熔断必须盖过一轮）')
 ok('_osc[sid] = _osc.get(sid, 0) + 1' in src, '真缺失分支有震荡计数')
-ok('判 reader 失明' in src and 'OSC_COOL:.0f}s 等 sweep 重建' in src, '熔断有日志（可事后审计风暴）')
+ok('次震荡' in src and 'OSC_COOL:.0f}s 防连按循环' in src, '熔断有日志（可事后审计风暴）')
 ok('_osc = {sid: 0 for sid in ORDER}' in src, '震荡计数器初始化')
 
 # ══ 6. stdout 编码模板 ══
 print('\n[6] 子进程 stdout 编码')
 ok('reconfigure(encoding' in src, 'buff_keeper 有 stdout utf-8 reconfigure（GBK 崩溃坑）')
-_rsrc = open(os.path.join(HERE, 'aura_reader_v12.py'), encoding='utf-8').read()
-ok('reconfigure(encoding' in _rsrc, 'reader 也有（体检 §2.7：sweep/reopen 中文日志乱码）')
+# ★2026-12-11 reader 退役：reader/aura_reader 源码断言随移档删除
 
 # ══ 7. 日志轮转 + pid 文件 + auto_recover 看护（2026-11-30，体检 §2.7/§2.8）══
 print('\n[7] 日志轮转/看门狗')
-ok('_RLOG_MAX' in _rsrc and 'os.replace(RLOG, RLOG' in _rsrc, 'reader 诊断日志 4MB 轮转（beat 是体量大头，只进旋转文件）')
 ok("os.replace(LOG, LOG + '.1')" in src, 'keeper log() 4MB 轮转')
-ok('reader.pid' in _rsrc, 'reader 写 pid 文件（auto_recover 看护用，免 cmdline 解析）')
 ok('keeper.pid' in src, 'keeper 写 pid 文件')
 _acsrc = open(os.path.join(HERE, 'auto_recover.py'), encoding='utf-8').read()
-ok('_ensure_helpers' in _acsrc and 'reader.pid' in _acsrc, 'auto_recover 看护 reader/keeper（补盲区）')
+ok('_ensure_helpers' in _acsrc and 'keeper.pid' in _acsrc, 'auto_recover 看护 keeper/probe（reader 已退役）')
 ok('CreateToolhelp32Snapshot' in _acsrc, 'auto_recover ctypes 枚举进程（废 powershell 30s 一发）')
 ok('_alive' in _acsrc, 'pid 活性检查带进程名校验（防 pid 复用误判）')
 
-# ══ 8. reader sweep 节能改造（2026-11-30：实测 99% 单核 → 目标 <15%）══
-print('\n[8] reader sweep 节能')
-ok('SWEEP_KEEPALIVE = 600.0' in _rsrc, '周期保鲜 600s（原 90s 背靠背死循环）')
-ok('time.sleep(2)' in _rsrc, 'worker 2s 轮询 need（按需延迟 ≤45s→≤2s）')
-ok('time.sleep(SWEEP_EVERY / 2)' not in _rsrc, '旧背靠背 sleep 已删')
-ok("last_done = sweep_out['done']" in _rsrc, '保鲜锄点=扫完时刻（首轮 last_done=0 立即首扫）')
+# ══ 8.（reader sweep 节能断言已随 aura_reader_v12 退役，2026-12-11）══
 ac = open(os.path.join(HERE, 'auto_recover.py'), encoding='utf-8').read() if os.path.exists(os.path.join(HERE, 'auto_recover.py')) else ''
 ok('reconfigure(encoding' in ac, 'auto_recover 也有（同款坑曾二次踩）')
 
-# ══ 5j. 死亡门禁（2026-11-30：UnitHealth/UnitIsDead 直调双双拒外，
-#        唯一活路=色块网格 hp==0；fail-open 语义见 grid_dead_check docstring）══
-print('\n[5j] 死亡门禁（网格 hp==0 才拦，unknown fail-open）')
-ok('def grid_dead_check' in src, '有 grid_dead_check（色块死亡判据，子进程 pixelbridge once）')
-_gdc = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == 'grid_dead_check')
-_nones = [n for n in ast.walk(_gdc) if isinstance(n, ast.Return) and
-          (n.value is None or (isinstance(n.value, ast.Constant) and n.value.value is None))]
-ok(len(_nones) >= 2, f'grid_dead_check 内 return None ≥2 处（实测 {len(_nones)}；读不到/异常均放行）')
-ok('hp == 0' in src, '死亡判据精确为 hp == 0（非 <=0/模糊）')
-ok('timeout=20' in src, '子进程调用带 timeout=20（防挂死拖垮 50ms 主环）')
-_mainf = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == 'main')
-_mainsrc = ast.get_source_segment(src, _mainf) or ''
-_ok_at = _mainsrc.find('grid_dead_check(_dead_cache)')
-_press_at = _mainsrc.find('press_char(ch')
-ok(0 < _ok_at < _press_at, f'门禁调用在按键之前（{_ok_at} < {_press_at}）')
-ok('_dead_cache = {}' in _mainsrc, 'main 局部缓存 dict（死亡 10s/存活 5s 双 TTL）')
-ok("os.path.join(here, '..', 'pixelbridge.py')" in src, '子进程路径指向仓库根 pixelbridge.py')
+# ══ 5j. 死亡门禁（2026-12-11 色格退役：死亡判定=BPState dead → read_state 静默；
+#        原网格 grid_dead_check 全史 0 次拦截，已删）══
+print('\n[5j] 死亡门禁（BPState dead 真值，网格已退）')
+ok('def grid_dead_check' not in src, 'grid_dead_check 已删（色格退役）')
+ok("'probe_dead'" in src, 'probe 报死亡 → 静默分支在（BPState v9 死亡真值）')
+ok('_trusted_v9' in src, '死亡/蓝量有 BPState 版本门（BuffProbeDB 脏数据不采纳）')
 
-# ══ 9. 三层真值：BuffProbe 优先 + 冲突静默 + blind 整份置疑（2026-11-30 定案）══
-print('\n[9] 三层真值合并（probe 赢 / 冲突静默 / blind 置疑）')
+# ══ 9. 真值两层：BuffProbe 唯一真值 + 不可用静默（2026-12-11 reader 退役后）══
+print('\n[9] 真值两层（probe 唯一 / 不可用静默，不再退回 reader）')
 import buff_keeper as BK
 import tempfile
 
 _tdir = tempfile.mkdtemp(prefix='bk_selftest_')
 _probe_path = os.path.join(_tdir, 'probe.json')
-_aura_path = os.path.join(_tdir, 'aura.json')
-_BK_PROBE, _BK_AURA = BK.PROBE, BK.AURA
-BK.PROBE, BK.AURA = _probe_path, _aura_path
+_BK_PROBE = BK.PROBE
+BK.PROBE = _probe_path
 
 def _write_probe(d):
     json.dump(d, open(_probe_path, 'w', encoding='utf-8'), ensure_ascii=False)
 
-def _write_aura(d):
-    json.dump(d, open(_aura_path, 'w', encoding='utf-8'), ensure_ascii=False)
-
 _now = time.time()
-# ① probe 健康 → probe 赢：reader 说在身，probe 说缺 → 缺失（真被点掉）
+# ① probe 健康 → probe 真值（缺=缺失，无宽限——reader 冲突宽限已随退役删除）
 _write_probe({'wall_ts': _now, 'fresh': True, 'healthy': True, 'err': '',
               'seen': ['真言术：韧', '神圣之灵'], 'fire': 0.0, 'spirit': 1400.0,
               'fort': 1300.0, 'shadow': 0.0, 'mana': None, 'dead': None})  # v8 语义:shadow 恒数值
-_write_aura({'ts': _now, 'stale': False, 'auras': [
-    {'spellId': 8914, 'end_left_ms': 500000}, {'spellId': 2791, 'end_left_ms': 1400000}],
-    'present': [8914, 2791]})
-BK._conflict_since.clear()
-BK._conflict_since[8914] = _now - BK.PROBE_WINS_GRACE - 1   # 宽限已过
 st = BK.read_state()
-ok(st.missing == [8914, 976], f'probe 健康时赢：missing={st.missing}（心火真缺+shadow经seen缺）')
-ok(8914 not in BK._conflict_since or time.time() - BK._conflict_since.get(8914, 0) >= BK.PROBE_WINS_GRACE,
-   '宽限已过的冲突不再放行')
+ok(st.missing == [8914, 976], f'probe 健康即真值：missing={st.missing}（心火真缺+shadow经seen缺）')
 
-# ② 冲突宽限：probe 刚报缺（宽限期内）→ 按在身处理，不抢按
-BK._conflict_since.clear()
-BK._conflict_since[8914] = time.time()      # 刚开始冲突
-st = BK.read_state()
-ok(8914 not in (st.missing or []), f'宽限期内按在身处理（missing={st.missing}）')
-
-# ③ probe fresh 但不健康（noAPI=无光环/读图/死亡）→ 静默
+# ② probe fresh 但不健康（noAPI=无光环/读图/死亡）→ 静默
 _write_probe({'wall_ts': _now, 'fresh': True, 'healthy': False, 'err': 'noAPI',
               'seen': [], 'fire': 0.0, 'spirit': 0.0, 'fort': 0.0, 'shadow': None,
               'mana': None, 'dead': None})
-BK._unhealthy_since[0] = time.time()
 st = BK.read_state()
 ok(st.missing is None and BK._last_reason[0] == 'probe_unhealthy',
    f'probe 不健康 → 静默（reason={BK._last_reason[0]}）')
 
-# ④ probe 过期 → 退回 reader
+# ③ probe 过期 → 静默（不再退回 reader）
 _write_probe({'wall_ts': _now - 99, 'fresh': True, 'healthy': True, 'err': '',
               'seen': [], 'fire': 0, 'spirit': 0, 'fort': 0, 'shadow': None})
 st = BK.read_state()
-ok(st.missing is not None and BK._last_reason[0] == 'reader', f'probe 过期 → reader（reason={BK._last_reason[0]}）')
+ok(st.missing is None and BK._last_reason[0] == 'probe_unavailable', f'probe 过期 → 静默（reason={BK._last_reason[0]}）')
 
-# ⑤ reader blind → 整份置疑静默
-_write_aura({'ts': _now, 'stale': False, 'blind': True, 'auras': [], 'present': []})
-st = BK.read_state()
-ok(st.missing is None and BK._last_reason[0] == 'reader_blind', 'reader blind → 整份置疑静默')
-
-# ⑥ BuffProbeDB.dead 脏数据永不采用：probe 带 dead=True 但 src 无版本门 → 不置 dead
+# ④ BuffProbeDB.dead 脏数据永不采用：probe 带 dead=True 但 src 无版本门 → 不置 dead
 _write_probe({'wall_ts': _now, 'fresh': True, 'healthy': True, 'err': '',
               'seen': ['心灵之火'], 'fire': 500.0, 'spirit': 0.0, 'fort': 0.0,
               'shadow': None, 'mana': None, 'dead': True})
-BK._conflict_since.clear()
 st = BK.read_state()
 ok(st.dead is False and st.missing is not None, f'无版本门的 dead=True 不生效（dead={st.dead}）')
 
@@ -330,44 +296,30 @@ ok(parse_bpstate('v8|x') is None and parse_bpstate(None) is None
 
 # ⑧ 蓝量门禁：State.mana 低于 MANA_MIN 时主环不发键（源静态检查）
 ok('MANA_MIN = ' in src and 'isinstance(_mana, (int, float)) and _mana < MANA_MIN' in src,
-   '蓝量门禁在按键路径前（双数据源，None=dormant fail-open）')
+   '蓝量门禁在按键路径前（BPState 单源，None=dormant fail-open）')
 
 # ⑨ pbread stride 定案：NODE_STRIDE=56，不再有裸 48 步长
 _psrc = open(os.path.join(HERE, 'pbread.py'), encoding='utf-8').read()
 ok('NODE_STRIDE = 56' in _psrc, 'pbread NODE_STRIDE=56（pid 39988 双表实证，48 会系统性漏读）')
 ok('i * 48' not in _psrc, '旧裸 48 步长已清（PBRNextSpellID 曾因此读不到）')
 
-# ⑩ reader 盲区/复核梯（源静态检查）
-ok('for rng in (16, 64, 192)' in _rsrc, '复核梯 ±16→±64→±192MB（缺失事件低频，最坏~3s）')
-ok("'blind': bool(blind_start[0])" in _rsrc, 'reader 写 blind 旗标（keeper 整份置疑）')
-ok('sweep_out[\'done\'] > blind_start[0]' in _rsrc, 'blind 清除=sweep 重建完成后首轮')
-ok('BLIND_FALLBACK = 180.0' in _rsrc, 'blind 180s 兕底（防 sweep 异常永久哑火）')
-ok('regions_all(private_only=True)' in _rsrc, 'sweep 只扫 MEM_PRIVATE（提速，不动 41cca2c CPU 妥协）')
+# ⑩（reader 盲区/复核梯断言已随 aura_reader_v12 退役，2026-12-11）
 
-# ⑪b 聋 reader 静默（2026-11-30 04:25 实测：sweep 5s/0 热点，形状判据失效；
-#     probe 掉线>120s 回退 reader 时不得拿 pool_empty 当真空身盲按）
-ok("'swept_done': sweep_out.get('done', 0.0)" in _rsrc, 'reader 写 swept_done 时间戳')
-ok("'reader_deaf'" in src and 'time.time() - _sd < 300.0' in src,
-   'keeper：最近全堆扫 0 记录 → 聋静默（不盲按）')
+# ⑪b（聋 reader 静默断言已随 reader 退役，2026-12-11）
 
-# ⑪c 蓝量门禁双数据源（2026-11-30 增量 48：v9 BPState + 网格 MANA 格）
-ok("cache['mana'] = float(m)" in src and "cache['mana_ts'] = now" in src,
-   'grid_dead_check 顺手带回 MANA 格读数（10s 缓存）')
-ok('_mana = st.mana' in src and "_dead_cache.get('mana')" in src,
-   '蓝量门禁双源回退：BPState 优先，网格 MANA 兑底')
+# ⑪c 蓝量门禁（2026-12-11 色格退役：单数据源 v9 BPState.mana，网格 MANA 兑底删）
+ok("cache['mana']" not in src and "_dead_cache" not in src, '网格 MANA 兑底已删（色格退役）')
+ok('_mana = st.mana' in src and "源 BPState" in src,
+   '蓝量门禁数据源=BPState（唯一）')
 ok("isinstance(_mana, (int, float)) and _mana < MANA_MIN" in src,
-   '蓝量门禁仅在读到数值时拦（None=dormant fail-open，/reload 前旧布局不误拦）')
-ok('("MANA", (60, 120, 60))' in open(os.path.join(HERE, '..', 'pixelbridge.py'),
-   encoding='utf-8').read(), 'pixelbridge CELLS 含 MANA 格（bg 与 Lua 侧 contract 同步）')
+   '蓝量门禁仅在读到数值时拦（None=dormant fail-open，不误拦）')
 
 # ⑪ auto_recover 看护 probe
 ok("'probe': {'pid_file': os.path.join(TOOLS, 'buffprobe.pid')" in _acsrc,
    'auto_recover 看护 buffprobe_live（同口径 pid 文件+防抖）')
 
 # 还原路径（防后续测试读到临时文件）
-BK.PROBE, BK.AURA = _BK_PROBE, _BK_AURA
-BK._conflict_since.clear()
-BK._unhealthy_since[0] = 0.0
+BK.PROBE = _BK_PROBE
 
 print(f'\n{"="*50}')
 if FAIL == 0:
