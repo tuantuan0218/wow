@@ -1,0 +1,96 @@
+{
+  "root": "D:\\sio_analysis\\runtime\\data\\files",
+  "files": 3671,
+  "bytes": 1000110931,
+  "counts": {
+    "lua_magic": 0,
+    "lua_magic_q": 0,
+    "local_function": 0,
+    "CastSpellByID": 0,
+    "CastSpellByName": 0,
+    "RunMacro": 0,
+    "output_loop_text": 18
+  },
+  "hits": {
+    "lua_magic": [],
+    "lua_magic_q": [],
+    "local_function": [],
+    "CastSpellByID": [],
+    "CastSpellByName": [],
+    "RunMacro": [],
+    "output_loop_text": [
+      {
+        "file": "2d87cb5123dfe1abe4b844ac2d2aa657d2782cc1",
+        "offset": 117878
+      },
+      {
+        "file": "2d87cb5123dfe1abe4b844ac2d2aa657d2782cc1",
+        "offset": 117901
+      },
+      {
+        "file": "45c0f69de412e5a4e1d0bd057847ff7349ceae86",
+        "offset": 117879
+      },
+      {
+        "file": "45c0f69de412e5a4e1d0bd057847ff7349ceae86",
+        "offset": 117902
+      },
+      {
+        "file": "4a0a5f275a998f7ca7950175d42df8a57b0d927e",
+        "offset": 117422
+      },
+      {
+        "file": "4a0a5f275a998f7ca7950175d42df8a57b0d927e",
+        "offset": 117445
+      },
+      {
+        "file": "8718e7869533684744919223a41987878649d800",
+        "offset": 117879
+      },
+      {
+        "file": "8718e7869533684744919223a41987878649d800",
+        "offset": 117902
+      },
+      {
+        "file": "98a2e75db07a79d7b9eb0202f56e8e92030614ba",
+        "offset": 117879
+      },
+      {
+        "file": "98a2e75db07a79d7b9eb0202f56e8e92030614ba",
+        "offset": 117902
+      },
+      {
+        "file": "c835fbbcadffeac8a376cc9081b5e2a1458cd40a",
+        "offset": 117422
+      },
+      {
+        "file": "c835fbbcadffeac8a376cc9081b5e2a1458cd40a",
+        "offset": 117445
+      },
+      {
+        "file": "cc75bfa23c0f8e3f58d2d11b502c83b437b892b0",
+        "offset": 117878
+      },
+      {
+        "file": "cc75bfa23c0f8e3f58d2d11b502c83b437b892b0",
+        "offset": 117901
+      },
+      {
+        "file": "e570f1875cbdebc739af5f56d88e406784a65ce1",
+        "offset": 117879
+      },
+      {
+        "file": "e570f1875cbdebc739af5f56d88e406784a65ce1",
+        "offset": 117902
+      },
+      {
+        "file": "f1c84e38d247a432bfeb438dd47c3ef03aa5c77c",
+        "offset": 117878
+      },
+      {
+        "file": "f1c84e38d247a432bfeb438dd47c3ef03aa5c77c",
+        "offset": 117901
+      }
+    ]
+  }
+}

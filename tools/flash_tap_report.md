@@ -88,3 +88,81 @@ python flash_tap.py <pid> disarm                    # 终态还原
 - `tools/crash_41552_analysis.md` — 41552 根因分析（§10 含 v2 结论）。
 - `tools/_flash_chatrun3.py` — /script 触发器（含打字回环自检；需健康输入管线）。
 - `tools/_exitcode_test.py` — 退出码抓取（0xC0000094 归因用）。
+
+## 8. 增量（2026-11-24 会话二）：嵌套调用被守卫证伪，e2e 首发定案
+
+**bootstrap 修复**：build_shellcode_v3 的 .threw 路径 b2af5f5 临场补丁存在槽位重叠
+（ci@[rsp+0x130] 8B 与 nCcalls@[rsp+0x132] 2B 重叠，还原时 ci 第 2~3 字节被污染）。
+已修：帧 0x138→0x148，nCcalls 独立槽 [rsp+0x140]（提取式单测验证通过）。
+
+**hotscan 批量 patch 致命**：本 boot 跑 hotscan（40 闭包/组闪 patch 0.8s×20 组），
+~2 分钟后 ERROR #134 "Invalid function pointer: <shellcode 页地址>"（Errors/
+2026-11-24_19.31.45_Error_30340.txt）。壳缓存了函数指针，周期校验器抓到非映像地址。
+→ **hotscan 废弃，单闭包 0.4s 闪修纪律保持**（多 boot 零击杀的暴露面）。
+
+**FlashTapDriver.lua addon 部署生效**：game_addons/FlashTapDriver/（OnUpdate 0.5s
+轮询五个候选：strfind/GetTime/UnitHealth/UnitCastingInfo/GetSpellCooldown，全部
+pcall 只读，/ftd 看计数）。arm 探测一次命中（strfind 0.4s 增量 1）——挂机零流量
+问题解除，触发不再依赖键盘/输入管线。
+
+**环境解封**：relaunch_game.py + _drive_login.py（Enter 盲驱，t=6s 进世界）——本
+boot 输入管线健康，登录不再依赖用户手动。
+
+**e2e 首发定案（关键证伪）**：arm ✓ → call 1006 → **stage=0xc（pre-call）退出码
+0xC0000094（div-trap）**。tap 命中合法（游戏自己调 strfind、令牌已盖），但 tap 内
+嵌套 luaD_call(CastSpellByID) 被令牌守卫拦截——**嵌套调用不继承令牌**，「pump 时代
+零击杀」的继承假设在 addon 上下文不成立。§6 备选案（mailbox 下一帧消费）同样会死
+（消费时仍是嵌套调用）。报告 §6 作废。
+
+**转向（待实证）——偷梁换柱**：不嵌套新调用。tap 内改写当前这次已盖章调用的栈帧：
+ci=[L+0x40]，ci->func 指向的栈 TValue value.gc 改为 CastSpellByID 闭包（tt 不动），
+func+0x10 写参数 TValue（1006, tt=3），ci->base=func+0x10、L->top=func+0x20，尾跳
+CastSpellByID 的 c.f（rcx=L）。precall 已过守卫，返回由引擎 poscall 正常收算。
+同构 emo「引擎边界执行」。已派 reviewer 复核（CallInfo 布局/守卫二次校验/返回值语义）。
+
+新增工具：tools/_paste_probe.py（剪贴板+Ctrl+V 输入通道探针，本 boot 未完成验证）、
+tools/_drive_login.py（Enter 盲驱登录）、tools/_addon_e2e.py（arm→call→disarm→
+连发→存活观察编排器）、tools/_flash_chatrun3.py（路径改为脚本相对）。
+
+## 9. v4 偷梁换柱（2026-11-24 会话三）：实现 + 复核定稿
+
+**设计**（替代 §8 已证伪的嵌套调用）：tap 作为被闪 patch 的 c.f 被游戏 precallC
+分发进来（令牌已盖章），改写当前 CallInfo：ci->func 槽 value.gc 换目标闭包（tt
+不动）、栈上写 arg1（number 位型）+ arg2=nil 化，直调目标 c.f（无 precall 无守
+卫），eax 原样 ret 交还 precallC，poscall 正常收算。可行性机理：CastSpellByID
+的 c.f 是包装器，经 -10003 伪索引读 ci->func 取真身（crash_41552 §6.3）——换柱
+后协议天然成立。
+
+**实现**（commit 97ece44 + 160bd58）：
+- `build_shellcode_v4`：149B，无 setjmp/luaD_call/nCcalls 接触面；arm 已切换 v4
+- stage 标记：0x20=swap 完成、0x21=c.f 已返回（done=1）；throw 不装 setjmp，
+  longjmp 回游戏 errorJmp（驱动 pcall 吸收），终态 stage=0x20/done=0
+- call 命令防御校验：目标闭包 tt==6、isC==1、nupvalues≥3（包装器 -10003 读
+  upvalue 门）、c.f 在映像内；先清 flag 再写参（防上次超时残留 flag 的间隙误
+  触发）、幂等重挂 tap c.f
+- 提取式单测 `tools/_test_shellcode_v4.py`（capstone）：字节/分支/栈平衡/数据流
+  全量校验——首跑抓到 pass_start 标签越界真 bug（je/jne 跳到代码尾部外 15B）
+- **reviewer 复核结论**：shellcode 本体无阻塞问题（编码/ABI/栈平衡/数据流/throw
+  路径全数核实），4 个非阻塞项已修
+- **固有权衡（接受）**：偷梁换柱使游戏本次 strfind 调用拿到 CastSpellByID 返回值
+  （0 results → poscall 补 nil），若该调用点消费返回值会抛单次瞬态 Lua error，
+  由游戏侧 pcall 链吸收；探针只测活跃度，无法选"返回值被丢弃"的调用点
+
+## 10. e2e 验收通过（2026-11-24 会话三，boot pid=28148）
+
+**结果：端到端全部通过——偷梁换柱方案实证成立。**
+
+| 验收项 | 结果 |
+|---|---|
+| 首发 arm→call→disarm | ✅ stage=0x21 errcode=0x0 耗时 42ms |
+| 连发 5 发（独立 arm/disarm） | ✅ **5/5** stage=0x21 errcode=0x0，窗口 42~392ms |
+| 5 分钟存活观察 | ✅ ALIVE（此前同 boot 还经历了 7 轮 arm/disarm 循环） |
+
+- **嵌套调用被守卫证伪的困境已解决**：v4 换柱调用从未触发 div-trap——包装器
+  （rva 0x6965e0）在游戏自己的已盖章上下文中干净返回，v3 的 stage=0xc 死亡
+  点不复存在
+- **插曲**：e2e 首轮 5 发全被 reviewer 建议的 nupvalues>=3 校验误挡
+  （CastSpellByID 实际 nup=2，-10003 读 upvalue[1]，nup>=1 即可，crash_41552
+  §6.2 本就实证过）——但恰验证了 arm/disarm 循环 7 轮 + 存活无恙的窗口纪律
+- **遗留观察项**：stage=0x21 只证明包装器干净返回，未证明法术真发出（服务端
+  ADDON_ACTION_FORBIDDEN 是否拦截、1006 是否有效法术，需游戏内观察施法条）

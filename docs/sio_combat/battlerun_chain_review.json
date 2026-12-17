@@ -1,0 +1,477 @@
+{
+  "pass": true,
+  "fail_count": 0,
+  "failures": [],
+  "checks": [
+    {
+      "name": "BattleRun_export@0x1001bc4b",
+      "pass": true,
+      "expected": "push ebp",
+      "found": "push ebp",
+      "source": "BattleRun_export@0x1001bc4b"
+    },
+    {
+      "name": "BattleRun_export@0x1001bc4e",
+      "pass": true,
+      "expected": "mov ecx, dword ptr [ebp + 0x10]",
+      "found": "mov ecx, dword ptr [ebp + 0x10]",
+      "source": "BattleRun_export@0x1001bc4e"
+    },
+    {
+      "name": "BattleRun_export@0x1001bc51",
+      "pass": true,
+      "expected": "call 0x1001aff0",
+      "found": "call 0x1001aff0",
+      "source": "BattleRun_export@0x1001bc51"
+    },
+    {
+      "name": "BattleRun_export@0x1001bc57",
+      "pass": true,
+      "expected": "ret 0x10",
+      "found": "ret 0x10",
+      "source": "BattleRun_export@0x1001bc57"
+    },
+    {
+      "name": "OriginalRun_export@0x1001bc3c",
+      "pass": true,
+      "expected": "push ebp",
+      "found": "push ebp",
+      "source": "OriginalRun_export@0x1001bc3c"
+    },
+    {
+      "name": "OriginalRun_export@0x1001bc3f",
+      "pass": true,
+      "expected": "mov ecx, dword ptr [ebp + 0x10]",
+      "found": "mov ecx, dword ptr [ebp + 0x10]",
+      "source": "OriginalRun_export@0x1001bc3f"
+    },
+    {
+      "name": "OriginalRun_export@0x1001bc42",
+      "pass": true,
+      "expected": "call 0x1001ae90",
+      "found": "call 0x1001ae90",
+      "source": "OriginalRun_export@0x1001bc42"
+    },
+    {
+      "name": "OriginalRun_export@0x1001bc48",
+      "pass": true,
+      "expected": "ret 0x10",
+      "found": "ret 0x10",
+      "source": "OriginalRun_export@0x1001bc48"
+    },
+    {
+      "name": "BattleRun_body@0x1001b274",
+      "pass": true,
+      "expected": "push 0x404",
+      "found": "push 0x404",
+      "source": "BattleRun_body@0x1001b274"
+    },
+    {
+      "name": "BattleRun_body@0x1001b27e",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0dc]",
+      "found": "call dword ptr [0x1003f0dc]",
+      "source": "BattleRun_body@0x1001b27e"
+    },
+    {
+      "name": "OriginalRun_body@0x1001af95",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0dc]",
+      "found": "call dword ptr [0x1003f0dc]",
+      "source": "OriginalRun_body@0x1001af95"
+    },
+    {
+      "name": "BattleRun_post@0x10018675",
+      "pass": true,
+      "expected": "call 0x10016e1f",
+      "found": "call 0x10016e1f",
+      "source": "BattleRun_post@0x10018675"
+    },
+    {
+      "name": "BattleRun_post@0x1001869f",
+      "pass": true,
+      "expected": "call 0x1001656b",
+      "found": "call 0x1001656b",
+      "source": "BattleRun_post@0x1001869f"
+    },
+    {
+      "name": "BattleRun_post@0x100186b7",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0d8]",
+      "found": "call dword ptr [0x1003f0d8]",
+      "source": "BattleRun_post@0x100186b7"
+    },
+    {
+      "name": "load_dl@0x10016e68",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0e4]",
+      "found": "call dword ptr [0x1003f0e4]",
+      "source": "load_dl@0x10016e68"
+    },
+    {
+      "name": "load_dl@0x10016e9c",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0e0]",
+      "found": "call dword ptr [0x1003f0e0]",
+      "source": "load_dl@0x10016e9c"
+    },
+    {
+      "name": "load_dl@0x10016f02",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0d0]",
+      "found": "call dword ptr [0x1003f0d0]",
+      "source": "load_dl@0x10016f02"
+    },
+    {
+      "name": "load_dl@0x10016f67",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f1c0]",
+      "found": "call dword ptr [0x1003f1c0]",
+      "source": "load_dl@0x10016f67"
+    },
+    {
+      "name": "load_dl@0x10016fa6",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0c8]",
+      "found": "call dword ptr [0x1003f0c8]",
+      "source": "load_dl@0x10016fa6"
+    },
+    {
+      "name": "initialize@0x10016593",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0c4]",
+      "found": "call dword ptr [0x1003f0c4]",
+      "source": "initialize@0x10016593"
+    },
+    {
+      "name": "initialize@0x100165bd",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f074]",
+      "found": "call dword ptr [0x1003f074]",
+      "source": "initialize@0x100165bd"
+    },
+    {
+      "name": "initialize@0x10016614",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0cc]",
+      "found": "call dword ptr [0x1003f0cc]",
+      "source": "initialize@0x10016614"
+    },
+    {
+      "name": "initialize@0x1001664e",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0d4]",
+      "found": "call dword ptr [0x1003f0d4]",
+      "source": "initialize@0x1001664e"
+    },
+    {
+      "name": "initialize@0x1001667d",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0d0]",
+      "found": "call dword ptr [0x1003f0d0]",
+      "source": "initialize@0x1001667d"
+    },
+    {
+      "name": "initialize@0x10016693",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f1c0]",
+      "found": "call dword ptr [0x1003f1c0]",
+      "source": "initialize@0x10016693"
+    },
+    {
+      "name": "initialize@0x100166b1",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0c8]",
+      "found": "call dword ptr [0x1003f0c8]",
+      "source": "initialize@0x100166b1"
+    },
+    {
+      "name": "remote_init_once_entry@0x10016478",
+      "pass": true,
+      "expected": "push 0",
+      "found": "push 0",
+      "source": "remote_init_once_entry@0x10016478"
+    },
+    {
+      "name": "remote_init_once_entry@0x1001647c",
+      "pass": true,
+      "expected": "push 0x100164a0",
+      "found": "push 0x100164a0",
+      "source": "remote_init_once_entry@0x1001647c"
+    },
+    {
+      "name": "remote_init_once_entry@0x10016486",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0c0]",
+      "found": "call dword ptr [0x1003f0c0]",
+      "source": "remote_init_once_entry@0x10016486"
+    },
+    {
+      "name": "runexe_body@0x10016dbd",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0dc]",
+      "found": "call dword ptr [0x1003f0dc]",
+      "source": "runexe_body@0x10016dbd"
+    },
+    {
+      "name": "export BattleRun",
+      "pass": true,
+      "expected": "0x1001bc4b",
+      "found": "0x1001bc4b",
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "export OriginalRun",
+      "pass": true,
+      "expected": "0x1001bc3c",
+      "found": "0x1001bc3c",
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "CreateProcessW BattleRun",
+      "pass": true,
+      "expected": "0x1001b27e",
+      "found": [
+        "0x10016dbd",
+        "0x1001af95",
+        "0x1001b27e"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "CreateProcessW OriginalRun",
+      "pass": true,
+      "expected": "0x1001af95",
+      "found": [
+        "0x10016dbd",
+        "0x1001af95",
+        "0x1001b27e"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "CreateProcessW runexe",
+      "pass": true,
+      "expected": "0x10016dbd",
+      "found": [
+        "0x10016dbd",
+        "0x1001af95",
+        "0x1001b27e"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "VirtualAllocEx",
+      "pass": true,
+      "expected": "0x10016e68",
+      "found": [
+        "0x10016e68"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "WriteProcessMemory",
+      "pass": true,
+      "expected": "0x10016e9c",
+      "found": [
+        "0x10016e9c"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "CreateRemoteThread load/init",
+      "pass": true,
+      "expected": "0x1001667d,0x10016f02",
+      "found": [
+        "0x1001667d",
+        "0x10016f02"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "ResumeThread",
+      "pass": true,
+      "expected": "0x100186b7",
+      "found": [
+        "0x100186b7",
+        "0x100214f5",
+        "0x100219a0"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "string ROOT_CMD",
+      "pass": true,
+      "expected": "0x1004debc",
+      "found": "0x1004debc",
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "string ROOT_CURRENT_VAR",
+      "pass": true,
+      "expected": "0x1004ded0",
+      "found": "0x1004ded0",
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "string SIO_NV_LAUNCH_MODE",
+      "pass": true,
+      "expected": "0x1004de7c",
+      "found": "0x1004de7c",
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "js_session_add_0x10012885@0x10012908",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f160]",
+      "found": "call dword ptr [0x1003f160]",
+      "source": "js_session_add_0x10012885@0x10012908"
+    },
+    {
+      "name": "js_session_add_0x10012885@0x10012945",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f020]",
+      "found": "call dword ptr [0x1003f020]",
+      "source": "js_session_add_0x10012885@0x10012945"
+    },
+    {
+      "name": "js_session_add_0x10012885@0x100129b1",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f024]",
+      "found": "call dword ptr [0x1003f024]",
+      "source": "js_session_add_0x10012885@0x100129b1"
+    },
+    {
+      "name": "js_session_add_0x10012885@0x100129c2",
+      "pass": true,
+      "expected": "mov edx, 0x534a5631",
+      "found": "mov edx, 0x534a5631",
+      "source": "js_session_add_0x10012885@0x100129c2"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x100119c1",
+      "pass": true,
+      "expected": "mov edx, 0x1004d13c",
+      "found": "mov edx, 0x1004d13c",
+      "source": "nativeValue_dispatcher@0x100119c1"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011b1c",
+      "pass": true,
+      "expected": "mov edx, 0x1004d19c",
+      "found": "mov edx, 0x1004d19c",
+      "source": "nativeValue_dispatcher@0x10011b1c"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011b6a",
+      "pass": true,
+      "expected": "mov edx, 0x1004d200",
+      "found": "mov edx, 0x1004d200",
+      "source": "nativeValue_dispatcher@0x10011b6a"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011c54",
+      "pass": true,
+      "expected": "mov edx, 0x1004d248",
+      "found": "mov edx, 0x1004d248",
+      "source": "nativeValue_dispatcher@0x10011c54"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011c89",
+      "pass": true,
+      "expected": "mov edx, 0x1004d250",
+      "found": "mov edx, 0x1004d250",
+      "source": "nativeValue_dispatcher@0x10011c89"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011d61",
+      "pass": true,
+      "expected": "call 0x10012c22",
+      "found": "call 0x10012c22",
+      "source": "nativeValue_dispatcher@0x10011d61"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011bc4",
+      "pass": true,
+      "expected": "call 0x10012dab",
+      "found": "call 0x10012dab",
+      "source": "nativeValue_dispatcher@0x10011bc4"
+    },
+    {
+      "name": "nativeValue_dispatcher@0x10011ac7",
+      "pass": true,
+      "expected": "call 0x1001676c",
+      "found": "call 0x1001676c",
+      "source": "nativeValue_dispatcher@0x10011ac7"
+    },
+    {
+      "name": "report marker BattleRun @0x1001BC4B",
+      "pass": true,
+      "expected": "BattleRun @0x1001BC4B",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker CreateProcessW(flags=0x404)",
+      "pass": true,
+      "expected": "CreateProcessW(flags=0x404)",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker load-dll @0x10016E1F",
+      "pass": true,
+      "expected": "load-dll @0x10016E1F",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker initialize @0x1001656B",
+      "pass": true,
+      "expected": "initialize @0x1001656B",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker 0x100186B7` 执行 `ResumeThread`",
+      "pass": true,
+      "expected": "0x100186B7` 执行 `ResumeThread`",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker OriginalRun @0x1001AE90",
+      "pass": true,
+      "expected": "OriginalRun @0x1001AE90",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker `runexe` 的 native 端是普通 `CreateProcessW`",
+      "pass": true,
+      "expected": "`runexe` 的 native 端是普通 `CreateProcessW`",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker 不能把节区存在等同于运行期已挂钩",
+      "pass": true,
+      "expected": "不能把节区存在等同于运行期已挂钩",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "core chain VAs appear in report",
+      "pass": true,
+      "expected": "all core chain VAs in report",
+      "found": [],
+      "source": "report"
+    }
+  ],
+  "summary": {
+    "checked": 63,
+    "passed": 63,
+    "failed": 0,
+    "scope": "offline static cross-check only; no injection, execution, or network"
+  }
+}

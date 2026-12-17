@@ -7,7 +7,7 @@
 --   本插件只做 SetText 透传，零机密值运算。
 
 local CW, CH, GAP = 64, 22, 4
-local ROWS = 3      -- 2026-11-19：+DOTSECS 格（9 格 = 3 行；第 3 行只有 1 格）
+local ROWS = 4      -- 2026-11-30：+MANA 格（14 格 = 4 行；第 4 行只有 1 格）
 local COLS = 4
 
 -- 调试：每个 key 只打一次错误到聊天框（外部 OCR 定位根因用）
@@ -59,10 +59,151 @@ end
 --   CCC = 该槽剩余秒 000-998；999 = 机密/不可读
 --   000000 = 无任何有内容槽位
 --   Python 逐帧采样累积成 slot→剩余秒 快照（带时间戳老化）。
--- SWDCD 编码（3 位数字）：灭(1309595) 剩余秒，999 = 不可读，-- = API 缺失。
+-- SWDCD 编码（3 位数字）：灭 剩余秒，999 = 不可读，-- = API 缺失。
+-- ★2026-12-04：ID 由 1309595 → 1309633。SlotDump v2 全槽枚举实证服务端已换 ID
+--（槽 7 = spell:1309633:暗言术：灭；旧 1309595 已不存在——GetSpellCooldown 对
+-- 不存在的 ID 恒返 ready → 000 假「可放」，比没有通道更毒）。
+-- 旧 ID 实证存档：archive/probes/PBCD_FINDINGS.md（11-19 combatlog 1309595）。
 -- TGTHASH 编码（6 位数字）：目标名哈希（byte×31 累积 mod 1e6，明文名才
 --   算得动；机密名 → "--"）。000000 = 无目标。仅日志/识别，不入控制流。
-local MUX_SWD_SPELL = 1309595    -- 灭（本服自定义 ID，v13 冻结事故主角）
+local MUX_SWD_SPELL = 1309635    -- ★2026-12-07 换代：SLOTDUMP 实证 1309633→1309635
+                                 --（旧 ID 被服务端复用→GetSpellCooldown 恒 998）
+
+-- ★2026-12-07 战斗免疫 CD：SPELL_CAST_SUCCESS 打时间戳自算（mbCastT 同款扩展）。
+--   背景：法术层 GetSpellCooldown 战斗中恒 998（机密遮罩），灭/星辰/震爆三键
+--   的战斗 CD 只有这条可靠路径。键 = CLEU spellName 明文；时长为实测值。
+local PB_CASTTS = {}             -- spellName -> last cast GetTime()
+local PB_LAST_COMBAT = nil       -- ★castts-30：最后战斗旗标墙钟（OOC 重播种尾迹门）
+_G.PBVER = "ceil-cd-2"            -- ★插桩：非 nil = 本补丁已加载
+_G.PBCASTN = 0
+_G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
+_G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）
+_G.PBCLUEVT = 0            -- ★插桩：加载即存在，0=事件从未触发
+_G.PBUSCSN = 0            -- ★插桩：同上（兜底通道）                   -- ★插桩：成功记录的施放次数
+_G.PBCASTDBG = "-"               -- ★插桩：最近一次 cast 的 id/name 可读性样本
+-- ★时长用 PBRotate/学习表权威值：震爆 cd=0（PBRotate L287：本服无真 CD，只有 GCD）
+--   → 不进自算集；灭 28.007（12-05 学习表）；星辰 30.012（12-05 实测 Δ0.012）
+local PB_CD_DUR = {
+  ["暗言术：灭"] = 18.0,   -- ★2026-12-07 用户报实值（旧 28 是 12-05 学习值，服务器已改）
+  ["星辰碎片"] = 30.0,   -- ★2026-12-07 定案：12-05 学习表权威值 30.012（用户确认实测）；
+                         --   24 是倒数中段首见值被误当时长——"CD 没走完就翻页"的根因
+  ["心灵震爆"] = 8.0,    -- ★2026-12-11 修正：5.5 是被 10793 坐骑污染的学习值（7s 间隔仍被拒实锤），
+                         --   8.0 = 11-19 PB_MB_CD 独立实测。PBRMBCD_LEARN 干净后会在线收敛
+}
+-- ★2026-12-07 真值通道（castts-21）：按钮冷却框直读（战斗中不遮罩！实测
+--   GetCooldownTimes 返回 (startTime_ms, duration_ms)。★口径定案（castts-20
+--   _pbct_watch.log 硬证据）：首返≈45.1e6=uptime 毫秒域=startTime；次返=时长
+--   （1500=GCD/24000=瘟疫/30000=星辰/5500=震爆），不是剩余！剩余必须 Lua 侧算
+--   st+du-GetTime()*1000。当年"duration, remainingTime"注释字段标反，
+--   cd_channel 旧 parse 把 duration 当 rem 均源于此，勿再相信旧注释。
+--   FindSpellActionButtons(sid) → 按钮名 → _G[name..Cooldown]。
+--   返回 rem_ms（剩余毫秒，>1500 才算真 CD；≤1500 = GCD/就绪）；不可用 → nil。
+-- ★2026-12-07 按名直读（castts-27）：castts-20 的 PBCT 探针实证
+--   _G["ActionButton7Cooldown"]:GetCooldownTimes() 返回真值（18000/5500ms）。
+--   语义：当前页 pos7 的 CD（rotator 翻到哪页，它就报谁的——正好是 R 的目标）。
+local function pb_frame_rem_by_name(fname)
+  local f = _G[fname]
+  if type(f) ~= "table" or type(f.GetCooldownTimes) ~= "function" then
+    return nil
+  end
+  local okT, st, du = pcall(f.GetCooldownTimes, f)
+  if not okT or type(st) ~= "number" or type(du) ~= "number" then
+    return nil
+  end
+  if du <= 1500 then return 0 end
+  local rem = st + du - GetTime() * 1000.0
+  if rem < 0 then rem = 0 end
+  return math.floor(rem)
+end
+
+-- ★2026-12-07 真值通道终版（castts-25）：按动作条槽位号找框架，直读其冷却框。
+--   枚举证实框架层有真值（MultiBarRightButton7 曾实测 14250→183ms 倒数）。
+--   槽位坐标（SLOTDUMP）：7=灭(动态页) 179=灭(静态兜底) 19=瘟疫 31=拥抱 43=震爆 55=星辰
+local PB_SLOT_NAME = {"ActionButton", "MultiBarBottomLeftButton",
+                      "MultiBarBottomRightButton", "MultiBarLeftButton",
+                      "MultiBarRightButton", "MultiBar5Button",
+                      "MultiBar6Button", "MultiBar7Button"}
+local function pb_frame_rem_by_slot(slotId)
+  if type(slotId) ~= "number" then return nil end
+  for _, base in ipairs(PB_SLOT_NAME) do
+    for i = 1, 12 do
+      local btn = _G[base .. i]
+      if type(btn) == "table" then
+        local act = btn.action
+        if type(act) ~= "number" then
+          local okA, a2 = pcall(function() return btn:GetAttribute("action") end)
+          if okA and type(a2) == "number" then act = a2 end
+        end
+        if act == slotId then
+          local f = _G[base .. i .. "Cooldown"]
+          if f == nil and type(btn.Cooldown) == "table" then f = btn.Cooldown end
+          if type(f) == "table" and type(f.GetCooldownTimes) == "function" then
+            local okT, st, du = pcall(f.GetCooldownTimes, f)
+            if okT and type(st) == "number" and type(du) == "number" then
+              if du <= 1500 then return 0 end
+              local rem = st + du - GetTime() * 1000.0
+              if rem < 0 then rem = 0 end
+              return math.floor(rem)
+            end
+          end
+        end
+      end
+    end
+  end
+  return nil
+end
+
+local function pb_frame_rem_ms(sid)
+  if type(sid) ~= "number" then return nil end
+  if type(C_ActionBar) ~= "table"
+      or type(C_ActionBar.FindSpellActionButtons) ~= "function" then
+    return nil
+  end
+  local okB, btns = pcall(C_ActionBar.FindSpellActionButtons, sid)
+  if not okB or type(btns) ~= "table" or #btns == 0 then return nil end
+  -- ★2026-12-07（castts-24）：返回的是按钮对象（非名字串）——
+  --   双路取冷却框：GetName()..Cooldown 拼名 / 直接取子框架
+  local btn = btns[1]
+  local f = nil
+  if type(btn) == "table" then
+    if type(btn.GetName) == "function" then
+      f = _G[tostring(btn:GetName()) .. "Cooldown"]
+    end
+    if f == nil and type(btn.Cooldown) == "table" then
+      f = btn.Cooldown
+    end
+  elseif type(btn) == "string" then
+    f = _G[btn .. "Cooldown"]
+  end
+  if f == nil or type(f.GetCooldownTimes) ~= "function" then return nil end
+  local okT, st, du = pcall(f.GetCooldownTimes, f)
+  if not okT or type(st) ~= "number" or type(du) ~= "number" then return nil end
+  if du <= 1500 then return 0 end          -- GCD/就绪
+  local nowMs = GetTime() * 1000.0
+  local rem = st + du - nowMs
+  if rem < 0 then rem = 0 end
+  return math.floor(rem)
+end
+
+local PB_FRAME_T = nil        -- ★框架枚举节流锚（2s）
+local PB_FRAME_CACHE = ""    -- ★框架枚举缓存
+
+local function pb_cast_left_str(name, sid)
+  local dur = PB_CD_DUR[name] or 0
+  -- ★castts-28：取 name/sid 两键中史新的时间戳。旧逻辑 name 键优先——
+  --   战斗中 GetSpellInfo 名字解析被机密化时只有 sid 键在更新，name 键
+  --   停留在旧时间戳 → 30s 后恒报 "000" 假就绪（07:31 战斗实证
+  --   PBSTARCD 000 + PBSTARID 不存在的病根）。
+  local ts = PB_CASTTS[name]
+  if sid ~= nil then
+    local ts2 = PB_CASTTS[sid]
+    if ts2 ~= nil and (ts == nil or ts2 > ts) then ts = ts2 end
+  end
+  if ts == nil then return nil end
+  local left = dur - (GetTime() - ts)
+  if left <= 0 then return "000" end
+  return string.format("%03d", math.floor(left + 0.999))
+end    -- 灭（12-04 SlotDump 实证换 ID；旧 1309595 已失效）
 local muxSlot = 0                -- CDMUX 游标（1-120）
 local muxOut = "000000"
 
@@ -71,7 +212,10 @@ local function pb_cd_left_sec(st, du)
   local ok, left = pcall(function()
     if type(st) == "number" and type(du) == "number" and du > 0 then
       local l = st + du - GetTime()
-      if l > 0 then return math.floor(l) end
+      if l > 0 then return math.ceil(l) end
+      -- ★2026-12-12 floor→ceil：整秒截断让「剩 0.9s」显示 000 → 消费端提前按
+      --   → 服务器拒（02:5x 实弹 244ms）。ceil 使 000 时真 CD<0.0x s，
+      --   「全冷却才放」语义严格成立（多显示 1s 可接受）。
       return 0
     end
     return 0
@@ -132,7 +276,8 @@ local function spell_rem_sec(sid)
   if not (okI and meth ~= nil) then return nil, false end
   local okR, rem = pcall(meth, dObj)
   if not okR then return nil, true end
-  local okF, f = pcall(function() return math.floor(rem) end)
+  -- star 2026-12-12 floor to ceil: remaining 0.9s showed 000, consumer cast early, server rejected. ceil makes 000 mean CD < 0.0x s.
+  local okF, f = pcall(function() return math.ceil(rem) end)
   if okF and f ~= nil then return f, false end
   return nil, true
 end
@@ -177,21 +322,103 @@ local function pb_cd_mux()
   return muxOut
 end
 
-local function pb_swd_cd()
+-- ═══ 通用法术层 CD（2026-12-04 重构：SWD/星辰/震爆 共用一份实现，R5 反重复）══
+-- 读 C_Spell.GetSpellCooldown(sid) 五字段 → 明文数字对算剩余秒 →
+-- 机密/字段异常 → cd_final_sec 内落 duration 对象回退。
+-- 返回 3 位数字字符串（"NNN" 剩余秒 / "999" 机密 / "998" 封顶）。
+-- API 缺失或 info 为 nil → 返回 noapi 标记（SWD 历史语义 "--"；星辰 "-"=未解析）。
+local function spell_cd_str(sid, noapi)
   if type(C_Spell) ~= "table"
       or type(C_Spell.GetSpellCooldown) ~= "function" then
     return "--"
   end
-  local ok, info = pcall(C_Spell.GetSpellCooldown, MUX_SWD_SPELL)
-  if not ok or info == nil then return "--" end
+  local ok, info = pcall(C_Spell.GetSpellCooldown, sid)
+  if not ok or info == nil then return noapi end
   -- info 是普通 table（探针实证 tbl）；字段可能机密 → 取数全 pcall
   local okD, du = pcall(function() return info.duration end)
   local okT, st = pcall(function() return info.startTime end)
   local sec = nil
   if okD and okT then sec = pb_cd_left_sec(st, du) end
   -- 字段机密/读不出 → cd_final_sec 内落 duration 对象回退（共用合并语义）
-  sec = cd_final_sec(sec, MUX_SWD_SPELL)
+  sec = cd_final_sec(sec, sid)
   return string.format("%03d", sec)
+end
+
+local function pb_swd_cd()
+  return spell_cd_str(MUX_SWD_SPELL, "--")
+end
+
+-- ═══ 星辰碎片 CD（键 9，2026-12-04 CD 判断问题）═══════════════════
+-- 本服无静态 ID（SlotDump v1 定案：官方 spellID 记录找不到，私服自定义），
+-- 运行期两级解析（10s 缓存）：
+--   ① 名字→ID：C_Spell.GetSpellInfo(名字).spellID，兜底 GetSpellInfo 第 7 返回值
+--   ② 兜底：枚举 1..120 动作条槽，GetActionInfo=spell 且技能名同名
+--   两级都失败 → 无 ID。
+-- 导出 _G.PBSTARCD，编码与 PBSWDCD 同款外加一态：
+--   "--"=API 缺失  "-"=未解析到技能（键位/名字都找不到）  "999"=机密  "NNN"=剩余秒
+-- 消费方 tools/cd_watch.py；三种空必须分开（同 PBSWDCD 的三态纪律）。
+local STAR_NAME = "星辰碎片"
+local starSid, starAt = nil, 0
+
+local function spell_id_by_name(name)
+  if type(C_Spell) == "table" and type(C_Spell.GetSpellInfo) == "function" then
+    local ok, info = pcall(C_Spell.GetSpellInfo, name)
+    if ok and type(info) == "table" and type(info.spellID) == "number" then
+      return info.spellID
+    end
+    if ok and type(info) == "number" then return info end
+  end
+  if type(GetSpellInfo) == "function" then
+    -- classic GetSpellInfo(name) → name,rank,icon,castTime,minRange,maxRange,spellID
+    local ok, _, _, _, _, _, sid = pcall(GetSpellInfo, name)
+    if ok and type(sid) == "number" then return sid end
+  end
+  return nil
+end
+
+local function star_sid_by_bar()
+  if type(GetActionInfo) ~= "function" then return nil end
+  -- 2026-12-04：范围 120 → 192。SLOTBARS frame 探针实证本服 MultiBar5/6/7
+  -- 映射槽位 145-180（键 5-0 = MULTIACTIONBAR6BUTTON1-6 = 槽 157-162），
+  -- 旧 1..120 枚举永远扫不到键位区。
+  for slot = 1, 192 do
+    local ok, atype, aid = pcall(GetActionInfo, slot)
+    if ok and atype == "spell" and type(aid) == "number" then
+      local nm = nil
+      if type(C_Spell) == "table" and type(C_Spell.GetSpellInfo) == "function" then
+        local okI, info = pcall(C_Spell.GetSpellInfo, aid)
+        nm = (okI and type(info) == "table") and info.name or nil
+      elseif type(GetSpellInfo) == "function" then
+        local okN, n1 = pcall(GetSpellInfo, aid)
+        nm = okN and n1 or nil
+      end
+      if nm == STAR_NAME then return aid end
+    end
+  end
+  return nil
+end
+
+local function star_resolve()
+  local now = GetTime() or 0
+  if now - starAt < 10 then return starSid end
+  starAt = now
+  starSid = spell_id_by_name(STAR_NAME) or star_sid_by_bar()
+  return starSid
+end
+
+local function pb_star_cd()
+  local sid = star_resolve()
+  if not sid then return "-" end
+  return spell_cd_str(sid, "-")
+end
+
+-- ═══ 心灵震爆 CD（键 8 → 页4 R，本服 10945）══
+-- 11-19 实测本服 cd=0（无真 CD，只看 GCD），但服务端已换过 spellID
+-- （灭 1309595→1309633 实证会热更）——活通道强于冻结假设：
+-- 本服若无 CD 恒导 000；若有 8s CD 则如实递减。消费方 cd_watch。
+local MB_SPELL = 10945
+local function pb_mb_cd()
+  return spell_cd_str(MB_SPELL, "--")
 end
 
 local function pb_tgt_hash()
@@ -488,7 +715,7 @@ local PB_SWP_IDS = { 589, 594, 970, 992, 2767, 10892, 10893, 10894 }
 local PB_DP_IDS  = { 2944, 19276, 19277, 19278, 19279, 19280 }
 local PB_VE_IDS  = { 15286, 15290 }
 local PB_MB_IDS  = { 8092, 8102, 8103, 8104, 8105, 8106,
-                     10945, 10946, 10947 }
+                     10945, 10946, 10947, 10948 }
 local PB_SWP_NAMES = { "暗言术：痛", "暗言术:痛", "Shadow Word: Pain" }
 local PB_DP_NAMES  = { "噬灵瘟疫", "Devouring Plague" }
 local PB_VE_NAMES  = { "吸血鬼拥抱", "Vampiric Embrace" }
@@ -1270,6 +1497,24 @@ local function pb_onCLU()
   if pg ~= nil and dg ~= nil and e == "SPELL_CAST_SUCCESS" then
     local okS, selfHit = pcall(function() return sg == pg end)
     if okS and selfHit then
+      -- ★2026-12-07：双键记自施法时间戳（spellId 主键=明文实证；名字辅键）
+      -- pcall 包裹：a 若机密/nil 不能打断后续 mbCastT（头部铁律，v9.9d 事故形态）
+      pcall(function() PB_CASTTS[a] = GetTime() end)
+      -- ★2026-12-07 GCD 实时：自施法即 1.5s 公共冷却（标准值；rotator 据此等
+      --   GCD 结束才翻页——页面落地时正好可按 R，不再撞 GCD 空按）
+      P.gcdUntil = GetTime() + 1.5
+      local okN, nmC = pcall(function() return tostring(b) end)
+      if okN and nmC then PB_CASTTS[nmC] = GetTime() end
+      -- ★插桩：id/name 可读性实测（别再引注释当结论）
+      pcall(function()
+        _G.PBCASTN = (_G.PBCASTN or 0) + 1
+        local idR = "throw"
+        local okA, av = pcall(function() return tostring(a) end)
+        if okA then idR = av end
+        local nmR = "throw"
+        if okN then nmR = tostring(nmC) end
+        _G.PBCASTDBG = "id=" .. idR .. ",name=" .. nmR
+      end)
       local okB, mb = pcall(function() return MB_SET[a] end)
       if okB and mb then P.mbCastT = GetTime() end
     end
@@ -1646,7 +1891,9 @@ local function pb_dot_secs()
 end
 
 local CELLS = {
-  -- 2026-11-17 用户定案：一行 7 格（与 pixelbridge.py CELLS 严格同步）。
+  -- 2026-11-30 勘误：现役 12 格 4×3 满排（slot 10-12 CDMUX/SWDCD/TGTHASH
+  -- 为 2026-11-19 Phase 3 追加；旧注释"一行 7 格"过时）。与 pixelbridge.py
+  -- CELLS 严格同步，改格位先读 CONTRACT.md §0 铁律。
   -- 退役格（CASTING/BUFFMISS/TGTDOT/SEQ 等）全部删除；
   -- 代价：读条保护失效（GCD 锁兜底）、脱战 buff 不自动补（用户知情）。
   { slot = 1,  id = "CAL",       label = "校准", bg = {255,  0,255}, cal = true },
@@ -1683,9 +1930,320 @@ local CELLS = {
   { slot = 10, id = "CDMUX",     label = "栏CD",   bg = { 30, 160, 160},
     fn = function() return pb_cd_mux() end },
   { slot = 11, id = "SWDCD",     label = "灭CD",   bg = {150, 150,  30},
-    fn = function() return pb_swd_cd() end },
+    fn = function()
+      -- ★2026-12-04：逐拍 _G 导出（挂在既有渲染 fn 里，零新增 API 调用，
+      -- 不会冻结在单次赋值——v13 冻结事故的同款失败形态已避开）。
+      -- 消费方 tools/cd_watch.py 读它监控灭的 CD；本服灭 = 1309595。
+      -- ★2026-12-07 真值导出（castts-21/23）：每技能直读 + 定向枚举（2s 节流）
+      pcall(function()
+        _G.PBRT_SWD  = tostring(pb_frame_rem_ms(MUX_SWD_SPELL) or "-")
+        _G.PBRT_STAR = tostring(pb_frame_rem_ms(starSid) or "-")
+        _G.PBRT_MB   = tostring(pb_frame_rem_ms(10945) or "-")
+        -- ★castts-25：按槽位直读五键真值（"1234"=ms；"-"=不可读；"0"=就绪/GCD）
+        local function s2(v) return v == nil and "-" or tostring(v) end
+        -- ★castts-27 修正：179=星辰（SLOTDUMP 实证，之前错钉成灭）；
+        --   灭 = ActionButton7Cooldown 按名直读（PBCT 探针实证路径）
+        _G.PBRS_SWD     = s2(pb_frame_rem_by_name("ActionButton7Cooldown"))
+        _G.PBRS_PLAGUE  = s2(pb_frame_rem_by_slot(19))
+        _G.PBRS_EMBRACE = s2(pb_frame_rem_by_slot(31))
+        _G.PBRS_MB      = s2(pb_frame_rem_by_slot(43))
+        _G.PBRS_STAR    = s2(pb_frame_rem_by_slot(55))
+        -- 诊断：FindSpellActionButtons 是否可用
+        local fb = "noapi"
+        if type(C_ActionBar) == "table"
+            and type(C_ActionBar.FindSpellActionButtons) == "function" then
+          local okB, btns = pcall(C_ActionBar.FindSpellActionButtons, 1309635)
+          fb = okB and (type(btns) == "table" and tostring(#btns) or tostring(btns)) or "throw"
+        end
+        _G.PBRTDBG = "swdbtns=" .. fb
+        -- 定向枚举：SLOTDUMP 坐标钉死（星辰=MBL7、心爆=MBR7、灭=AB7 动态页）
+        --   + 全条扫描兜底，2s 节流缓存（不逐帧扫，防 FPS 卡顿）
+        if PB_FRAME_T == nil or GetTime() - PB_FRAME_T > 1.0 then
+          PB_FRAME_T = GetTime()
+          local BASES = {"ActionButton", "MultiBarBottomLeftButton",
+                         "MultiBarBottomRightButton", "MultiBarLeftButton",
+                         "MultiBarRightButton", "MultiBar5Button",
+                         "MultiBar6Button", "MultiBar7Button"}
+          local parts = {}
+          local nowMs = GetTime() * 1000.0
+          for _, base in ipairs(BASES) do
+            for i = 1, 12 do
+              local f = _G[base .. i .. "Cooldown"]
+              if type(f) == "table" and type(f.GetCooldownTimes) == "function" then
+                local okT, st, du = pcall(f.GetCooldownTimes, f)
+                if okT and type(st) == "number" and type(du) == "number"
+                    and du > 1500 then
+                  local rem = st + du - nowMs
+                  if rem < 0 then rem = 0 end
+                  parts[#parts + 1] = string.sub(base, 1, 10) .. i .. ":"
+                                     .. math.floor(rem)
+                end
+              end
+            end
+          end
+          PB_FRAME_CACHE = table.concat(parts, "|")
+        end
+        _G.PBRT_ALL = PB_FRAME_CACHE
+      end)
+      -- ★2026-12-07 Cooldown 框架真值测试（castts-20）：按钮转圈是核心渲染的真值，
+      --   框架内部数据可能绕开法术层遮罩。GetCooldownTimes() 返回 (startTime_ms,
+      --   duration_ms)（口径定案见 :93 注释；当年标 duration,remainingTime 是错的）。
+      pcall(function()
+        local f = _G["ActionButton7Cooldown"]   -- 当前页 pos7（翻到哪页报谁）
+        if f == nil then
+          _G.PBCT = "noframe"
+        elseif f.GetCooldownTimes == nil then
+          _G.PBCT = "noapi"
+        else
+          -- ★castts-28：槽位+剩余 同串原子导出（cd_channel 真值锚用，防跨 tick
+          --   错位把 A 页的 rem 记到 B 技能头上投毒真值表）。
+          --   GetCooldownTimes 返回 (startTime, duration)（ms 域，pb_frame_rem_by_name
+          --   同款公式）；剩余必须 Lua 侧算好（st+du-GetTime()*1000）。
+          --   槽位从 ActionButton7.action 读（当前页 pos7 的动作槽号：
+          --   7=灭 19=瘟疫 31=拥抱 43=震爆 55=星辰，SLOTDUMP 实证）。
+          local btn = _G["ActionButton7"]
+          local slot = (btn and type(btn.action) == "number") and btn.action or 0
+          local st, du = f:GetCooldownTimes()
+          local rem = 0
+          if type(st) == "number" and type(du) == "number" and du > 1500 then
+            rem = st + du - GetTime() * 1000.0
+            if rem < 0 then rem = 0 end
+          end
+          _G.PBCT = "slot=" .. tostring(slot)
+            .. ";st=" .. tostring(st) .. ";dur=" .. tostring(du)
+            .. ";rem=" .. tostring(math.floor(rem))
+        end
+      end)
+      -- ★2026-12-07 槽位层重测（castts-18）：直读三键所在槽的 GetActionCooldown。
+      --   11-19 的"槽层 du=0"结论是 71139 时代的，71309 已变天（机密遮罩都在变），
+      --   必须重测。若此处吐真值 → 外推法（PB_CASTTS）整台退役，CD 走真值直读。
+      --   槽位：7=灭 6/43=震爆 55=星辰（SLOTDUMP 实证）。
+      pcall(function()
+        local function slot_cd_txt(slot)
+          if type(GetActionCooldown) ~= "function" then return "noapi" end
+          local ok, st, du = pcall(GetActionCooldown, slot)
+          if not ok then return "throw" end
+          if type(st) ~= "number" or type(du) ~= "number" then return "secret" end
+          if du <= 0 then return "rdy" end
+          local left = st + du - GetTime()
+          if left < 0 then left = 0 end
+          return string.format("%.1f", left)
+        end
+        _G.PBSLOT_SWD  = slot_cd_txt(7)    -- 灭
+        _G.PBSLOT_MB   = slot_cd_txt(6)    -- 震爆（动作条1）
+        _G.PBSLOT_STAR = slot_cd_txt(55)   -- 星辰碎片
+      end)
+      -- ★2026-12-07 OOC 重播种（castts-17）：/reload 清空 PB_CASTTS 后，
+      --   v4 会把还在跑 CD 的技能当"未知"翻引导页（按 R 落空）。
+      --   脱战时法术层是真值：CD 在跑 → 用 startTime 直接种回（GetTime 域零换算）；
+      --   ready → 删时间戳（进战斗走 v4 引导，此时引导必成功）。OOC 一拍消除全部假页。
+      -- ★castts-30 战斗尾迹 5s 门：战斗中旗标合法闪断 2s（换目标后没施法没挨打）
+      --   会让本块在战斗中执行 → else 分支把活时间戳抹掉 → 回到战斗后
+      --   pb_cast_left_str 返 nil → PBSWDCD/PBSTARCD 变 998 → rotator 当未知乱引导。
+      --   实锤：23:11:53 与 01:02 两场（倒数结束后 998 长达十几秒）。
+      --   修：进过战斗后 5s 内不重播不抹（与 cd_channel 5s 尾迹同口径）。
+      pcall(function()
+        local okC, inC = pcall(UnitAffectingCombat, "player")
+        if okC and inC then
+          PB_LAST_COMBAT = GetTime()   -- 尾迹锚：战斗中每拍刷新
+          return
+        end
+        if PB_LAST_COMBAT and GetTime() - PB_LAST_COMBAT < 5.0 then
+          return                        -- 刚脱战（或闪断）→ 缓 5s 再动账
+        end
+        local ids = { {"暗言术：灭", MUX_SWD_SPELL},
+                      {"星辰碎片", starSid},
+                      {"心灵震爆", 10945} }
+        for _, kv in ipairs(ids) do
+          local nm2, sid2 = kv[1], kv[2]
+          if type(sid2) == "number" then
+            local okI, info = pcall(C_Spell.GetSpellCooldown, sid2)
+            if okI and type(info) == "table" then
+              local okS, st = pcall(function() return info.startTime end)
+              local okD, du = pcall(function() return info.duration end)
+              if okS and okD and type(st) == "number" and type(du) == "number"
+                 and du > 0 and st > 0 then
+                -- ★2026-12-07 单位归一（castts-19）：本服 startTime 是毫秒域
+                --   （铁证：pb_gcdleft 用 st+du-GetTime()*1000；拥抱实测
+                --   start=195479 对应 GetTime≈195.5s）。PB_CASTTS 是秒域。
+                local tsSec = st
+                if st > GetTime() * 2 then tsSec = st / 1000.0 end
+                -- ★castts-29 GCD 拦截门：API 对无个人 CD 技能返的是 GCD
+                --   （st=GCD 起点，du=1.5s），旧门 `du>0` 拦不住 → 把「现在」
+                --   当施法时刻种进去，left 算成满 CD。实锤：23:11:51 灭/星辰
+                --   同时跳 '018'/'030'（当时只在施心爆开 GCD）→ rotator 骗翻
+                --   鞭子兜底页 → 用户按 R 落空（“无法判断 CD”主犯）。
+                --   修法：du 同 st 归一到秒（>100 视为 ms），要求 ≥ 权威时长-2s
+                --   （灭≥16 / 星辰≥28 / 心爆≥3.5），GCD 1.5s 必拦、真 CD 必过。
+                local duSec = du
+                if duSec > 100 then duSec = duSec / 1000.0 end
+                local dur = PB_CD_DUR[nm2]
+                -- ★窗口校验：种子必须落在 [now-dur-1, now] 内才算合法，
+                --   duration 一律用 PB_CD_DUR 权威值（不信 API 的 du，单位同样存疑）。
+                if dur and duSec >= dur - 2.0
+                   and tsSec <= GetTime() and tsSec >= GetTime() - dur - 1.0 then
+                  PB_CASTTS[sid2] = tsSec
+                  PB_CASTTS[nm2] = tsSec
+                end
+                -- 校验不过 → 跳过本拍不种（保守失败，不碰现有时间戳）
+              else
+                PB_CASTTS[sid2] = nil
+                PB_CASTTS[nm2] = nil
+              end
+            end
+          end
+        end
+      end)
+      local v = pb_swd_cd()
+      -- ★2026-12-07：战斗免疫覆盖（有施放时间戳时自算值优先于机密遮罩 998）
+      local cl = pb_cast_left_str("暗言术：灭", MUX_SWD_SPELL)
+      if cl ~= nil then v = cl end
+      _G.PBSWDCD = v
+      -- ★2026-12-04 同款逐拍导出：星辰碎片（键 9）CD + 解析到的 spellID 观测值。
+      -- 零新增格位，13 格布局不动。PBSTARID 供 cd_watch 显示解析身份
+      --（名字解析可能命中不同 rank，与 SLOTDUMP 槽位实证 19303 对账用）。
+      local star = pb_star_cd()
+      local cl2 = pb_cast_left_str("星辰碎片", starSid)
+      if cl2 ~= nil then star = cl2 end
+      _G.PBSTARCD = star
+      _G.PBSTARID = starSid
+      -- ★GCD 剩余导出（rotator 翻页门；无 gcdUntil = 0 就绪）
+      pcall(function()
+        local g = 0
+        if P.gcdUntil then
+          g = P.gcdUntil - GetTime()
+          if g < 0 then g = 0 end
+        end
+        _G.PBGCD = string.format("%03d", math.floor(g + 0.999))
+      end)
+      local mbv = pb_mb_cd()
+      local cl3 = pb_cast_left_str("心灵震爆", 10945)
+      if cl3 ~= nil then mbv = cl3 end
+      -- ★2026-12-07 恢复：心爆 5.5s CD（用户二次确认），mbCastT 消费端回归。
+      --   到期锁 000（不回退战斗遮罩 998）；mbCastT 未记录时回退法术层。
+      pcall(function()
+        -- ★2026-12-12 01:2x 换源：成功时刻优先读 PBRotate 的 _G.PBRMBLASTSUCC
+        --   （其 USCS handler 干净、spellID 明文可匹配）；本帧 handler 被污染时
+        --   spellID 机密 → mbCastT 不刷新（PBMBTHIST 全场 0 次实证）→ 假就绪。
+        --   PBRMBLASTSUCC 缺失（PBRotate 未跑/未 reload）才回退本帧 mbCastT。
+        local lastSucc = tonumber(_G.PBRMBLASTSUCC) or P.mbCastT
+        if lastSucc then
+          local DUR = tonumber(_G.PBRMBCD_LEARN)
+                      or PB_CD_DUR["心灵震爆"] or 8.0
+          local l = DUR - (GetTime() - lastSucc)
+          if l <= 0 then
+            mbv = "000"
+          else
+            mbv = string.format("%03d", math.floor(l + 0.999))
+          end
+        end
+      end)
+      _G.PBMBCD = mbv
+      -- ★castts-34：CD 数值直读探针——三 API 原始透传，不过滤不判断。
+      --   用户令「不要学习要直接读取数值」。三个可能持真值的通道全部
+      --   原始导出（含 throw/遮罩标记），是遮罩是直读一战斗定案：
+      --   ① GetSpellCooldown(施法rank) ② C_Spell.GetSpellCooldown（混合客户端
+      --   新API） ③ 冷却帧 GetCooldownTimes（键8=MAB6B4=心爆、键9=MAB6B5=星辰、
+      --   方括号=MAB6B9=灭——帧是客户端画转圈用的数据源，若未遮罩即为真值）。
+      pcall(function()
+        if PB_PROBE_T == nil or GetTime() - PB_PROBE_T > 0.5 then
+          PB_PROBE_T = GetTime()
+          local out = {}
+          -- ★castts-35：双 ID 并测（10946=心爆本服实证；灭现行=1309633，
+          --   1309595 已死 SlotDump v2 实证——advisor 指正采纳）。
+          local okA, sA, dA = pcall(C_Spell.GetSpellCooldown, 10946)
+          if okA and type(sA) == "table" then
+            out[#out+1] = "CSC_MB=" .. tostring(sA.startTime)
+              .. "," .. tostring(sA.duration)
+          else
+            out[#out+1] = "CSC_MB=throw," .. tostring(sA)
+          end
+          local okA2, sA2, dA2 = pcall(C_Spell.GetSpellCooldown, 1309633)
+          if okA2 and type(sA2) == "table" then
+            out[#out+1] = "CSC_SWD=" .. tostring(sA2.startTime)
+              .. "," .. tostring(sA2.duration)
+          else
+            out[#out+1] = "CSC_SWD=throw," .. tostring(sA2)
+          end
+          -- ★advisor#4：帧读数配 GetActionInfo 校验法术身份，防止按钮换绑
+          --   /页面漂移把 A 技能读成 B（PBCT 读成震爆即现成案例）。
+          for _, _fp in ipairs({
+            { "FRM_MB",   "MultiBar6Button4Cooldown" },
+            { "FRM_STAR", "MultiBar6Button5Cooldown" },
+            { "FRM_SWD",  "MultiBar6Button9Cooldown" } }) do
+            local f = _G[_fp[2]]
+            if f and f.GetCooldownTimes then
+              local okF, stF, duF = pcall(f.GetCooldownTimes, f)
+              local aid = "?"
+              pcall(function()
+                local actn = f.action
+                if type(actn) == "number" then
+                  local t1, t2 = GetActionInfo(actn)
+                  aid = tostring(actn) .. ":" .. tostring(t1)
+                    .. ":" .. tostring(t2)
+                end
+              end)
+              out[#out+1] = _fp[1] .. "=" .. tostring(stF) .. ","
+                .. tostring(duF) .. ",act=" .. aid
+            else
+              out[#out+1] = _fp[1] .. "=noframe"
+            end
+          end
+          _G.PBCDPROBE = table.concat(out, "|")
+        end
+        -- ★castts-38：①C_Spell/C_ActionBar 名空间函数名枚举（找被留下的
+        --   未遮罩 API——"已经有人做到了"，通道必在此中之一）②全槽图：
+        --   槽1-120 GetActionInfo + 每个有法术的槽 GetActionCooldown 原始值
+        --   （旧 PBSLOT 用过时槽号，从未在正确槽位测过槽层 API）。
+        if PB_SLOTMAP_T == nil or GetTime() - PB_SLOTMAP_T > 3.0 then
+          PB_SLOTMAP_T = GetTime()
+          pcall(function()
+            local out2 = {}
+            if type(C_Spell) == "table" then
+              local names = {}
+              for k in pairs(C_Spell) do names[#names+1] = tostring(k) end
+              table.sort(names)
+              out2[#out2+1] = "CSpell:" .. table.concat(names, ",")
+            end
+            if type(C_ActionBar) == "table" then
+              local names = {}
+              for k in pairs(C_ActionBar) do names[#names+1] = tostring(k) end
+              table.sort(names)
+              out2[#out2+1] = "CActionBar:" .. table.concat(names, ",")
+            end
+            _G.PBAPINAMES = table.concat(out2, "\n")
+          end)
+          pcall(function()
+            local watch = {
+              ["1309633"]="SWD", ["10946"]="MB", ["19304"]="STAR",
+              ["19303"]="STAR2", ["589"]="PAIN", ["2944"]="PLAG", ["15286"]="EMB" }
+            local map, cds = {}, {}
+            for slot = 1, 120 do
+              local ok, atype, aid = pcall(GetActionInfo, slot)
+              if ok and atype == "spell" and aid then
+                map[#map+1] = slot .. "=" .. tostring(aid)
+                local k = watch[tostring(aid)]
+                if k then
+                  local okC, stC, duC = pcall(GetActionCooldown, slot)
+                  cds[#cds+1] = k .. "@" .. slot .. "="
+                    .. tostring(stC) .. "," .. tostring(duC)
+                end
+              end
+            end
+            _G.PBSLOTMAP = "MAP " .. table.concat(map, "|")
+              .. " CD " .. table.concat(cds, "|")
+          end)
+        end
+      end)
+      return v
+    end },
   { slot = 12, id = "TGTHASH",   label = "名哈希", bg = {120,  60, 180},
     fn = function() return pb_tgt_hash() end },
+  -- ── 2026-11-30 增量 48：MANA 蓝量格（keeper 蓝量门禁数据源）──
+  -- UnitPower("player") 机密值 SetText 原样透传（pb_power 同款零运算）。
+  -- /reload 前旧布局无此格：Python 解码 None → 门禁 dormant fail-open。
+  { slot = 13, id = "MANA",      label = "法力",   bg = { 60, 120,  60},
+    fn = function() return pb_power("player") end },
 }
 
 local host = CreateFrame("Frame", "PixelBridgeHost", UIParent)
@@ -1710,15 +2268,7 @@ host:SetScript("OnDragStop", function(self)
     end)
   end
 end)
--- 重登恢复拖拽后位置（SavedVariables）
-if PixelBridgeDB and PixelBridgeDB.hostPos then
-  local p = PixelBridgeDB.hostPos
-  local ok = pcall(function()
-    host:ClearAllPoints()
-    host:SetPoint(p.rp, _G[p.rf] or UIParent, p.rp, p.xo, p.yo)
-  end)
-  if not ok then host:SetPoint("RIGHT", UIParent, "RIGHT", -8, 0) end
-end
+-- 重登恢复拖拽后位置：挪至 ADDON_LOADED 分支（SavedVariables 时机）
 host:SetSize(COLS * (CW + GAP) + GAP, ROWS * (CH + GAP) + GAP)
 
 -- ── 中文标签字体解析（整插件只做一次）────────────────────────────────
@@ -1753,6 +2303,8 @@ local LAB_FONT = (function()
   if type(STANDARD_TEXT_FONT) == "string" then return STANDARD_TEXT_FONT end
   return "Fonts\\FRIZQT__.TTF"
 end)()
+
+-- （CD 计时器已按用户要求移除 2026-12-08）
 
 for i, c in ipairs(CELLS) do
   local slot = c.slot or i
@@ -1894,7 +2446,10 @@ local f = CreateFrame("Frame")
 local _pend = { "ADDON_LOADED", "PLAYER_LOGIN", "COMBAT_LOG_EVENT_UNFILTERED",
   "UNIT_AURA", "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW",
   "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
-  "PLAYER_TARGET_CHANGED", "UNIT_DIED" }
+  "PLAYER_TARGET_CHANGED", "UNIT_DIED",
+  "UNIT_SPELLCAST_SUCCEEDED",   -- ★2026-12-07 兜底：不走战斗日志的施放事件
+  "UNIT_SPELLCAST_FAILED",      -- ★插桩：施放失败（灭 HP 门判定用）
+  "UI_ERROR_MESSAGE" }          -- ★castts-31：客户端报错文本（蓝/距离/未准备好）
 local function reg_try()
   for i = #_pend, 1, -1 do
     if pcall(f.RegisterEvent, f, _pend[i]) then
@@ -1923,8 +2478,30 @@ f:SetScript("OnEvent", function(_, ev, ...)
       if type(HPProbeDB) ~= "table" or type(HPProbeDB.samples) ~= "table" then
         HPProbeDB = { samples = {} }
       end
+      -- ★2026-12-08：拖拽位置恢复（SavedVariables 此刻才载入完成——
+      --   文件执行期 DB 是空表，原恢复块永远读不到存档，11-17 起失效）。
+      pcall(function()
+        if PixelBridgeDB and PixelBridgeDB.hostPos then
+          local p = PixelBridgeDB.hostPos
+          host:ClearAllPoints()
+          host:SetPoint(p.rp, _G[p.rf] or UIParent, p.rp, p.xo, p.yo)
+        end
+      end)
     elseif ev == "PLAYER_LOGIN" then
-      host:Show()  -- 防止任何 Hide 状态残留
+      -- ★2026-12-11 色格退役（档2-1）：网格不再上屏——启动即移出屏幕+全透明。
+      -- OnUpdate 在 host 上，hide 不停拍：_G 成品串导出（PBSWDCD/PBMBCD/PBCT/
+      -- PBRT_*/PBRDotSecs 消费链）照常运行（12-02 实证 hide 后 cd_channel 仍可读）。
+      -- Python 截屏解码端已零消费（keeper grid 死亡门禁/unlocker read_combat 均已换道
+      -- probe BPState）。需要视觉调试时 /pixelbridge show 临时恢复。
+      -- ★grid-retire-2 修正：不得调 host:Hide()——WoW 隐藏帧的 OnUpdate 不触发
+      --   （grid-retire-1 实锤：登录期 Hide → PBSWDCD/PBMBCD/PBCT 全部停导）。
+      --   只移出屏幕+全透明：Frame 仍 Shown → OnUpdate 照跑 → 截屏截不到。
+      pcall(function()
+        host:ClearAllPoints()
+        host:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -4000, -4000)
+        host:SetAlpha(0)
+        host:EnableMouse(false)
+      end)
       local okI, rI = pcall(pb_slotsInit)
       print("|cff00ff00[PixelBridge v2]|r AuraSlot 容器 = "
             .. tostring(rI) .. " / 帧 = " .. tostring(pb_slotFrames)
@@ -1933,10 +2510,122 @@ f:SetScript("OnEvent", function(_, ev, ...)
       -- 2026-11-12：登录干净态建容器（战斗/污染态建出来的是毒化代理，== nil 误判真）
       pcall(pb_enum)
       print("|cff00ff00[PixelBridge v2]|r 已加载：" .. (#CELLS - 1)
-            .. " 格锚点 @ 屏幕左上角。")
+            .. " 格锚点（★色格退役：默认收起不上屏，成品串导出照跑；/pixelbridge show 临时恢复）。")
       print("|cff00ff00[PixelBridge v2]|r 标签字体 = " .. tostring(LAB_FONT))
     elseif ev == "COMBAT_LOG_EVENT_UNFILTERED" then
+      _G.PBCLUEVT = (_G.PBCLUEVT or 0) + 1   -- ★插桩：CLEU 触发计数
       pcall(pb_onCLU)
+    elseif ev == "UNIT_SPELLCAST_FAILED" then
+      -- ★插桩：施放失败入历史环（灭 HP 门判定——满血按灭会 FAIL）
+      pcall(function()
+        local unit, _tn, _cg, sid = arg(1), arg(2), arg(3), arg(4)
+        if type(sid) ~= "number" then
+          sid = arg(3)
+          if type(sid) ~= "number" then sid = arg(2) end
+        end
+        if unit ~= "player" then return end
+        local nmF = "nil"
+        if type(GetSpellInfo) == "function" then
+          local okN, n1 = pcall(GetSpellInfo, sid)
+          if okN and type(n1) == "string" then nmF = n1 end
+        end
+        _G.PBLOG = tostring(_G.PBLOG or "") .. "|FAIL:" .. tostring(sid) .. ":" .. nmF
+        if #_G.PBLOG > 300 then
+          local cut = string.find(_G.PBLOG, "|", 2, true)
+          if cut then _G.PBLOG = string.sub(_G.PBLOG, cut) end
+        end
+        -- ★castts-31：心爆失败定向导出（02:0x 三场按 8 零施法零反馈实锤——
+        --   FAILED 的 b 参数位=明文 spellID，SavedVariables hist 已证）。
+        --   消费方 cd_channel 轮询 _G.PBMBFAIL，变化即打印，一场战斗即可
+        --   区分「按了没施法」的具体拒绝原因（配合 PBUIERR 文本）。
+        if sid == 8092 or sid == 8102 or sid == 8103
+           or (sid >= 10945 and sid <= 10948) or nmF == "心灵震爆" then
+          _G.PBMBFAIL_N = (_G.PBMBFAIL_N or 0) + 1
+          _G.PBMBFAIL = string.format("n=%d;t=%.1f;sid=%s",
+            _G.PBMBFAIL_N, GetTime(), tostring(sid))
+        end
+      end)
+    elseif ev == "UI_ERROR_MESSAGE" then
+      -- ★castts-31：客户端报错文本透传（法力不足/距离太远/还没有准备好…）。
+      --   3.3.5 签名 = (message)；混合客户端参数位以首个 string 为准。
+      pcall(function()
+        local msg
+        for i = 1, args.n do
+          if type(arg(i)) == "string" and arg(i) ~= "" then msg = arg(i) break end
+        end
+        if msg then
+          _G.PBUIERR_N = (_G.PBUIERR_N or 0) + 1
+          -- 同文去重：连续同错只更新计数（cd_channel 靠字符串变化打印）
+          _G.PBUIERR = string.format("n=%d;t=%.1f;msg=%s",
+            _G.PBUIERR_N, GetTime(), msg)
+        end
+      end)
+    elseif ev == "UNIT_SPELLCAST_SUCCEEDED" then
+      -- ★2026-12-07 兜底通道：unit/player 施放回执（不走 CLEU，脱战可测）。
+      --   现代签名 = unit, targetName, castGUID, spellID；旧式无 targetName。
+      pcall(function()
+        local unit, _tn, _cg, sid = arg(1), arg(2), arg(3), arg(4)
+        -- ★2026-12-07 参数位兜底：本客户端实证 USCS 3 参 (unit, castGUID,
+        --   spellID)（PBRotate.lua:140），sid 落在 arg(3)；4 参签名时 arg(4)。
+        if type(sid) ~= "number" then
+          sid = arg(3)
+          if type(sid) ~= "number" then sid = arg(2) end
+        end
+        if unit ~= "player" then return end
+        _G.PBUSCSN = (_G.PBUSCSN or 0) + 1
+        local nmShown = "nil"
+        if type(sid) == "number" then
+          PB_CASTTS[sid] = GetTime()
+          -- ★名字解析：老核 GetSpellInfo 优先（1.60.1 老核大概率无 C_Spell）
+          local nm = nil
+          if type(GetSpellInfo) == "function" then
+            local okN, n1 = pcall(GetSpellInfo, sid)
+            if okN and type(n1) == "string" then nm = n1 end
+          end
+          if nm == nil and type(C_Spell) == "table"
+              and type(C_Spell.GetSpellInfo) == "function" then
+            local okI, info = pcall(C_Spell.GetSpellInfo, sid)
+            if okI and type(info) == "table" then nm = info.name
+            elseif okI and type(info) == "string" then nm = info end
+          end
+          if type(nm) == "string" then
+            PB_CASTTS[nm] = GetTime()
+            nmShown = nm
+          end
+          -- ★MB 数据源修复：P.mbCastT 原 CLEU 路径已死（PBCLUEVT=0 实证），
+          --   USCS 是唯一活路。MB ids：8092/8102/8103、10945-10948、
+          --   ★10793 已排除（2026-12-11 PBCASTDBG 实证=坐骑条纹夜刃豹，非心爆！
+          --   旧注释误当心爆 id，导致 P.mbCastT 被坐骑刷新、PBMBCD 恒 000）；
+          --   名字兜底：nm=="心灵震爆"（防未来再出新 rank id）。
+          if sid == 8092 or sid == 8102 or sid == 8103 or
+             (sid >= 10945 and sid <= 10948)
+             or nm == "心灵震爆" then
+            P.mbCastT = GetTime()
+            -- ★2026-12-12 插桩：mbCastT 刷新事件（id/name/时刻），定案
+            --   「PBMBCD 8s→0 七秒跳变」矛盾（23:58:18→25 实录）
+            _G.PBMBTDBG = string.format("mbT@%.1f sid=%s nm=%s",
+              GetTime(), tostring(sid), tostring(nm))
+            -- ★历史化：保留最近 5 次刷新（定案跳变需要多次样本的间隔）
+            _G.PBMBTHIST = (_G.PBMBTHIST or "")
+            _G.PBMBTHIST = (_G.PBMBTHIST .. "|" .. string.format("%.1f/%s",
+              GetTime(), tostring(sid))):sub(-160)
+          end
+        end
+        _G.PBCASTN = (_G.PBCASTN or 0) + 1
+        _G.PBCASTDBG = "uscs id=" .. tostring(sid) .. ",name=" .. nmShown
+        -- ★插桩：灭命中判定（sid/id 集 or 名字）
+        if sid == 1309635 or sid == 1309633 or nmShown == "暗言术：灭" then
+          _G.PBSWDHIT = GetTime()
+        end
+        -- ★2026-12-07 施放历史环（最近 10 次）：last-only 抓不全 rank 变体 id
+        _G.PBLOG = tostring(_G.PBLOG or "")
+        _G.PBLOG = _G.PBLOG .. "|" .. tostring(sid) .. ":" .. nmShown
+        if #_G.PBLOG > 300 then
+          -- ★在 "|" 边界裁掉最旧条目（裸字节截断会把最旧 id 掐半）
+          local cut = string.find(_G.PBLOG, "|", 2, true)
+          if cut then _G.PBLOG = string.sub(_G.PBLOG, cut) end
+        end
+      end)
     elseif ev == "UNIT_AURA" then
       pcall(pb_onAura, unpack and unpack(args) or nil)
     elseif ev == "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW" then
@@ -3108,8 +3797,8 @@ SlashCmdList["PIXELBRIDGE"] = function(msg)
   if msg == "hide" then
     -- 单靠 Hide() 实测无效：OnUpdate 每帧仍在给子 FontString 写 SetText，
     -- 区域刷新会把它们拉回可见。所以移出屏幕 + 全透明，双保险。
+    -- ★grid-retire-2：Hide() 会停 OnUpdate（杀成品串导出），只移位+透明
     pcall(function()
-      host:Hide()
       host:ClearAllPoints()
       host:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -4000, -4000)
       host:SetAlpha(0)
@@ -3288,6 +3977,38 @@ SlashCmdList["PBBOOK"] = function()
   PB_IF_SLOT = ifSlot
   dbgText:SetText("[PB] book: " .. (table.concat(found, " ") or "not found")
       .. " (bank=player, globals set)")
+  dbgFrame:Show()
+  dbgLeft = 30
+end
+
+-- /pbdumpbook：全量收集法术书 spellID → PixelBridgeDB.bookDump（供外部读取）
+-- 用法：/pbdumpbook 后 /reload 或退出登录，SavedVariables 落盘
+SLASH_PBDUMPBOOK1 = "/pbdumpbook"
+SlashCmdList["PBDUMPBOOK"] = function()
+  if type(C_SpellBook) ~= "table"
+      or type(C_SpellBook.GetSpellBookItemInfo) ~= "function" then
+    dbgText:SetText("[PB] C_SpellBook unavailable")
+    dbgFrame:Show(); dbgLeft = 20
+    return
+  end
+  local ids = {}
+  local misses = 0
+  for slot = 1, 400 do
+    local ok, info = pcall(C_SpellBook.GetSpellBookItemInfo, slot, 0)
+    if not ok or info == nil then
+      misses = misses + 1
+      if misses > 30 then break end
+    else
+      misses = 0
+      local okS, sid = pcall(function() return info.spellID end)
+      if okS and type(sid) == "number" then
+        ids[#ids + 1] = sid
+      end
+    end
+  end
+  if type(PixelBridgeDB) ~= "table" then PixelBridgeDB = {} end
+  PixelBridgeDB.bookDump = ids
+  dbgText:SetText("[PB] bookDump: " .. tostring(#ids) .. " spells (saved)")
   dbgFrame:Show()
   dbgLeft = 30
 end

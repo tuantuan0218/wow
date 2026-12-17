@@ -1,0 +1,371 @@
+{
+  "source": "D:\\sio_analysis\\runtime\\data\\nv.dat",
+  "size": 367616,
+  "machine": "0x14c",
+  "subsystem": 2,
+  "entry_rva": "0x1d1ed",
+  "dll_characteristics": "0x140",
+  "sections": [
+    {
+      "name": ".text",
+      "virtual_address": "0x1000",
+      "virtual_size": "0x3d7e0",
+      "raw_size": "0x3d800",
+      "characteristics": "0x60000020"
+    },
+    {
+      "name": ".rdata",
+      "virtual_address": "0x3f000",
+      "virtual_size": "0x15ebe",
+      "raw_size": "0x16000",
+      "characteristics": "0x40000040"
+    },
+    {
+      "name": ".data",
+      "virtual_address": "0x55000",
+      "virtual_size": "0x1fd0",
+      "raw_size": "0x1200",
+      "characteristics": "0xc0000040"
+    },
+    {
+      "name": ".detourc",
+      "virtual_address": "0x57000",
+      "virtual_size": "0x1190",
+      "raw_size": "0x1200",
+      "characteristics": "0x40000040"
+    },
+    {
+      "name": ".detourd",
+      "virtual_address": "0x59000",
+      "virtual_size": "0xc",
+      "raw_size": "0x200",
+      "characteristics": "0xc0000040"
+    },
+    {
+      "name": ".fptable",
+      "virtual_address": "0x5a000",
+      "virtual_size": "0x80",
+      "raw_size": "0x200",
+      "characteristics": "0xc0000040"
+    },
+    {
+      "name": ".rsrc",
+      "virtual_address": "0x5b000",
+      "virtual_size": "0xf8",
+      "raw_size": "0x200",
+      "characteristics": "0x40000040"
+    },
+    {
+      "name": ".reloc",
+      "virtual_address": "0x5c000",
+      "virtual_size": "0x34c0",
+      "raw_size": "0x3600",
+      "characteristics": "0x42000040"
+    }
+  ],
+  "exports": [
+    {
+      "name": "BattleRun",
+      "address": "0x1bc4b"
+    },
+    {
+      "name": "OriginalRun",
+      "address": "0x1bc3c"
+    },
+    {
+      "name": "_BattleRun@16",
+      "address": "0x1bc4b"
+    },
+    {
+      "name": "_OriginalRun@16",
+      "address": "0x1bc3c"
+    }
+  ],
+  "imports": {
+    "KERNEL32.dll": [
+      "CloseHandle",
+      "CreateFileMappingW",
+      "MapViewOfFile",
+      "OpenMutexW",
+      "GetProcessTimes",
+      "GetProcAddress",
+      "MultiByteToWideChar",
+      "WideCharToMultiByte",
+      "GetTickCount64",
+      "CreateDirectoryW",
+      "WriteFile",
+      "CreateFileW",
+      "GetFileAttributesW",
+      "DeleteFileW",
+      "MoveFileExW",
+      "FlushFileBuffers",
+      "ReadFile",
+      "GetCurrentProcess",
+      "GetModuleHandleExW",
+      "TerminateProcess",
+      "FreeLibraryAndExitThread",
+      "DuplicateHandle",
+      "CreateToolhelp32Snapshot",
+      "Sleep",
+      "Process32NextW",
+      "OutputDebugStringW",
+      "Process32FirstW",
+      "GetNativeSystemInfo",
+      "CreateThread",
+      "GetWindowsDirectoryW",
+      "SetFilePointerEx",
+      "GetCurrentProcessId",
+      "FreeLibrary",
+      "QueryFullProcessImageNameW",
+      "GetModuleFileNameW",
+      "GetCurrentThreadId",
+      "RtlCaptureStackBackTrace",
+      "GetCurrentThread",
+      "GetModuleHandleW",
+      "VirtualQuery",
+      "GetEnvironmentVariableW",
+      "InitOnceExecuteOnce",
+      "GetProcessId",
+      "GetExitCodeThread",
+      "Module32FirstW",
+      "CreateRemoteThread",
+      "Module32NextW",
+      "ResumeThread",
+      "CreateProcessW",
+      "WriteProcessMemory",
+      "VirtualAllocEx",
+      "VirtualFreeEx",
+      "GetCommandLineW",
+      "FindFirstFileW",
+      "FindNextFileW",
+      "CompareStringOrdinal",
+      "FindClose",
+      "LocalFree",
+      "GetLastError",
+      "GetEnvironmentStringsW",
+      "GetTempFileNameW",
+      "K32GetModuleFileNameExW",
+      "K32EnumProcessModules",
+      "GetFileSizeEx",
+      "ReleaseSRWLockExclusive",
+      "AcquireSRWLockExclusive",
+      "GetFileSize",
+      "WriteConsoleW",
+      "HeapSize",
+      "SetStdHandle",
+      "HeapReAlloc",
+      "GetProcessHeap",
+      "GetCommandLineA",
+      "GetOEMCP",
+      "GetACP",
+      "IsValidCodePage",
+      "CreateEventW",
+      "OpenProcess",
+      "UnmapViewOfFile",
+      "OpenFileMappingW",
+      "OpenEventW",
+      "CreateMutexW",
+      "ReleaseMutex",
+      "LCMapStringW",
+      "FlsFree",
+      "FlsSetValue",
+      "FlsGetValue",
+      "FlsAlloc",
+      "HeapAlloc",
+      "HeapFree",
+      "GetConsoleMode",
+      "GetConsoleOutputCP",
+      "GetFileType",
+      "GetStdHandle",
+      "ExitProcess",
+      "ExitThread",
+      "TlsFree",
+      "TlsSetValue",
+      "TlsGetValue",
+      "TlsAlloc",
+      "InitializeCriticalSectionAndSpinCount",
+      "InterlockedFlushSList",
+      "RaiseException",
+      "RtlUnwind",
+      "LoadLibraryExW",
+      "WaitForSingleObject",
+      "FreeEnvironmentStringsW",
+      "SetLastError",
+      "VirtualFree",
+      "VirtualProtect",
+      "VirtualAlloc",
+      "FlushInstructionCache",
+      "SetThreadContext",
+      "GetThreadContext",
+      "WakeAllConditionVariable",
+      "SleepConditionVariableSRW",
+      "UnhandledExceptionFilter",
+      "SetUnhandledExceptionFilter",
+      "IsProcessorFeaturePresent",
+      "IsDebuggerPresent",
+      "GetStartupInfoW",
+      "QueryPerformanceCounter",
+      "GetSystemTimeAsFileTime",
+      "InitializeSListHead",
+      "FormatMessageA",
+      "GetLocaleInfoEx",
+      "WaitForSingleObjectEx",
+      "FindFirstFileExW",
+      "GetFileAttributesExW",
+      "AreFileApisANSI",
+      "GetFileInformationByHandleEx",
+      "TryAcquireSRWLockExclusive",
+      "EnterCriticalSection",
+      "LeaveCriticalSection",
+      "InitializeCriticalSectionEx",
+      "DeleteCriticalSection",
+      "EncodePointer",
+      "DecodePointer",
+      "GetStringTypeW",
+      "GetCPInfo",
+      "SuspendThread"
+    ],
+    "USER32.dll": [
+      "CallWindowProcW",
+      "GetWindowTextLengthW",
+      "MessageBoxW",
+      "IsWindowVisible",
+      "ShowWindow",
+      "IsWindow",
+      "GetClassNameW",
+      "SetWindowLongW",
+      "GetParent",
+      "DefWindowProcW"
+    ],
+    "ADVAPI32.dll": [
+      "CryptCreateHash",
+      "CryptGetHashParam",
+      "CryptDestroyHash",
+      "CryptAcquireContextW",
+      "CryptReleaseContext",
+      "CryptHashData"
+    ],
+    "SHELL32.dll": [
+      "CommandLineToArgvW"
+    ],
+    "ole32.dll": [
+      "CoCreateGuid",
+      "StringFromGUID2"
+    ],
+    "bcrypt.dll": [
+      "BCryptGenerateSymmetricKey",
+      "BCryptDecrypt",
+      "BCryptDestroyKey",
+      "BCryptOpenAlgorithmProvider",
+      "BCryptSetProperty",
+      "BCryptCloseAlgorithmProvider"
+    ],
+    "VERSION.dll": [
+      "VerQueryValueW",
+      "GetFileVersionInfoW",
+      "GetFileVersionInfoSizeW"
+    ]
+  },
+  "interesting_strings": [
+    {
+      "rva": 272424,
+      "section": ".rdata",
+      "text": "_CorExeMain"
+    },
+    {
+      "rva": 272436,
+      "section": ".rdata",
+      "text": ".detour"
+    },
+    {
+      "rva": 279220,
+      "section": ".rdata",
+      "text": "CorExitProcess"
+    },
+    {
+      "rva": 303208,
+      "section": ".rdata",
+      "text": "LoadLibraryW"
+    },
+    {
+      "rva": 303224,
+      "section": ".rdata",
+      "text": "LoadLibraryExW"
+    },
+    {
+      "rva": 322640,
+      "section": ".rdata",
+      "text": "CreateProcessW"
+    },
+    {
+      "rva": 327512,
+      "section": ".rdata",
+      "text": ".detourc"
+    },
+    {
+      "rva": 327532,
+      "section": ".rdata",
+      "text": ".detourd"
+    },
+    {
+      "rva": 343595,
+      "section": ".rdata",
+      "text": "BattleRun"
+    },
+    {
+      "rva": 343605,
+      "section": ".rdata",
+      "text": "OriginalRun"
+    },
+    {
+      "rva": 343617,
+      "section": ".rdata",
+      "text": "_BattleRun@16"
+    },
+    {
+      "rva": 343631,
+      "section": ".rdata",
+      "text": "_OriginalRun@16"
+    },
+    {
+      "rva": 344618,
+      "section": ".rdata",
+      "text": "UnmapViewOfFile"
+    },
+    {
+      "rva": 344636,
+      "section": ".rdata",
+      "text": "OpenProcess"
+    },
+    {
+      "rva": 344718,
+      "section": ".rdata",
+      "text": "MapViewOfFile"
+    },
+    {
+      "rva": 345554,
+      "section": ".rdata",
+      "text": "CreateRemoteThread"
+    },
+    {
+      "rva": 345608,
+      "section": ".rdata",
+      "text": "CreateProcessW"
+    },
+    {
+      "rva": 345626,
+      "section": ".rdata",
+      "text": "WriteProcessMemory"
+    },
+    {
+      "rva": 345648,
+      "section": ".rdata",
+      "text": "VirtualAllocEx"
+    },
+    {
+      "rva": 347356,
+      "section": ".rdata",
+      "text": "LoadLibraryExW"
+    }
+  ]
+}

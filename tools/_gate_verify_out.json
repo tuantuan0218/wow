@@ -1,0 +1,15 @@
+{
+ "image_base": 5368709120,
+ "table_rva": 1653940,
+ "buckets_nonzero": 4608,
+ "items_total": 0,
+ "legit_call_sites": 0,
+ "dump_equals_file": false,
+ "pdata_funcs": [
+  "0x12fd876-0x12fd958",
+  "0x12fd958-0x12fd962",
+  "0x12fd970-0x12fe05e",
+  "0x12fe060-0x12fe62a",
+  "0x12fe630-0x12febfa"
+ ]
+}

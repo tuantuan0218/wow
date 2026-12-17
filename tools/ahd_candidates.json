@@ -1,0 +1,90 @@
+{
+ "scan": {
+  "at": 1796079064,
+  "replicateCount": 342360,
+  "parsedCount": 342356,
+  "market": "|Alliance|1453",
+  "version": "0.2.0",
+  "dealCount": 120,
+  "reason": "observed"
+ },
+ "thresholds": {
+  "ratio": 0.4,
+  "min_lots": 15,
+  "cap_g": 20.0
+ },
+ "rows": [
+  {
+   "itemID": 16735,
+   "name": "",
+   "lowest": 22222,
+   "fair": 77333,
+   "ratio": 0.2874,
+   "lots": 20,
+   "self_median": 73881,
+   "self_roi": 0.699,
+   "old_sessions": 3,
+   "est_profit": 47377
+  },
+  {
+   "itemID": 10252,
+   "name": "",
+   "lowest": 25599,
+   "fair": 85450.0,
+   "ratio": 0.2996,
+   "lots": 24,
+   "self_median": 71500,
+   "self_roi": 0.641,
+   "old_sessions": 2,
+   "est_profit": 51306
+  },
+  {
+   "itemID": 15986,
+   "name": "",
+   "lowest": 15900,
+   "fair": 50000,
+   "ratio": 0.318,
+   "lots": 15,
+   "self_median": 85900,
+   "self_roi": 0.814,
+   "old_sessions": 3,
+   "est_profit": 29100
+  },
+  {
+   "itemID": 10388,
+   "name": "",
+   "lowest": 28900,
+   "fair": 89900,
+   "ratio": 0.3215,
+   "lots": 36,
+   "self_median": 146001,
+   "self_roi": 0.802,
+   "old_sessions": 3,
+   "est_profit": 52010
+  },
+  {
+   "itemID": 14928,
+   "name": "",
+   "lowest": 19000,
+   "fair": 53800,
+   "ratio": 0.3532,
+   "lots": 15,
+   "self_median": 95000,
+   "self_roi": 0.8,
+   "old_sessions": 3,
+   "est_profit": 29420
+  },
+  {
+   "itemID": 12027,
+   "name": "",
+   "lowest": 24000,
+   "fair": 64499.5,
+   "ratio": 0.3721,
+   "lots": 62,
+   "self_median": 138800,
+   "self_roi": 0.827,
+   "old_sessions": 2,
+   "est_profit": 34049
+  }
+ ]
+}

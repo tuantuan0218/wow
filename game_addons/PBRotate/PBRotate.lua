@@ -25,6 +25,9 @@
 --   [行为矩阵]   冷却五字段明文：duration/startTime=number, isActive/isEnabled=boolean
 
 local TICK = 0.25
+-- ★v10.6：PBRotate 自版本探针（castts-* PBVER 属 PixelBridge，勿混用；
+--   /reload/重登后 pbread.read_string('PBRVER') 读到本值 = 新代码已加载）
+_G.PBRVER = "v10.9-succt2"
 
 local ENABLED = true
 local MACRO_NAME = "PBRNEXT"
@@ -51,6 +54,21 @@ local painT = 0         -- 前向声明：痛在位窗口截止（v5），注释
 local PAIN_WINDOW = 16.0 -- 同上
 local painMem = {}      -- 痛窗口按目标记忆：名字 → painT（v5.1，切回不重补；
                         -- 名字战斗中若也机密则退化为单槽 v5。同名怪共用槽）
+-- ★2026-12-10 v18（用户报「已冷却了还不切」）：本地证据 GCD/引导冻结。
+--   战斗中 GetSpellCooldown(589) 的 GCD 通道会被机密值 pcall 吞 → gcdActive()
+--   误判非 GCD → 插件继续点名 → 外部按键被拒/吞，切技能反而显得迟钝。
+--   SUCCEEDED 的 spellID 明文已实证（回执账唯一活路）→ 用它当事件冻结：
+--   · lastSelfCastT：每次玩家 SUCCEEDED 刷；GCD 后 1.5s 内视为忙；
+--   · busyUntil：读条/引导 START 起，STOP/CHANNEL_STOP/FAILED/INTERRUPTED 收口，
+--     6s 上限兑底——漏事件时决不永久冻死（那会把 nxt 恒 0，比现状更糟）；
+--   · gcdActive = API 判定 OR lastSelfCastT 冻结 OR busyUntil。
+local lastSelfCastT = 0
+local busyFrom, busyUntil = 0, 0
+local BUSY_MAX_S = 6.0
+local SELFCAST_GCD_S = 1.5
+-- ★v10.7 决策原因探针：nxt=0 时不只沉默，导出“为什么不点名”，外部可读。
+--   用途：区分 selfcast-GCD / busy-引导 / API-GCD / CD账 / 正常无目标等。
+_G.PBRWhy = "-"
 -- 决策归因（2026-11-19 用户定案非视觉路线）：SUCCEEDED 的 spellID 若是
 -- secret（pcall 比较静默失败 → 永不记账），改用「最近 2.5s 内的 DoT 决策」
 -- 归因记账——decide 返回 DOTS 成员时记录，GCD 冻结期间决策保持，归因窗
@@ -83,6 +101,18 @@ local painProbeErr = "-" -- 探针帧建没建出来（诊断用）
 -- 沙箱纪律差异：DoTimer 在无沙箱服裸调 GetSpellInfo，本服全调用包 pcall，
 -- 语义不变（读不到就不记账）。
 local sentTargets, pendingCasts = {}, {}   -- DoTimer :1606/:1612 同款归因旁证账
+-- ★2026-12-08 v17：UI 错误独立监听（CD 学习的拒绝原因过滤器）。
+--   FAILED 的原因有「还没准备好/没有目标/法力不足」多种，只有「还没准备好」
+--   才是 CD 下界证据——没有目标/法力不足的 FAILED 会把学习值推上天。
+--   签名 (msg) 无 unit，与 castEvents 的 unit 前置过滤不兼容 → 单独一帧。
+local uiErrT, uiErrMsg = 0, nil
+local uiErrFrame = CreateFrame("Frame")
+pcall(function() uiErrFrame:RegisterEvent("UI_ERROR_MESSAGE") end)
+uiErrFrame:SetScript("OnEvent", function(_, ev, msg)
+  if type(msg) == "string" and msg ~= "" then
+    uiErrT, uiErrMsg = GetTime(), msg
+  end
+end)
 local function onCastEvent(event, unit, a, b, c)
   if unit ~= "player" then return end
   if event == "UNIT_SPELLCAST_SENT" then
@@ -93,6 +123,10 @@ local function onCastEvent(event, unit, a, b, c)
     end
   elseif event == "UNIT_SPELLCAST_START" then
     if a then pendingCasts[a] = sentTargets[a] end
+    -- v18 busy 冻结：读条开始。pcall 防机密值，6s 上限兑底防漏 STOP。
+    pcall(function()
+      busyFrom, busyUntil = GetTime(), GetTime() + BUSY_MAX_S
+    end)
   elseif event == "UNIT_SPELLCAST_STOP" then
     -- 读条完成/取消都走 STOP（含心爆成功落地后的收尾）——只清归因账，
     -- 绝不能碰 dotState（否则心爆每发都会抹掉痛账 → 卡痛回归）。
@@ -100,16 +134,73 @@ local function onCastEvent(event, unit, a, b, c)
       pendingCasts[a] = nil
       sentTargets[a] = nil
     end
+    -- v18 busy 收口：STOP 是读条结束的确定性证据。
+    pcall(function() busyUntil = 0 end)
+  elseif event == "UNIT_SPELLCAST_CHANNEL_START" then
+    -- v18 引导（鞭子/星辰等）没有 STOP，必须独立收口；6s 上限兑底。
+    pcall(function()
+      busyFrom, busyUntil = GetTime(), GetTime() + BUSY_MAX_S
+    end)
+  elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" then
+    pcall(function() busyUntil = 0 end)
   elseif event == "UNIT_SPELLCAST_FAILED"
       or event == "UNIT_SPELLCAST_INTERRUPTED" then
+    -- ★2026-12-01 诊断（不改清账行为）：确认本服 FAILED 的参数位到底是什么。
+    -- 疑点：下方无条件 dotState.dots[589]=nil，若「痛已在身时再按589」也走 FAILED，
+    -- 则账被清 → decide 再判缺 → 再按 → 再清 = 4s 一次的连发死循环
+    -- （hist 实证 358898~358930 连发 9 次，间隔 4.0s=GCD）。
+    -- 3.3.5 规范是 (unitTarget, castGUID, spellID, failedType)，但本服参数位可能不同，
+    -- 所以先把四个参数全落 hist，跑一轮确认 b 是否 ==589，再改清账条件。
+    -- 注意：DOT_ID_TO_BASE 在此处是全局 nil（定义在 :890，铁律三），不可引用。
+    if unit == "player" then
+      pcall(function()
+        histN = histN + 1
+        hist[histN] = histN .. ":FAILED:" .. tostring(event)
+          .. " a=" .. tostring(a) .. " b=" .. tostring(b)
+          .. " c=" .. tostring(c)
+          .. " painRec=" .. tostring(dotState and dotState.dots
+            and dotState.dots[589] ~= nil)
+      end)
+    end
     if a then
       pendingCasts[a] = nil
       sentTargets[a] = nil
     end
-    -- v11：痛无 CD，账本占位靠回执；施法失败/被打断不许占位，
-    -- 立刻清账 → 下一拍 decide 重判缺痛并重试。
-    -- 只清痛：瘟疫/拥抱的账本有真 CD 兜底，误清会让 CD 门失效。
-    dotState.dots[589] = nil
+    -- v18 busy 收口：被打断/失败绝不能让 busy 冻满 6s。
+    pcall(function() busyUntil = 0 end)
+    -- 根因链（实弹三重证据）：
+    --   ① FAILED ≠ debuff 消失：痛在身时再施放会因「已有更强法术」FAILED，
+    --      旧账被这行误清 → 判缺 → 重按 → 又 FAILED → 死循环
+    --      （watch_pain_drop 实测：8 次/150 秒归零，账 20+s 突归零后又秒回 23s）
+    --   ② DoTimer 同一记账模型从不这么干（L1620 FAILED 只清归因账，
+    --      不碰 DoT 账），跑了几个月零此问题
+    --   ③ 真正的「掉了」由账自然到期处理（SUCCEEDED 才写账，
+    --      FAILED 时账里本来就没有本次施法的记录，不清也无影响）
+    -- 副作用评估：唯一变化是「施法失败后账保持」，若失败真意味着 debuff
+    -- 没挂上，账里本就没有它，行为不变；若 debuff 其实在身（更强法术
+    -- 拒绝），账保住 → 不再烧蓝重按。
+    -- FAILED 参数诊断日志保留（上方），供后续审计。
+    -- ★2026-12-08 v17：心爆 CD 学习——拒绝=下界证据。
+    --   只有伴随「还没有准备好」UI 错误（0.5s 内）的 FAILED 才算 CD 证据
+    --   （没有目标/法力不足也发 FAILED，会把 learnedCd 推上天）。
+    --   下界：拒绝发生在 cast+X 秒 → 真 CD > X → learnedCd = X+0.2。
+    if MB and b and type(b) == "number" then
+      local isMB = false
+      for _, mid in ipairs(MB.ids) do
+        if b == mid then isMB = true break end
+      end
+      if isMB and uiErrT > 0 and GetTime() - uiErrT < 0.5
+          and uiErrMsg and string.find(uiErrMsg, "准备好", 1, true) then
+        if MB.lastSucc then
+          local lb = GetTime() - MB.lastSucc
+          if lb > (MB.learnedCd or 5.5) then
+            MB.learnedCd = math.min(40, lb + 0.2)
+            _G.PBRMBCD_LEARN = string.format("%.1f", MB.learnedCd)
+          end
+        end
+        MB.rejSince = true
+      end
+    end
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
     onSpellcastSucceeded(unit, a, b)   -- 参数位：castGUID, spellID
     if a then                          -- DoTimer :1639-1640：消费完即清
@@ -122,6 +213,30 @@ end
 function onSpellcastSucceeded(unit, castGUID, spellID)
   if unit ~= "player" then return end
   stats.castAll = (stats.castAll or 0) + 1
+  -- ★2026-12-12 插桩：USCS 入口计数（区分「事件没进 handler」vs「进来没匹配」）
+  _G.PBRCASTALL = stats.castAll
+  -- ★v18：SUCCEEDED 是战斗中唯一明文的玩家自施法回执（castts 链已实证），
+  --   刷 lastSelfCastT 给 gcdActive 兜底（API 通道战斗中会被机密值吞）。
+  pcall(function() lastSelfCastT = GetTime() end)
+  -- ★2026-12-01 决定性实验：本服 SUCCEEDED 的 spellID 到底是什么？
+  -- 背景：castAll=584 而 cast=140（444 次未匹配）+ recAttr=175（归因兜底）
+  -- + recSkip 字段不存在（→ 从未被判为 secret）。三者互斥，只能靠原值定案。
+  -- 若 spellID 是明文但不在 DOTS 表 → rank 表过期（改表）；
+  -- 若是 secret → 「按 spellID 过滤」类修法全部不成立（换路线）。
+  pcall(function()
+    local okSec, isSec = pcall(function()
+      return isSecret(spellID)
+    end)
+    histN = histN + 1
+    hist[histN] = histN .. ":SUCC:" .. tostring(spellID)
+      .. " type=" .. type(spellID)
+      .. " secret=" .. tostring(okSec and isSec or "ERR")
+      .. " guid=" .. tostring(castGUID)
+    -- ★2026-12-11 插桩：PBRotate 侧 USCS 明文 id（与 PixelBridge PBCASTDBG 对称），
+    --   定案「同一 USCS 事件 PixelBridge 收到/PBRotate 没收到」的分歧点。
+    _G.PBRLASTSUCC = "uscs id=" .. tostring(spellID)
+      .. ",secret=" .. tostring(okSec and isSec or "ERR")
+  end)
   if not spellID then return end
   for _, sp in ipairs(DOTS) do
     for _, knownID in ipairs(sp.ids) do
@@ -136,6 +251,17 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
           local dur = ResolveDotDuration(spellID, sp)
           dotState.dots[sp.ids[1]] = { exp = GetTime() + dur, duration = dur }
         end
+        -- ★2026-12-07 v14：玩家全局 CD 账（cdUntil）。导出段源改走这里——
+        --   目标死亡/切换清空 dotState 时，CD 账不受牵连（07:31 战斗实证：
+        --   怪死瞬间 PBRDotSecs 假就绪 → rotator 翻冷却页 → 按 R 无反应）。
+        --   CD 是玩家全局属性，与目标无关。上账主通道本来是 CLEU，但
+        --   CLEU 战斗中死（PBCLUEVT=0），SUCCEEDED 是唯一活路。
+        if sp.cd and sp.cd > 0 then
+          sp.cdUntil = GetTime() + sp.cd
+          -- ★2026-12-12 04:2x：全技能成功时刻导出（dot_autopress 地板用，
+          --   与 PBRMBLASTSUCC 同款——PBSTARCD 整秒跳变不可靠，回执账才稳）
+          _G.PBRSUCCT = string.format("%s@%.1f", sp.label, GetTime())
+        end
         return
       end
     end
@@ -145,6 +271,35 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
     if ok and same then
       stats.cast = stats.cast + 1
       stats.mb = stats.mb + 1
+      -- ★2026-12-08 v16：PBRMBCAST 回执计数（dot_autopress 消费增量判「按 8
+      --   是否真的施放」——02:0x 三场实锤：键 8 连按 4-9 次零施法零反馈，
+      --   2s 盲重试刷屏。计数器是 USCS 活通道上的确定性回执，/reload 后从 0
+      --   重新计数，消费方只看增量不看绝对值）。
+      _G.PBRMBCAST = (_G.PBRMBCAST or 0) + 1
+      -- ★2026-12-07 v15：心爆也上玩家全局 CD 回执账（cd=5.5）。
+      --   旧代码只计数不上账 → decide 里心爆恒可放 → 每 GCD 点名 8092
+      --   → dot_autopress 连按（23:14:05-11 实测 4 发全落空）。
+      -- ★2026-12-08 v17：自适应 CD 学习（第一性原理：不再假设时长）。
+      --   成功=上界证据：本次成功前有过「还没准备好」拒绝 → 真 CD ≤
+      --   本次与上次成功的间隔 → 收紧学习值；拒绝=下界（FAILED 分支）。
+      --   两向夹逼收敛到服务器真值；初驽 5.5，下限 2.0，上限 40。
+      local nowL = GetTime()
+      if MB.lastSucc and MB.rejSince then
+        local cand = nowL - MB.lastSucc
+        if cand < (MB.learnedCd or 5.5) then
+          MB.learnedCd = math.max(2.0, cand - 0.3)
+        end
+      end
+      MB.lastSucc = nowL
+      MB.rejSince = false
+      _G.PBRMBCD_LEARN = string.format("%.1f", MB.learnedCd or 5.5)
+      -- ★2026-12-12 01:2x：心爆成功时刻权威导出——PixelBridge 的 USCS handler
+      --   被污染（spellID 机密 → MB_SET 查不到 → mbCastT 不刷新 → PBMBCD 假就绪），
+      --   本帧干净（PBRCASTALL/PBRMBCAST 实证）。PBMBCD 改读本值。
+      _G.PBRMBLASTSUCC = string.format("%.1f", nowL)
+      if MB.cd and MB.cd > 0 then
+        MB.cdUntil = nowL + (MB.learnedCd or MB.cd)
+      end
       return
     end
   end
@@ -163,6 +318,15 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
   -- 已知边角（可接受，recAttr 计数供事后审计）：灭/心爆的施法若落在某
   -- DoT 决策后 2.5s 内（用户在痛页没按 R 反手打了灭），会误记成该 DoT
   -- 在位 18-30s——战斗中要等账过期才纠，最多漏补一轮；比永不记账强。
+  --
+  -- ★2026-12-01 待定（勿改语义）：实测 recAttr=175 vs dot=77，归因次数是
+  -- 真匹配的 2 倍多，且观测到痛账 21→23→21 回跳（疑为归因重写满值）。
+  -- 但 castAll=584 vs cast=140 表明 444 次 SUCCEEDED 未匹配上表——若本服
+  -- spellID 恒为 secret / 不在 rank 表，归因兜底就是**唯一**记账路径，
+  -- 此时削弱它会直接导致「痛疯狂重按」。已部署 SUCC: 诊断（:150-160）
+  -- 等 spellID 原值/type/secret 实测后再定：
+  --   若是明文且不在表 → 补 rank 表（根治），归因可保留
+  --   若是 secret      → 归因是唯一路径，不能削弱，得换 castGUID 反查
   if lastDotDecision and (GetTime() - lastDotT) <= 2.5 then
     local sp = lastDotDecision
     lastDotDecision = nil
@@ -170,6 +334,10 @@ function onSpellcastSucceeded(unit, castGUID, spellID)
     if ResolveDotDuration then
       local dur = ResolveDotDuration(sp.ids[1], sp)
       dotState.dots[sp.ids[1]] = { exp = GetTime() + dur, duration = dur }
+    end
+    -- ★2026-12-07 v14：归因路径同样上 CD 账（与主路径同款，目标无关）
+    if sp.cd and sp.cd > 0 then
+      sp.cdUntil = GetTime() + sp.cd
     end
   end
 end
@@ -232,9 +400,23 @@ DOTS = {
       15291, 15292 },
     dur = 30.0, cd = 30.0, cdUntil = 0 },
 }
--- 心爆：本服无真 CD（实测回执间隔仅 GCD），cd=0 = 恒 ready
+-- 心爆：★2026-12-07 用户二次确认实值 CD=5.5s（旧注释「本服无真 CD／回执间隔仅 GCD」
+--   已实测推翻——PBMBCD 亲眼 006→003 递减，且 dot_autopress 连按 4 发 8 全落空）。
+--   cd 必须非 0，否则 SUCCEEDED 分支不会上 cdUntil → decide 视心爆恒就绪
+--   → 每个 GCD 都点名 8092（本轮「567890 循环有问题」的第二案）。
 MB = { label = "心爆", name = "心灵震爆", ids = { 8092, 8102, 8103, 8104,
-  8105, 8106, 10945, 10946, 10947, 10948 }, cd = 0, cdUntil = 0 }
+  8105, 8106, 10945, 10946, 10947, 10948 }, cd = 5.5, cdUntil = 0,
+  cdEps = 0.4, learnedCd = 8.0, lastSucc = nil, rejSince = false }
+-- ★id 表修正（2026-12-07）：加 10793 ——（2026-12-11 22:2x 推翻）10793 实为
+--   坐骑「条纹夜刃豹」施法 id（PBCASTDBG 二次实证：uscs id=10793,name=条纹夜刃豹）。
+--   留它 = PBRMBCAST/学习值被骑马污染：脱战骑马时段计数 27→32 仍在涨实锤。
+--   真心爆 id=10945/10946（PBMBFAIL sid=10946 实证；PixelBridge 05:2x 已同步排除）。
+--   ★learnedCd 5.5→8.0：5.5 是被 10793 污染的间隔夹逼出来的偏小值（7s 间隔仍被
+--   服务器拒实证）；8.0 对齐 PixelBridge PB_MB_CD（11-19 独立实测）。v17 自适应
+--   会从干净数据重新收敛，8.0 只是重启先验。
+--   ★10951 排除（2026-12-12 00:5x PBMBTDBG 铁证：sid=10951 nm=心灵之火！
+--   23:4x 误当心爆补入 → 心火施法污染 mbCastT/PBRMBCAST → PBMBCD 假就绪跳变）。
+--   心火施法 id 动态变（8914 家族特性），10951 是其现行值。真心爆=10946。
 
 -- ═ v10 DoT 确定性状态机（DoTimer Forever 同款，单目标先行）══════════════
 -- 架构（DoTimerForever.lua :1663-1703）：施法成功 → dots[baseID] =
@@ -586,6 +768,31 @@ end
 -- 后三个全被吞（=「挂不上瘟疫/拥抱」）。故 GCD 期间冻结决策（导出 0），
 -- 一拍一法术，全部落地。
 local function gcdActive()
+  -- v18：本地事件冻结（lastSelfCastT/busyUntil）与 API 判定取或。
+  --   脱战/事件可达时 API 精确；战斗中 API 被机密值吞时事件兜底仍能防
+  --   「GCD 里连按/冷却没好就切」。busyUntil 有 6s 上限，漏事件不冻死。
+  --   v10.7：每个为真的原因都导出到 _G.PBRWhy，方便外部诊断“nxt=0 为什么”。
+  local now = GetTime()
+  if now - lastSelfCastT < SELFCAST_GCD_S then
+    _G.PBRWhy = "selfcast-GCD"
+    -- ★2026-12-12 03:3x：干净 GCD 剩余导出（dot_autopress 的 GCD 门换源——
+    --   PixelBridge 的 PBGCD 依赖其被污染的 USCS handler，战斗中恒 000 假就绪）
+    _G.PBRGCDLEFT = string.format("%03d", math.floor(
+      math.min(SELFCAST_GCD_S, SELFCAST_GCD_S - (now - lastSelfCastT)) + 0.999))
+    return true
+  end
+  if busyUntil > 0 and now < busyUntil and (now - busyFrom) < BUSY_MAX_S then
+    -- ★2026-12-12 04:4x 病灶 A 修复：busy（引导）挡住最高优先级心爆 4s 实测
+    --   （快照帧 51-54）——心爆 cdUntil 已过（瞬发可打断引导）→ 不挡，放行。
+    local mbReady = ((MB.cdUntil or 0) + (MB.cdEps or 0)) <= now
+    if mbReady then
+      _G.PBRWhy = "busy- MB 抢占（引导打断放心爆）"
+      return false
+    end
+    _G.PBRWhy = string.format("busy-%.1fs", busyUntil - now)
+    _G.PBRGCDLEFT = "000"
+    return true
+  end
   if type(C_Spell) ~= "table"
       or type(C_Spell.GetSpellCooldown) ~= "function" then
     return false
@@ -606,11 +813,13 @@ local function gcdActive()
       if okS and okD and okC2 and isGcd then
         local okU, left = pcall(function() return st + du - GetTime() end)
         if okU and type(left) == "number" and left > 0 then
+          _G.PBRWhy = "API-GCD"
           return true
         end
       end
     end
   end
+  _G.PBRGCDLEFT = "000"
   return false
 end
 
@@ -621,17 +830,35 @@ local function decide(now)
     return nil
   end
   local dots = dotState.dots or {}
+  -- ★2026-12-07 v15：CD 判据加「回执账」闸（cdUntil 是玩家全局、战斗中唯一活路）。
+  --   旧版只看 spellCdLeft（C_Spell API）——战斗中它恒 secret/0 → 永远判「可放」
+  --   → 三 DoT 全盘点名、心爆每 GCD 点名，dot_autopress 连按落空。
+  --   现在：回执账还在 CD 里 → 直接跳过该技能（账比 API 可信）。
+  --   两闸取「或」：账说在 CD 或 API 说在 CD，任一即视为不可放。
+  local function onCd(sp)
+    -- ★2026-12-08 v16：cdEps 释放余量（默认 0；心爆 0.4）。
+    --   02:0x 三场实锤 3 次边界秒按压全落空（01:57:37 / 02:03:06 / 02:03:19
+    --   都在倒数千分之一归零的那一秒内按下）：cdUntil 到期瞬间插件已视就绪，
+    --   客户端实际 CD 还差零点几秒 → 按压被拒 → 无 SUCCEEDED → 2s 后再来。
+    --   只影响 MB（cdUntil 本身由施法完成时刻起算，余量不叠加读条时间），
+    --   DoT 24/30s 的 0.4s 无感知，故只给 MB 配 cdEps，其余不动。
+    if ((sp.cdUntil or 0) + (sp.cdEps or 0) - now) > 0 then return true end
+    return spellCdLeft(sp.ids) > 0
+  end
   for _, sp in ipairs(DOTS) do
-    if spellCdLeft(sp.ids) <= 0 then
+    if not onCd(sp) then
       local rec = dots[sp.ids[1]]
       if not rec or (rec.exp or 0) <= now then
+        _G.PBRWhy = sp.label
         return sp
       end
     end
   end
-  if spellCdLeft(MB.ids) > 0 then
-    return nil        -- 心爆真 CD 中：本拍不发
+  if onCd(MB) then
+    _G.PBRWhy = "MB-CD"
+    return nil        -- 心爆真 CD 中（回执账或 API 任一）：本拍不发
   end
+  _G.PBRWhy = "MB"
   return MB
 end
 
@@ -686,9 +913,11 @@ local lastEnsureRegsT = 0   -- 回执注册自愈节流（tickFunc 内 5s 一校
 local function tickFunc()
   if not ENABLED then
     _G.PBRDotSecs = nil   -- 禁用不留陈旧秒数（消费端见 PixelBridge DOTSECS）
+    _G.PBRWhy = "禁用"
     return
   end
   local now = GetTime()
+  _G.PBRWhy = "-"   -- v10.7：每拍重置，防外部读到上一拍陈旧原因
 
   -- 回执注册自愈（2026-11-19 实证：reload 后 UNIT_SPELLCAST_SUCCEEDED
   -- 断注 → 施法回执不记账 → dotState 恒空、DS=000000）。原补挂点只有
@@ -729,12 +958,15 @@ local function tickFunc()
   if not inCombat then
     stats.nocom = stats.nocom + 1
     lastDecision = "脱战"
+    _G.PBRWhy = "脱战"
   elseif not hasTarget then
     stats.notgt = stats.notgt + 1
     lastDecision = "无目标"
+    _G.PBRWhy = "无目标"
   elseif targetDead then
     stats.dead = stats.dead + 1
     lastDecision = "目标已死"
+    _G.PBRWhy = "目标已死"
   else
     -- v9.9d：decide 包 pcall。任何抛错 → 导出 0（不动作），绝不沿用
     -- 上一拍的旧值 —— 卡死在 8092 就是这轮「无脑心爆」的机制。
@@ -780,7 +1012,12 @@ local function tickFunc()
     local nowD = GetTime()
     local dts = dotState and dotState.dots or {}
     local parts = {}
-    for _, base in ipairs({ 589, 2944, 15286 }) do
+    -- ★2026-12-07 v14：瘟疫/拥抱段改玩家全局 CD 账（cdUntil，SUCCEEDED 上账），
+    --   痛段保留 dotState（在位语义，痛无 CD）。
+    --   根因（07:31 战斗实证）：旧取值走 dotState（按目标记账）——目标死亡/
+    --   切换瞬间换空账 → PBRDotSecs 假就绪 → rotator 翻到冷却中的技能页
+    --   → 按 R 无反应（"还是卡"根因）。CD 与目标无关，不该跟账走。
+    local function dotLeft(base)
       local rec = dts[base]
       local left = 0
       if rec and (rec.exp or 0) > nowD then
@@ -789,8 +1026,17 @@ local function tickFunc()
         if left > 99 then left = 99 end
         if left < 0 then left = 0 end
       end
-      parts[#parts + 1] = string.format("%02d", left)
+      return left
     end
+    local function cdLeft(sp)
+      local left = (sp.cdUntil or 0) - nowD
+      if left < 0 then left = 0 end
+      if left > 99 then left = 99 end
+      return math.floor(left)
+    end
+    parts[#parts + 1] = string.format("%02d", dotLeft(589))      -- 痛（在位）
+    parts[#parts + 1] = string.format("%02d", cdLeft(DOTS[2]))   -- 瘟疫（CD 账）
+    parts[#parts + 1] = string.format("%02d", cdLeft(DOTS[3]))   -- 拥抱（CD 账）
     -- v13 已回滚（2026-11-19 实证：灭段接入后 PBRDotSecs 冻结恒 888，
     -- 拥抱 8s 跨越战斗/脱战静止 20 分钟 —— spellCdLeft 对 1309595 的
     -- 调用进了关键路径即冻结 tickFunc 导出块）。灭 CD 改由 PixelBridge
@@ -819,12 +1065,17 @@ pcall(function()
   castEvents:RegisterEvent("UNIT_SPELLCAST_STOP")
   castEvents:RegisterEvent("UNIT_SPELLCAST_FAILED")
   castEvents:RegisterEvent("UNIT_SPELLCAST_INTERRUPTED")
+  -- v18：引导独立通道；Mind Flay 等引导不走 UNIT_SPELLCAST_STOP。
+  castEvents:RegisterEvent("UNIT_SPELLCAST_CHANNEL_START")
+  castEvents:RegisterEvent("UNIT_SPELLCAST_CHANNEL_STOP")
 end)
 castEvents:SetScript("OnEvent", function(_, event, unit, a, b, c)
   local ok, err = pcall(onCastEvent, event, unit, a, b, c)
   if not ok then
     lastErr = tostring(err):sub(1, 70)
     stats.err = stats.err + 1
+    -- ★2026-12-12 插桩：handler 异常导出（定案 USCS 断注/抛错分歧）
+    _G.PBRERR = "evt=" .. tostring(event) .. " err=" .. tostring(err):sub(1, 60)
   end
 end)
 
@@ -955,16 +1206,9 @@ local function VerifyDotsOutOfCombat()
       if nm ~= nil then painMem[nm] = nil end
     end)
   end
-  -- 瘟疫/拥抱：base 不在 → 清回执自记 CD（cdUntil - cd = 回执时刻，同守卫）
-  for i = 2, 3 do
-    local sp = DOTS[i]
-    local setAt = (sp.cdUntil or 0) - (sp.cd or 0)
-    if not present[sp.ids[1]] and (sp.cdUntil or 0) > 0
-        and now - setAt >= OOC_RECENT_CAST then
-      sp.cdUntil = 0
-      cleared[#cleared + 1] = sp.label
-    end
-  end
+  -- 瘟疫/拥抱：cdUntil 已是玩家全局 CD 账（v14 起为导出源），目标身上在不在
+  --   都不动它——被驱散 ≠ CD 重置，清了就是假就绪。oocVerify 只对 dotState
+  --   在位账做校正（下方），CD 账到期自然归零。
   -- v10：脱战对账同步到 dotState —— 缺的 base 从状态机删掉（下一拍决策即补）。
   -- 回执时刻 = exp - duration，同 OOC_RECENT_CAST 守卫（最后一发在飞行中不误清）。
   local dotCleared = 0
@@ -1051,6 +1295,9 @@ function ensureEventRegs()
       { castEvents,  "UNIT_SPELLCAST_STOP" },
       { castEvents,  "UNIT_SPELLCAST_FAILED" },
       { castEvents,  "UNIT_SPELLCAST_INTERRUPTED" },
+      -- v18：引导独立通道；漏补会导致 Mind Flay 冻结整场静默失效。
+      { castEvents,  "UNIT_SPELLCAST_CHANNEL_START" },
+      { castEvents,  "UNIT_SPELLCAST_CHANNEL_STOP" },
       { tgtEvents,   "PLAYER_TARGET_CHANGED" },
       { cleuEvents,  "COMBAT_LOG_EVENT_UNFILTERED" },
       { regenEvents, "PLAYER_REGEN_ENABLED" },
@@ -1565,6 +1812,6 @@ end
   -- v9.4（2026-11-16）：载入戳。此前多轮验证无法区分「插件是新版但没跑到
   -- initializeFrame」和「游戏里根本还是旧版」，浪费了整整几轮实机。
   -- 现在每次脚本重载都会刷新 _G.PBRLoadAt / _G.PBRBuild，/pbrpain 落盘可见。
-  _G.PBRBuild = "v11-gcd"
+  _G.PBRBuild = "v17-mblearn"
   _G.PBRLoadAt = GetTime()
   print("|cff00ff00[PBRotate " .. _G.PBRBuild .. "]|r 脚本已载入，等 PLAYER_LOGIN。")

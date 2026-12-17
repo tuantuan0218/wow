@@ -1,0 +1,56 @@
+{
+ "schema": "trap_branch_map_v2",
+ "build": "1.60.1.71139",
+ "generated": "2026-11-27T07:52:00",
+ "method": "unicorn offline + live RO dump (zero write); 主会话终裁，v1 白名单/表模型已证伪废弃",
+ "func_rva": "0x12fd970",
+ "verdict": "cave trampoline v2 (validated-site nop sled) viable; naive arbitrary cave dead (div rcx @0x12fde9a)",
+ "functions": {
+  "runscript_main": "0x12fd970-0x12fe05e",
+  "sibling_clone_1": "0x12fe060-0x12fe62a",
+  "sibling_clone_2": "0x12fe630-0x12febfa"
+ },
+ "gates": {
+  "gate1_range": {
+   "site": "0x12fdbed",
+   "cond": "R8 in [R9, R11) = [BASE+0x1000, BASE+0x435571c)",
+   "fail": "jb/jae 0x12fdf88 -> trap -> div rsi @0x12fdfce"
+  },
+  "gate2a_caller_shape": {
+   "site": "0x12fdc58-0x12fdd07",
+   "cond": "[ret-5]==0xE8 (je 0x12fdd10) or FF /2|/4 forms in [ret-7..ret-1] (modrm.reg in {0x10,0x18})",
+   "fail": "je 0x12fdf88 -> div rsi @0x12fdfce"
+  },
+  "gate2b_addr_check": {
+   "site": "0x12fdd66-0x12fdf45",
+   "cond": "ecx=dword[0x193cb4+(low32(R8)>>14)*4]; nonzero -> walk dwords from 0x193cb4+ecx until 0; predicate obfuscated, empirically address-discriminative (unicorn verdicts)",
+   "fail": "zero bucket or walk miss -> 0x12fde00 -> 0x12fde60 -> div rcx @0x12fde9a",
+   "note": "表区为运行期状态（磁盘!=内存），桶键含 low32(BASE)，每 boot 必须重验；walk 目标 0x1f35xx 在 1MB 表区 span 内"
+  }
+ },
+ "polymorphic_xor": {
+  "xor_rdx_[r8-8]": "0x12fdfc7, trap block only",
+  "mov_[r8],rdx": "0x12fdfd5, trap block only",
+  "pass_path": "0x12fdf76-0x12fdf87 clean epilogue (mov rbx,[rsp+0x98]; xor eax,eax; add rsp,0x60; pop; ret)"
+ },
+ "div_sites": {
+  "0x12fdfce": "RunScript main, gate1/gate2a fail (div rsi, rsi=0)",
+  "0x12fde9a": "RunScript main, gate2b fail (div rcx, rcx=sign-extend(0))",
+  "0x12fe4b0": "sibling_clone_1 (unreachable from RunScript call)",
+  "0x12fe57e": "sibling_clone_1",
+  "0x12fe900": "sibling_clone_2"
+ },
+ "unicorn_matrix": {
+  "file": "tools/_gate2b_verdict.json",
+  "passing_sites_this_boot_pid19112": ["0x699af1", "0x638781", "0x69aab1", "0x343cf1", "0x69eaa1"],
+  "production_layout_pass": "call@0x699aec E8->RunScript + ret@0x699af1 FF25->slot2(0x84a9ef8)=heap-continuation",
+  "arbitrary_cave": "DIV@0x12fde9a"
+ },
+ "whitelist_v1_status": "DISCARDED — runscript_caller_whitelist_rvas 109 点 0/109 通过 E8->RunScript 验证（子代理误判）",
+ "byte_sources": {
+  "runscript_text": "tools/_runscript_text.bin (rva 0x12fd170-0x12fe85e, pid 19112 base 0x7ff799630000)",
+  "table_raw": "tools/_table_raw.bin (rva 0x193cb4 + 0x100000)",
+  "walk_targets": "tools/_walk_targets.json (0x1f3504/0x1f3506 各 4KB)",
+  "disk_vs_live": "该 .text 区磁盘为壳态，与活体差 5846/5870 字节；分析以活体为准"
+ }
+}

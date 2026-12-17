@@ -1,0 +1,344 @@
+# -*- coding: utf-8 -*-
+"""PM 通道监控（优化版）：单次 PowerShell 调用替代 2 个，快照耗时从 ~66s 降到 ~5s。
+
+用法：
+  python pm_monitor2_20261209.py            # 单次快照
+  python pm_monitor2_20261209.py --watch 120
+"""
+from __future__ import annotations
+import json
+import math
+import sqlite3
+import subprocess
+import sys
+import time
+from collections import Counter
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+
+MT4 = Path(r'D:\Anzo Capital Limited\MQL4\Files')
+PM_DB = Path(r'D:\tmp\pm-agent-pack\pm-agent\pm_agent_gold_sim.db')
+SCRATCH = Path(r'D:\tdsh\苍蝇\_py_tmp')
+
+BASE_SHADOW_N, BASE_SHADOW_HIT = 122, 50.0
+BASE_MT4_N, BASE_MT4_WR, BASE_MT4_EV = 83, 36.8, -1.130
+BASE_CHURN, BASE_RR = 64.4, 1.13
+SAMPLE_START_UTC = datetime(2026, 12, 9, 21, 16, 0, tzinfo=timezone.utc)  # 2026-12-10 05:16 本地（21:16 UTC）：首个真决策时刻（trade 126 created_at 21:16:14 UTC 实证）
+THRESH_SHADOW_N, THRESH_MT4_N, THRESH_HOURS = 50, 30, 48
+
+
+def wilson(w, n, z=1.96):
+    if n == 0:
+        return 0.0, 0.0, 0.0
+    p = w / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    m = z * math.sqrt((p * (1 - p) + z * z / (4 * n)) / n) / d
+    return max(0, c - m), c, min(1, c + m)
+
+
+def procs_once() -> dict:
+    """单次 PowerShell 调用同时拿到 bridge 与 uvicorn 的 PID。"""
+    out = {'bridge': [], 'agent': []}
+    try:
+        ps = ("Get-CimInstance Win32_Process -Filter \"Name='pythonw.exe' OR Name='python.exe'\" | "
+              "ForEach-Object { \"$($_.ProcessId)|$($_.CommandLine)\" }")
+        r = subprocess.run(['powershell', '-NoProfile', '-Command', ps],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace',
+                           timeout=30, creationflags=0x08000000)
+        for ln in r.stdout.splitlines():
+            ln = ln.strip()
+            if '|' not in ln:
+                continue
+            pid_s, cmd = ln.split('|', 1)
+            if not pid_s.isdigit():
+                continue
+            pid = int(pid_s)
+            if 'pm_bridge' in cmd:
+                out['bridge'].append(pid)
+            if 'uvicorn' in cmd and 'main:app' in cmd:
+                out['agent'].append(pid)
+    except Exception:
+        pass
+    return out
+
+
+def age(path: Path):
+    try:
+        return round(time.time() - path.stat().st_mtime, 1)
+    except OSError:
+        return None
+
+
+# ── 反和谐写环看护（2026-12-12 增）：uncensor_watch.py 是 Wow 反和谐的抢跑员，
+#   它一死，没有写环在场时发生的重登就是和谐登录，且无人补救。本机无计划任务/
+#   服务（约定禁用），于是由本常驻看护补位：每轮发现 watcher 不在就隐藏拉起。
+UNCENSOR_PY = r'I:\Python314\pythonw.exe'
+UNCENSOR_WATCHER = r'D:\tdsh\wow\tools\uncensor_watch.py'
+UNCENSOR_WATCHER_DIR = r'D:\tdsh\wow\tools'
+
+
+def watcher_alive() -> bool:
+    # ★匹配必须用完整脚本路径：查询命令行里含通配符 '*uncensor_watch*' 字样，
+    #   PowerShell 查询进程本身会被自匹配，导致 watcher 真死时也误判在岗。
+    ps = (f"Get-CimInstance Win32_Process -Filter \"Name='pythonw.exe' OR Name='python.exe'\" | "
+          f"Where-Object {{ $_.CommandLine -like '*{UNCENSOR_WATCHER}*' }} | "
+          f"ForEach-Object {{ \"$($_.ProcessId)\" }}")
+    try:
+        r = subprocess.run(['powershell', '-NoProfile', '-Command', ps],
+                           capture_output=True, text=True, encoding='utf-8',
+                           errors='replace', timeout=30, creationflags=0x08000000)
+        return bool(r.stdout.strip())
+    except Exception:
+        return False
+
+
+def ensure_uncensor_watcher() -> bool:
+    """watcher 不在就隐藏拉起；返回 True 表示本次执行了拉起。"""
+    if watcher_alive():
+        return False
+    try:
+        subprocess.Popen(
+            [UNCENSOR_PY, '-X', 'utf8', '-u', UNCENSOR_WATCHER],
+            cwd=UNCENSOR_WATCHER_DIR,
+            creationflags=0x08000000 | 0x00000008 | 0x00000200,  # 隐藏窗+独立进程组+新控制台
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except Exception as e:
+        try:
+            with open(SCRATCH / 'pm_monitor_watch_20261209.log', 'a', encoding='utf-8') as f:
+                f.write(f"\n[{datetime.now().isoformat()}] UNCENSOR-SPAWN-FAIL {type(e).__name__}: {e}\n")
+        except Exception:
+            pass
+        return False
+
+
+def snapshot() -> dict:
+    t0 = time.time()
+    now = datetime.now(timezone.utc)
+    o = {'ts': now.isoformat(), 'issues': [], 'warnings': []}
+
+    pr = procs_once()
+    o['bridge_pids'], o['agent_pids'] = pr['bridge'], pr['agent']
+    if not pr['bridge']:
+        o['issues'].append('pm_bridge 未运行')
+    if not pr['agent']:
+        o['issues'].append('pm-agent 未运行')
+
+    hb = {k: age(MT4 / f) for k, f in
+          (('quote_pm', 'gold_quote_pm.json'), ('klines_pm', 'gold_klines_pm.json'),
+           ('positions_pm', 'gold_positions_pm.json'))}
+    o['heartbeat'] = hb
+    qa = hb.get('quote_pm')
+    if qa is None:
+        o['issues'].append('gold_quote_pm.json 缺失（实例2 掉线？）')
+    elif qa > 60:
+        o['issues'].append(f'quote_pm 陈旧 {qa}s > 60s（实例2 可能冻结）')
+
+    try:
+        pos = json.loads((MT4 / 'gold_positions_pm.json').read_text(encoding='utf-8'))
+        o['balance'], o['equity'] = pos.get('balance'), pos.get('equity')
+        o['positions'] = [p for p in (pos.get('positions') or [])
+                          if int(p.get('magic') or 0) == 953598]
+    except Exception as e:
+        o['issues'].append(f'positions 读失败: {e}')
+        o['positions'] = []
+
+    # 影子账本新样本
+    shadow = {'n_new': 0, 'hit': 0, 'hit_rate': None, 'ci': None, 'net': 0.0, 'ev': None}
+    try:
+        con = sqlite3.connect(f'file:{PM_DB.as_posix()}?mode=ro', uri=True)
+        con.row_factory = sqlite3.Row
+        rows = con.execute("SELECT pnl, created_at FROM trades WHERE status='closed'").fetchall()
+        con.close()
+        s0 = SAMPLE_START_UTC.strftime('%Y-%m-%d %H:%M:%S')
+        new = [r for r in rows if str(r['created_at']) >= s0]
+        if new:
+            n = len(new)
+            w = sum(1 for r in new if r['pnl'] > 0)
+            net = sum(r['pnl'] for r in new)
+            lo, mid, hi = wilson(w, n)
+            shadow = {'n_new': n, 'hit': w, 'hit_rate': mid, 'ci': [lo, hi],
+                      'net': net, 'ev': net / n}
+    except Exception as e:
+        o['warnings'].append(f'影子账本读失败: {e}')
+    o['shadow'] = shadow
+
+    # MT4 新样本
+    mt4 = {'n_new': 0, 'wins': 0, 'wr': None, 'ci': None, 'net': 0.0, 'ev': None,
+           'rr_median': None, 'churn_pct': None}
+    try:
+        h = json.loads((MT4 / 'gold_history_pm.json').read_text(encoding='utf-8'))
+        new = []
+        for oo in h.get('orders', []):
+            if oo.get('magic') != 953598:
+                continue
+            try:
+                ct = datetime.strptime(oo['close_time'], '%Y.%m.%d %H:%M:%S')
+                ct_utc = (ct - timedelta(hours=2)).replace(tzinfo=timezone.utc)
+                if ct_utc >= SAMPLE_START_UTC:
+                    new.append((oo, ct_utc))
+            except Exception:
+                continue
+        if new:
+            n = len(new)
+            w = sum(1 for x, _ in new if (x['profit'] + x.get('swap', 0)) > 0)
+            net = sum(x['profit'] + x.get('swap', 0) for x, _ in new)
+            lo, mid, hi = wilson(w, n)
+            ratios = []
+            for x, _ in new:
+                op = float(x['open_price']); sl = float(x.get('sl') or 0); tp = float(x.get('tp') or 0)
+                if sl > 0 and tp > 0 and abs(op - sl) > 0:
+                    ratios.append(abs(tp - op) / abs(op - sl))
+            ratios.sort()
+            hours = Counter(ct.strftime('%Y-%m-%d %H') for _, ct in new)
+            churn_n = sum(v for v in hours.values() if v >= 3)
+            mt4 = {'n_new': n, 'wins': w, 'wr': mid, 'ci': [lo, hi], 'net': net, 'ev': net / n,
+                   'rr_median': ratios[len(ratios) // 2] if ratios else None,
+                   'churn_pct': churn_n / n * 100 if n else None}
+    except Exception as e:
+        o['warnings'].append(f'MT4 历史读失败: {e}')
+    o['mt4'] = mt4
+
+    hours = (now - SAMPLE_START_UTC).total_seconds() / 3600
+    o['elapsed_hours'] = round(hours, 2)
+    g = {'S1': shadow['n_new'] >= THRESH_SHADOW_N,
+         'S2': mt4['n_new'] >= THRESH_MT4_N,
+         'S3': hours >= THRESH_HOURS}
+    if shadow['n_new'] > 0 and shadow['hit_rate'] is not None:
+        # n<20 时不给 G1/G2 判定（单样本的 CI 无意义，标 FAIL 会误导）
+        if shadow['n_new'] >= 20:
+            g['G1'] = shadow['hit_rate'] >= 0.55 and shadow['ci'][0] > 0.50
+            g['G2'] = shadow['ev'] >= 0
+    if mt4['n_new'] > 0 and mt4['ev'] is not None and mt4['n_new'] >= 15:
+        g['G3'] = mt4['ev'] > -0.50
+        if mt4['churn_pct'] is not None:
+            g['G4'] = mt4['churn_pct'] < 35
+        if mt4['rr_median'] is not None:
+            g['G5'] = mt4['rr_median'] >= 1.5
+    o['gates'] = g
+    o['ready'] = g['S1'] and g['S2'] and g['S3']
+    o['snapshot_sec'] = round(time.time() - t0, 2)
+    return o
+
+
+def render(s):
+    L = ['=' * 72, f"PM 通道监控  {s['ts']}  (快照耗时 {s.get('snapshot_sec')}s)", '=' * 72]
+    L.append(f"进程: bridge={('在跑 ' + ','.join(map(str, s['bridge_pids']))) if s['bridge_pids'] else '❌未运行'}  "
+             f"agent={('在跑 ' + ','.join(map(str, s['agent_pids']))) if s['agent_pids'] else '❌未运行'}")
+    hb = s['heartbeat']
+    L.append(f"心跳: quote_pm={hb.get('quote_pm')}s klines_pm={hb.get('klines_pm')}s "
+             f"positions_pm={hb.get('positions_pm')}s")
+    pos = s.get('positions') or []
+    L.append(f"账户: balance={s.get('balance')} equity={s.get('equity')} 持仓={len(pos)}笔")
+    for p in pos:
+        op, sl, tp = float(p['open_price']), float(p['sl']), float(p['tp'])
+        sd, td = abs(op - sl), abs(tp - op)
+        rr = td / sd if sd else 0
+        L.append(f"   #{p.get('ticket')} {p.get('type')} open={op} sl={sl} tp={tp} "
+                 f"浮盈={p.get('profit')} | SL距={sd:.2f} TP距={td:.2f} RR={rr:.2f}:1")
+    L.append('-' * 72)
+    L.append(f"样本起点: {SAMPLE_START_UTC.strftime('%Y-%m-%d %H:%M')} UTC  "
+             f"已过 {s['elapsed_hours']}h / 需 {THRESH_HOURS}h")
+    sh = s['shadow']
+    if sh['n_new']:
+        lo, hi = sh['ci']
+        L.append(f"影子(新): n={sh['n_new']} 命中={sh['hit']} {sh['hit_rate']*100:.1f}% "
+                 f"(CI {lo*100:.1f}~{hi*100:.1f}%) 净={sh['net']:+.2f} 每笔={sh['ev']:+.3f}"
+                 f"  [基线 50.0% n={BASE_SHADOW_N}]")
+    else:
+        L.append(f"影子(新): 0 笔  [基线 {BASE_SHADOW_HIT}% n={BASE_SHADOW_N}]")
+    m = s['mt4']
+    if m['n_new']:
+        lo, hi = m['ci']
+        rr = f"{m['rr_median']:.2f}" if m['rr_median'] else 'n/a'
+        ch = f"{m['churn_pct']:.1f}%" if m['churn_pct'] is not None else 'n/a'
+        L.append(f"MT4(新): n={m['n_new']} 胜={m['wins']} {m['wr']*100:.1f}% "
+                 f"(CI {lo*100:.1f}~{hi*100:.1f}%) 净={m['net']:+.2f} 每笔={m['ev']:+.3f}")
+        L.append(f"   TP/SL中位={rr} (基线 {BASE_RR})  churn={ch} (基线 {BASE_CHURN}%)")
+    else:
+        L.append(f"MT4(新): 0 笔  [基线 {BASE_MT4_WR}% / {BASE_MT4_EV} n={BASE_MT4_N}]")
+    L.append('-' * 72)
+    g = s['gates']
+    for k, lab, need in (('S1', '影子样本', f'≥{THRESH_SHADOW_N}'),
+                         ('S2', 'MT4样本', f'≥{THRESH_MT4_N}'),
+                         ('S3', '时间跨度', f'≥{THRESH_HOURS}h'),
+                         ('G1', '方向命中率', '≥55%且CI下界>50%'),
+                         ('G2', '影子每笔', '≥0'), ('G3', 'MT4每笔', '>-0.50'),
+                         ('G4', 'Churn', '<35%'), ('G5', 'TP/SL中位', '≥1.5')):
+        v = g.get(k)
+        sym = '⏳待样本' if v is None else ('✅PASS' if v else '❌FAIL')
+        L.append(f"   {k} {lab} {need}: {sym}")
+    # 样本量说明（避免单样本被误读为 G1/G2 FAIL）
+    if s['shadow']['n_new'] > 0 and s['shadow']['n_new'] < 20:
+        L.append(f"   ↳ 影子 n={s['shadow']['n_new']}<20，G1/G2 暂不判定（单样本 CI 无意义）")
+    if s['mt4']['n_new'] > 0 and s['mt4']['n_new'] < 15:
+        L.append(f"   ↳ MT4 n={s['mt4']['n_new']}<15，G3/G4/G5 暂不判定")
+    L.append('-' * 72)
+    L.append('✅ 样本门槛已满足 → 按判据卡 §四 机械判定' if s['ready']
+             else '⏳ 样本不足，继续观察（不判正不判负）')
+    if s['issues']:
+        L.append('')
+        L.append('❌ 问题:')
+        for i in s['issues']:
+            L.append(f'   - {i}')
+    if s['warnings']:
+        L.append('')
+        L.append('⚠ 警告:')
+        for w in s['warnings']:
+            L.append(f'   - {w}')
+    return '\n'.join(L)
+
+
+def main():
+    watch = None
+    if '--watch' in sys.argv:
+        i = sys.argv.index('--watch')
+        try:
+            watch = max(60, int(sys.argv[i + 1]))
+        except (IndexError, ValueError):
+            watch = 120
+
+    logf = SCRATCH / 'pm_monitor_watch_20261209.log'
+    issuef = SCRATCH / 'pm_monitor_issues_20261209.jsonl'
+    while True:
+        # 反和谐看护：每轮先查 watcher，不在就拉起（独立于 PM 快照，PM 异常不影响它）
+        try:
+            if ensure_uncensor_watcher():
+                with open(logf, 'a', encoding='utf-8') as f:
+                    f.write(f"\n[{datetime.now().isoformat()}] UNCENSOR-WATCHER RESPAWNED "
+                            f"(uncensor_watch.py 不在岗，已隐藏拉起)\n")
+        except Exception as e:
+            try:
+                with open(logf, 'a', encoding='utf-8') as f:
+                    f.write(f"\n[{datetime.now().isoformat()}] UNCENSOR-WATCHER-CHECK-FAIL {type(e).__name__}: {e}\n")
+            except Exception:
+                pass
+        try:
+            s = snapshot()
+            txt = render(s)
+            with open(logf, 'a', encoding='utf-8') as f:
+                f.write(f"\n[{datetime.now().isoformat()}]\n{txt}\n")
+            if watch is None:
+                print(txt, flush=True)
+            if s['issues']:
+                with open(issuef, 'a', encoding='utf-8') as f:
+                    f.write(json.dumps({'ts': s['ts'], 'issues': s['issues']},
+                                       ensure_ascii=False) + '\n')
+        except Exception as e:
+            try:
+                with open(logf, 'a', encoding='utf-8') as f:
+                    f.write(f"\n[{datetime.now().isoformat()}] MONITOR-ERROR {type(e).__name__}: {e}\n")
+            except Exception:
+                pass
+        if watch is None:
+            break
+        time.sleep(watch)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+
+
+

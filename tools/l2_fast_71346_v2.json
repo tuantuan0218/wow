@@ -1,0 +1,79 @@
+{
+ "pid": 24244,
+ "base": "0x7ff66ed50000",
+ "stage": {
+  "tt8": 2447200,
+  "ptr4": 136371,
+  "tb": 26363
+ },
+ "mainthread_cross": [
+  {
+   "L": "0x139998212c8",
+   "g": "0x139998213b0"
+  },
+  {
+   "L": "0x13a89e5f638",
+   "g": "0x13a89e5f720"
+  }
+ ],
+ "data_slots": [],
+ "string_heads": [
+  {
+   "va": "0x13a98e33070",
+   "needle": "PBRDotSecs",
+   "head_hex": "0000000000000000a08682a83a01000004020098436e25520a00000000000000"
+  },
+  {
+   "va": "0x13a991d1de0",
+   "needle": "BPState",
+   "head_hex": "b06592e73a01000070731c933a010000040200a90461a5240900000000000000"
+  },
+  {
+   "va": "0x13a991da4f0",
+   "needle": "BPState",
+   "head_hex": "000000000000000070731c933a01000004020000434ee9590700000000000000"
+  }
+ ],
+ "ptr_hits": [
+  {
+   "ptr_at": "0x13a8ffed850",
+   "points_to": "0x13a991d1dc0"
+  },
+  {
+   "ptr_at": "0x13aeec1ea40",
+   "points_to": "0x13a991d1dc0"
+  },
+  {
+   "ptr_at": "0x13aeec1ea70",
+   "points_to": "0x13a991da4d0"
+  },
+  {
+   "ptr_at": "0x13af9b20460",
+   "points_to": "0x13a991da4d0"
+  },
+  {
+   "ptr_at": "0x13afa6e0f10",
+   "points_to": "0x13a991da4d0"
+  },
+  {
+   "ptr_at": "0x13afa787f50",
+   "points_to": "0x13a98e33050"
+  },
+  {
+   "ptr_at": "0x13b0581f1a8",
+   "points_to": "0x13a98e33050"
+  },
+  {
+   "ptr_at": "0x13b07c0c7b8",
+   "points_to": "0x13a991da4d0"
+  },
+  {
+   "ptr_at": "0x13b2622a0b8",
+   "points_to": "0x13a98e33050"
+  },
+  {
+   "ptr_at": "0x13b9951d268",
+   "points_to": "0x13a98e33050"
+  }
+ ]
+}

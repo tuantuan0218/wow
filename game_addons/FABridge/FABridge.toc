@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: FABridge
+## Notes: ForeverAuras 状态桥：游戏内光环判断 → _G 全局 → pbread 内存直读 → 外部产线。纯读+导出，绝不施法。
+## Dependencies: ForeverAuras
+## Version: fa-bridge-5
+FABridge.lua

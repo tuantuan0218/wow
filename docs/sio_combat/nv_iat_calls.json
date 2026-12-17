@@ -1,0 +1,2544 @@
+{
+  "source": "D:/sio_analysis/runtime/data/nv.dat",
+  "sha256": "945eb4fcd3c6576652c53cd239777e5fabeedcba78470842e180f227255d3944",
+  "image_base": "0x10000000",
+  "machine": "0x014c",
+  "exports": [
+    {
+      "name": "BattleRun",
+      "rva": "0x0001bc4b",
+      "va": "0x1001bc4b",
+      "ordinal": 2
+    },
+    {
+      "name": "OriginalRun",
+      "rva": "0x0001bc3c",
+      "va": "0x1001bc3c",
+      "ordinal": 1
+    },
+    {
+      "name": "_BattleRun@16",
+      "rva": "0x0001bc4b",
+      "va": "0x1001bc4b",
+      "ordinal": 3
+    },
+    {
+      "name": "_OriginalRun@16",
+      "rva": "0x0001bc3c",
+      "va": "0x1001bc3c",
+      "ordinal": 4
+    }
+  ],
+  "sections": [
+    {
+      "name": ".text",
+      "virtual_address": "0x00001000",
+      "virtual_size": "0x0003d7e0",
+      "raw_size": "0x0003d800",
+      "raw_ptr": "0x00000400",
+      "chars": "0x60000020"
+    },
+    {
+      "name": ".rdata",
+      "virtual_address": "0x0003f000",
+      "virtual_size": "0x00015ebe",
+      "raw_size": "0x00016000",
+      "raw_ptr": "0x0003dc00",
+      "chars": "0x40000040"
+    },
+    {
+      "name": ".data",
+      "virtual_address": "0x00055000",
+      "virtual_size": "0x00001fd0",
+      "raw_size": "0x00001200",
+      "raw_ptr": "0x00053c00",
+      "chars": "0xc0000040"
+    },
+    {
+      "name": ".detourc",
+      "virtual_address": "0x00057000",
+      "virtual_size": "0x00001190",
+      "raw_size": "0x00001200",
+      "raw_ptr": "0x00054e00",
+      "chars": "0x40000040"
+    },
+    {
+      "name": ".detourd",
+      "virtual_address": "0x00059000",
+      "virtual_size": "0x0000000c",
+      "raw_size": "0x00000200",
+      "raw_ptr": "0x00056000",
+      "chars": "0xc0000040"
+    },
+    {
+      "name": ".fptable",
+      "virtual_address": "0x0005a000",
+      "virtual_size": "0x00000080",
+      "raw_size": "0x00000200",
+      "raw_ptr": "0x00056200",
+      "chars": "0xc0000040"
+    },
+    {
+      "name": ".rsrc",
+      "virtual_address": "0x0005b000",
+      "virtual_size": "0x000000f8",
+      "raw_size": "0x00000200",
+      "raw_ptr": "0x00056400",
+      "chars": "0x40000040"
+    },
+    {
+      "name": ".reloc",
+      "virtual_address": "0x0005c000",
+      "virtual_size": "0x000034c0",
+      "raw_size": "0x00003600",
+      "raw_ptr": "0x00056600",
+      "chars": "0x42000040"
+    }
+  ],
+  "iat_calls": {
+    "MapViewOfFile": [
+      {
+        "va": "0x10001477",
+        "rva": "0x00001477",
+        "file_offset": "0x877",
+        "import": "KERNEL32.dll!MapViewOfFile",
+        "before": [
+          "10001459  cmp dword ptr [esi + 0x1c], 0",
+          "1000145d  mov ebx, eax",
+          "1000145f  jne 0x10001466",
+          "10001461  mov dword ptr [esi + 0x34], ebx",
+          "10001464  jmp 0x100014e5",
+          "10001466  push 0x108618",
+          "1000146b  push 0",
+          "1000146d  push 0",
+          "1000146f  push 0xf001f",
+          "10001474  push dword ptr [esi + 0x1c]"
+        ],
+        "at": "10001477  call dword ptr [0x1003f024]",
+        "after": [
+          "1000147d  mov dword ptr [esi + 0x24], eax",
+          "10001480  test eax, eax",
+          "10001482  jne 0x1000148f"
+        ]
+      },
+      {
+        "va": "0x100129b1",
+        "rva": "0x000129b1",
+        "file_offset": "0x11db1",
+        "import": "KERNEL32.dll!MapViewOfFile",
+        "before": [
+          "1001298e  push 0xf001f",
+          "10012993  call dword ptr [0x1003f158]",
+          "10012999  mov dword ptr [esi + 0x18], eax",
+          "1001299c  test eax, eax",
+          "1001299e  je 0x10012a0e",
+          "100129a0  push 0x2000014",
+          "100129a5  push 0",
+          "100129a7  push 0",
+          "100129a9  push 0xf001f",
+          "100129ae  push dword ptr [esi + 0x18]"
+        ],
+        "at": "100129b1  call dword ptr [0x1003f024]",
+        "after": [
+          "100129b7  mov dword ptr [esi + 0x20], eax",
+          "100129ba  test eax, eax",
+          "100129bc  je 0x10012a0e"
+        ]
+      }
+    ],
+    "WaitForSingleObject": [
+      {
+        "va": "0x1000106a",
+        "rva": "0x0000106a",
+        "file_offset": "0x46a",
+        "import": "KERNEL32.dll!WaitForSingleObject",
+        "before": [
+          "10001056  push ebx",
+          "10001057  push esi",
+          "10001058  mov esi, ecx",
+          "1000105a  xor ebx, ebx",
+          "1000105c  mov dword ptr [esi], eax",
+          "1000105e  mov word ptr [esi + 4], bx",
+          "10001062  test eax, eax",
+          "10001064  je 0x1000109f",
+          "10001066  push dword ptr [ebp + 0xc]",
+          "10001069  push eax"
+        ],
+        "at": "1000106a  call dword ptr [0x1003f1c0]",
+        "after": [
+          "10001070  mov ecx, eax",
+          "10001072  mov eax, 0x80",
+          "10001077  test ecx, ecx"
+        ]
+      },
+      {
+        "va": "0x10001406",
+        "rva": "0x00001406",
+        "file_offset": "0x806",
+        "import": "KERNEL32.dll!WaitForSingleObject",
+        "before": [
+          "100013ea  push ebx",
+          "100013eb  call dword ptr [0x1003f160]",
+          "100013f1  lea ecx, [ebp - 0x2c]",
+          "100013f4  mov dword ptr [esi + 0x18], eax",
+          "100013f7  call 0x10001e26",
+          "100013fc  mov edi, dword ptr [esi + 0x18]",
+          "100013ff  test edi, edi",
+          "10001401  je 0x100013c2",
+          "10001403  push 0x64",
+          "10001405  push edi"
+        ],
+        "at": "10001406  call dword ptr [0x1003f1c0]",
+        "after": [
+          "1000140c  mov dword ptr [ebp + 8], eax",
+          "1000140f  test eax, eax",
+          "10001411  je 0x1000141a"
+        ]
+      },
+      {
+        "va": "0x1000d349",
+        "rva": "0x0000d349",
+        "file_offset": "0xc749",
+        "import": "KERNEL32.dll!WaitForSingleObject",
+        "before": [],
+        "at": "1000d349  call dword ptr [0x1003f1c0]",
+        "after": [
+          "1000d34f  mov esi, eax",
+          "1000d351  mov eax, 0x102",
+          "1000d356  cmp esi, eax"
+        ]
+      },
+      {
+        "va": "0x1000d742",
+        "rva": "0x0000d742",
+        "file_offset": "0xcb42",
+        "import": "KERNEL32.dll!WaitForSingleObject",
+        "before": [
+          "1000d727  mov dword ptr [esp + 0x24], eax",
+          "1000d72b  mov eax, dword ptr [esp + 0x278]",
+          "1000d732  or eax, ebx",
+          "1000d734  cmp ecx, eax",
+          "1000d736  jb 0x1000d765",
+          "1000d738  ja 0x1000d740",
+          "1000d73a  cmp dword ptr [esp + 0x24], edx",
+          "1000d73e  jb 0x1000d765",
+          "1000d740  push ebx",
+          "1000d741  push esi"
+        ],
+        "at": "1000d742  call dword ptr [0x1003f1c0]",
+        "after": [
+          "1000d748  cmp eax, 0x102",
+          "1000d74d  jne 0x1000d765",
+          "1000d74f  cmp dword ptr [esp + 0x14], ebx"
+        ]
+      },
+      {
+        "va": "0x1000d7a1",
+        "rva": "0x0000d7a1",
+        "file_offset": "0xcba1",
+        "import": "KERNEL32.dll!WaitForSingleObject",
+        "before": [
+          "1000d77b  call dword ptr [0x1003f07c]",
+          "1000d781  test eax, eax",
+          "1000d783  jne 0x1000d631",
+          "1000d789  mov eax, dword ptr [esp + 0x14]",
+          "1000d78d  test eax, eax",
+          "1000d78f  jne 0x1000d82c",
+          "1000d795  cmp dword ptr [esp + 0x18], 1",
+          "1000d79a  jne 0x1000d7b0",
+          "1000d79c  push ebx",
+          "1000d79d  push dword ptr [esp + 0x2c]"
+        ],
+        "at": "1000d7a1  call dword ptr [0x1003f1c0]",
+        "after": [
+          "1000d7a7  test eax, eax",
+          "1000d7a9  je 0x1000d825",
+          "1000d7ab  cmp eax, -1"
+        ]
+      },
+      {
+        "va": "0x1000d8aa",
+        "rva": "0x0000d8aa",
+        "file_offset": "0xccaa",
+        "import": "KERNEL32.dll!WaitForSingleObject",
+        "before": [
+          "1000d88f  mov esi, edx",
+          "1000d891  test edi, edi",
+          "1000d893  je 0x1000d8b0",
+          "1000d895  cmp edi, -1",
+          "1000d898  je 0x1000d8b0",
+          "1000d89a  push dword ptr [ebp + 8]",
+          "1000d89d  push edi",
+          "1000d89e  call dword ptr [0x1003f068]",
+          "1000d8a4  push 0x7d0",
+          "1000d8a9  push edi"
+        ],
+        "at": "1000d8aa  call dword ptr [0x1003f1c0]",
+        "after": [
+          "1000d8b0  cmp dword ptr [esi], 0",
+          "1000d8b3  je 0x1000d8cd",
+          "1000d8b5  push dword ptr [ebp + 8]"
+        ]
+      },
+      {
+        "va": "0x1000d8c7",
+        "rva": "0x0000d8c7",
+        "file_offset": "0xccc7",
+        "import": "KERNEL32.dll!WaitForSingleObject",
+        "before": [
+          "1000d8a4  push 0x7d0",
+          "1000d8a9  push edi",
+          "1000d8aa  call dword ptr [0x1003f1c0]",
+          "1000d8b0  cmp dword ptr [esi], 0",
+          "1000d8b3  je 0x1000d8cd",
+          "1000d8b5  push dword ptr [ebp + 8]",
+          "1000d8b8  push dword ptr [esi]",
+          "1000d8ba  call dword ptr [0x1003f068]",
+          "1000d8c0  push 0x7d0",
+          "1000d8c5  push dword ptr [esi]"
+        ],
+        "at": "1000d8c7  call dword ptr [0x1003f1c0]",
+        "after": [
+          "1000d8cd  cmp dword ptr [esi + 4], 0",
+          "1000d8d1  mov edi, dword ptr [0x1003f01c]",
+          "1000d8d7  je 0x1000d8de"
+        ]
+      },
+      {
+        "va": "0x10016693",
+        "rva": "0x00016693",
+        "file_offset": "0x15a93",
+        "import": "KERNEL32.dll!WaitForSingleObject",
+        "before": [
+          "10016676  push esi",
+          "10016677  push eax",
+          "10016678  push eax",
+          "10016679  push dword ptr [esp + 0x2c]",
+          "1001667d  call dword ptr [0x1003f0d0]",
+          "10016683  mov esi, eax",
+          "10016685  test esi, esi",
+          "10016687  je 0x100165db",
+          "1001668d  push 0x7530",
+          "10016692  push esi"
+        ],
+        "at": "10016693  call dword ptr [0x1003f1c0]",
+        "after": [
+          "10016699  mov dword ptr [esp + 0x440], 0x45a",
+          "100166a4  test eax, eax",
+          "100166a6  jne 0x100166d0"
+        ]
+      },
+      {
+        "va": "0x10016f67",
+        "rva": "0x00016f67",
+        "file_offset": "0x16367",
+        "import": "KERNEL32.dll!WaitForSingleObject",
+        "before": [
+          "10016f46  push 0x1fffff",
+          "10016f4b  push ecx",
+          "10016f4c  call eax",
+          "10016f4e  test eax, eax",
+          "10016f50  jne 0x10016eac",
+          "10016f56  mov eax, dword ptr [ebp - 0xc]",
+          "10016f59  test eax, eax",
+          "10016f5b  je 0x10016eac",
+          "10016f61  push 0x7530",
+          "10016f66  push eax"
+        ],
+        "at": "10016f67  call dword ptr [0x1003f1c0]",
+        "after": [
+          "10016f6d  test eax, eax",
+          "10016f6f  je 0x10016f9c",
+          "10016f71  cmp eax, 0x102"
+        ]
+      }
+    ],
+    "LoadLibraryExW": [
+      {
+        "va": "0x10025bff",
+        "rva": "0x00025bff",
+        "file_offset": "0x24fff",
+        "import": "KERNEL32.dll!LoadLibraryExW",
+        "before": [
+          "10025be7  je 0x10025bc0",
+          "10025be9  mov edx, dword ptr [ebp - 8]",
+          "10025bec  mov ecx, eax",
+          "10025bee  xchg dword ptr [edx], ecx",
+          "10025bf0  jmp 0x10025bc7",
+          "10025bf2  push ebp",
+          "10025bf3  mov ebp, esp",
+          "10025bf5  push 0x800",
+          "10025bfa  push 0",
+          "10025bfc  push dword ptr [ebp + 8]"
+        ],
+        "at": "10025bff  call dword ptr [0x1003f1bc]",
+        "after": [
+          "10025c05  test eax, eax",
+          "10025c07  jne 0x10025c3b",
+          "10025c09  call dword ptr [0x1003f104]"
+        ]
+      },
+      {
+        "va": "0x10025c31",
+        "rva": "0x00025c31",
+        "file_offset": "0x25031",
+        "import": "KERNEL32.dll!LoadLibraryExW",
+        "before": [
+          "10025c14  push 7",
+          "10025c16  push 0x100432a4",
+          "10025c1b  push dword ptr [ebp + 8]",
+          "10025c1e  call 0x100304f0",
+          "10025c23  add esp, 0xc",
+          "10025c26  test eax, eax",
+          "10025c28  je 0x10025c39",
+          "10025c2a  push 0",
+          "10025c2c  push 0",
+          "10025c2e  push dword ptr [ebp + 8]"
+        ],
+        "at": "10025c31  call dword ptr [0x1003f1bc]",
+        "after": [
+          "10025c37  pop ebp",
+          "10025c38  ret ",
+          "10025c39  xor eax, eax"
+        ]
+      },
+      {
+        "va": "0x10031fdc",
+        "rva": "0x00031fdc",
+        "file_offset": "0x313dc",
+        "import": "KERNEL32.dll!LoadLibraryExW",
+        "before": [
+          "10031fc3  mov esi, eax",
+          "10031fc5  jmp 0x10031f4f",
+          "10031fc7  call 0x1002fb3b",
+          "10031fcc  int3 ",
+          "10031fcd  mov edi, edi",
+          "10031fcf  push ebp",
+          "10031fd0  mov ebp, esp",
+          "10031fd2  push 0x800",
+          "10031fd7  push 0",
+          "10031fd9  push dword ptr [ebp + 8]"
+        ],
+        "at": "10031fdc  call dword ptr [0x1003f1bc]",
+        "after": [
+          "10031fe2  test eax, eax",
+          "10031fe4  jne 0x1003202e",
+          "10031fe6  call dword ptr [0x1003f104]"
+        ]
+      },
+      {
+        "va": "0x10032024",
+        "rva": "0x00032024",
+        "file_offset": "0x31424",
+        "import": "KERNEL32.dll!LoadLibraryExW",
+        "before": [],
+        "at": "10032024  call dword ptr [0x1003f1bc]",
+        "after": [
+          "1003202a  pop ebp",
+          "1003202b  ret ",
+          "1003202c  xor eax, eax"
+        ]
+      }
+    ],
+    "ResumeThread": [
+      {
+        "va": "0x100186b7",
+        "rva": "0x000186b7",
+        "file_offset": "0x17ab7",
+        "import": "KERNEL32.dll!ResumeThread",
+        "before": [
+          "1001869b  mov ecx, dword ptr [edi]",
+          "1001869d  mov edx, eax",
+          "1001869f  call 0x1001656b",
+          "100186a4  mov ebx, eax",
+          "100186a6  test ebx, ebx",
+          "100186a8  jne 0x100186f7",
+          "100186aa  mov esi, 0x1004dfec",
+          "100186af  cmp byte ptr [ebp - 0x11], al",
+          "100186b2  jne 0x100186d9",
+          "100186b4  push dword ptr [edi + 4]"
+        ],
+        "at": "100186b7  call dword ptr [0x1003f0d8]",
+        "after": [
+          "100186bd  mov ebx, eax",
+          "100186bf  cmp ebx, -1",
+          "100186c2  jne 0x100186ce"
+        ]
+      },
+      {
+        "va": "0x100214f5",
+        "rva": "0x000214f5",
+        "file_offset": "0x208f5",
+        "import": "KERNEL32.dll!ResumeThread",
+        "before": [
+          "100214cf  mov dword ptr [0x100567a8], 0",
+          "100214d9  call 0x10020bd0",
+          "100214de  nop ",
+          "100214df  mov ecx, dword ptr [0x100567a4]",
+          "100214e5  mov dword ptr [ebp - 8], ecx",
+          "100214e8  cmp dword ptr [ebp - 8], 0",
+          "100214ec  je 0x1002151f",
+          "100214ee  mov edx, dword ptr [ebp - 8]",
+          "100214f1  mov eax, dword ptr [edx + 4]",
+          "100214f4  push eax"
+        ],
+        "at": "100214f5  call dword ptr [0x1003f0d8]",
+        "after": [
+          "100214fb  mov ecx, dword ptr [ebp - 8]",
+          "100214fe  mov edx, dword ptr [ecx]",
+          "10021500  mov dword ptr [ebp - 0x18], edx"
+        ]
+      },
+      {
+        "va": "0x100219a0",
+        "rva": "0x000219a0",
+        "file_offset": "0x20da0",
+        "import": "KERNEL32.dll!ResumeThread",
+        "before": [
+          "1002197b  nop ",
+          "1002197c  call 0x10020bd0",
+          "10021981  nop ",
+          "10021982  mov eax, dword ptr [0x100567a4]",
+          "10021987  mov dword ptr [ebp - 0x2d8], eax",
+          "1002198d  cmp dword ptr [ebp - 0x2d8], 0",
+          "10021994  je 0x100219df",
+          "10021996  mov ecx, dword ptr [ebp - 0x2d8]",
+          "1002199c  mov edx, dword ptr [ecx + 4]",
+          "1002199f  push edx"
+        ],
+        "at": "100219a0  call dword ptr [0x1003f0d8]",
+        "after": [
+          "100219a6  mov eax, dword ptr [ebp - 0x2d8]",
+          "100219ac  mov ecx, dword ptr [eax]",
+          "100219ae  mov dword ptr [ebp - 0x2f4], ecx"
+        ]
+      }
+    ],
+    "OpenProcess": [
+      {
+        "va": "0x1000125f",
+        "rva": "0x0000125f",
+        "file_offset": "0x65f",
+        "import": "KERNEL32.dll!OpenProcess",
+        "before": [
+          "10001242  mov ebx, ecx",
+          "10001244  test ebx, ebx",
+          "10001246  jne 0x10001257",
+          "10001248  push 0x57",
+          "1000124a  call dword ptr [0x1003f1c8]",
+          "10001250  xor al, al",
+          "10001252  jmp 0x10001374",
+          "10001257  push ebx",
+          "10001258  push 0",
+          "1000125a  push 0x1000"
+        ],
+        "at": "1000125f  call dword ptr [0x1003f150]",
+        "after": [
+          "10001265  mov edi, eax",
+          "10001267  test edi, edi",
+          "10001269  je 0x10001250"
+        ]
+      },
+      {
+        "va": "0x1000d65e",
+        "rva": "0x0000d65e",
+        "file_offset": "0xca5e",
+        "import": "KERNEL32.dll!OpenProcess",
+        "before": [
+          "1000d639  jne 0x1000d775",
+          "1000d63f  cmp dword ptr [esp + 0x40], eax",
+          "1000d643  je 0x1000d775",
+          "1000d649  push dword ptr [esp + 0x40]",
+          "1000d64d  xor eax, eax",
+          "1000d64f  cmp dword ptr [esp + 0x1c], 1",
+          "1000d654  push ebx",
+          "1000d655  setne al",
+          "1000d658  or eax, 0x101000",
+          "1000d65d  push eax"
+        ],
+        "at": "1000d65e  call dword ptr [0x1003f150]",
+        "after": [
+          "1000d664  mov esi, eax",
+          "1000d666  test esi, esi",
+          "1000d668  je 0x1000d7fd"
+        ]
+      },
+      {
+        "va": "0x1001ba76",
+        "rva": "0x0001ba76",
+        "file_offset": "0x1ae76",
+        "import": "KERNEL32.dll!OpenProcess",
+        "before": [
+          "1001ba16  push dword ptr [esp + edx - 0x73]",
+          "1001ba1a  test eax, edx",
+          "1001ba1c  std "
+        ],
+        "at": "1001ba76  call dword ptr [0x1003f150]",
+        "after": [
+          "1001ba7c  mov esi, eax",
+          "1001ba7e  test esi, esi",
+          "1001ba80  je 0x1001bb24"
+        ]
+      }
+    ],
+    "CreateFileMappingW": [
+      {
+        "va": "0x1000144a",
+        "rva": "0x0000144a",
+        "file_offset": "0x84a",
+        "import": "KERNEL32.dll!CreateFileMappingW",
+        "before": [
+          "10001432  cmp dword ptr [esi + 0x14], 7",
+          "10001436  mov eax, esi",
+          "10001438  jbe 0x1000143c",
+          "1000143a  mov eax, dword ptr [esi]",
+          "1000143c  push eax",
+          "1000143d  push 0x108618",
+          "10001442  push 0",
+          "10001444  push 4",
+          "10001446  push 0",
+          "10001448  push -1"
+        ],
+        "at": "1000144a  call dword ptr [0x1003f020]",
+        "after": [
+          "10001450  mov dword ptr [esi + 0x1c], eax",
+          "10001453  call dword ptr [0x1003f104]",
+          "10001459  cmp dword ptr [esi + 0x1c], 0"
+        ]
+      },
+      {
+        "va": "0x10012945",
+        "rva": "0x00012945",
+        "file_offset": "0x11d45",
+        "import": "KERNEL32.dll!CreateFileMappingW",
+        "before": [
+          "10012926  je 0x10012a0e",
+          "1001292c  cmp dword ptr [ebp - 0x14], 7",
+          "10012930  lea eax, [ebp - 0x28]",
+          "10012933  cmova eax, dword ptr [ebp - 0x28]",
+          "10012937  push eax",
+          "10012938  push 0x2000014",
+          "1001293d  push 0",
+          "1001293f  push 4",
+          "10012941  push 0",
+          "10012943  push -1"
+        ],
+        "at": "10012945  call dword ptr [0x1003f020]",
+        "after": [
+          "1001294b  mov dword ptr [esi + 0x18], eax",
+          "1001294e  test eax, eax",
+          "10012950  je 0x10012a0e"
+        ]
+      }
+    ],
+    "CloseHandle": [
+      {
+        "va": "0x100012a5",
+        "rva": "0x000012a5",
+        "file_offset": "0x6a5",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [],
+        "at": "100012a5  call dword ptr [0x1003f01c]",
+        "after": [
+          "100012ab  test esi, esi",
+          "100012ad  jne 0x100012b4",
+          "100012af  push dword ptr [ebp - 0x60]"
+        ]
+      },
+      {
+        "va": "0x1000164a",
+        "rva": "0x0000164a",
+        "file_offset": "0xa4a",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1000162c  push eax",
+          "1000162d  push 0",
+          "1000162f  push 0x100000",
+          "10001634  call dword ptr [0x1003f15c]",
+          "1000163a  lea ecx, [esp + 0x28]",
+          "1000163e  mov esi, eax",
+          "10001640  call 0x10001e26",
+          "10001645  test esi, esi",
+          "10001647  je 0x10001652",
+          "10001649  push esi"
+        ],
+        "at": "1000164a  call dword ptr [0x1003f01c]",
+        "after": [
+          "10001650  jmp 0x10001671",
+          "10001652  call dword ptr [0x1003f104]",
+          "10001658  cmp eax, 2"
+        ]
+      },
+      {
+        "va": "0x10001836",
+        "rva": "0x00001836",
+        "file_offset": "0xc36",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1000181a  mov ebp, esp",
+          "1000181c  sub esp, 0x18",
+          "1000181f  push ebx",
+          "10001820  mov ebx, ecx",
+          "10001822  mov eax, dword ptr [ebx + 4]",
+          "10001825  test eax, eax",
+          "10001827  je 0x100018c9",
+          "1000182d  cmp dword ptr [eax + 0x20], 0",
+          "10001831  je 0x10001846",
+          "10001833  push dword ptr [eax + 0x20]"
+        ],
+        "at": "10001836  call dword ptr [0x1003f01c]",
+        "after": [
+          "1000183c  mov eax, dword ptr [ebx + 4]",
+          "1000183f  mov dword ptr [eax + 0x20], 0",
+          "10001846  mov eax, dword ptr [ebx + 4]"
+        ]
+      },
+      {
+        "va": "0x1000c5de",
+        "rva": "0x0000c5de",
+        "file_offset": "0xb9de",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1000c57e  adc al, ch",
+          "1000c580  sub bh, bh"
+        ],
+        "at": "1000c5de  call dword ptr [0x1003f01c]",
+        "after": [
+          "1000c5e4  ret ",
+          "1000c5e5  push ebp",
+          "1000c5e6  mov ebp, esp"
+        ]
+      },
+      {
+        "va": "0x1000ca8b",
+        "rva": "0x0000ca8b",
+        "file_offset": "0xbe8b",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1000ca72  mov bl, 1",
+          "1000ca74  mov edx, edi",
+          "1000ca76  mov cl, bl",
+          "1000ca78  call 0x1000c5e5",
+          "1000ca7d  movzx edi, word ptr [ebp - 0x30]",
+          "1000ca81  test esi, esi",
+          "1000ca83  je 0x1000ca91",
+          "1000ca85  cmp esi, -1",
+          "1000ca88  je 0x1000ca91",
+          "1000ca8a  push esi"
+        ],
+        "at": "1000ca8b  call dword ptr [0x1003f01c]",
+        "after": [
+          "1000ca91  mov ax, di",
+          "1000ca94  call 0x1003ab35",
+          "1000ca99  ret "
+        ]
+      },
+      {
+        "va": "0x1000d76b",
+        "rva": "0x0000d76b",
+        "file_offset": "0xcb6b",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1000d74d  jne 0x1000d765",
+          "1000d74f  cmp dword ptr [esp + 0x14], ebx",
+          "1000d753  jne 0x1000d7f6",
+          "1000d759  mov eax, dword ptr [esp + 0x40]",
+          "1000d75d  mov edi, esi",
+          "1000d75f  mov dword ptr [esp + 0x14], eax",
+          "1000d763  jmp 0x1000d771",
+          "1000d765  cmp esi, -1",
+          "1000d768  je 0x1000d771",
+          "1000d76a  push esi"
+        ],
+        "at": "1000d76b  call dword ptr [0x1003f01c]",
+        "after": [
+          "1000d771  mov esi, dword ptr [esp + 0xc]",
+          "1000d775  lea eax, [esp + 0x38]",
+          "1000d779  push eax"
+        ]
+      },
+      {
+        "va": "0x1000d7c2",
+        "rva": "0x0000d7c2",
+        "file_offset": "0xcbc2",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1000d762  adc al, 0xeb",
+          "1000d764  or al, 0x83"
+        ],
+        "at": "1000d7c2  call dword ptr [0x1003f01c]",
+        "after": [
+          "1000d7c8  test esi, esi",
+          "1000d7ca  je 0x1000d7d3",
+          "1000d7cc  push esi"
+        ]
+      },
+      {
+        "va": "0x1000d7cd",
+        "rva": "0x0000d7cd",
+        "file_offset": "0xcbcd",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1000d7b2  call dword ptr [0x1003f078]",
+          "1000d7b8  test edi, edi",
+          "1000d7ba  je 0x1000d7c8",
+          "1000d7bc  cmp edi, -1",
+          "1000d7bf  je 0x1000d7c8",
+          "1000d7c1  push edi",
+          "1000d7c2  call dword ptr [0x1003f01c]",
+          "1000d7c8  test esi, esi",
+          "1000d7ca  je 0x1000d7d3",
+          "1000d7cc  push esi"
+        ],
+        "at": "1000d7cd  call dword ptr [0x1003f01c]",
+        "after": [
+          "1000d7d3  call dword ptr [0x1003f03c]",
+          "1000d7d9  cmp edx, dword ptr [esp + 0x2c]",
+          "1000d7dd  ja 0x1000d7ef"
+        ]
+      },
+      {
+        "va": "0x1000d80f",
+        "rva": "0x0000d80f",
+        "file_offset": "0xcc0f",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1000d7f4  jmp 0x1000d873",
+          "1000d7f6  mov ebx, 0xea",
+          "1000d7fb  jmp 0x1000d809",
+          "1000d7fd  call dword ptr [0x1003f104]",
+          "1000d803  mov ebx, eax",
+          "1000d805  test esi, esi",
+          "1000d807  je 0x1000d815",
+          "1000d809  cmp esi, -1",
+          "1000d80c  je 0x1000d815",
+          "1000d80e  push esi"
+        ],
+        "at": "1000d80f  call dword ptr [0x1003f01c]",
+        "after": [
+          "1000d815  mov esi, dword ptr [esp + 0xc]",
+          "1000d819  jmp 0x1000d83c",
+          "1000d81b  call dword ptr [0x1003f104]"
+        ]
+      },
+      {
+        "va": "0x1000d84c",
+        "rva": "0x0000d84c",
+        "file_offset": "0xcc4c",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1000d7ec  std "
+        ],
+        "at": "1000d84c  call dword ptr [0x1003f01c]",
+        "after": [
+          "1000d852  jmp 0x1000d85c",
+          "1000d854  call dword ptr [0x1003f104]",
+          "1000d85a  mov ebx, eax"
+        ]
+      },
+      {
+        "va": "0x1000d861",
+        "rva": "0x0000d861",
+        "file_offset": "0xcc61",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1000d846  cmp edi, -1",
+          "1000d849  je 0x1000d85c",
+          "1000d84b  push edi",
+          "1000d84c  call dword ptr [0x1003f01c]",
+          "1000d852  jmp 0x1000d85c",
+          "1000d854  call dword ptr [0x1003f104]",
+          "1000d85a  mov ebx, eax",
+          "1000d85c  test esi, esi",
+          "1000d85e  je 0x1000d871",
+          "1000d860  push esi"
+        ],
+        "at": "1000d861  call dword ptr [0x1003f01c]",
+        "after": [
+          "1000d867  jmp 0x1000d871",
+          "1000d869  call dword ptr [0x1003f104]",
+          "1000d86f  mov ebx, eax"
+        ]
+      },
+      {
+        "va": "0x1000d969",
+        "rva": "0x0000d969",
+        "file_offset": "0xcd69",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1000d953  xor ecx, ebp",
+          "1000d955  pop ebx",
+          "1000d956  call 0x1001c944",
+          "1000d95b  leave ",
+          "1000d95c  ret ",
+          "1000d95d  push esi",
+          "1000d95e  mov esi, ecx",
+          "1000d960  cmp dword ptr [esi + 0x48], 0",
+          "1000d964  je 0x1000d96f",
+          "1000d966  push dword ptr [esi + 0x48]"
+        ],
+        "at": "1000d969  call dword ptr [0x1003f01c]",
+        "after": [
+          "1000d96f  lea ecx, [esi + 0x30]",
+          "1000d972  call 0x10001e26",
+          "1000d977  lea ecx, [esi + 0x18]"
+        ]
+      },
+      {
+        "va": "0x1000dbd9",
+        "rva": "0x0000dbd9",
+        "file_offset": "0xcfd9",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1000dbc4  push esi",
+          "1000dbc5  push edi",
+          "1000dbc6  push ebx",
+          "1000dbc7  push ebx",
+          "1000dbc8  mov dword ptr [esi + 0x50], eax",
+          "1000dbcb  call dword ptr [0x1003f08c]",
+          "1000dbd1  test eax, eax",
+          "1000dbd3  je 0x1000dbff",
+          "1000dbd5  push eax",
+          "1000dbd6  mov dword ptr [ebp - 0x14], ebx"
+        ],
+        "at": "1000dbd9  call dword ptr [0x1003f01c]",
+        "after": [
+          "1000dbdf  xor edx, edx",
+          "1000dbe1  mov ecx, 0x10049d88",
+          "1000dbe6  call 0x1000d8eb"
+        ]
+      },
+      {
+        "va": "0x10012a43",
+        "rva": "0x00012a43",
+        "file_offset": "0x11e43",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "10012a25  ret 8",
+          "10012a28  push esi",
+          "10012a29  mov esi, ecx",
+          "10012a2b  cmp dword ptr [esi + 0x20], 0",
+          "10012a2f  je 0x10012a3a",
+          "10012a31  push dword ptr [esi + 0x20]",
+          "10012a34  call dword ptr [0x1003f154]",
+          "10012a3a  cmp dword ptr [esi + 0x18], 0",
+          "10012a3e  je 0x10012a49",
+          "10012a40  push dword ptr [esi + 0x18]"
+        ],
+        "at": "10012a43  call dword ptr [0x1003f01c]",
+        "after": [
+          "10012a49  cmp dword ptr [esi + 0x1c], 0",
+          "10012a4d  je 0x10012a58",
+          "10012a4f  push dword ptr [esi + 0x1c]"
+        ]
+      },
+      {
+        "va": "0x10012a52",
+        "rva": "0x00012a52",
+        "file_offset": "0x11e52",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "10012a2f  je 0x10012a3a",
+          "10012a31  push dword ptr [esi + 0x20]",
+          "10012a34  call dword ptr [0x1003f154]",
+          "10012a3a  cmp dword ptr [esi + 0x18], 0",
+          "10012a3e  je 0x10012a49",
+          "10012a40  push dword ptr [esi + 0x18]",
+          "10012a43  call dword ptr [0x1003f01c]",
+          "10012a49  cmp dword ptr [esi + 0x1c], 0",
+          "10012a4d  je 0x10012a58",
+          "10012a4f  push dword ptr [esi + 0x1c]"
+        ],
+        "at": "10012a52  call dword ptr [0x1003f01c]",
+        "after": [
+          "10012a58  mov ecx, esi",
+          "10012a5a  pop esi",
+          "10012a5b  jmp 0x10001e26"
+        ]
+      },
+      {
+        "va": "0x10016f8a",
+        "rva": "0x00016f8a",
+        "file_offset": "0x1638a",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "10016f67  call dword ptr [0x1003f1c0]",
+          "10016f6d  test eax, eax",
+          "10016f6f  je 0x10016f9c",
+          "10016f71  cmp eax, 0x102",
+          "10016f76  jne 0x10016f7f",
+          "10016f78  mov esi, 0x5b4",
+          "10016f7d  jmp 0x10016f87",
+          "10016f7f  call dword ptr [0x1003f104]",
+          "10016f85  mov esi, eax",
+          "10016f87  push dword ptr [ebp - 0xc]"
+        ],
+        "at": "10016f8a  call dword ptr [0x1003f01c]",
+        "after": [
+          "10016f90  push esi",
+          "10016f91  call dword ptr [0x1003f1c8]",
+          "10016f97  jmp 0x10016eba"
+        ]
+      },
+      {
+        "va": "0x10016fca",
+        "rva": "0x00016fca",
+        "file_offset": "0x163ca",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "10016fac  test eax, eax",
+          "10016fae  je 0x10016fbf",
+          "10016fb0  xor eax, eax",
+          "10016fb2  mov edi, 0x45a",
+          "10016fb7  cmp dword ptr [ebp - 8], eax",
+          "10016fba  cmovne edi, eax",
+          "10016fbd  jmp 0x10016fc7",
+          "10016fbf  call dword ptr [0x1003f104]",
+          "10016fc5  mov edi, eax",
+          "10016fc7  push dword ptr [ebp - 0xc]"
+        ],
+        "at": "10016fca  call dword ptr [0x1003f01c]",
+        "after": [
+          "10016fd0  mov ecx, dword ptr [ebp - 0x14]",
+          "10016fd3  push 0x8000",
+          "10016fd8  push esi"
+        ]
+      },
+      {
+        "va": "0x1001adfe",
+        "rva": "0x0001adfe",
+        "file_offset": "0x1a1fe",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1001ade9  push 0x1d",
+          "1001adeb  pop ebx",
+          "1001adec  jmp 0x1001adfd",
+          "1001adee  push edi",
+          "1001adef  call dword ptr [0x1003f058]",
+          "1001adf5  test eax, eax",
+          "1001adf7  jne 0x1001adfd",
+          "1001adf9  call esi",
+          "1001adfb  mov ebx, eax",
+          "1001adfd  push edi"
+        ],
+        "at": "1001adfe  call dword ptr [0x1003f01c]",
+        "after": [
+          "1001ae04  test eax, eax",
+          "1001ae06  jne 0x1001ae10",
+          "1001ae08  test ebx, ebx"
+        ]
+      },
+      {
+        "va": "0x1001ba34",
+        "rva": "0x0001ba34",
+        "file_offset": "0x1ae34",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1001ba17  je 0x1001ba2d",
+          "1001ba19  lea eax, [ebp - 0x230]",
+          "1001ba1f  push eax",
+          "1001ba20  push edi",
+          "1001ba21  call dword ptr [0x1003f07c]",
+          "1001ba27  test eax, eax",
+          "1001ba29  jne 0x1001ba11",
+          "1001ba2b  jmp 0x1001ba33",
+          "1001ba2d  mov esi, dword ptr [ebp - 0x218]",
+          "1001ba33  push edi"
+        ],
+        "at": "1001ba34  call dword ptr [0x1003f01c]",
+        "after": [
+          "1001ba3a  mov eax, esi",
+          "1001ba3c  mov ecx, dword ptr [ebp - 4]",
+          "1001ba3f  pop edi"
+        ]
+      },
+      {
+        "va": "0x1001bb1e",
+        "rva": "0x0001bb1e",
+        "file_offset": "0x1af1e",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1001babe  mov ah, 0xbd"
+        ],
+        "at": "1001bb1e  call dword ptr [0x1003f01c]",
+        "after": [
+          "1001bb24  xor al, al",
+          "1001bb26  mov ecx, dword ptr [ebp - 4]",
+          "1001bb29  pop edi"
+        ]
+      },
+      {
+        "va": "0x1001bb36",
+        "rva": "0x0001bb36",
+        "file_offset": "0x1af36",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1001bb24  xor al, al",
+          "1001bb26  mov ecx, dword ptr [ebp - 4]",
+          "1001bb29  pop edi",
+          "1001bb2a  pop esi",
+          "1001bb2b  xor ecx, ebp",
+          "1001bb2d  pop ebx",
+          "1001bb2e  call 0x1001c944",
+          "1001bb33  leave ",
+          "1001bb34  ret ",
+          "1001bb35  push esi"
+        ],
+        "at": "1001bb36  call dword ptr [0x1003f01c]",
+        "after": [
+          "1001bb3c  lea ecx, [ebp - 0x122c]",
+          "1001bb42  call 0x10001e26",
+          "1001bb47  mov al, 1"
+        ]
+      },
+      {
+        "va": "0x1001bbcb",
+        "rva": "0x0001bbcb",
+        "file_offset": "0x1afcb",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1001bbae  je 0x1001bbc4",
+          "1001bbb0  lea eax, [ebp - 0x230]",
+          "1001bbb6  push eax",
+          "1001bbb7  push edi",
+          "1001bbb8  call dword ptr [0x1003f07c]",
+          "1001bbbe  test eax, eax",
+          "1001bbc0  jne 0x1001bba8",
+          "1001bbc2  jmp 0x1001bbca",
+          "1001bbc4  mov esi, dword ptr [ebp - 0x218]",
+          "1001bbca  push edi"
+        ],
+        "at": "1001bbcb  call dword ptr [0x1003f01c]",
+        "after": [
+          "1001bbd1  mov eax, esi",
+          "1001bbd3  mov ecx, dword ptr [ebp - 4]",
+          "1001bbd6  pop edi"
+        ]
+      },
+      {
+        "va": "0x1001bc79",
+        "rva": "0x0001bc79",
+        "file_offset": "0x1b079",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1001bc5f  inc eax",
+          "1001bc60  cmp dword ptr [ebp + 0xc], eax",
+          "1001bc63  jne 0x1001bc6e",
+          "1001bc65  mov ecx, dword ptr [ebp + 8]",
+          "1001bc68  mov dword ptr [0x10056ea8], ecx",
+          "1001bc6e  pop ebp",
+          "1001bc6f  ret 0xc",
+          "1001bc72  cmp dword ptr [ecx], -1",
+          "1001bc75  je 0x1001bc7f",
+          "1001bc77  push dword ptr [ecx]"
+        ],
+        "at": "1001bc79  call dword ptr [0x1003f01c]",
+        "after": [
+          "1001bc7f  ret ",
+          "1001bc80  push ebp",
+          "1001bc81  mov ebp, esp"
+        ]
+      },
+      {
+        "va": "0x1001bfb9",
+        "rva": "0x0001bfb9",
+        "file_offset": "0x1b3b9",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1001bf9c  mov eax, 0x1001bfa2",
+          "1001bfa1  ret ",
+          "1001bfa2  push 8",
+          "1001bfa4  jmp 0x1001bfc5",
+          "1001bfa6  mov eax, 0x1001bfac",
+          "1001bfab  ret ",
+          "1001bfac  mov eax, 0x23e",
+          "1001bfb1  jmp 0x1001bfc6",
+          "1001bfb3  mov edi, 0xc1",
+          "1001bfb8  push esi"
+        ],
+        "at": "1001bfb9  call dword ptr [0x1003f01c]",
+        "after": [
+          "1001bfbf  mov eax, edi",
+          "1001bfc1  jmp 0x1001bfc6",
+          "1001bfc3  push 0x57"
+        ]
+      },
+      {
+        "va": "0x1001c38f",
+        "rva": "0x0001c38f",
+        "file_offset": "0x1b78f",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1001c371  cmp dword ptr [esi + 0x14], 7",
+          "1001c375  jbe 0x1001c379",
+          "1001c377  mov esi, dword ptr [esi]",
+          "1001c379  call dword ptr [0x1003f104]",
+          "1001c37f  push eax",
+          "1001c380  push esi",
+          "1001c381  push 0x1004ee18",
+          "1001c386  call 0x1001c150",
+          "1001c38b  add esp, 0xc",
+          "1001c38e  push edi"
+        ],
+        "at": "1001c38f  call dword ptr [0x1003f01c]",
+        "after": [
+          "1001c395  xor eax, eax",
+          "1001c397  mov dword ptr [ebx], eax",
+          "1001c399  mov dword ptr [ebx + 4], eax"
+        ]
+      },
+      {
+        "va": "0x1001c3b7",
+        "rva": "0x0001c3b7",
+        "file_offset": "0x1b7b7",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1001c3a4  je 0x1001c419",
+          "1001c3a6  mov eax, dword ptr [ebp - 0x14]",
+          "1001c3a9  sub eax, ecx",
+          "1001c3ab  push eax",
+          "1001c3ac  push ecx",
+          "1001c3ad  call 0x100023cd",
+          "1001c3b2  pop ecx",
+          "1001c3b3  pop ecx",
+          "1001c3b4  jmp 0x1001c419",
+          "1001c3b6  push edi"
+        ],
+        "at": "1001c3b7  call dword ptr [0x1003f01c]",
+        "after": [
+          "1001c3bd  push dword ptr [ebp - 0x20]",
+          "1001c3c0  lea ecx, [ebp - 0x1c]",
+          "1001c3c3  call 0x1000f665"
+        ]
+      },
+      {
+        "va": "0x1001c409",
+        "rva": "0x0001c409",
+        "file_offset": "0x1b809",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1001c3eb  call 0x1000f6b3",
+          "1001c3f0  jmp 0x1001c39f",
+          "1001c3f2  cmp dword ptr [esi + 0x14], 7",
+          "1001c3f6  jbe 0x1001c3fa",
+          "1001c3f8  mov esi, dword ptr [esi]",
+          "1001c3fa  push esi",
+          "1001c3fb  push 0x1004ee00",
+          "1001c400  call 0x1001c150",
+          "1001c405  add esp, 8",
+          "1001c408  push edi"
+        ],
+        "at": "1001c409  call dword ptr [0x1003f01c]",
+        "after": [
+          "1001c40f  xor eax, eax",
+          "1001c411  mov dword ptr [ebx], eax",
+          "1001c413  mov dword ptr [ebx + 4], eax"
+        ]
+      },
+      {
+        "va": "0x1001f503",
+        "rva": "0x0001f503",
+        "file_offset": "0x1e903",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1001f4e8  je 0x1001f500",
+          "1001f4ea  lea eax, [ebp - 4]",
+          "1001f4ed  push eax",
+          "1001f4ee  push dword ptr [ebp + 8]",
+          "1001f4f1  call dword ptr [0x1003f0c8]",
+          "1001f4f7  test eax, eax",
+          "1001f4f9  je 0x1001f515",
+          "1001f4fb  mov eax, dword ptr [ebp - 4]",
+          "1001f4fe  mov dword ptr [esi], eax",
+          "1001f500  push dword ptr [ebp + 8]"
+        ],
+        "at": "1001f503  call dword ptr [0x1003f01c]",
+        "after": [
+          "1001f509  neg eax",
+          "1001f50b  sbb eax, eax",
+          "1001f50d  and eax, 0xfffffffc"
+        ]
+      },
+      {
+        "va": "0x1001f527",
+        "rva": "0x0001f527",
+        "file_offset": "0x1e927",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1001f515  push 4",
+          "1001f517  pop eax",
+          "1001f518  pop esi",
+          "1001f519  leave ",
+          "1001f51a  ret ",
+          "1001f51b  push ebp",
+          "1001f51c  mov ebp, esp",
+          "1001f51e  cmp dword ptr [ebp + 8], -1",
+          "1001f522  je 0x1001f531",
+          "1001f524  push dword ptr [ebp + 8]"
+        ],
+        "at": "1001f527  call dword ptr [0x1003f01c]",
+        "after": [
+          "1001f52d  test eax, eax",
+          "1001f52f  je 0x1001f535",
+          "1001f531  pop ebp"
+        ]
+      },
+      {
+        "va": "0x1002e5cc",
+        "rva": "0x0002e5cc",
+        "file_offset": "0x2d9cc",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1002e5b7  mov edi, edi",
+          "1002e5b9  push esi",
+          "1002e5ba  push edi",
+          "1002e5bb  mov edi, ecx",
+          "1002e5bd  mov esi, dword ptr [edi]",
+          "1002e5bf  test esi, esi",
+          "1002e5c1  je 0x1002e5e8",
+          "1002e5c3  cmp dword ptr [esi + 8], 0",
+          "1002e5c7  je 0x1002e5d2",
+          "1002e5c9  push dword ptr [esi + 8]"
+        ],
+        "at": "1002e5cc  call dword ptr [0x1003f01c]",
+        "after": [
+          "1002e5d2  cmp dword ptr [esi + 0xc], 0",
+          "1002e5d6  je 0x1002e5e1",
+          "1002e5d8  push dword ptr [esi + 0xc]"
+        ]
+      },
+      {
+        "va": "0x1002e61f",
+        "rva": "0x0002e61f",
+        "file_offset": "0x2da1f",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "1002e605  je 0x1002e63b",
+          "1002e607  cmp byte ptr [esi + 0x10], 0",
+          "1002e60b  je 0x1002e612",
+          "1002e60d  call 0x1003220e",
+          "1002e612  mov eax, dword ptr [esi + 8]",
+          "1002e615  cmp eax, -1",
+          "1002e618  je 0x1002e625",
+          "1002e61a  test eax, eax",
+          "1002e61c  je 0x1002e625",
+          "1002e61e  push eax"
+        ],
+        "at": "1002e61f  call dword ptr [0x1003f01c]",
+        "after": [
+          "1002e625  mov eax, dword ptr [esi + 0xc]",
+          "1002e628  cmp eax, -1",
+          "1002e62b  je 0x1002e63b"
+        ]
+      },
+      {
+        "va": "0x10031d50",
+        "rva": "0x00031d50",
+        "file_offset": "0x31150",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "10031d3b  mov esi, eax",
+          "10031d3d  call 0x1003664d",
+          "10031d42  pop ecx",
+          "10031d43  pop ecx",
+          "10031d44  cmp eax, esi",
+          "10031d46  je 0x10031d10",
+          "10031d48  push edi",
+          "10031d49  call 0x1003664d",
+          "10031d4e  pop ecx",
+          "10031d4f  push eax"
+        ],
+        "at": "10031d50  call dword ptr [0x1003f01c]",
+        "after": [
+          "10031d56  test eax, eax",
+          "10031d58  jne 0x10031d10",
+          "10031d5a  call dword ptr [0x1003f104]"
+        ]
+      },
+      {
+        "va": "0x10038caf",
+        "rva": "0x00038caf",
+        "file_offset": "0x380af",
+        "import": "KERNEL32.dll!CloseHandle",
+        "before": [
+          "10038c96  xor eax, eax",
+          "10038c98  cmp ecx, -1",
+          "10038c9b  setne al",
+          "10038c9e  ret ",
+          "10038c9f  mov eax, dword ptr [0x10055ab0]",
+          "10038ca4  cmp eax, -1",
+          "10038ca7  je 0x10038cb5",
+          "10038ca9  cmp eax, -2",
+          "10038cac  je 0x10038cb5",
+          "10038cae  push eax"
+        ],
+        "at": "10038caf  call dword ptr [0x1003f01c]",
+        "after": [
+          "10038cb5  ret ",
+          "10038cb6  mov edi, edi",
+          "10038cb8  push ebp"
+        ]
+      }
+    ],
+    "GetModuleHandleW": [
+      {
+        "va": "0x1000fa47",
+        "rva": "0x0000fa47",
+        "file_offset": "0xee47",
+        "import": "KERNEL32.dll!GetModuleHandleW",
+        "before": [
+          "1000fa2f  mov al, 1",
+          "1000fa31  pop edi",
+          "1000fa32  pop esi",
+          "1000fa33  ret ",
+          "1000fa34  push edi",
+          "1000fa35  mov edi, ecx",
+          "1000fa37  cmp byte ptr [edi + 0x60], 0",
+          "1000fa3b  jne 0x1000fb09",
+          "1000fa41  push ebx",
+          "1000fa42  push 0x1004a038"
+        ],
+        "at": "1000fa47  call dword ptr [0x1003f0b4]",
+        "after": [
+          "1000fa4d  mov ebx, eax",
+          "1000fa4f  test ebx, ebx",
+          "1000fa51  je 0x1000fb08"
+        ]
+      },
+      {
+        "va": "0x1000fb76",
+        "rva": "0x0000fb76",
+        "file_offset": "0xef76",
+        "import": "KERNEL32.dll!GetModuleHandleW",
+        "before": [
+          "1000fb50  call 0x1000f79e",
+          "1000fb55  mov dword ptr [ebp - 4], 0",
+          "1000fb5c  cmp byte ptr [ebx + 0x61], 0",
+          "1000fb60  jne 0x1000fe32",
+          "1000fb66  mov eax, dword ptr [ebx + 0x50]",
+          "1000fb69  push 0x1004a020",
+          "1000fb6e  test eax, eax",
+          "1000fb70  je 0x1000fb76",
+          "1000fb72  call eax",
+          "1000fb74  jmp 0x1000fb7c"
+        ],
+        "at": "1000fb76  call dword ptr [0x1003f0b4]",
+        "after": [
+          "1000fb7c  mov edi, eax",
+          "1000fb7e  test edi, edi",
+          "1000fb80  jne 0x1000fb8f"
+        ]
+      },
+      {
+        "va": "0x10016ed0",
+        "rva": "0x00016ed0",
+        "file_offset": "0x162d0",
+        "import": "KERNEL32.dll!GetModuleHandleW",
+        "before": [
+          "10016eba  xor al, al",
+          "10016ebc  mov ecx, dword ptr [ebp - 4]",
+          "10016ebf  pop edi",
+          "10016ec0  pop esi",
+          "10016ec1  xor ecx, ebp",
+          "10016ec3  pop ebx",
+          "10016ec4  call 0x1001c944",
+          "10016ec9  leave ",
+          "10016eca  ret ",
+          "10016ecb  push 0x1004a038"
+        ],
+        "at": "10016ed0  call dword ptr [0x1003f0b4]",
+        "after": [
+          "10016ed6  test eax, eax",
+          "10016ed8  je 0x10016eac",
+          "10016eda  push 0x1004a068"
+        ]
+      },
+      {
+        "va": "0x10016f1a",
+        "rva": "0x00016f1a",
+        "file_offset": "0x1631a",
+        "import": "KERNEL32.dll!GetModuleHandleW",
+        "before": [
+          "10016efe  push eax",
+          "10016eff  push esi",
+          "10016f00  push esi",
+          "10016f01  push edi",
+          "10016f02  call dword ptr [0x1003f0d0]",
+          "10016f08  mov dword ptr [ebp - 0xc], eax",
+          "10016f0b  test eax, eax",
+          "10016f0d  jne 0x10016f61",
+          "10016f0f  call dword ptr [0x1003f104]",
+          "10016f15  push 0x1004de54"
+        ],
+        "at": "10016f1a  call dword ptr [0x1003f0b4]",
+        "after": [
+          "10016f20  test eax, eax",
+          "10016f22  je 0x10016eac",
+          "10016f24  push 0x1004de68"
+        ]
+      },
+      {
+        "va": "0x1001b65d",
+        "rva": "0x0001b65d",
+        "file_offset": "0x1aa5d",
+        "import": "KERNEL32.dll!GetModuleHandleW",
+        "before": [
+          "1001b5fd  add eax, 0xa8158910",
+          "1001b602  outsd dx, dword ptr [esi]",
+          "1001b603  add eax, 0x68abf310",
+          "1001b608  stosd dword ptr es:[edi], eax",
+          "1001b609  out 3, eax",
+          "1001b60b  adc byte ptr [ecx + 0x56f8815], cl",
+          "1001b611  adc byte ptr [ecx + 0x56f8c15], cl",
+          "1001b617  adc bh, al",
+          "1001b619  add eax, 0x10056fac"
+        ],
+        "at": "1001b65d  call dword ptr [0x1003f0b4]",
+        "after": [
+          "1001b663  mov ebx, dword ptr [0x1003f030]",
+          "1001b669  lea esi, [edi + 0x30]",
+          "1001b66c  test eax, eax"
+        ]
+      },
+      {
+        "va": "0x1001b67f",
+        "rva": "0x0001b67f",
+        "file_offset": "0x1aa7f",
+        "import": "KERNEL32.dll!GetModuleHandleW",
+        "before": [],
+        "at": "1001b67f  call dword ptr [0x1003f0b4]",
+        "after": [
+          "1001b685  test eax, eax",
+          "1001b687  je 0x1001b694",
+          "1001b689  push 0x1004ec78"
+        ]
+      },
+      {
+        "va": "0x1001c5cd",
+        "rva": "0x0001c5cd",
+        "file_offset": "0x1b9cd",
+        "import": "KERNEL32.dll!GetModuleHandleW",
+        "before": [],
+        "at": "1001c5cd  call dword ptr [0x1003f0b4]",
+        "after": [
+          "1001c5d3  mov dword ptr [ebp - 0x234], eax",
+          "1001c5d9  test eax, eax",
+          "1001c5db  je 0x1001c64c"
+        ]
+      },
+      {
+        "va": "0x1001fb0c",
+        "rva": "0x0001fb0c",
+        "file_offset": "0x1ef0c",
+        "import": "KERNEL32.dll!GetModuleHandleW",
+        "before": [
+          "1001faf0  xor eax, eax",
+          "1001faf2  add eax, dword ptr [ebp - 8]",
+          "1001faf5  pop ecx",
+          "1001faf6  adc edx, 0",
+          "1001faf9  sub eax, 0xd53e8000",
+          "1001fafe  sbb edx, 0x19db1de",
+          "1001fb04  leave ",
+          "1001fb05  ret ",
+          "1001fb06  push esi",
+          "1001fb07  push 0x1004a038"
+        ],
+        "at": "1001fb0c  call dword ptr [0x1003f0b4]",
+        "after": [
+          "1001fb12  mov esi, eax",
+          "1001fb14  push 0x10042744",
+          "1001fb19  push esi"
+        ]
+      },
+      {
+        "va": "0x1002ef30",
+        "rva": "0x0002ef30",
+        "file_offset": "0x2e330",
+        "import": "KERNEL32.dll!GetModuleHandleW",
+        "before": [
+          "1002ef0e  call dword ptr [0x1003f060]",
+          "1002ef14  push eax",
+          "1002ef15  call dword ptr [0x1003f068]",
+          "1002ef1b  push dword ptr [ebp + 8]",
+          "1002ef1e  call 0x1002ef70",
+          "1002ef23  pop ecx",
+          "1002ef24  push dword ptr [ebp + 8]",
+          "1002ef27  call dword ptr [0x1003f194]",
+          "1002ef2d  int3 ",
+          "1002ef2e  push 0"
+        ],
+        "at": "1002ef30  call dword ptr [0x1003f0b4]",
+        "after": [
+          "1002ef36  test eax, eax",
+          "1002ef38  je 0x1002ef6d",
+          "1002ef3a  mov ecx, 0x5a4d"
+        ]
+      }
+    ],
+    "SetThreadContext": [
+      {
+        "va": "0x100217d5",
+        "rva": "0x000217d5",
+        "file_offset": "0x20bd5",
+        "import": "KERNEL32.dll!SetThreadContext",
+        "before": [],
+        "at": "100217d5  call dword ptr [0x1003f1dc]",
+        "after": [
+          "100217db  nop ",
+          "100217dc  jmp 0x10021859",
+          "100217de  mov edx, dword ptr [ebp - 0x2d4]"
+        ]
+      },
+      {
+        "va": "0x10021852",
+        "rva": "0x00021852",
+        "file_offset": "0x20c52",
+        "import": "KERNEL32.dll!SetThreadContext",
+        "before": [
+          "100217f2  std "
+        ],
+        "at": "10021852  call dword ptr [0x1003f1dc]",
+        "after": [
+          "10021858  nop ",
+          "10021859  jmp 0x10021744",
+          "1002185e  jmp 0x100216f3"
+        ]
+      }
+    ],
+    "GetThreadContext": [
+      {
+        "va": "0x10021729",
+        "rva": "0x00021729",
+        "file_offset": "0x20b29",
+        "import": "KERNEL32.dll!GetThreadContext",
+        "before": [
+          "100216c9  and al, 0xfd"
+        ],
+        "at": "10021729  call dword ptr [0x1003f1e0]",
+        "after": [
+          "1002172f  test eax, eax",
+          "10021731  je 0x1002185e",
+          "10021737  mov eax, dword ptr [0x100567a8]"
+        ]
+      }
+    ],
+    "CreateRemoteThread": [
+      {
+        "va": "0x1001667d",
+        "rva": "0x0001667d",
+        "file_offset": "0x15a7d",
+        "import": "KERNEL32.dll!CreateRemoteThread",
+        "before": [
+          "1001666d  push 0x7e",
+          "1001666f  jmp 0x100166e6",
+          "10016671  xor eax, eax",
+          "10016673  push eax",
+          "10016674  push eax",
+          "10016675  push eax",
+          "10016676  push esi",
+          "10016677  push eax",
+          "10016678  push eax",
+          "10016679  push dword ptr [esp + 0x2c]"
+        ],
+        "at": "1001667d  call dword ptr [0x1003f0d0]",
+        "after": [
+          "10016683  mov esi, eax",
+          "10016685  test esi, esi",
+          "10016687  je 0x100165db"
+        ]
+      },
+      {
+        "va": "0x10016f02",
+        "rva": "0x00016f02",
+        "file_offset": "0x16302",
+        "import": "KERNEL32.dll!CreateRemoteThread",
+        "before": [
+          "10016eee  push 0x1004de24",
+          "10016ef3  call 0x1001c150",
+          "10016ef8  add esp, 8",
+          "10016efb  push esi",
+          "10016efc  push esi",
+          "10016efd  push ebx",
+          "10016efe  push eax",
+          "10016eff  push esi",
+          "10016f00  push esi",
+          "10016f01  push edi"
+        ],
+        "at": "10016f02  call dword ptr [0x1003f0d0]",
+        "after": [
+          "10016f08  mov dword ptr [ebp - 0xc], eax",
+          "10016f0b  test eax, eax",
+          "10016f0d  jne 0x10016f61"
+        ]
+      }
+    ],
+    "CreateProcessW": [
+      {
+        "va": "0x10016dbd",
+        "rva": "0x00016dbd",
+        "file_offset": "0x161bd",
+        "import": "KERNEL32.dll!CreateProcessW",
+        "before": [],
+        "at": "10016dbd  call dword ptr [0x1003f0dc]",
+        "after": [
+          "10016dc3  test eax, eax",
+          "10016dc5  jne 0x10016de7",
+          "10016dc7  call dword ptr [0x1003f104]"
+        ]
+      },
+      {
+        "va": "0x1001af95",
+        "rva": "0x0001af95",
+        "file_offset": "0x1a395",
+        "import": "KERNEL32.dll!CreateProcessW",
+        "before": [
+          "1001af7e  push ebx",
+          "1001af7f  push ebx",
+          "1001af80  lea ecx, [ebp - 0x74]",
+          "1001af83  cmova ecx, dword ptr [ebp - 0x74]",
+          "1001af87  lea eax, [ebp - 0x44]",
+          "1001af8a  cmp dword ptr [ebp - 0x30], 7",
+          "1001af8e  push ebx",
+          "1001af8f  cmova eax, dword ptr [ebp - 0x44]",
+          "1001af93  push ecx",
+          "1001af94  push eax"
+        ],
+        "at": "1001af95  call dword ptr [0x1003f0dc]",
+        "after": [
+          "1001af9b  test eax, eax",
+          "1001af9d  jne 0x1001afc6",
+          "1001af9f  call dword ptr [0x1003f104]"
+        ]
+      },
+      {
+        "va": "0x1001b27e",
+        "rva": "0x0001b27e",
+        "file_offset": "0x1a67e",
+        "import": "KERNEL32.dll!CreateProcessW",
+        "before": [
+          "1001b263  lea eax, [ebp - 0x118]",
+          "1001b269  mov edi, dword ptr [ebp - 0x20]",
+          "1001b26c  cmova eax, dword ptr [ebp - 0x118]",
+          "1001b273  push edi",
+          "1001b274  push 0x404",
+          "1001b279  push ebx",
+          "1001b27a  push ebx",
+          "1001b27b  push ebx",
+          "1001b27c  push ecx",
+          "1001b27d  push eax"
+        ],
+        "at": "1001b27e  call dword ptr [0x1003f0dc]",
+        "after": [
+          "1001b284  test eax, eax",
+          "1001b286  jne 0x1001b29c",
+          "1001b288  call dword ptr [0x1003f104]"
+        ]
+      }
+    ],
+    "VirtualAllocEx": [
+      {
+        "va": "0x10016e68",
+        "rva": "0x00016e68",
+        "file_offset": "0x16268",
+        "import": "KERNEL32.dll!VirtualAllocEx",
+        "before": [],
+        "at": "10016e68  call dword ptr [0x1003f0e4]",
+        "after": [
+          "10016e6e  mov ebx, eax",
+          "10016e70  test ebx, ebx",
+          "10016e72  jne 0x10016e7c"
+        ]
+      }
+    ],
+    "GetProcAddress": [
+      {
+        "va": "0x10002551",
+        "rva": "0x00002551",
+        "file_offset": "0x1951",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "10002539  push esi",
+          "1000253a  push edi",
+          "1000253b  mov esi, ecx",
+          "1000253d  push 6",
+          "1000253f  pop ecx",
+          "10002540  push 0x100485bc",
+          "10002545  mov edi, esi",
+          "10002547  rep stosd dword ptr es:[edi], eax",
+          "10002549  push edx",
+          "1000254a  mov dword ptr [esi + 0x18], 1"
+        ],
+        "at": "10002551  call dword ptr [0x1003f030]",
+        "after": [
+          "10002557  mov ecx, dword ptr [ebp + 0xc]",
+          "1000255a  mov dword ptr [esi + 0x1c], eax",
+          "1000255d  mov eax, esi"
+        ]
+      },
+      {
+        "va": "0x1000fc1c",
+        "rva": "0x0000fc1c",
+        "file_offset": "0xf01c",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "1000fbfb  mov ecx, 0x1004a128",
+          "1000fc00  push eax",
+          "1000fc01  push ecx",
+          "1000fc02  call dword ptr [0x1003f098]",
+          "1000fc08  push eax",
+          "1000fc09  push 0x1004a148",
+          "1000fc0e  call 0x1001c150",
+          "1000fc13  add esp, 0x10",
+          "1000fc16  push 0x1004a1d0",
+          "1000fc1b  push edi"
+        ],
+        "at": "1000fc1c  call dword ptr [0x1003f030]",
+        "after": [
+          "1000fc22  mov ebx, eax",
+          "1000fc24  test ebx, ebx",
+          "1000fc26  jne 0x1000fc34"
+        ]
+      },
+      {
+        "va": "0x1000fc82",
+        "rva": "0x0000fc82",
+        "file_offset": "0xf082",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "1000fc5d  call ebx",
+          "1000fc5f  mov eax, dword ptr [ebp - 0x10018]",
+          "1000fc65  add esp, 0x18",
+          "1000fc68  cmp eax, 0x6c",
+          "1000fc6b  je 0x1000fc7c",
+          "1000fc6d  push 0x1004a258",
+          "1000fc72  push 0x51a",
+          "1000fc77  jmp 0x1000fe27",
+          "1000fc7c  push 0x1004a2e0",
+          "1000fc81  push edi"
+        ],
+        "at": "1000fc82  call dword ptr [0x1003f030]",
+        "after": [
+          "1000fc88  test eax, eax",
+          "1000fc8a  jne 0x1000fc93",
+          "1000fc8c  push 0x1004a2f0"
+        ]
+      },
+      {
+        "va": "0x1000fda1",
+        "rva": "0x0000fda1",
+        "file_offset": "0xf1a1",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "1000fd7e  mov eax, 0x1004a478",
+          "1000fd83  cmove eax, edx",
+          "1000fd86  push eax",
+          "1000fd87  call dword ptr [0x1003f098]",
+          "1000fd8d  push eax",
+          "1000fd8e  push 0x1004a4b8",
+          "1000fd93  call 0x1001c150",
+          "1000fd98  add esp, 0xc",
+          "1000fd9b  push 0x1004a514",
+          "1000fda0  push edi"
+        ],
+        "at": "1000fda1  call dword ptr [0x1003f030]",
+        "after": [
+          "1000fda7  mov ebx, dword ptr [ebp - 0x10024]",
+          "1000fdad  mov dword ptr [ebx + 0x5c], eax",
+          "1000fdb0  test eax, eax"
+        ]
+      },
+      {
+        "va": "0x10010349",
+        "rva": "0x00010349",
+        "file_offset": "0xf749",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "1001032d  push dword ptr [ebp - 0x18]",
+          "10010330  mov ebx, eax",
+          "10010332  push dword ptr [ebp - 0x10]",
+          "10010335  call dword ptr [ebx]",
+          "10010337  push 0x1004a020",
+          "1001033c  call dword ptr [ebx + 0x50]",
+          "1001033f  test eax, eax",
+          "10010341  je 0x1001035f",
+          "10010343  push 0x1004a658",
+          "10010348  push eax"
+        ],
+        "at": "10010349  call dword ptr [0x1003f030]",
+        "after": [
+          "1001034f  xorps xmm0, xmm0",
+          "10010352  movlpd qword ptr [ebp - 0x14], xmm0",
+          "10010357  test eax, eax"
+        ]
+      },
+      {
+        "va": "0x100107a9",
+        "rva": "0x000107a9",
+        "file_offset": "0xfba9",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "10010783  mov eax, dword ptr [eax + 0x50]",
+          "10010786  test eax, eax",
+          "10010788  je 0x100110c0",
+          "1001078e  push 0x1004a020",
+          "10010793  call eax",
+          "10010795  mov dword ptr [ebp - 0x174], eax",
+          "1001079b  test eax, eax",
+          "1001079d  je 0x100110c0",
+          "100107a3  push 0x1004a7a8",
+          "100107a8  push eax"
+        ],
+        "at": "100107a9  call dword ptr [0x1003f030]",
+        "after": [
+          "100107af  push 0x1004a7c8",
+          "100107b4  push dword ptr [ebp - 0x174]",
+          "100107ba  mov dword ptr [ebp - 0x15c], eax"
+        ]
+      },
+      {
+        "va": "0x100107c0",
+        "rva": "0x000107c0",
+        "file_offset": "0xfbc0",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "10010793  call eax",
+          "10010795  mov dword ptr [ebp - 0x174], eax",
+          "1001079b  test eax, eax",
+          "1001079d  je 0x100110c0",
+          "100107a3  push 0x1004a7a8",
+          "100107a8  push eax",
+          "100107a9  call dword ptr [0x1003f030]",
+          "100107af  push 0x1004a7c8",
+          "100107b4  push dword ptr [ebp - 0x174]",
+          "100107ba  mov dword ptr [ebp - 0x15c], eax"
+        ],
+        "at": "100107c0  call dword ptr [0x1003f030]",
+        "after": [
+          "100107c6  mov dword ptr [ebp - 0x19c], eax",
+          "100107cc  cmp dword ptr [ebp - 0x15c], esi",
+          "100107d2  je 0x100110c0"
+        ]
+      },
+      {
+        "va": "0x100108d2",
+        "rva": "0x000108d2",
+        "file_offset": "0xfcd2",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "100108ae  push 0x1004a834",
+          "100108b3  cmova eax, dword ptr [ebp - 0x5c]",
+          "100108b7  push eax",
+          "100108b8  call 0x1002e340",
+          "100108bd  pop ecx",
+          "100108be  pop ecx",
+          "100108bf  test eax, eax",
+          "100108c1  je 0x100110b0",
+          "100108c7  push 0x1004a658",
+          "100108cc  push dword ptr [ebp - 0x174]"
+        ],
+        "at": "100108d2  call dword ptr [0x1003f030]",
+        "after": [
+          "100108d8  test eax, eax",
+          "100108da  je 0x100110b0",
+          "100108e0  xorps xmm0, xmm0"
+        ]
+      },
+      {
+        "va": "0x10016ee0",
+        "rva": "0x00016ee0",
+        "file_offset": "0x162e0",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "10016ec3  pop ebx",
+          "10016ec4  call 0x1001c944",
+          "10016ec9  leave ",
+          "10016eca  ret ",
+          "10016ecb  push 0x1004a038",
+          "10016ed0  call dword ptr [0x1003f0b4]",
+          "10016ed6  test eax, eax",
+          "10016ed8  je 0x10016eac",
+          "10016eda  push 0x1004a068",
+          "10016edf  push eax"
+        ],
+        "at": "10016ee0  call dword ptr [0x1003f030]",
+        "after": [
+          "10016ee6  mov dword ptr [ebp - 0x10], eax",
+          "10016ee9  test eax, eax",
+          "10016eeb  je 0x10016eac"
+        ]
+      },
+      {
+        "va": "0x10016f2a",
+        "rva": "0x00016f2a",
+        "file_offset": "0x1632a",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "10016f08  mov dword ptr [ebp - 0xc], eax",
+          "10016f0b  test eax, eax",
+          "10016f0d  jne 0x10016f61",
+          "10016f0f  call dword ptr [0x1003f104]",
+          "10016f15  push 0x1004de54",
+          "10016f1a  call dword ptr [0x1003f0b4]",
+          "10016f20  test eax, eax",
+          "10016f22  je 0x10016eac",
+          "10016f24  push 0x1004de68",
+          "10016f29  push eax"
+        ],
+        "at": "10016f2a  call dword ptr [0x1003f030]",
+        "after": [
+          "10016f30  test eax, eax",
+          "10016f32  je 0x10016eac",
+          "10016f38  push esi"
+        ]
+      },
+      {
+        "va": "0x1001fb1a",
+        "rva": "0x0001fb1a",
+        "file_offset": "0x1ef1a",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "1001faf9  sub eax, 0xd53e8000",
+          "1001fafe  sbb edx, 0x19db1de",
+          "1001fb04  leave ",
+          "1001fb05  ret ",
+          "1001fb06  push esi",
+          "1001fb07  push 0x1004a038",
+          "1001fb0c  call dword ptr [0x1003f0b4]",
+          "1001fb12  mov esi, eax",
+          "1001fb14  push 0x10042744",
+          "1001fb19  push esi"
+        ],
+        "at": "1001fb1a  call dword ptr [0x1003f030]",
+        "after": [
+          "1001fb20  push 0x10042680",
+          "1001fb25  push esi",
+          "1001fb26  mov dword ptr [0x10056780], eax"
+        ]
+      },
+      {
+        "va": "0x1001fb2b",
+        "rva": "0x0001fb2b",
+        "file_offset": "0x1ef2b",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "1001fb06  push esi",
+          "1001fb07  push 0x1004a038",
+          "1001fb0c  call dword ptr [0x1003f0b4]",
+          "1001fb12  mov esi, eax",
+          "1001fb14  push 0x10042744",
+          "1001fb19  push esi",
+          "1001fb1a  call dword ptr [0x1003f030]",
+          "1001fb20  push 0x10042680",
+          "1001fb25  push esi",
+          "1001fb26  mov dword ptr [0x10056780], eax"
+        ],
+        "at": "1001fb2b  call dword ptr [0x1003f030]",
+        "after": [
+          "1001fb31  mov dword ptr [0x10056784], eax",
+          "1001fb36  xor eax, eax",
+          "1001fb38  pop esi"
+        ]
+      },
+      {
+        "va": "0x10025bdf",
+        "rva": "0x00025bdf",
+        "file_offset": "0x24fdf",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "10025b7f  or ecx, dword ptr [ecx + 0x48dfc4d]"
+        ],
+        "at": "10025bdf  call dword ptr [0x1003f030]",
+        "after": [
+          "10025be5  test eax, eax",
+          "10025be7  je 0x10025bc0",
+          "10025be9  mov edx, dword ptr [ebp - 8]"
+        ]
+      },
+      {
+        "va": "0x1002efb7",
+        "rva": "0x0002efb7",
+        "file_offset": "0x2e3b7",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "1002ef96  and dword ptr [ebp - 0x10], 0",
+          "1002ef9a  lea eax, [ebp - 0x10]",
+          "1002ef9d  push eax",
+          "1002ef9e  push 0x1004429c",
+          "1002efa3  push 0",
+          "1002efa5  call dword ptr [0x1003f064]",
+          "1002efab  test eax, eax",
+          "1002efad  je 0x1002efd0",
+          "1002efaf  push 0x100442b4",
+          "1002efb4  push dword ptr [ebp - 0x10]"
+        ],
+        "at": "1002efb7  call dword ptr [0x1003f030]",
+        "after": [
+          "1002efbd  mov esi, eax",
+          "1002efbf  test esi, esi",
+          "1002efc1  je 0x1002efd0"
+        ]
+      },
+      {
+        "va": "0x10031fbd",
+        "rva": "0x00031fbd",
+        "file_offset": "0x313bd",
+        "import": "KERNEL32.dll!GetProcAddress",
+        "before": [
+          "10031fa8  leave ",
+          "10031fa9  ret ",
+          "10031faa  mov eax, esi",
+          "10031fac  xchg dword ptr [ebx], eax",
+          "10031fae  test eax, eax",
+          "10031fb0  je 0x10031fb9",
+          "10031fb2  push esi",
+          "10031fb3  call dword ptr [0x1003f09c]",
+          "10031fb9  push dword ptr [ebp + 0xc]",
+          "10031fbc  push esi"
+        ],
+        "at": "10031fbd  call dword ptr [0x1003f030]",
+        "after": [
+          "10031fc3  mov esi, eax",
+          "10031fc5  jmp 0x10031f4f",
+          "10031fc7  call 0x1002fb3b"
+        ]
+      }
+    ],
+    "WriteProcessMemory": [
+      {
+        "va": "0x10016e9c",
+        "rva": "0x00016e9c",
+        "file_offset": "0x1629c",
+        "import": "KERNEL32.dll!WriteProcessMemory",
+        "before": [
+          "10016e87  add esp, 8",
+          "10016e8a  cmp dword ptr [edi + 0x14], 7",
+          "10016e8e  jbe 0x10016e92",
+          "10016e90  mov edi, dword ptr [edi]",
+          "10016e92  push esi",
+          "10016e93  push dword ptr [ebp - 0x10]",
+          "10016e96  push edi",
+          "10016e97  mov edi, dword ptr [ebp - 0x14]",
+          "10016e9a  push ebx",
+          "10016e9b  push edi"
+        ],
+        "at": "10016e9c  call dword ptr [0x1003f0e0]",
+        "after": [
+          "10016ea2  test eax, eax",
+          "10016ea4  jne 0x10016ecb",
+          "10016ea6  call dword ptr [0x1003f104]"
+        ]
+      }
+    ]
+  },
+  "utf16_string_hits": [
+    {
+      "needle": "ROOT_CMD",
+      "file_offset": "0x4cabc",
+      "rva": "0x0004debc",
+      "va": "0x1004debc"
+    },
+    {
+      "needle": "ROOT_CURRENT_VAR",
+      "file_offset": "0x4cad0",
+      "rva": "0x0004ded0",
+      "va": "0x1004ded0"
+    },
+    {
+      "needle": "SIO_NV_LAUNCH_MODE",
+      "file_offset": "0x4ca7c",
+      "rva": "0x0004de7c",
+      "va": "0x1004de7c"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x48804",
+      "rva": "0x00049c04",
+      "va": "0x10049c04"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x489b0",
+      "rva": "0x00049db0",
+      "va": "0x10049db0"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x489cc",
+      "rva": "0x00049dcc",
+      "va": "0x10049dcc"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x489f8",
+      "rva": "0x00049df8",
+      "va": "0x10049df8"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x48a18",
+      "rva": "0x00049e18",
+      "va": "0x10049e18"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x48a34",
+      "rva": "0x00049e34",
+      "va": "0x10049e34"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x48a98",
+      "rva": "0x00049e98",
+      "va": "0x10049e98"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x48ac0",
+      "rva": "0x00049ec0",
+      "va": "0x10049ec0"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x4caa4",
+      "rva": "0x0004dea4",
+      "va": "0x1004dea4"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x4cc94",
+      "rva": "0x0004e094",
+      "va": "0x1004e094"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x4ccec",
+      "rva": "0x0004e0ec",
+      "va": "0x1004e0ec"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x4cf46",
+      "rva": "0x0004e346",
+      "va": "0x1004e346"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x4cf68",
+      "rva": "0x0004e368",
+      "va": "0x1004e368"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x4cf8c",
+      "rva": "0x0004e38c",
+      "va": "0x1004e38c"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x4cfc0",
+      "rva": "0x0004e3c0",
+      "va": "0x1004e3c0"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x4cff4",
+      "rva": "0x0004e3f4",
+      "va": "0x1004e3f4"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x4d030",
+      "rva": "0x0004e430",
+      "va": "0x1004e430"
+    },
+    {
+      "needle": "engine",
+      "file_offset": "0x4d400",
+      "rva": "0x0004e800",
+      "va": "0x1004e800"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x487e6",
+      "rva": "0x00049be6",
+      "va": "0x10049be6"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x49130",
+      "rva": "0x0004a530",
+      "va": "0x1004a530"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4a076",
+      "rva": "0x0004b476",
+      "va": "0x1004b476"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4a094",
+      "rva": "0x0004b494",
+      "va": "0x1004b494"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4a148",
+      "rva": "0x0004b548",
+      "va": "0x1004b548"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4a244",
+      "rva": "0x0004b644",
+      "va": "0x1004b644"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4a334",
+      "rva": "0x0004b734",
+      "va": "0x1004b734"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4a340",
+      "rva": "0x0004b740",
+      "va": "0x1004b740"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4a376",
+      "rva": "0x0004b776",
+      "va": "0x1004b776"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4a382",
+      "rva": "0x0004b782",
+      "va": "0x1004b782"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4a3ca",
+      "rva": "0x0004b7ca",
+      "va": "0x1004b7ca"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4a3ea",
+      "rva": "0x0004b7ea",
+      "va": "0x1004b7ea"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4bd42",
+      "rva": "0x0004d142",
+      "va": "0x1004d142"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4c9d2",
+      "rva": "0x0004ddd2",
+      "va": "0x1004ddd2"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4cab4",
+      "rva": "0x0004deb4",
+      "va": "0x1004deb4"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4cbb0",
+      "rva": "0x0004dfb0",
+      "va": "0x1004dfb0"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4ccc0",
+      "rva": "0x0004e0c0",
+      "va": "0x1004e0c0"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4cd14",
+      "rva": "0x0004e114",
+      "va": "0x1004e114"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4cd26",
+      "rva": "0x0004e126",
+      "va": "0x1004e126"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4cd46",
+      "rva": "0x0004e146",
+      "va": "0x1004e146"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4cd66",
+      "rva": "0x0004e166",
+      "va": "0x1004e166"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4cde8",
+      "rva": "0x0004e1e8",
+      "va": "0x1004e1e8"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4d066",
+      "rva": "0x0004e466",
+      "va": "0x1004e466"
+    },
+    {
+      "needle": "exe",
+      "file_offset": "0x4d160",
+      "rva": "0x0004e560",
+      "va": "0x1004e560"
+    },
+    {
+      "needle": "Create suspended process",
+      "file_offset": "0x4d464",
+      "rva": "0x0004e864",
+      "va": "0x1004e864"
+    },
+    {
+      "needle": "Injected launch",
+      "file_offset": "0x4d518",
+      "rva": "0x0004e918",
+      "va": "0x1004e918"
+    },
+    {
+      "needle": "Initialize child",
+      "file_offset": "0x4d498",
+      "rva": "0x0004e898",
+      "va": "0x1004e898"
+    },
+    {
+      "needle": "Initialize child",
+      "file_offset": "0x4d4f4",
+      "rva": "0x0004e8f4",
+      "va": "0x1004e8f4"
+    },
+    {
+      "needle": "Local\\SIO_NativeNotify_v1_",
+      "file_offset": "0x47144",
+      "rva": "0x00048544",
+      "va": "0x10048544"
+    },
+    {
+      "needle": "Local\\SIO_JSValues_",
+      "file_offset": "0x4bf80",
+      "rva": "0x0004d380",
+      "va": "0x1004d380"
+    },
+    {
+      "needle": "__sio_injected__",
+      "file_offset": "0x494cc",
+      "rva": "0x0004a8cc",
+      "va": "0x1004a8cc"
+    },
+    {
+      "needle": "__sio_injected__",
+      "file_offset": "0x4b21a",
+      "rva": "0x0004c61a",
+      "va": "0x1004c61a"
+    },
+    {
+      "needle": "__sio_bridge_ready__",
+      "file_offset": "0x49628",
+      "rva": "0x0004aa28",
+      "va": "0x1004aa28"
+    },
+    {
+      "needle": "__sio_bridge_ready__",
+      "file_offset": "0x4b168",
+      "rva": "0x0004c568",
+      "va": "0x1004c568"
+    },
+    {
+      "needle": "__sio_script_state__",
+      "file_offset": "0x4b1b8",
+      "rva": "0x0004c5b8",
+      "va": "0x1004c5b8"
+    },
+    {
+      "needle": "__sio_script_state__",
+      "file_offset": "0x4b2de",
+      "rva": "0x0004c6de",
+      "va": "0x1004c6de"
+    },
+    {
+      "needle": "__sio_script_state__",
+      "file_offset": "0x4b372",
+      "rva": "0x0004c772",
+      "va": "0x1004c772"
+    },
+    {
+      "needle": "__sio_script_state__",
+      "file_offset": "0x4b3e8",
+      "rva": "0x0004c7e8",
+      "va": "0x1004c7e8"
+    },
+    {
+      "needle": "__sio_script_state__",
+      "file_offset": "0x4b4f2",
+      "rva": "0x0004c8f2",
+      "va": "0x1004c8f2"
+    },
+    {
+      "needle": "__sio_script_state__",
+      "file_offset": "0x4b568",
+      "rva": "0x0004c968",
+      "va": "0x1004c968"
+    },
+    {
+      "needle": "__sio_script_state__",
+      "file_offset": "0x4b756",
+      "rva": "0x0004cb56",
+      "va": "0x1004cb56"
+    },
+    {
+      "needle": "__sio_script_state__",
+      "file_offset": "0x4b87e",
+      "rva": "0x0004cc7e",
+      "va": "0x1004cc7e"
+    },
+    {
+      "needle": "libcef.dll",
+      "file_offset": "0x48c20",
+      "rva": "0x0004a020",
+      "va": "0x1004a020"
+    },
+    {
+      "needle": "Battle.net Helper.dll",
+      "file_offset": "0x49170",
+      "rva": "0x0004a570",
+      "va": "0x1004a570"
+    },
+    {
+      "needle": "sio://battle.dat",
+      "file_offset": "0x4bb7c",
+      "rva": "0x0004cf7c",
+      "va": "0x1004cf7c"
+    },
+    {
+      "needle": "ROOT_JS_SESSION",
+      "file_offset": "0x4bf60",
+      "rva": "0x0004d360",
+      "va": "0x1004d360"
+    },
+    {
+      "needle": "--type=renderer",
+      "file_offset": "0x4caf4",
+      "rva": "0x0004def4",
+      "va": "0x1004def4"
+    }
+  ],
+  "method": "pefile+capstone static IAT xref scan; no execution"
+}

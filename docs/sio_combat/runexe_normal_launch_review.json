@@ -1,0 +1,336 @@
+{
+  "pass": true,
+  "fail_count": 0,
+  "failures": [],
+  "checks": [
+    {
+      "name": "nv.dat sha256",
+      "pass": true,
+      "expected": "945eb4fcd3c6576652c53cd239777e5fabeedcba78470842e180f227255d3944",
+      "found": "945eb4fcd3c6576652c53cd239777e5fabeedcba78470842e180f227255d3944",
+      "source": "D:\\sio_analysis\\runtime\\data\\nv.dat"
+    },
+    {
+      "name": "nv.dat size",
+      "pass": true,
+      "expected": 367616,
+      "found": 367616,
+      "source": "D:\\sio_analysis\\runtime\\data\\nv.dat"
+    },
+    {
+      "name": "dispatcher runexe string",
+      "pass": true,
+      "expected": "0x1004d13c",
+      "found": "0x1004d13c",
+      "source": "nativeValue_dispatcher"
+    },
+    {
+      "name": "dispatcher edge to runexe body",
+      "pass": true,
+      "expected": "call 0x1001676c",
+      "found": "call 0x1001676c",
+      "source": "nativeValue_dispatcher"
+    },
+    {
+      "name": "runexe_body@0x1001676c",
+      "pass": true,
+      "expected": "push 0x11c",
+      "found": "push 0x11c",
+      "source": "runexe_body@0x1001676c"
+    },
+    {
+      "name": "runexe_body@0x10016785",
+      "pass": true,
+      "expected": "cmp dword ptr [esi + 0x10], 0",
+      "found": "cmp dword ptr [esi + 0x10], 0",
+      "source": "runexe_body@0x10016785"
+    },
+    {
+      "name": "runexe_body@0x1001678f",
+      "pass": true,
+      "expected": "cmp dword ptr [esi + 0x10], 0x7ffc",
+      "found": "cmp dword ptr [esi + 0x10], 0x7ffc",
+      "source": "runexe_body@0x1001678f"
+    },
+    {
+      "name": "WideCharToMultiByte call",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f038]",
+      "found": "call dword ptr [0x1003f038]",
+      "source": "runexe_body@0x10016894"
+    },
+    {
+      "name": ".exe suffix check",
+      "pass": true,
+      "expected": "push 0x1004ddd0",
+      "found": "push 0x1004ddd0",
+      "source": "runexe_body@0x10016c4e"
+    },
+    {
+      "name": "GetFileAttributesW call",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f04c]",
+      "found": "call dword ptr [0x1003f04c]",
+      "source": "runexe_body@0x10016c74"
+    },
+    {
+      "name": "STARTUPINFOW.cb=0x44",
+      "pass": true,
+      "expected": "mov dword ptr [ebp - 0xd0], 0x44",
+      "found": "mov dword ptr [ebp - 0xd0], 0x44",
+      "source": "runexe_body@0x10016d60"
+    },
+    {
+      "name": "zero arg 0x10016db6",
+      "pass": true,
+      "expected": "push ebx",
+      "found": "push ebx",
+      "source": "runexe_body@0x10016db6"
+    },
+    {
+      "name": "zero arg 0x10016db7",
+      "pass": true,
+      "expected": "push ebx",
+      "found": "push ebx",
+      "source": "runexe_body@0x10016db7"
+    },
+    {
+      "name": "zero arg 0x10016db8",
+      "pass": true,
+      "expected": "push ebx",
+      "found": "push ebx",
+      "source": "runexe_body@0x10016db8"
+    },
+    {
+      "name": "zero arg 0x10016db9",
+      "pass": true,
+      "expected": "push ebx",
+      "found": "push ebx",
+      "source": "runexe_body@0x10016db9"
+    },
+    {
+      "name": "zero arg 0x10016dba",
+      "pass": true,
+      "expected": "push ebx",
+      "found": "push ebx",
+      "source": "runexe_body@0x10016dba"
+    },
+    {
+      "name": "CreateProcessW call",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f0dc]",
+      "found": "call dword ptr [0x1003f0dc]",
+      "source": "runexe_body@0x10016dbd"
+    },
+    {
+      "name": "GetLastError on launch failure",
+      "pass": true,
+      "expected": "call dword ptr [0x1003f104]",
+      "found": "call dword ptr [0x1003f104]",
+      "source": "runexe_body@0x10016dc7"
+    },
+    {
+      "name": "CloseHandle IAT preload",
+      "pass": true,
+      "expected": "mov esi, dword ptr [0x1003f01c]",
+      "found": "mov esi, dword ptr [0x1003f01c]",
+      "source": "runexe_body@0x10016ded"
+    },
+    {
+      "name": "CloseHandle process handle",
+      "pass": true,
+      "expected": "call esi",
+      "found": "call esi",
+      "source": "runexe_body@0x10016df3"
+    },
+    {
+      "name": "CloseHandle thread handle",
+      "pass": true,
+      "expected": "call esi",
+      "found": "call esi",
+      "source": "runexe_body@0x10016dfb"
+    },
+    {
+      "name": "runexe_body no push 0x404",
+      "pass": true,
+      "expected": "absent:push 0x404",
+      "found": "push 0x404",
+      "source": "runexe_body"
+    },
+    {
+      "name": "runexe_body no virtualallocex",
+      "pass": true,
+      "expected": "absent:virtualallocex",
+      "found": "virtualallocex",
+      "source": "runexe_body"
+    },
+    {
+      "name": "runexe_body no writeprocessmemory",
+      "pass": true,
+      "expected": "absent:writeprocessmemory",
+      "found": "writeprocessmemory",
+      "source": "runexe_body"
+    },
+    {
+      "name": "runexe_body no createremotethread",
+      "pass": true,
+      "expected": "absent:createremotethread",
+      "found": "createremotethread",
+      "source": "runexe_body"
+    },
+    {
+      "name": "runexe_body no resumethread",
+      "pass": true,
+      "expected": "absent:resumethread",
+      "found": "resumethread",
+      "source": "runexe_body"
+    },
+    {
+      "name": "runexe_body no call 0x10016e1f",
+      "pass": true,
+      "expected": "absent:call 0x10016e1f",
+      "found": "call 0x10016e1f",
+      "source": "runexe_body"
+    },
+    {
+      "name": "runexe_body no call 0x1001656b",
+      "pass": true,
+      "expected": "absent:call 0x1001656b",
+      "found": "call 0x1001656b",
+      "source": "runexe_body"
+    },
+    {
+      "name": "runexe_body no call 0x100186b7",
+      "pass": true,
+      "expected": "absent:call 0x100186b7",
+      "found": "call 0x100186b7",
+      "source": "runexe_body"
+    },
+    {
+      "name": "CreateProcessW within captured body",
+      "pass": true,
+      "expected": "0x10016dbd <= last VA",
+      "found": "last=0x10016e1e",
+      "source": "runexe_body"
+    },
+    {
+      "name": "IAT CreateProcessW includes runexe",
+      "pass": true,
+      "expected": "0x10016dbd",
+      "found": [
+        "0x10016dbd",
+        "0x1001af95",
+        "0x1001b27e"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "IAT VirtualAllocEx remains BattleRun-only",
+      "pass": true,
+      "expected": "0x10016e68",
+      "found": [
+        "0x10016e68"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "IAT WriteProcessMemory remains BattleRun-only",
+      "pass": true,
+      "expected": "0x10016e9c",
+      "found": [
+        "0x10016e9c"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "IAT CreateRemoteThread remains BattleRun-only",
+      "pass": true,
+      "expected": "0x1001667d,0x10016f02",
+      "found": [
+        "0x1001667d",
+        "0x10016f02"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "IAT ResumeThread remains coordinator-side",
+      "pass": true,
+      "expected": "0x100186b7",
+      "found": [
+        "0x100186b7",
+        "0x100214f5",
+        "0x100219a0"
+      ],
+      "source": "nv_iat_calls.json"
+    },
+    {
+      "name": "bridge runexe call",
+      "pass": true,
+      "expected": "nativeValue('runexe', exePath, args)",
+      "found": null,
+      "source": "nv_cef_bridge.js"
+    },
+    {
+      "name": "battle_webview.js marker callRunExeForRunCommand",
+      "pass": true,
+      "expected": "callRunExeForRunCommand",
+      "found": null,
+      "source": "battle_webview.js"
+    },
+    {
+      "name": "battle_webview.js marker --run-game",
+      "pass": true,
+      "expected": "--run-game",
+      "found": null,
+      "source": "battle_webview.js"
+    },
+    {
+      "name": "battle_webview.js marker --task",
+      "pass": true,
+      "expected": "--task",
+      "found": null,
+      "source": "battle_webview.js"
+    },
+    {
+      "name": "report marker CEF 里的 `runexe` 也是普通启动",
+      "pass": true,
+      "expected": "CEF 里的 `runexe` 也是普通启动",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker | `0x10016DBD` | CEF `nativeValue(\"runexe\")` | `0` | 普通启动",
+      "pass": true,
+      "expected": "| `0x10016DBD` | CEF `nativeValue(\"runexe\")` | `0` | 普通启动",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker `runexe` 主体 `0x1001676C` 到 `0x10016DBD` 是同一函数内连续控制流",
+      "pass": true,
+      "expected": "`runexe` 主体 `0x1001676C` 到 `0x10016DBD` 是同一函数内连续控制流",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker `runexe` 的 native 端是普通 `CreateProcessW`，不是注入器",
+      "pass": true,
+      "expected": "`runexe` 的 native 端是普通 `CreateProcessW`，不是注入器",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    },
+    {
+      "name": "report marker `runexe` 仍只是普通进程启动，不构成注入",
+      "pass": true,
+      "expected": "`runexe` 仍只是普通进程启动，不构成注入",
+      "found": null,
+      "source": "SIO指令级注入链复现报告-20261213.md"
+    }
+  ],
+  "summary": {
+    "checked": 44,
+    "passed": 44,
+    "failed": 0,
+    "scope": "offline static cross-check only; no injection, execution, or network"
+  }
+}

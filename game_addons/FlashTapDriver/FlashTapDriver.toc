@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: FlashTapDriver
+## Notes: tap trigger
+## Author: local
+## Version: 2.9
+## SavedVariables: FlashTapDriverDB
+FlashTapDriver.lua

@@ -3,6 +3,12 @@
 > **Lua 插件端** 与 **Python 解码端** 的唯一事实来源。
 > 改格位/颜色/编码必须同时改本文件 + 两侧代码，并跑 `python pixelbridge.py contract`。
 
+> ★★ 2026-12-11 色格退役（档2-1）：网格默认收起不上屏（PLAYER_LOGIN 即移出屏幕+全透明），
+> Python 截屏解码端零消费（keeper 死亡门禁/unlocker read_combat 已换道 probe BPState）。
+> **本文件 §1/§2 的 12 格协议降级为休眠协议**：Lua 端 CELLS 表与 `_G` 成品串导出保留
+> （cd_channel/dot_autopress 走 pbread GT 直读，不依赖截屏），`/pixelbridge show` 可临时恢复上屏。
+> 回滚 = 还原 PLAYER_LOGIN 处 hide 块（见 git 历史 grid-retire-1）。
+
 ## 0. 铁律
 
 ### 铁律一：secret 值不可参与任何比较
@@ -48,6 +54,12 @@ Lua 的 `local` 只在其后的作用域生效。把 `local _diagAcc = 0` 写在
 - ❌ **禁止**：`WriteProcessMemory` / `VirtualAllocEx` / `VirtualProtectEx`
   / `CreateRemoteThread` / `SetWindowsHookEx` 注入 / DLL 注入 / 任何 API hook
 - ❌ 禁止修改游戏代码段、数据段、反作弊相关内存
+**授权例外（2026-11-25/26 用户定案，勿再当矛盾报）**：施法链 `tools/flash_tap.py`
+的 `VirtualAllocEx`（shellcode 页）+ `WriteProcessMemory`（c.f 换柱/参数槽/cmd block）
+为产线解锁器核心手段，经用户 2026-11-25 施法落地验收（心火 141s→524s、511+ 次
+零击杀）授权保留。范围**仅限**：tap 会话模型（arm→call→disarm，窗口 ~21ms，
+每次 call 后还原）、哨兵过滤不变量、靶白名单门禁。其余模块仍受本条禁止清单约束；
+新增写内存路径必须先入 HANDOFF 并过白名单流程。
 - ✗ **不越界读取**：只读客户端结构体中光环 / CD / 目标身份相关字段；
   不遍历与决策无关的内存区域，不读账号/凭据/聊天内容
 
@@ -61,23 +73,25 @@ Lua 的 `local` 只在其后的作用域生效。把 `local _diagAcc = 0` 写在
 - 用户承担全部账号风险
 
 **回退方式**：删除本条铁律 → 恢复原约束（不读进程内存）。
-实现侧对应：`tools/hp_stream.py`、`tools/aura_reader_v8.py`（仅
+实现侧对应：`tools/pbread.py`（仅
 `OpenProcess(VM_READ|QUERY)` + `ReadProcessMemory` 只读链，无写/注入 API）。
-（2026-11-22 勘误：原稿引用的 `pixelbridge.py PB_MEM_READ` 开关并不存在。）
+（2026-11-22 勘误：原稿引用的 `pixelbridge.py PB_MEM_READ` 开关并不存在。
+2026-11-29 更新：原引用的 `hp_stream.py`/`aura_reader_v8.py` 已随旧代 reader 与零消费者血量层清理。
+2026-12-11 更新：aura_reader_v12 熔断退役，现役只读链 = pbread.luaenv。）
 
 ## 1. 几何
 
 | 量 | 值 |
 |---|---|
 | `CW, CH, GAP` | `64, 22, 4` |
-| `COLS, ROWS` | `4, 3`（2026-11-19：+DOTSECS 格，9 格 3 行；第 3 行只有 1 格）|
+| `COLS, ROWS` | `4, 3`（2026-11-30 勘误：现役 **12 格 4×3 满排**——CAL+8 数据格之外，第 3 行还有 CDMUX/SWDCD/TGTHASH 三格（2026-11-19 Phase 3 加，见 CD_CHANNEL_SPEC.md），两侧代码 CELLS 均为 12 项，`pixelbridge.py contract` 按此校验；旧「9 格第 3 行只有 1 格」表述过时）|
 | 第 i 格 | `row=(i-1)//4, col=(i-1)%4` |
 | 字号 | 数据格 15pt / CAL 9pt，无 OUTLINE |
 
 Python 截屏区：`ANCHOR_DX=24, ANCHOR_DY=24`，阵列 4 格 × 68 − 4 = 268 逻辑 px
 宽、3 行 × 26 − 4 = 74 高；`ANCHOR_W=580, ANCHOR_H=200`（覆盖 scale 1.0~2.0）。
 
-## 2. 格位表（CAL + 8 数据格 = 9 格）
+## 2. 格位表（CAL + 11 数据格 = 12 格）
 
 | # | id | bg RGB | 类型 | 输出 |
 |---|---|---|---|---|
@@ -90,6 +104,9 @@ Python 截屏区：`ANCHOR_DX=24, ANCHOR_DY=24`，阵列 4 格 × 68 − 4 = 268
 | 7 | `TGTHPMAX` | 60,60,190 | 数值 | UnitHealthMax("target") 透传 / `--` |
 | 8 | `TGTHP` | 160,40,220 | 数值 | `UnitHealth("target")` 机密值 SetText 透传上屏；斩杀灭（键9）判定数据源 |
 | 9 | `DOTSECS` | 190,120,30 | 数值 | `"PPLLDD"` 6 位纯数字：痛/瘟疫/拥抱各 2 位剩余秒（00-99，前导零在 int() 后由 Python zfill(6) 补回）。源 = PBRotate `_G.PBRDotSecs` dotState 回执账（`exp-GetTime`；痛无真 CD 故不走 GetSpellCooldown；脱战 oocVerify 清账→全 00）。`--` = PBRotate 未运行。取代 DoTimer 截图 OCR（2026-11-19 用户定案）。教训：试过 8 位 +11pt 小字（第 4 段灭 CD），0 被列扫描切碎成 16 个 "1"；灭 CD 真值退回本地 SWD_CD 记忆，将来若再要，单独开第 10 格（2 位 15pt）。 |
+| 10 | `CDMUX` | 30,160,160 | 数值 | `"SSSCCC"` 6 位：栏位 001-120 + 剩余秒 000-998（999=机密）。源 GetActionCooldown 独立 OnUpdate 轮转（v13 冻结铁律，不碰 PBRotate），详见 CD_CHANNEL_SPEC.md |
+| 11 | `SWDCD` | 150,150,30 | 数值 | 灭(1309595) 剩余秒 3 位；999=机密不可读（消费端回退本地记忆） |
+| 12 | `TGTHASH` | 120,60,180 | 数值 | 目标名哈希 6 位（byte×31 mod 1e6，明文名才可算，机密名→`--`，000000=无目标）。仅日志/识别不入控制流 |
 
 2026-11-17 用户定案退役：`CASTING/CASTLEFT`（读条保护失效，空按由 GCD 锁
 兜底）、`BUFFMISS/WS/PWFDUR/IFDUR`（脱战补 buff 改走 SKILLMASK 缺位码 +

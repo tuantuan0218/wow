@@ -1,0 +1,387 @@
+{
+  "input": "D:\\tdsh\\wow\\docs\\ShadowPriest_v1.5.1_import.txt",
+  "input_sha256": "e5e1987a594298e500c75581a3a1cf5a735bb97af8a04fafd58b2c9b98443d95",
+  "decoded_sha256": "2104d68565ec77aa997b414614adba863af55470e69a6a975bac491f36b67b01",
+  "top_level": {
+    "m": "d",
+    "v": 2000,
+    "s": "1.4.3"
+  },
+  "root": {
+    "id": "Forever Auras | Shadow Priest",
+    "uid": "cCuLPc(1wZa",
+    "desc": "Forever Auras shadow priest pack 1.5.1. Rotation (Shadow Word: Pain, Devouring Plague, Mind Blast, Shadow Word: Death with an execute frame, Vampiric Embrace, Shadow Weaving), procs, Power Word: Shield and Weakened Soul, cast bar with Mind Flay ticks, mana bar, cooldowns (with your race's spells) and missing-buff reminders you can click to rebuff out of combat. Priests only; spells you don't know yet stay hidden.",
+    "internalVersion": 91,
+    "regionType": "group",
+    "child_count": 46
+  },
+  "children": [
+    {
+      "index": "1",
+      "id": "Forever Auras | Shadow Priest | Procs",
+      "uid": "LEL48LX38pp",
+      "regionType": "group",
+      "actions_init": false
+    },
+    {
+      "index": "2",
+      "id": "Forever Auras | Shadow Priest | Procs | Spirit Tap",
+      "uid": "b549EbI45zz",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "3",
+      "id": "Forever Auras | Shadow Priest | Procs | Inner Focus",
+      "uid": "D4m56D3Kdrv",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "4",
+      "id": "Forever Auras | Shadow Priest | Procs | Elune's Light",
+      "uid": "mo0xlmXl5UK",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "5",
+      "id": "Forever Auras | Shadow Priest | Procs | Eureka!",
+      "uid": ")Exne)JW2dl",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "6",
+      "id": "Forever Auras | Shadow Priest | Procs | Elune's Grace",
+      "uid": "24zcl2B4eTs",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "7",
+      "id": "Forever Auras | Shadow Priest | Rotation",
+      "uid": "UJLZwUcZhsU",
+      "regionType": "group",
+      "actions_init": false
+    },
+    {
+      "index": "8",
+      "id": "Forever Auras | Shadow Priest | Rotation | Shadow Word: Pain",
+      "uid": "oXMfkohWmGC",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "9",
+      "id": "Forever Auras | Shadow Priest | Rotation | Devouring Plague",
+      "uid": "7Lmvb7)eJnF",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "10",
+      "id": "Forever Auras | Shadow Priest | Rotation | Mind Blast",
+      "uid": "i2xoqi6x48u",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "11",
+      "id": "Forever Auras | Shadow Priest | Rotation | Shadow Word: Death",
+      "uid": "ScodmSnxMHQ",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "12",
+      "id": "Forever Auras | Shadow Priest | Rotation | Shadow Word: Death execute",
+      "uid": "FhgXeFcNqz9",
+      "regionType": "texture",
+      "actions_init": false
+    },
+    {
+      "index": "13",
+      "id": "Forever Auras | Shadow Priest | Rotation | Vampiric Embrace",
+      "uid": "uZHmAuDwaas",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "14",
+      "id": "Forever Auras | Shadow Priest | Rotation | Shadow Weaving",
+      "uid": "bEQcsbHNO2N",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "15",
+      "id": "Forever Auras | Shadow Priest | Shield",
+      "uid": "x7iDFx8hzoB",
+      "regionType": "group",
+      "actions_init": false
+    },
+    {
+      "index": "16",
+      "id": "Forever Auras | Shadow Priest | Shield | Power Word: Shield",
+      "uid": "Vf1t8VAt9Nn",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "17",
+      "id": "Forever Auras | Shadow Priest | Shield | Weakened Soul",
+      "uid": "69dWc6tF4be",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "18",
+      "id": "Forever Auras | Shadow Priest | Cast bar",
+      "uid": "(Aagi(yv9WA",
+      "regionType": "aurabar",
+      "actions_init": true
+    },
+    {
+      "index": "19",
+      "id": "Forever Auras | Shadow Priest | Cast bar tick 1",
+      "uid": "6F2Cw6kWkqi",
+      "regionType": "texture",
+      "actions_init": false
+    },
+    {
+      "index": "20",
+      "id": "Forever Auras | Shadow Priest | Cast bar tick 2",
+      "uid": "7F2Cw7kWkqp",
+      "regionType": "texture",
+      "actions_init": false
+    },
+    {
+      "index": "21",
+      "id": "Forever Auras | Shadow Priest | Mana bar",
+      "uid": "qRlQ1qD8Evs",
+      "regionType": "aurabar",
+      "actions_init": false
+    },
+    {
+      "index": "22",
+      "id": "Forever Auras | Shadow Priest | Cooldowns",
+      "uid": "2TK902aHIJC",
+      "regionType": "dynamicgroup",
+      "actions_init": false
+    },
+    {
+      "index": "23",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Silence",
+      "uid": "vOGcQvjrnqh",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "24",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Psychic Scream",
+      "uid": "aEfz6a9bAi2",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "25",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Fade",
+      "uid": "I1M32IEmH8e",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "26",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Inner Focus",
+      "uid": "UUPTYUB72yI",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "27",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Vampiric Embrace",
+      "uid": "CjxOhCuKNtK",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "28",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Feedback",
+      "uid": "3HBNN3RudSd",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "29",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Divine Grace",
+      "uid": "ZsXoFZDBnEX",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "30",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Desperate Prayer",
+      "uid": "Iz)Q)IhY)4a",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "31",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Chastise",
+      "uid": "ga8IbggzStY",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "32",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Starshards",
+      "uid": "r(XJ6r4Gu1X",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "33",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Elune's Grace",
+      "uid": "hqrH(hcUk3F",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "34",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Confounding Flash",
+      "uid": "ASTxeAwlINE",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "35",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Contingency Plan",
+      "uid": "(IaAQ(ncJR2",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "36",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Dark Sacrifice",
+      "uid": "DxS9IDPywUX",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "37",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Elune's Light",
+      "uid": "DLR2(Dyb)4X",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "38",
+      "id": "Forever Auras | Shadow Priest | Cooldowns | Eureka!",
+      "uid": "qtsXqqbqUHy",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "39",
+      "id": "Forever Auras | Shadow Priest | Reminders",
+      "uid": "NCuATNCEuhl",
+      "regionType": "group",
+      "actions_init": false
+    },
+    {
+      "index": "40",
+      "id": "Forever Auras | Shadow Priest | Reminders | Shadowform missing",
+      "uid": "xr6KNxc2v(3",
+      "regionType": "icon",
+      "actions_init": true
+    },
+    {
+      "index": "41",
+      "id": "Forever Auras | Shadow Priest | Reminders | Shadowform missing (in combat)",
+      "uid": "1jib61AePXf",
+      "regionType": "icon",
+      "actions_init": false
+    },
+    {
+      "index": "42",
+      "id": "Forever Auras | Shadow Priest | Reminders | Inner Fire missing",
+      "uid": "FopXJFciVNB",
+      "regionType": "icon",
+      "actions_init": true
+    },
+    {
+      "index": "43",
+      "id": "Forever Auras | Shadow Priest | Reminders | Fortitude missing",
+      "uid": "tqbswtLQI05",
+      "regionType": "icon",
+      "actions_init": true
+    },
+    {
+      "index": "44",
+      "id": "Forever Auras | Shadow Priest | Reminders | Divine Spirit missing",
+      "uid": "3mb7b3a2IGN",
+      "regionType": "icon",
+      "actions_init": true
+    },
+    {
+      "index": "45",
+      "id": "Forever Auras | Shadow Priest | Reminders | Touch of Weakness missing",
+      "uid": "2pSAX2St0(6",
+      "regionType": "icon",
+      "actions_init": true
+    },
+    {
+      "index": "46",
+      "id": "Forever Auras | Shadow Priest | Reminders | Shadowguard missing",
+      "uid": "2z)ag2GEcpC",
+      "regionType": "icon",
+      "actions_init": true
+    }
+  ],
+  "code_fields": [
+    {
+      "path": "$.c.18.actions.init.custom",
+      "length": 802,
+      "sha256": "42383ac4ea3a08ee48c31d927c06ace988a1577d95cf3bd5ffd3e1d6cd0d5293",
+      "code": "local region = aura_env.region\nlocal hide = aura_env.config.hideGameCastBar ~= false\nregion.faHideGameBar = hide\nregion.faHooked = region.faHooked or {}\nfor _, name in ipairs({ \"PlayerCastingBarFrame\", \"GamepadPlayerCastingBarFrame\", \"CastingBarFrame\" }) do\n  local bar = _G[name]\n  if bar and bar.SetAndUpdateShowCastbar then\n    if not region.faHooked[name] then\n      region.faHooked[name] = true\n      hooksecurefunc(bar, \"SetAndUpdateShowCastbar\", function(self, show)\n        if show and region.faHideGameBar then self:SetAndUpdateShowCastbar(false) end\n      end)\n    end\n    if hide then\n      bar:SetAndUpdateShowCastbar(false)\n      region.faDidHide = true\n    elseif region.faDidHide then\n      bar:SetAndUpdateShowCastbar(true)\n    end\n  end\nend\nif not hide then region.faDidHide = nil end\n"
+    },
+    {
+      "path": "$.c.40.actions.init.custom",
+      "length": 1300,
+      "sha256": "cae28551a1fb8a319effde863e99c9b7077d04c85ce1e903462beb01300cf9ee",
+      "code": "local region = aura_env.region\nlocal macro, castID, buffIDs = \"/cast !%s\", 15473, { 15473 }\nlocal function present()\n  for _, id in ipairs(buffIDs) do\n    local name = C_Spell.GetSpellName(id)\n    if name then\n      -- Out of combat only, so the result is readable. (Called directly: ForeverAuras\n      -- blocks protected calls in custom code.)\n      if C_UnitAuras.GetAuraDataBySpellName(\"player\", name, \"HELPFUL\") then return true end\n    end\n  end\n  return false\nend\nlocal function update()\n  if InCombatLockdown() then return end\n  local button = region.faRebuff\n  if not button then\n    button = CreateFrame(\"Button\", nil, region, \"SecureActionButtonTemplate\")\n    button:SetAllPoints(region)\n    button:RegisterForClicks(\"AnyUp\", \"AnyDown\")\n    region.faRebuff = button\n  end\n  local spell = C_Spell.GetSpellName(castID)\n  if spell then\n    button:SetAttribute(\"type\", \"macro\")\n    button:SetAttribute(\"macrotext\", macro:format(spell))\n  end\n  button:SetShown(not present())\nend\nlocal watcher = region.faRebuffWatcher or CreateFrame(\"Frame\")\nregion.faRebuffWatcher = watcher\nwatcher:UnregisterAllEvents()\nwatcher:RegisterEvent(\"PLAYER_REGEN_ENABLED\")\nwatcher:RegisterEvent(\"PLAYER_ENTERING_WORLD\")\nwatcher:RegisterUnitEvent(\"UNIT_AURA\", \"player\")\nwatcher:SetScript(\"OnEvent\", update)\nupdate()\n"
+    },
+    {
+      "path": "$.c.42.actions.init.custom",
+      "length": 1295,
+      "sha256": "7e0159f369bd6bcb8f8abcb81cece59472d93f1bdff2492b3365e1ffdb74373e",
+      "code": "local region = aura_env.region\nlocal macro, castID, buffIDs = \"/cast %s\", 588, { 588 }\nlocal function present()\n  for _, id in ipairs(buffIDs) do\n    local name = C_Spell.GetSpellName(id)\n    if name then\n      -- Out of combat only, so the result is readable. (Called directly: ForeverAuras\n      -- blocks protected calls in custom code.)\n      if C_UnitAuras.GetAuraDataBySpellName(\"player\", name, \"HELPFUL\") then return true end\n    end\n  end\n  return false\nend\nlocal function update()\n  if InCombatLockdown() then return end\n  local button = region.faRebuff\n  if not button then\n    button = CreateFrame(\"Button\", nil, region, \"SecureActionButtonTemplate\")\n    button:SetAllPoints(region)\n    button:RegisterForClicks(\"AnyUp\", \"AnyDown\")\n    region.faRebuff = button\n  end\n  local spell = C_Spell.GetSpellName(castID)\n  if spell then\n    button:SetAttribute(\"type\", \"macro\")\n    button:SetAttribute(\"macrotext\", macro:format(spell))\n  end\n  button:SetShown(not present())\nend\nlocal watcher = region.faRebuffWatcher or CreateFrame(\"Frame\")\nregion.faRebuffWatcher = watcher\nwatcher:UnregisterAllEvents()\nwatcher:RegisterEvent(\"PLAYER_REGEN_ENABLED\")\nwatcher:RegisterEvent(\"PLAYER_ENTERING_WORLD\")\nwatcher:RegisterUnitEvent(\"UNIT_AURA\", \"player\")\nwatcher:SetScript(\"OnEvent\", update)\nupdate()\n"
+    },
+    {
+      "path": "$.c.43.actions.init.custom",
+      "length": 1314,
+      "sha256": "7d779ecec77472e2232ff9207c1c828f4fe304ded777c4958a14f20ec3c398d3",
+      "code": "local region = aura_env.region\nlocal macro, castID, buffIDs = \"/cast [@player] %s\", 1243, { 1243, 21562 }\nlocal function present()\n  for _, id in ipairs(buffIDs) do\n    local name = C_Spell.GetSpellName(id)\n    if name then\n      -- Out of combat only, so the result is readable. (Called directly: ForeverAuras\n      -- blocks protected calls in custom code.)\n      if C_UnitAuras.GetAuraDataBySpellName(\"player\", name, \"HELPFUL\") then return true end\n    end\n  end\n  return false\nend\nlocal function update()\n  if InCombatLockdown() then return end\n  local button = region.faRebuff\n  if not button then\n    button = CreateFrame(\"Button\", nil, region, \"SecureActionButtonTemplate\")\n    button:SetAllPoints(region)\n    button:RegisterForClicks(\"AnyUp\", \"AnyDown\")\n    region.faRebuff = button\n  end\n  local spell = C_Spell.GetSpellName(castID)\n  if spell then\n    button:SetAttribute(\"type\", \"macro\")\n    button:SetAttribute(\"macrotext\", macro:format(spell))\n  end\n  button:SetShown(not present())\nend\nlocal watcher = region.faRebuffWatcher or CreateFrame(\"Frame\")\nregion.faRebuffWatcher = watcher\nwatcher:UnregisterAllEvents()\nwatcher:RegisterEvent(\"PLAYER_REGEN_ENABLED\")\nwatcher:RegisterEvent(\"PLAYER_ENTERING_WORLD\")\nwatcher:RegisterUnitEvent(\"UNIT_AURA\", \"player\")\nwatcher:SetScript(\"OnEvent\", update)\nupdate()\n"
+    },
+    {
+      "path": "$.c.44.actions.init.custom",
+      "length": 1316,
+      "sha256": "9899a1ef8efc9321329d2a30ff65e911bfb615b9dbfcb151712aa41bbe46358e",
+      "code": "local region = aura_env.region\nlocal macro, castID, buffIDs = \"/cast [@player] %s\", 14752, { 14752, 27681 }\nlocal function present()\n  for _, id in ipairs(buffIDs) do\n    local name = C_Spell.GetSpellName(id)\n    if name then\n      -- Out of combat only, so the result is readable. (Called directly: ForeverAuras\n      -- blocks protected calls in custom code.)\n      if C_UnitAuras.GetAuraDataBySpellName(\"player\", name, \"HELPFUL\") then return true end\n    end\n  end\n  return false\nend\nlocal function update()\n  if InCombatLockdown() then return end\n  local button = region.faRebuff\n  if not button then\n    button = CreateFrame(\"Button\", nil, region, \"SecureActionButtonTemplate\")\n    button:SetAllPoints(region)\n    button:RegisterForClicks(\"AnyUp\", \"AnyDown\")\n    region.faRebuff = button\n  end\n  local spell = C_Spell.GetSpellName(castID)\n  if spell then\n    button:SetAttribute(\"type\", \"macro\")\n    button:SetAttribute(\"macrotext\", macro:format(spell))\n  end\n  button:SetShown(not present())\nend\nlocal watcher = region.faRebuffWatcher or CreateFrame(\"Frame\")\nregion.faRebuffWatcher = watcher\nwatcher:UnregisterAllEvents()\nwatcher:RegisterEvent(\"PLAYER_REGEN_ENABLED\")\nwatcher:RegisterEvent(\"PLAYER_ENTERING_WORLD\")\nwatcher:RegisterUnitEvent(\"UNIT_AURA\", \"player\")\nwatcher:SetScript(\"OnEvent\", update)\nupdate()\n"
+    },
+    {
+      "path": "$.c.45.actions.init.custom",
+      "length": 1297,
+      "sha256": "65d54f308416d282057bb28089926ccc06fb880081b929addee92d2d033dcb73",
+      "code": "local region = aura_env.region\nlocal macro, castID, buffIDs = \"/cast %s\", 2652, { 2652 }\nlocal function present()\n  for _, id in ipairs(buffIDs) do\n    local name = C_Spell.GetSpellName(id)\n    if name then\n      -- Out of combat only, so the result is readable. (Called directly: ForeverAuras\n      -- blocks protected calls in custom code.)\n      if C_UnitAuras.GetAuraDataBySpellName(\"player\", name, \"HELPFUL\") then return true end\n    end\n  end\n  return false\nend\nlocal function update()\n  if InCombatLockdown() then return end\n  local button = region.faRebuff\n  if not button then\n    button = CreateFrame(\"Button\", nil, region, \"SecureActionButtonTemplate\")\n    button:SetAllPoints(region)\n    button:RegisterForClicks(\"AnyUp\", \"AnyDown\")\n    region.faRebuff = button\n  end\n  local spell = C_Spell.GetSpellName(castID)\n  if spell then\n    button:SetAttribute(\"type\", \"macro\")\n    button:SetAttribute(\"macrotext\", macro:format(spell))\n  end\n  button:SetShown(not present())\nend\nlocal watcher = region.faRebuffWatcher or CreateFrame(\"Frame\")\nregion.faRebuffWatcher = watcher\nwatcher:UnregisterAllEvents()\nwatcher:RegisterEvent(\"PLAYER_REGEN_ENABLED\")\nwatcher:RegisterEvent(\"PLAYER_ENTERING_WORLD\")\nwatcher:RegisterUnitEvent(\"UNIT_AURA\", \"player\")\nwatcher:SetScript(\"OnEvent\", update)\nupdate()\n"
+    },
+    {
+      "path": "$.c.46.actions.init.custom",
+      "length": 1299,
+      "sha256": "9918213a746afa0c6f33048b9fa35aded55b1131bef7e8f0de12565ac79de161",
+      "code": "local region = aura_env.region\nlocal macro, castID, buffIDs = \"/cast %s\", 18137, { 18137 }\nlocal function present()\n  for _, id in ipairs(buffIDs) do\n    local name = C_Spell.GetSpellName(id)\n    if name then\n      -- Out of combat only, so the result is readable. (Called directly: ForeverAuras\n      -- blocks protected calls in custom code.)\n      if C_UnitAuras.GetAuraDataBySpellName(\"player\", name, \"HELPFUL\") then return true end\n    end\n  end\n  return false\nend\nlocal function update()\n  if InCombatLockdown() then return end\n  local button = region.faRebuff\n  if not button then\n    button = CreateFrame(\"Button\", nil, region, \"SecureActionButtonTemplate\")\n    button:SetAllPoints(region)\n    button:RegisterForClicks(\"AnyUp\", \"AnyDown\")\n    region.faRebuff = button\n  end\n  local spell = C_Spell.GetSpellName(castID)\n  if spell then\n    button:SetAttribute(\"type\", \"macro\")\n    button:SetAttribute(\"macrotext\", macro:format(spell))\n  end\n  button:SetShown(not present())\nend\nlocal watcher = region.faRebuffWatcher or CreateFrame(\"Frame\")\nregion.faRebuffWatcher = watcher\nwatcher:UnregisterAllEvents()\nwatcher:RegisterEvent(\"PLAYER_REGEN_ENABLED\")\nwatcher:RegisterEvent(\"PLAYER_ENTERING_WORLD\")\nwatcher:RegisterUnitEvent(\"UNIT_AURA\", \"player\")\nwatcher:SetScript(\"OnEvent\", update)\nupdate()\n"
+    }
+  ],
+  "findings": []
+}

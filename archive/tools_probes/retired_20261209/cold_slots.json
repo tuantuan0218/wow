@@ -1,0 +1,4607 @@
+{
+ "pid": 512,
+ "base": 140701407051776,
+ "secs": [
+  {
+   "name": ".text",
+   "rva": 4096,
+   "vsize": 70600476,
+   "rawsize": 70600704,
+   "exec": true,
+   "write": false
+  },
+  {
+   "name": ".rdata",
+   "rva": 70606848,
+   "vsize": 26506046,
+   "rawsize": 26506240,
+   "exec": false,
+   "write": false
+  },
+  {
+   "name": ".data",
+   "rva": 97116160,
+   "vsize": 42370913,
+   "rawsize": 2352128,
+   "exec": false,
+   "write": true
+  },
+  {
+   "name": ".pdata",
+   "rva": 139489280,
+   "vsize": 2643516,
+   "rawsize": 2643968,
+   "exec": false,
+   "write": false
+  },
+  {
+   "name": "_RDATA",
+   "rva": 142135296,
+   "vsize": 140512,
+   "rawsize": 140800,
+   "exec": false,
+   "write": false
+  },
+  {
+   "name": ".rsrc",
+   "rva": 142278656,
+   "vsize": 559144,
+   "rawsize": 559616,
+   "exec": false,
+   "write": false
+  },
+  {
+   "name": ".reloc",
+   "rva": 142839808,
+   "vsize": 398268,
+   "rawsize": 398336,
+   "exec": false,
+   "write": false
+  }
+ ],
+ "slots": {
+  "0x5ce3bc0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x435446d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5ce5490": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42c43b4"
+   ],
+   "gcount": 1,
+   "value": 140701445940384
+  },
+  "0x5ce54d0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x41f2b0c"
+   ],
+   "gcount": 1,
+   "value": 140701476174960
+  },
+  "0x5ce54d8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x41ec064"
+   ],
+   "gcount": 1,
+   "value": 140701476174976
+  },
+  "0x5d33680": {
+   "sec": ".data",
+   "gadgets": [
+    "0x3d1feac",
+    "0x3d2efa6",
+    "0x3d4b055",
+    "0x3d4b10a"
+   ],
+   "gcount": 4,
+   "value": 140701475994512
+  },
+  "0x5d33688": {
+   "sec": ".data",
+   "gadgets": [
+    "0x3d03bf1",
+    "0x3d1019e",
+    "0x3d10928",
+    "0x3d10b14",
+    "0x3d167ec",
+    "0x3d1ecc4",
+    "0x3d22db4",
+    "0x3d24410",
+    "0x3d380f8",
+    "0x3d39040",
+    "0x3d3b3dc"
+   ],
+   "gcount": 11,
+   "value": 140701475994384
+  },
+  "0x5d336a8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x3d1ecb6"
+   ],
+   "gcount": 1,
+   "value": 140701475994240
+  },
+  "0x5d3a7c8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f207d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3c760": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f418d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3c928": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f475d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3c948": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f49dd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3c968": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f4aed"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3c988": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f4cfd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3c9a8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f4ded"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3d6c8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f567d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3e4b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f5f7d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3e5b0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x3e5511"
+   ],
+   "gcount": 1,
+   "value": 140701411136704
+  },
+  "0x5d3e5c8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f6029"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d72320": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42fc5ed"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d724d0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42fcc4d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d72e28": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42fd44d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d72e68": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42fd47d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d78480": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430a12d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d7af20": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430d55d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d7af40": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430d57d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d7b138": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430d9bd"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d7d3b0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430e90d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d7d9d8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430f0bd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d7d9f8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430f0ed"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d7da18": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430f10d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d7dfa8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430f1fd"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d839c0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431064d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d83ab0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43108cd"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d83ad0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43108ed"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d87300": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4313cdd"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d87320": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4313cfd"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d87340": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4313d1d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d87708": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431428d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d8ce60": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431463d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d8ce80": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431465d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d8cef8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43146ed"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d8eba8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431498d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d8ede8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4314f9d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d8f168": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431533d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d918b0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431637d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d92160": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4316abd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d92428": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431702d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d92858": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431746d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d92878": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43174fd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d92898": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431751d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d933d8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4317e4d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5da62b0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431ce4d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5da6c30": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431e8bd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5da6c78": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431ebbd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dae9a8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431f02d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dafaf8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431fded"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dafff8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431ff4d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db02e0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432051d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db3078": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432288d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db3818": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4322d3d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db4948": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432392d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db4fe8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4323dcd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db6088": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4324fed"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db6148": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432513d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dc2868": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432ae3d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dc3848": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432bd3d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dc3a98": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432bfdd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dc40b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432c40d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5df4768": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43347dd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5df55a8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43350ad"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5df5d88": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43354fd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5df7170": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43366cc"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5df72c8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433685d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfb168": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4336c6d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfb1f8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4336d3d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfb468": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433708d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfb510": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433717d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfb808": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433734d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfbc78": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433782d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfe4d8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4339ead"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e07c18": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433cf7d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e07c80": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433d0ed"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e09358": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433dd8d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e0f360": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4341a9d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e0f578": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4341cbd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e18f58": {
+   "sec": ".data",
+   "gadgets": [
+    "0x434664d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e96958": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4346d2d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e973b0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43471cd"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5ea4e88": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4347f1d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5ea7f06": {
+   "sec": ".data",
+   "gadgets": [
+    "0x2336fb"
+   ],
+   "gcount": 1,
+   "value": 0
+  },
+  "0x5eaaba0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x434d7fd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5eac0c0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4352dbd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5eac1d8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x435357d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5eac288": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43536fd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5eac2a8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43537cd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5eac398": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4353bed"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5edc2c8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x32930b"
+   ],
+   "gcount": 1,
+   "value": 140716566102128
+  },
+  "0x5edc320": {
+   "sec": ".data",
+   "gadgets": [
+    "0x2ed587"
+   ],
+   "gcount": 1,
+   "value": 140716440368432
+  },
+  "0x5fc5a50": {
+   "sec": ".data",
+   "gadgets": [
+    "0x41ebc05"
+   ],
+   "gcount": 1,
+   "value": 0
+  },
+  "0x600d708": {
+   "sec": ".data",
+   "gadgets": [
+    "0x22d668b"
+   ],
+   "gcount": 1,
+   "value": 0
+  },
+  "0x618bec0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x3c6691b",
+    "0x3c72426"
+   ],
+   "gcount": 2,
+   "value": 140701470396752
+  },
+  "0x6e7d7de": {
+   "sec": ".data",
+   "gadgets": [
+    "0x688ab5"
+   ],
+   "gcount": 1,
+   "value": 65536
+  },
+  "0x79635d9": {
+   "sec": ".data",
+   "gadgets": [
+    "0x308edd2"
+   ],
+   "gcount": 1,
+   "value": 0
+  },
+  "0x84a9bb8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d85d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84a9ef8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d87d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aa238": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d89d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aa578": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d8bd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aa8b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d8dd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aabf8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d8fd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aaf38": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d91d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ab278": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d93d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ab5b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d95d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ab8f8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d97d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84abc38": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d99d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84abf78": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d9bd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ac2b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d9dd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ac5f8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d9fd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ac938": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431da1d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84acc78": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431da3d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84acfb8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431da5d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ae8b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431da7d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aebf8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431da9d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aef38": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431dabd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84af278": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431dadd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84af5b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431dafd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84af8f8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431db1d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84afc38": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431db3d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aff78": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431db5d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84b02b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431db7d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84b07c8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431db9d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x8506258": {
+   "sec": ".data",
+   "gadgets": [
+    "0x425c291",
+    "0x425c35d"
+   ],
+   "gcount": 2,
+   "value": 0
+  },
+  "0x8506260": {
+   "sec": ".data",
+   "gadgets": [
+    "0x425c251"
+   ],
+   "gcount": 1,
+   "value": 0
+  },
+  "0x8506268": {
+   "sec": ".data",
+   "gadgets": [
+    "0x425c261"
+   ],
+   "gcount": 1,
+   "value": 0
+  }
+ },
+ "all_slot_secs": {
+  "0x4356738": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x18e6f8"
+   ],
+   "gcount": 1,
+   "value": 1899566792867
+  },
+  "0x4356c60": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x192c6a"
+   ],
+   "gcount": 1,
+   "value": 1899567843264
+  },
+  "0x550ed95": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x21c867"
+   ],
+   "gcount": 1,
+   "value": 8531309106220069477
+  },
+  "0x22003a": {
+   "sec": ".text",
+   "gadgets": [
+    "0x21f035"
+   ],
+   "gcount": 1,
+   "value": 15027183763477852648
+  },
+  "0x5ea7f06": {
+   "sec": ".data",
+   "gadgets": [
+    "0x2336fb"
+   ],
+   "gcount": 1,
+   "value": 0
+  },
+  "0x25a9c4": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2599bf"
+   ],
+   "gcount": 1,
+   "value": 5189838833042426188
+  },
+  "0x135bd88": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2e3673"
+   ],
+   "gcount": 1,
+   "value": 10648620957314262109
+  },
+  "0x4356b88": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x2e8ab6",
+    "0x35de6f",
+    "0x3999bd7",
+    "0x3a00507",
+    "0x3d641fc",
+    "0x40cd204"
+   ],
+   "gcount": 6,
+   "value": 1899567645793
+  },
+  "0x4356c48": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x2ecd54",
+    "0x33a665",
+    "0x36263b",
+    "0x3e1d8d",
+    "0x3e1e56",
+    "0x3e9326",
+    "0x3e99e6",
+    "0x3e9c7c",
+    "0x3e9e46",
+    "0x2f615ce",
+    "0x39fcdec",
+    "0x3d625ea",
+    "0x42f382b"
+   ],
+   "gcount": 13,
+   "value": 1899567775967
+  },
+  "0x5edc320": {
+   "sec": ".data",
+   "gadgets": [
+    "0x2ed587"
+   ],
+   "gcount": 1,
+   "value": 140716440368432
+  },
+  "0x2faa8a": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2f9a85"
+   ],
+   "gcount": 1,
+   "value": 1890401946440
+  },
+  "0x2fb065": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2fa060"
+   ],
+   "gcount": 1,
+   "value": 10092339231453668229
+  },
+  "0x2fb21d": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2fa218"
+   ],
+   "gcount": 1,
+   "value": 7006449008966131338
+  },
+  "0x2fc10a": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2fb105"
+   ],
+   "gcount": 1,
+   "value": 5258008952616764113
+  },
+  "0x2fc6ff": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2fb6fa"
+   ],
+   "gcount": 1,
+   "value": 18436465328005138432
+  },
+  "0x2fc8b6": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2fb8b1"
+   ],
+   "gcount": 1,
+   "value": 18446219512021537010
+  },
+  "0x2ff4c9": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2fe4c4"
+   ],
+   "gcount": 1,
+   "value": 17884718562803896608
+  },
+  "0x2ffabf": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2feaba"
+   ],
+   "gcount": 1,
+   "value": 2631380914408028196
+  },
+  "0x2ffc80": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2fec7b"
+   ],
+   "gcount": 1,
+   "value": 17258201431052124182
+  },
+  "0x300d54": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2ffd4f"
+   ],
+   "gcount": 1,
+   "value": 229723732653394039
+  },
+  "0x301338": {
+   "sec": ".text",
+   "gadgets": [
+    "0x300333"
+   ],
+   "gcount": 1,
+   "value": 10674803007008276624
+  },
+  "0x3014ec": {
+   "sec": ".text",
+   "gadgets": [
+    "0x3004e7"
+   ],
+   "gcount": 1,
+   "value": 9659795208673427456
+  },
+  "0x306546": {
+   "sec": ".text",
+   "gadgets": [
+    "0x305541"
+   ],
+   "gcount": 1,
+   "value": 2238273670108754760
+  },
+  "0x307fe0": {
+   "sec": ".text",
+   "gadgets": [
+    "0x306fdb"
+   ],
+   "gcount": 1,
+   "value": 11859103717791968705
+  },
+  "0x43565b0": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3167bf",
+    "0x31689f",
+    "0x316ac8",
+    "0x31dfad",
+    "0x3387a6",
+    "0x344a67",
+    "0x34fcaf",
+    "0x353711",
+    "0x3537e5",
+    "0x3626f7",
+    "0x3e5451",
+    "0x4107e3",
+    "0x410893",
+    "0x41127e",
+    "0x42109f",
+    "0x5d2166",
+    "0x6fb1f5",
+    "0x6fb376",
+    "0x1fcea92",
+    "0x1fd2a90",
+    "0x1fd2bc5",
+    "0x1fd342e",
+    "0x1fd3558",
+    "0x1fdfcb4",
+    "0x1ffad5e",
+    "0x1ffae88",
+    "0x2081d9c",
+    "0x20823e6",
+    "0x20ccc85",
+    "0x20ccd5e",
+    "0x20cce24",
+    "0x20d2b11",
+    "0x20d2c8d",
+    "0x20d2d6f",
+    "0x20d2f98",
+    "0x213696c",
+    "0x2139725",
+    "0x213b1c2",
+    "0x21baaf7",
+    "0x2208c68",
+    "0x2208fba",
+    "0x220d9b9",
+    "0x2224b54",
+    "0x226181e",
+    "0x2269543",
+    "0x226f221",
+    "0x226f441",
+    "0x22d9f60",
+    "0x232d412",
+    "0x2aaa11d",
+    "0x2aaa1bd",
+    "0x2f17bc9",
+    "0x33c72d6",
+    "0x33f5192",
+    "0x33f5258",
+    "0x3407cd4",
+    "0x35a4c96",
+    "0x35a4d87",
+    "0x361cdc5",
+    "0x362d602",
+    "0x3655526",
+    "0x3655907",
+    "0x36c3bdf",
+    "0x36c4da4",
+    "0x38713ac",
+    "0x398f164",
+    "0x3999901",
+    "0x39a052b",
+    "0x39b1b86",
+    "0x39bed1d",
+    "0x39bee9d",
+    "0x39bf0f0",
+    "0x39c4d94",
+    "0x39c84a2",
+    "0x39c8794",
+    "0x39c888c",
+    "0x39ce9b4",
+    "0x39de2c1",
+    "0x39de403",
+    "0x39fb674",
+    "0x3a00ab3",
+    "0x3a02274",
+    "0x3a02503",
+    "0x3a0e266",
+    "0x3a35685",
+    "0x3a35794",
+    "0x3a42e4e",
+    "0x3a45cf5",
+    "0x3a6ad8b",
+    "0x3a6d033",
+    "0x3b4264f",
+    "0x3b53804",
+    "0x3b539d9",
+    "0x3b5a27e",
+    "0x3b6eb9d",
+    "0x3b71504",
+    "0x3b76542",
+    "0x3b825b1",
+    "0x3b84c97",
+    "0x3b8c233",
+    "0x3b93f99",
+    "0x3b94f36",
+    "0x3ba02a9",
+    "0x3ba2405",
+    "0x3bab9e9",
+    "0x3badb27",
+    "0x3bbeb92",
+    "0x3bc6f20",
+    "0x3bcb48b",
+    "0x3bf52c5",
+    "0x3c0c6ee",
+    "0x3c0cc74",
+    "0x3c0d53f",
+    "0x3c172c8",
+    "0x3c177c8",
+    "0x3c3918b",
+    "0x3c391da",
+    "0x3c3925b",
+    "0x3c393fd",
+    "0x3c411ae",
+    "0x3c4cbd7",
+    "0x3cb2d4e",
+    "0x3cdb07b",
+    "0x3cdc2c5",
+    "0x3cfcff9",
+    "0x3d00641",
+    "0x3d00653",
+    "0x3d65db1",
+    "0x3f66ace",
+    "0x401c407",
+    "0x404a73d",
+    "0x40e5c0d",
+    "0x41ebe86",
+    "0x41ec3b3"
+   ],
+   "gcount": 134,
+   "value": 1899566533356
+  },
+  "0x5edc2c8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x32930b"
+   ],
+   "gcount": 1,
+   "value": 140716566102128
+  },
+  "0x33ddf6": {
+   "sec": ".text",
+   "gadgets": [
+    "0x33cdf1"
+   ],
+   "gcount": 1,
+   "value": 16188547828646728
+  },
+  "0x33e179": {
+   "sec": ".text",
+   "gadgets": [
+    "0x33d174"
+   ],
+   "gcount": 1,
+   "value": 7390519288925495401
+  },
+  "0x33e741": {
+   "sec": ".text",
+   "gadgets": [
+    "0x33d73c"
+   ],
+   "gcount": 1,
+   "value": 7965477811924238689
+  },
+  "0x33f829": {
+   "sec": ".text",
+   "gadgets": [
+    "0x33e824"
+   ],
+   "gcount": 1,
+   "value": 7310428470
+  },
+  "0x340209": {
+   "sec": ".text",
+   "gadgets": [
+    "0x33f204"
+   ],
+   "gcount": 1,
+   "value": 10376364043601444865
+  },
+  "0x4357148": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x34fd6c",
+    "0x350e04",
+    "0x350e92"
+   ],
+   "gcount": 3,
+   "value": 1899568828351
+  },
+  "0x4356fa8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x353e5a"
+   ],
+   "gcount": 1,
+   "value": 1899568498214
+  },
+  "0x43571e8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x354857"
+   ],
+   "gcount": 1,
+   "value": 1899568893199
+  },
+  "0x4357188": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x35496d"
+   ],
+   "gcount": 1,
+   "value": 1899568824832
+  },
+  "0x4356fe8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x354a13"
+   ],
+   "gcount": 1,
+   "value": 1899568565666
+  },
+  "0x4357018": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x354a2b",
+    "0x3c70788"
+   ],
+   "gcount": 2,
+   "value": 1899568565212
+  },
+  "0x304bdb": {
+   "sec": ".text",
+   "gadgets": [
+    "0x354bd6"
+   ],
+   "gcount": 1,
+   "value": 14376400902543794355
+  },
+  "0x3052a2": {
+   "sec": ".text",
+   "gadgets": [
+    "0x35529d"
+   ],
+   "gcount": 1,
+   "value": 16178490068515217541
+  },
+  "0x4357050": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x358b2e",
+    "0x33c9096",
+    "0x3c7bee9"
+   ],
+   "gcount": 3,
+   "value": 1899568628797
+  },
+  "0x43563f8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x35de2c",
+    "0x35de4c"
+   ],
+   "gcount": 2,
+   "value": 1899566204421
+  },
+  "0x4356c30": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x35e2e6"
+   ],
+   "gcount": 1,
+   "value": 1899567775777
+  },
+  "0x4356ba0": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3625b2"
+   ],
+   "gcount": 1,
+   "value": 1899567713179
+  },
+  "0x36ea7b": {
+   "sec": ".text",
+   "gadgets": [
+    "0x36da76"
+   ],
+   "gcount": 1,
+   "value": 10776349379755596702
+  },
+  "0x36f00a": {
+   "sec": ".text",
+   "gadgets": [
+    "0x36e005"
+   ],
+   "gcount": 1,
+   "value": 12218265789056155780
+  },
+  "0x36f1b1": {
+   "sec": ".text",
+   "gadgets": [
+    "0x36e1ac"
+   ],
+   "gcount": 1,
+   "value": 10297621648192604920
+  },
+  "0x370469": {
+   "sec": ".text",
+   "gadgets": [
+    "0x36f464"
+   ],
+   "gcount": 1,
+   "value": 2153453918877305
+  },
+  "0x370a04": {
+   "sec": ".text",
+   "gadgets": [
+    "0x36f9ff"
+   ],
+   "gcount": 1,
+   "value": 10036539470235875945
+  },
+  "0x370b9f": {
+   "sec": ".text",
+   "gadgets": [
+    "0x36fb9a"
+   ],
+   "gcount": 1,
+   "value": 3812509603663661518
+  },
+  "0x37141f": {
+   "sec": ".text",
+   "gadgets": [
+    "0x37041a"
+   ],
+   "gcount": 1,
+   "value": 17305992743052099072
+  },
+  "0x4356ca0": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3e1b81",
+    "0x207838c",
+    "0x33f5a27",
+    "0x3402a06",
+    "0x34405dc",
+    "0x3c4752d",
+    "0x42f1078",
+    "0x42f1088",
+    "0x42f1098",
+    "0x42f10a8",
+    "0x42fef68",
+    "0x430b328",
+    "0x430c0d8",
+    "0x430c348",
+    "0x430e168",
+    "0x430e228",
+    "0x4311c38",
+    "0x4311cc8",
+    "0x4317d68",
+    "0x431ff08",
+    "0x4346bcc",
+    "0x4346bfc",
+    "0x4347b38",
+    "0x434d828",
+    "0x4351e08"
+   ],
+   "gcount": 25,
+   "value": 1899567845043
+  },
+  "0x4356cb0": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3e1b91",
+    "0x40e94e3",
+    "0x410697d",
+    "0x410d94b",
+    "0x410d9bd",
+    "0x411b519"
+   ],
+   "gcount": 6,
+   "value": 1899567907645
+  },
+  "0x4356ca8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3e1ba1",
+    "0x202d562",
+    "0x2078b4a",
+    "0x2079396",
+    "0x2079d22",
+    "0x207a3eb",
+    "0x207af32",
+    "0x207c9e5",
+    "0x20861b5",
+    "0x2086359",
+    "0x20ca416",
+    "0x20ca806",
+    "0x20ccbad",
+    "0x20cf109",
+    "0x20cf274",
+    "0x217a9a9",
+    "0x217aa97",
+    "0x217ac29",
+    "0x217ad17",
+    "0x23c0c70",
+    "0x23c244f",
+    "0x23c2b03",
+    "0x23c3f63",
+    "0x23c3fe4",
+    "0x23c46c2",
+    "0x23c5659",
+    "0x23c569e",
+    "0x23c5770",
+    "0x23c57ea",
+    "0x23c7f2e",
+    "0x23c8030",
+    "0x23c8a54",
+    "0x241d6a6",
+    "0x241d6f0",
+    "0x241d736",
+    "0x241d78c",
+    "0x245b468",
+    "0x2463351",
+    "0x33f30bb",
+    "0x33f32c7",
+    "0x33f32fe",
+    "0x33f3928",
+    "0x33f6153",
+    "0x33f6950",
+    "0x33f6997",
+    "0x33f7660",
+    "0x33f76ac",
+    "0x33f76f8",
+    "0x33f9a14",
+    "0x33f9e75",
+    "0x33fa10d",
+    "0x33fa585",
+    "0x33fa5d2",
+    "0x33fa61f",
+    "0x33fb784",
+    "0x33fc29c",
+    "0x33fd0e7",
+    "0x33fd131",
+    "0x33fd18d",
+    "0x340069b",
+    "0x3400972",
+    "0x3401565",
+    "0x3402993",
+    "0x34039e1",
+    "0x34256b2",
+    "0x344132a",
+    "0x3441529",
+    "0x357661d",
+    "0x399af48",
+    "0x399b026",
+    "0x399b0f9",
+    "0x3a44167",
+    "0x3a44385",
+    "0x3a444f1",
+    "0x3a44531",
+    "0x3b49f85",
+    "0x3b4dc01",
+    "0x3b4dd4c",
+    "0x3b57c25",
+    "0x3b7bdd3",
+    "0x3b7beb6",
+    "0x3b8ed41",
+    "0x3b8ee26",
+    "0x3b9bd54",
+    "0x3b9be36",
+    "0x3ba6f64",
+    "0x3ba7046",
+    "0x3bc9128",
+    "0x3bc9176",
+    "0x3bc92b6",
+    "0x3bc9568",
+    "0x3bc95bf",
+    "0x3bc97c0",
+    "0x3bc9a66",
+    "0x3bc9c84",
+    "0x3bc9ceb",
+    "0x3ca4dac",
+    "0x3ca4e55",
+    "0x400b5e5",
+    "0x406a1fa",
+    "0x406a3ef",
+    "0x406a467",
+    "0x406a4db",
+    "0x406a55b",
+    "0x40ca9f8",
+    "0x40cd1e5",
+    "0x40e9537",
+    "0x4106989",
+    "0x410d99f",
+    "0x410d9cc",
+    "0x411b601",
+    "0x4253290",
+    "0x425fc7e",
+    "0x42614fb",
+    "0x426157f",
+    "0x428736c",
+    "0x4355313"
+   ],
+   "gcount": 117,
+   "value": 1899567910113
+  },
+  "0x4356b50": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3e21c7",
+    "0x3e21e5"
+   ],
+   "gcount": 2,
+   "value": 1899567582647
+  },
+  "0x4356570": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3e21f3",
+    "0x3e2229",
+    "0x3e22b0"
+   ],
+   "gcount": 3,
+   "value": 1899566466103
+  },
+  "0x43564a0": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3e3f31"
+   ],
+   "gcount": 1,
+   "value": 1899566335833
+  },
+  "0x43565a8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3e5441"
+   ],
+   "gcount": 1,
+   "value": 1899566532690
+  },
+  "0x5d3e5b0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x3e5511"
+   ],
+   "gcount": 1,
+   "value": 140701411136704
+  },
+  "0x4356628": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3e56e1",
+    "0x39fcf31",
+    "0x3c0fb4b",
+    "0x41f7ea0"
+   ],
+   "gcount": 4,
+   "value": 1899566598449
+  },
+  "0x4356630": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3e56f1",
+    "0x34d6302",
+    "0x398f01b",
+    "0x40e5b8f"
+   ],
+   "gcount": 4,
+   "value": 1899566599554
+  },
+  "0x4356638": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3e570a"
+   ],
+   "gcount": 1,
+   "value": 1899566599292
+  },
+  "0x4356678": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3e7341"
+   ],
+   "gcount": 1,
+   "value": 1899566665158
+  },
+  "0x4356680": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3e7351",
+    "0x20cc0f7",
+    "0x35a4ca2",
+    "0x35a4d9d",
+    "0x36c3bea",
+    "0x38713b3"
+   ],
+   "gcount": 6,
+   "value": 1899566664086
+  },
+  "0x42a525": {
+   "sec": ".text",
+   "gadgets": [
+    "0x3ea520"
+   ],
+   "gcount": 1,
+   "value": 13277114398503403454
+  },
+  "0x3f4dda": {
+   "sec": ".text",
+   "gadgets": [
+    "0x3f3dd5"
+   ],
+   "gcount": 1,
+   "value": 8759501275235614852
+  },
+  "0x3f53cf": {
+   "sec": ".text",
+   "gadgets": [
+    "0x3f43ca"
+   ],
+   "gcount": 1,
+   "value": 6012527081369473024
+  },
+  "0x3f5590": {
+   "sec": ".text",
+   "gadgets": [
+    "0x3f458b"
+   ],
+   "gcount": 1,
+   "value": 18284865401323538500
+  },
+  "0x3f63a6": {
+   "sec": ".text",
+   "gadgets": [
+    "0x3f53a1"
+   ],
+   "gcount": 1,
+   "value": 653062097626202112
+  },
+  "0x3f65e9": {
+   "sec": ".text",
+   "gadgets": [
+    "0x3f55e4"
+   ],
+   "gcount": 1,
+   "value": 5188146809656345737
+  },
+  "0x3f850d": {
+   "sec": ".text",
+   "gadgets": [
+    "0x3f7508"
+   ],
+   "gcount": 1,
+   "value": 1262952510465775815
+  },
+  "0x5cbc4f": {
+   "sec": ".text",
+   "gadgets": [
+    "0x5cac4a"
+   ],
+   "gcount": 1,
+   "value": 17380315437145333990
+  },
+  "0x5cc1da": {
+   "sec": ".text",
+   "gadgets": [
+    "0x5cb1d5"
+   ],
+   "gcount": 1,
+   "value": 14231505417467507672
+  },
+  "0x5cc38a": {
+   "sec": ".text",
+   "gadgets": [
+    "0x5cb385"
+   ],
+   "gcount": 1,
+   "value": 7255279762535468828
+  },
+  "0x5cd229": {
+   "sec": ".text",
+   "gadgets": [
+    "0x5cc224"
+   ],
+   "gcount": 1,
+   "value": 9439544859728875319
+  },
+  "0x5cf04f": {
+   "sec": ".text",
+   "gadgets": [
+    "0x5ce04a"
+   ],
+   "gcount": 1,
+   "value": 18048547794452864
+  },
+  "0xe2030e": {
+   "sec": ".text",
+   "gadgets": [
+    "0x620309"
+   ],
+   "gcount": 1,
+   "value": 11186252393327874187
+  },
+  "0xe2034a": {
+   "sec": ".text",
+   "gadgets": [
+    "0x620345"
+   ],
+   "gcount": 1,
+   "value": 370977404601216
+  },
+  "0xe20386": {
+   "sec": ".text",
+   "gadgets": [
+    "0x620381"
+   ],
+   "gcount": 1,
+   "value": 96155490689664689
+  },
+  "0xe203c2": {
+   "sec": ".text",
+   "gadgets": [
+    "0x6203bd"
+   ],
+   "gcount": 1,
+   "value": 2010922560088801513
+  },
+  "0xe203fe": {
+   "sec": ".text",
+   "gadgets": [
+    "0x6203f9"
+   ],
+   "gcount": 1,
+   "value": 368849171547400738
+  },
+  "0xe2043a": {
+   "sec": ".text",
+   "gadgets": [
+    "0x620435"
+   ],
+   "gcount": 1,
+   "value": 9191847424685111112
+  },
+  "0xe20476": {
+   "sec": ".text",
+   "gadgets": [
+    "0x620471"
+   ],
+   "gcount": 1,
+   "value": 4503738237012201
+  },
+  "0xe204b2": {
+   "sec": ".text",
+   "gadgets": [
+    "0x6204ad"
+   ],
+   "gcount": 1,
+   "value": 86505074074047114
+  },
+  "0xe206f5": {
+   "sec": ".text",
+   "gadgets": [
+    "0x6206f0"
+   ],
+   "gcount": 1,
+   "value": 10513742601254257536
+  },
+  "0xe20731": {
+   "sec": ".text",
+   "gadgets": [
+    "0x62072c"
+   ],
+   "gcount": 1,
+   "value": 2630119054153488110
+  },
+  "0xe2076e": {
+   "sec": ".text",
+   "gadgets": [
+    "0x620769"
+   ],
+   "gcount": 1,
+   "value": 13962847702658485519
+  },
+  "0xe20e9d": {
+   "sec": ".text",
+   "gadgets": [
+    "0x620e98"
+   ],
+   "gcount": 1,
+   "value": 8180163060477984768
+  },
+  "0x6e7d7de": {
+   "sec": ".data",
+   "gadgets": [
+    "0x688ab5"
+   ],
+   "gcount": 1,
+   "value": 65536
+  },
+  "0xee5259": {
+   "sec": ".text",
+   "gadgets": [
+    "0x6e5254"
+   ],
+   "gcount": 1,
+   "value": 18409388097033732098
+  },
+  "0x1493423": {
+   "sec": ".text",
+   "gadgets": [
+    "0x89341d"
+   ],
+   "gcount": 1,
+   "value": 14666896051789400396
+  },
+  "0x2d2afcf": {
+   "sec": ".text",
+   "gadgets": [
+    "0x1289fe1"
+   ],
+   "gcount": 1,
+   "value": 6197847808641714081
+  },
+  "0x204ea45": {
+   "sec": ".text",
+   "gadgets": [
+    "0x204da40"
+   ],
+   "gcount": 1,
+   "value": 12129667921343133768
+  },
+  "0x204efda": {
+   "sec": ".text",
+   "gadgets": [
+    "0x204dfd5"
+   ],
+   "gcount": 1,
+   "value": 603629183322554385
+  },
+  "0x204f181": {
+   "sec": ".text",
+   "gadgets": [
+    "0x204e17c"
+   ],
+   "gcount": 1,
+   "value": 14279516958658644417
+  },
+  "0x205004e": {
+   "sec": ".text",
+   "gadgets": [
+    "0x204f049"
+   ],
+   "gcount": 1,
+   "value": 14242847100684489060
+  },
+  "0x2050247": {
+   "sec": ".text",
+   "gadgets": [
+    "0x204f242"
+   ],
+   "gcount": 1,
+   "value": 399149048919772358
+  },
+  "0x20507a6": {
+   "sec": ".text",
+   "gadgets": [
+    "0x204f7a1"
+   ],
+   "gcount": 1,
+   "value": 1535518963723
+  },
+  "0x2050d41": {
+   "sec": ".text",
+   "gadgets": [
+    "0x204fd3c"
+   ],
+   "gcount": 1,
+   "value": 6418889513350728059
+  },
+  "0x2052092": {
+   "sec": ".text",
+   "gadgets": [
+    "0x205108d"
+   ],
+   "gcount": 1,
+   "value": 14395468318229751996
+  },
+  "0x2087aa4": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2086a9f"
+   ],
+   "gcount": 1,
+   "value": 232049472413977600
+  },
+  "0x2087c74": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2086c6f"
+   ],
+   "gcount": 1,
+   "value": 5191089929371258859
+  },
+  "0x208c5a7": {
+   "sec": ".text",
+   "gadgets": [
+    "0x208b5a2"
+   ],
+   "gcount": 1,
+   "value": 2357926463864831
+  },
+  "0x208cc2b": {
+   "sec": ".text",
+   "gadgets": [
+    "0x208bc26"
+   ],
+   "gcount": 1,
+   "value": 14048855892279951360
+  },
+  "0x208d1c1": {
+   "sec": ".text",
+   "gadgets": [
+    "0x208c1bc"
+   ],
+   "gcount": 1,
+   "value": 9296399282137516928
+  },
+  "0x208d35e": {
+   "sec": ".text",
+   "gadgets": [
+    "0x208c359"
+   ],
+   "gcount": 1,
+   "value": 9244006699688159244
+  },
+  "0x208e246": {
+   "sec": ".text",
+   "gadgets": [
+    "0x208d241"
+   ],
+   "gcount": 1,
+   "value": 5247128908804229953
+  },
+  "0x208e7d1": {
+   "sec": ".text",
+   "gadgets": [
+    "0x208d7cc"
+   ],
+   "gcount": 1,
+   "value": 15014339698330036600
+  },
+  "0x208e96e": {
+   "sec": ".text",
+   "gadgets": [
+    "0x208d969"
+   ],
+   "gcount": 1,
+   "value": 1555542124345214769
+  },
+  "0x208fccf": {
+   "sec": ".text",
+   "gadgets": [
+    "0x208ecca"
+   ],
+   "gcount": 1,
+   "value": 6629300261295229393
+  },
+  "0x2142374": {
+   "sec": ".text",
+   "gadgets": [
+    "0x214136f"
+   ],
+   "gcount": 1,
+   "value": 10036349542890046429
+  },
+  "0x2144526": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2143521"
+   ],
+   "gcount": 1,
+   "value": 14306801540420477769
+  },
+  "0x2144aea": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2143ae5"
+   ],
+   "gcount": 1,
+   "value": 1141457106361270465
+  },
+  "0x2154689": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2153684"
+   ],
+   "gcount": 1,
+   "value": 5236089692601859209
+  },
+  "0x2154c1a": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2153c15"
+   ],
+   "gcount": 1,
+   "value": 9277042363311063040
+  },
+  "0x2154dc1": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2153dbc"
+   ],
+   "gcount": 1,
+   "value": 14267405678855130891
+  },
+  "0x2156c57": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2155c52"
+   ],
+   "gcount": 1,
+   "value": 2577828801413102
+  },
+  "0x21571f1": {
+   "sec": ".text",
+   "gadgets": [
+    "0x21561ec"
+   ],
+   "gcount": 1,
+   "value": 16138258695390263033
+  },
+  "0x21588a6": {
+   "sec": ".text",
+   "gadgets": [
+    "0x21578a1"
+   ],
+   "gcount": 1,
+   "value": 16759454733452788898
+  },
+  "0x215cf4c": {
+   "sec": ".text",
+   "gadgets": [
+    "0x215bf47"
+   ],
+   "gcount": 1,
+   "value": 67695350374203768
+  },
+  "0x215d4d1": {
+   "sec": ".text",
+   "gadgets": [
+    "0x215c4cc"
+   ],
+   "gcount": 1,
+   "value": 9583660048123807560
+  },
+  "0x215d66e": {
+   "sec": ".text",
+   "gadgets": [
+    "0x215c669"
+   ],
+   "gcount": 1,
+   "value": 71576600907335043
+  },
+  "0x2163a76": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2162a71"
+   ],
+   "gcount": 1,
+   "value": 53991029113187031
+  },
+  "0x21658ea": {
+   "sec": ".text",
+   "gadgets": [
+    "0x21648e5"
+   ],
+   "gcount": 1,
+   "value": 5257964968921299296
+  },
+  "0x2165ecf": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2164eca"
+   ],
+   "gcount": 1,
+   "value": 14428204996048971812
+  },
+  "0x2166086": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2165081"
+   ],
+   "gcount": 1,
+   "value": 5256320099977445704
+  },
+  "0x2167074": {
+   "sec": ".text",
+   "gadgets": [
+    "0x216606f"
+   ],
+   "gcount": 1,
+   "value": 5188146839448355266
+  },
+  "0x2167658": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2166653"
+   ],
+   "gcount": 1,
+   "value": 126652767841462295
+  },
+  "0x2167816": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2166811"
+   ],
+   "gcount": 1,
+   "value": 11739337592087000118
+  },
+  "0x43569f8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x21b8f21",
+    "0x4295495"
+   ],
+   "gcount": 2,
+   "value": 1899567317130
+  },
+  "0x600d708": {
+   "sec": ".data",
+   "gadgets": [
+    "0x22d668b"
+   ],
+   "gcount": 1,
+   "value": 0
+  },
+  "0x231dd6b": {
+   "sec": ".text",
+   "gadgets": [
+    "0x231cd66"
+   ],
+   "gcount": 1,
+   "value": 54778665911681024
+  },
+  "0x231df1d": {
+   "sec": ".text",
+   "gadgets": [
+    "0x231cf18"
+   ],
+   "gcount": 1,
+   "value": 6612269415418110598
+  },
+  "0x231fc40": {
+   "sec": ".text",
+   "gadgets": [
+    "0x231ec3b"
+   ],
+   "gcount": 1,
+   "value": 16848810450723852339
+  },
+  "0x23211bb": {
+   "sec": ".text",
+   "gadgets": [
+    "0x23201b6"
+   ],
+   "gcount": 1,
+   "value": 5879105717033665404
+  },
+  "0x4357520": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x23c240f",
+    "0x40e4ca7"
+   ],
+   "gcount": 2,
+   "value": 1899565220999
+  },
+  "0x4356c80": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x2419548",
+    "0x3d0c075"
+   ],
+   "gcount": 2,
+   "value": 1899567843557
+  },
+  "0x2511ff6": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2510ff1"
+   ],
+   "gcount": 1,
+   "value": 6683842862498840576
+  },
+  "0x2512591": {
+   "sec": ".text",
+   "gadgets": [
+    "0x251158c"
+   ],
+   "gcount": 1,
+   "value": 16468554430079498376
+  },
+  "0x251272e": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2511729"
+   ],
+   "gcount": 1,
+   "value": 599125841393221652
+  },
+  "0x2513a6f": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2512a6a"
+   ],
+   "gcount": 1,
+   "value": 10686171102568996584
+  },
+  "0x255a81e": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2559819"
+   ],
+   "gcount": 1,
+   "value": 1002755960776902632
+  },
+  "0x256aca1": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2569c9c"
+   ],
+   "gcount": 1,
+   "value": 1109686947396437563
+  },
+  "0x256cc46": {
+   "sec": ".text",
+   "gadgets": [
+    "0x256bc41"
+   ],
+   "gcount": 1,
+   "value": 3812509599550935039
+  },
+  "0x256d21a": {
+   "sec": ".text",
+   "gadgets": [
+    "0x256c215"
+   ],
+   "gcount": 1,
+   "value": 6587144932002103664
+  },
+  "0x2582c50": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2581c4b"
+   ],
+   "gcount": 1,
+   "value": 5943626594996682128
+  },
+  "0x258322f": {
+   "sec": ".text",
+   "gadgets": [
+    "0x258222a"
+   ],
+   "gcount": 1,
+   "value": 16627651362305995267
+  },
+  "0x25833dc": {
+   "sec": ".text",
+   "gadgets": [
+    "0x25823d7"
+   ],
+   "gcount": 1,
+   "value": 6142477538108145920
+  },
+  "0x25eb9c6": {
+   "sec": ".text",
+   "gadgets": [
+    "0x25ea9c1"
+   ],
+   "gcount": 1,
+   "value": 195088270473715
+  },
+  "0x26335b4": {
+   "sec": ".text",
+   "gadgets": [
+    "0x26325af"
+   ],
+   "gcount": 1,
+   "value": 10180386962922675597
+  },
+  "0x268cd26": {
+   "sec": ".text",
+   "gadgets": [
+    "0x268bd21"
+   ],
+   "gcount": 1,
+   "value": 17185736180749821952
+  },
+  "0x268d2c1": {
+   "sec": ".text",
+   "gadgets": [
+    "0x268c2bc"
+   ],
+   "gcount": 1,
+   "value": 5188146807649438024
+  },
+  "0x268d45e": {
+   "sec": ".text",
+   "gadgets": [
+    "0x268c459"
+   ],
+   "gcount": 1,
+   "value": 7648313692952675830
+  },
+  "0x2706a6e": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2705a69"
+   ],
+   "gcount": 1,
+   "value": 15333025092913910015
+  },
+  "0x2708cf6": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2707cf1"
+   ],
+   "gcount": 1,
+   "value": 4374524777906831360
+  },
+  "0x37cd1b2": {
+   "sec": ".text",
+   "gadgets": [
+    "0x27cd1ad"
+   ],
+   "gcount": 1,
+   "value": 400055207473724482
+  },
+  "0x3839f10": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2839f0b"
+   ],
+   "gcount": 1,
+   "value": 7820861462072297800
+  },
+  "0x28fbeec": {
+   "sec": ".text",
+   "gadgets": [
+    "0x28faee7"
+   ],
+   "gcount": 1,
+   "value": 11099380220937939483
+  },
+  "0x28fd3ef": {
+   "sec": ".text",
+   "gadgets": [
+    "0x28fc3ea"
+   ],
+   "gcount": 1,
+   "value": 8430986718067593216
+  },
+  "0x28fec36": {
+   "sec": ".text",
+   "gadgets": [
+    "0x28fdc31"
+   ],
+   "gcount": 1,
+   "value": 13891110912294647360
+  },
+  "0x28ff20a": {
+   "sec": ".text",
+   "gadgets": [
+    "0x28fe205"
+   ],
+   "gcount": 1,
+   "value": 5260204369207724360
+  },
+  "0x2b0b352": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2b0b2cc"
+   ],
+   "gcount": 1,
+   "value": 2361156449909866497
+  },
+  "0x2b0b432": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2b0b32c"
+   ],
+   "gcount": 1,
+   "value": 34740120537140
+  },
+  "0x2b0c452": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2b0b44c"
+   ],
+   "gcount": 1,
+   "value": 10179262583764740096
+  },
+  "0x2b0d4b2": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2b0b4ac"
+   ],
+   "gcount": 1,
+   "value": 6839816048333128520
+  },
+  "0x2b1b512": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2b0b50c"
+   ],
+   "gcount": 1,
+   "value": 15146449971791300112
+  },
+  "0x2b4b572": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2b0b56c"
+   ],
+   "gcount": 1,
+   "value": 2597465985535442944
+  },
+  "0x2b4418b": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2b44079"
+   ],
+   "gcount": 1,
+   "value": 6443498778581278906
+  },
+  "0x38e1e18": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2ba9903"
+   ],
+   "gcount": 1,
+   "value": 17921383420042364160
+  },
+  "0x867e597": {
+   "sec": ".pdata",
+   "gadgets": [
+    "0x2da9d8e"
+   ],
+   "gcount": 1,
+   "value": 13285939970235889922
+  },
+  "0x382655b": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2e67c54"
+   ],
+   "gcount": 1,
+   "value": 5246846707249831677
+  },
+  "0x2ebc9bb": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2ee10b4"
+   ],
+   "gcount": 1,
+   "value": 14887748101529038861
+  },
+  "0x2e9ca1b": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2ee1114"
+   ],
+   "gcount": 1,
+   "value": 10180392369310958408
+  },
+  "0x3742d91": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2f0a87c"
+   ],
+   "gcount": 1,
+   "value": 3694359069373537929
+  },
+  "0x3782ee1": {
+   "sec": ".text",
+   "gadgets": [
+    "0x2f0a9cc"
+   ],
+   "gcount": 1,
+   "value": 375566715444278032
+  },
+  "0x87ffc76": {
+   "sec": ".rsrc",
+   "gadgets": [
+    "0x2f2b06f"
+   ],
+   "gcount": 1,
+   "value": 9189232985534678967
+  },
+  "0x79635d9": {
+   "sec": ".data",
+   "gadgets": [
+    "0x308edd2"
+   ],
+   "gcount": 1,
+   "value": 0
+  },
+  "0x30c30c3": {
+   "sec": ".text",
+   "gadgets": [
+    "0x30d30bd"
+   ],
+   "gcount": 1,
+   "value": 6263311033246679545
+  },
+  "0x33c0cee": {
+   "sec": ".text",
+   "gadgets": [
+    "0x31c0de7"
+   ],
+   "gcount": 1,
+   "value": 9804486758645056512
+  },
+  "0x33c125e": {
+   "sec": ".text",
+   "gadgets": [
+    "0x31c1357"
+   ],
+   "gcount": 1,
+   "value": 5244031940293559803
+  },
+  "0x32599f1": {
+   "sec": ".text",
+   "gadgets": [
+    "0x32589ec"
+   ],
+   "gcount": 1,
+   "value": 14357770786914519288
+  },
+  "0x32fedc9": {
+   "sec": ".text",
+   "gadgets": [
+    "0x32fddc4"
+   ],
+   "gcount": 1,
+   "value": 9603081780455640847
+  },
+  "0x340235c": {
+   "sec": ".text",
+   "gadgets": [
+    "0x3302357"
+   ],
+   "gcount": 1,
+   "value": 5531369500936799048
+  },
+  "0x3326f32": {
+   "sec": ".text",
+   "gadgets": [
+    "0x332732c"
+   ],
+   "gcount": 1,
+   "value": 17355365591615590795
+  },
+  "0x4356b70": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x33f1820"
+   ],
+   "gcount": 1,
+   "value": 1899567646281
+  },
+  "0x43575d8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x33fdbb4",
+    "0x40e4c95"
+   ],
+   "gcount": 2,
+   "value": 1899565352442
+  },
+  "0x43568b8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3406c0e"
+   ],
+   "gcount": 1,
+   "value": 1899567123013
+  },
+  "0x4356880": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3407325"
+   ],
+   "gcount": 1,
+   "value": 1899567055156
+  },
+  "0x4356c00": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x34073ce",
+    "0x3424f6d",
+    "0x343352f",
+    "0x34377a1",
+    "0x343c1e6"
+   ],
+   "gcount": 5,
+   "value": 1899567777091
+  },
+  "0x4356ae0": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x34077d5",
+    "0x340c861",
+    "0x341e03d",
+    "0x3420bb0",
+    "0x34239d3",
+    "0x3425566",
+    "0x34284ad",
+    "0x343a737",
+    "0x343b554",
+    "0x343b6ef",
+    "0x343e8e7"
+   ],
+   "gcount": 11,
+   "value": 1899567514430
+  },
+  "0x4356ad8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x341e01d"
+   ],
+   "gcount": 1,
+   "value": 1899567513974
+  },
+  "0x4356b30": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3597847"
+   ],
+   "gcount": 1,
+   "value": 1899567582756
+  },
+  "0x3ef5695": {
+   "sec": ".text",
+   "gadgets": [
+    "0x36f5690"
+   ],
+   "gcount": 1,
+   "value": 15059986798659978555
+  },
+  "0x3960b17": {
+   "sec": ".text",
+   "gadgets": [
+    "0x3960731"
+   ],
+   "gcount": 1,
+   "value": 9155804161382831887
+  },
+  "0x4356b78": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3a021a6",
+    "0x40cd221"
+   ],
+   "gcount": 2,
+   "value": 1899567646070
+  },
+  "0x4356c88": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c044d2",
+    "0x3c4851f"
+   ],
+   "gcount": 2,
+   "value": 1899567843687
+  },
+  "0x4356990": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c0d617"
+   ],
+   "gcount": 1,
+   "value": 1899567253944
+  },
+  "0x4356c28": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c611b2"
+   ],
+   "gcount": 1,
+   "value": 1899567776924
+  },
+  "0x43576f8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c64919",
+    "0x3c9be89",
+    "0x40d0851"
+   ],
+   "gcount": 3,
+   "value": 1899568104757
+  },
+  "0x618bec0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x3c6691b",
+    "0x3c72426"
+   ],
+   "gcount": 2,
+   "value": 140701470396752
+  },
+  "0x43571b8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c704ec",
+    "0x3c7050e",
+    "0x3c70691"
+   ],
+   "gcount": 3,
+   "value": 1899568893510
+  },
+  "0x4356f38": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c70619"
+   ],
+   "gcount": 1,
+   "value": 1899568433338
+  },
+  "0x4357038": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c7062d"
+   ],
+   "gcount": 1,
+   "value": 1899568628668
+  },
+  "0x4356e08": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c71695"
+   ],
+   "gcount": 1,
+   "value": 1899568171849
+  },
+  "0x4356600": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c72336"
+   ],
+   "gcount": 1,
+   "value": 1899566600003
+  },
+  "0x4356548": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c947e4"
+   ],
+   "gcount": 1,
+   "value": 1899566465232
+  },
+  "0x4357088": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c96a4e"
+   ],
+   "gcount": 1,
+   "value": 1899568631396
+  },
+  "0x4357268": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c98dff"
+   ],
+   "gcount": 1,
+   "value": 1899569024648
+  },
+  "0x4356b38": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c9b223",
+    "0x40f57a0",
+    "0x4111c60"
+   ],
+   "gcount": 3,
+   "value": 1899567581312
+  },
+  "0x43562f8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3c9fd6d"
+   ],
+   "gcount": 1,
+   "value": 1899566009306
+  },
+  "0x5d33688": {
+   "sec": ".data",
+   "gadgets": [
+    "0x3d03bf1",
+    "0x3d1019e",
+    "0x3d10928",
+    "0x3d10b14",
+    "0x3d167ec",
+    "0x3d1ecc4",
+    "0x3d22db4",
+    "0x3d24410",
+    "0x3d380f8",
+    "0x3d39040",
+    "0x3d3b3dc"
+   ],
+   "gcount": 11,
+   "value": 140701475994384
+  },
+  "0x5d336a8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x3d1ecb6"
+   ],
+   "gcount": 1,
+   "value": 140701475994240
+  },
+  "0x5d33680": {
+   "sec": ".data",
+   "gadgets": [
+    "0x3d1feac",
+    "0x3d2efa6",
+    "0x3d4b055",
+    "0x3d4b10a"
+   ],
+   "gcount": 4,
+   "value": 140701475994512
+  },
+  "0x4356130": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x3d4f2f8"
+   ],
+   "gcount": 1,
+   "value": 1899564959333
+  },
+  "0x4367020": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40bde0b"
+   ],
+   "gcount": 1,
+   "value": 140701410077392
+  },
+  "0x4356d00": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40c66e7"
+   ],
+   "gcount": 1,
+   "value": 1899567973788
+  },
+  "0x4356b80": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40cd1f4"
+   ],
+   "gcount": 1,
+   "value": 1899567645354
+  },
+  "0x4356ba8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40cd234"
+   ],
+   "gcount": 1,
+   "value": 1899567711933
+  },
+  "0x43575a8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40d2431",
+    "0x40e4c83"
+   ],
+   "gcount": 2,
+   "value": 1899565354751
+  },
+  "0x4357430": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40d32f6"
+   ],
+   "gcount": 1,
+   "value": 1899569285134
+  },
+  "0x4356c98": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40d3391"
+   ],
+   "gcount": 1,
+   "value": 1899567841784
+  },
+  "0x43575a0": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e4c89"
+   ],
+   "gcount": 1,
+   "value": 1899565351821
+  },
+  "0x4357598": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e4c8f"
+   ],
+   "gcount": 1,
+   "value": 1899565352926
+  },
+  "0x4357538": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e4c9b"
+   ],
+   "gcount": 1,
+   "value": 1899565223156
+  },
+  "0x4357530": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e4ca1"
+   ],
+   "gcount": 1,
+   "value": 1899565223124
+  },
+  "0x4357518": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e4cad"
+   ],
+   "gcount": 1,
+   "value": 1899565222106
+  },
+  "0x4357510": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e4cb3"
+   ],
+   "gcount": 1,
+   "value": 1899565221276
+  },
+  "0x43574f0": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e4cb9"
+   ],
+   "gcount": 1,
+   "value": 1899565222515
+  },
+  "0x43574d8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e4cbf"
+   ],
+   "gcount": 1,
+   "value": 1899565156462
+  },
+  "0x43574c8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e4cc5"
+   ],
+   "gcount": 1,
+   "value": 1899565157760
+  },
+  "0x4357450": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e4ccb"
+   ],
+   "gcount": 1,
+   "value": 1899565092694
+  },
+  "0x4357720": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e4e63",
+    "0x40ece3c",
+    "0x40f5703",
+    "0x40f574c",
+    "0x40f5794",
+    "0x410bfc8",
+    "0x41116e6",
+    "0x411197d",
+    "0x41119cd",
+    "0x4111a0a",
+    "0x4111bc6",
+    "0x4111c0c",
+    "0x4111c54",
+    "0x4111fa2",
+    "0x4112194",
+    "0x411220a",
+    "0x42847d9",
+    "0x4284809",
+    "0x4284da9",
+    "0x4284e19",
+    "0x4284e49",
+    "0x4284f39",
+    "0x4285019",
+    "0x4285049",
+    "0x4285079",
+    "0x4285f06",
+    "0x4285f76",
+    "0x4286081",
+    "0x42860b9",
+    "0x42eeb20"
+   ],
+   "gcount": 30,
+   "value": 140701474938400
+  },
+  "0x4356cc8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e55fe"
+   ],
+   "gcount": 1,
+   "value": 1899567910468
+  },
+  "0x4356b00": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e5604"
+   ],
+   "gcount": 1,
+   "value": 1899567581669
+  },
+  "0x4356438": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e560a"
+   ],
+   "gcount": 1,
+   "value": 1899566205873
+  },
+  "0x43564e8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e5610"
+   ],
+   "gcount": 1,
+   "value": 1899566334643
+  },
+  "0x43564f0": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e5616"
+   ],
+   "gcount": 1,
+   "value": 1899566402256
+  },
+  "0x43564f8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e561c"
+   ],
+   "gcount": 1,
+   "value": 1899566401156
+  },
+  "0x4357600": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e587d"
+   ],
+   "gcount": 1,
+   "value": 1899569480619
+  },
+  "0x43575f8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e5883"
+   ],
+   "gcount": 1,
+   "value": 1899569480044
+  },
+  "0x4356cf0": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e58ba",
+    "0x40f5d7d"
+   ],
+   "gcount": 2,
+   "value": 1899567909617
+  },
+  "0x4356c18": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e6450"
+   ],
+   "gcount": 1,
+   "value": 1899567777275
+  },
+  "0x4367010": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40e6688"
+   ],
+   "gcount": 1,
+   "value": 140701410077136
+  },
+  "0x4356be0": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40f570f",
+    "0x4111bd2"
+   ],
+   "gcount": 2,
+   "value": 1899567711855
+  },
+  "0x4356b28": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x40f5758",
+    "0x4111c18"
+   ],
+   "gcount": 2,
+   "value": 1899567579410
+  },
+  "0x4356ae8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x410bcf3"
+   ],
+   "gcount": 1,
+   "value": 1899567514460
+  },
+  "0x4356a70": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x4111fbc"
+   ],
+   "gcount": 1,
+   "value": 1899567451727
+  },
+  "0x4356c50": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x4113dd8"
+   ],
+   "gcount": 1,
+   "value": 1899567844085
+  },
+  "0x4356d18": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x411a97f"
+   ],
+   "gcount": 1,
+   "value": 1899567973887
+  },
+  "0x4356a50": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x411ba59"
+   ],
+   "gcount": 1,
+   "value": 1899567382923
+  },
+  "0x412bf43": {
+   "sec": ".text",
+   "gadgets": [
+    "0x411bf7d"
+   ],
+   "gcount": 1,
+   "value": 12488101065361033347
+  },
+  "0x41287a4": {
+   "sec": ".text",
+   "gadgets": [
+    "0x412779f"
+   ],
+   "gcount": 1,
+   "value": 10036324701921953792
+  },
+  "0x4131a4a": {
+   "sec": ".text",
+   "gadgets": [
+    "0x4130a45"
+   ],
+   "gcount": 1,
+   "value": 4074784916064390648
+  },
+  "0x4356bc8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x41dba16",
+    "0x41dba2c"
+   ],
+   "gcount": 2,
+   "value": 1899567712338
+  },
+  "0x4356d30": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x41e42f1"
+   ],
+   "gcount": 1,
+   "value": 1899567975301
+  },
+  "0x4356bf0": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x41e9589"
+   ],
+   "gcount": 1,
+   "value": 1899567711433
+  },
+  "0x4356968": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x41e958f"
+   ],
+   "gcount": 1,
+   "value": 1899567253525
+  },
+  "0x4356960": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x41e9595"
+   ],
+   "gcount": 1,
+   "value": 1899567254214
+  },
+  "0x5fc5a50": {
+   "sec": ".data",
+   "gadgets": [
+    "0x41ebc05"
+   ],
+   "gcount": 1,
+   "value": 0
+  },
+  "0x5ce54d8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x41ec064"
+   ],
+   "gcount": 1,
+   "value": 140701476174976
+  },
+  "0x5ce54d0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x41f2b0c"
+   ],
+   "gcount": 1,
+   "value": 140701476174960
+  },
+  "0x43563d0": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x424e8d2"
+   ],
+   "gcount": 1,
+   "value": 1899569351464
+  },
+  "0x8506260": {
+   "sec": ".data",
+   "gadgets": [
+    "0x425c251"
+   ],
+   "gcount": 1,
+   "value": 0
+  },
+  "0x8506268": {
+   "sec": ".data",
+   "gadgets": [
+    "0x425c261"
+   ],
+   "gcount": 1,
+   "value": 0
+  },
+  "0x8506258": {
+   "sec": ".data",
+   "gadgets": [
+    "0x425c291",
+    "0x425c35d"
+   ],
+   "gcount": 2,
+   "value": 0
+  },
+  "0x4356788": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x429527c"
+   ],
+   "gcount": 1,
+   "value": 1899566861997
+  },
+  "0x4356c20": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x429588d"
+   ],
+   "gcount": 1,
+   "value": 1899567779388
+  },
+  "0x42a3a8b": {
+   "sec": ".text",
+   "gadgets": [
+    "0x42a2a86"
+   ],
+   "gcount": 1,
+   "value": 16717362855368593201
+  },
+  "0x5ce5490": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42c43b4"
+   ],
+   "gcount": 1,
+   "value": 140701445940384
+  },
+  "0x4356bb8": {
+   "sec": ".rdata",
+   "gadgets": [
+    "0x42f1408"
+   ],
+   "gcount": 1,
+   "value": 1899567711044
+  },
+  "0x5d3a7c8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f207d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3c760": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f418d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3c928": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f475d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3c948": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f49dd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3c968": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f4aed"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3c988": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f4cfd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3c9a8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f4ded"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3d6c8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f567d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3e4b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f5f7d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d3e5c8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42f6029"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d72320": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42fc5ed"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d724d0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42fcc4d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d72e28": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42fd44d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d72e68": {
+   "sec": ".data",
+   "gadgets": [
+    "0x42fd47d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d78480": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430a12d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d7af20": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430d55d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d7af40": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430d57d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d7b138": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430d9bd"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d7d3b0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430e90d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d7d9d8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430f0bd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d7d9f8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430f0ed"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d7da18": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430f10d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d7dfa8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x430f1fd"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d839c0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431064d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d83ab0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43108cd"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d83ad0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43108ed"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d87300": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4313cdd"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d87320": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4313cfd"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d87340": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4313d1d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d87708": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431428d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d8ce60": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431463d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d8ce80": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431465d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d8cef8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43146ed"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d8eba8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431498d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d8ede8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4314f9d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d8f168": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431533d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d918b0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431637d"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5d92160": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4316abd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d92428": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431702d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d92858": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431746d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d92878": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43174fd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d92898": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431751d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5d933d8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4317e4d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5da62b0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431ce4d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84a9bb8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d85d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84a9ef8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d87d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aa238": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d89d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aa578": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d8bd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aa8b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d8dd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aabf8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d8fd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aaf38": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d91d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ab278": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d93d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ab5b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d95d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ab8f8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d97d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84abc38": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d99d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84abf78": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d9bd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ac2b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d9dd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ac5f8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431d9fd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ac938": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431da1d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84acc78": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431da3d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84acfb8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431da5d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84ae8b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431da7d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aebf8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431da9d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aef38": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431dabd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84af278": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431dadd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84af5b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431dafd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84af8f8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431db1d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84afc38": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431db3d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84aff78": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431db5d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84b02b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431db7d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x84b07c8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431db9d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5da6c30": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431e8bd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5da6c78": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431ebbd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dae9a8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431f02d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dafaf8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431fded"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dafff8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x431ff4d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db02e0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432051d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db3078": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432288d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db3818": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4322d3d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db4948": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432392d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db4fe8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4323dcd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db6088": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4324fed"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5db6148": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432513d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dc2868": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432ae3d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dc3848": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432bd3d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dc3a98": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432bfdd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dc40b8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x432c40d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5df4768": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43347dd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5df55a8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43350ad"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5df5d88": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43354fd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5df7170": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43366cc"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5df72c8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433685d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfb168": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4336c6d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfb1f8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4336d3d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfb468": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433708d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfb510": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433717d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfb808": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433734d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfbc78": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433782d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5dfe4d8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4339ead"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e07c18": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433cf7d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e07c80": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433d0ed"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e09358": {
+   "sec": ".data",
+   "gadgets": [
+    "0x433dd8d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e0f360": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4341a9d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e0f578": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4341cbd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e18f58": {
+   "sec": ".data",
+   "gadgets": [
+    "0x434664d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e96958": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4346d2d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5e973b0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43471cd"
+   ],
+   "gcount": 1,
+   "value": 140701410096560
+  },
+  "0x5ea4e88": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4347f1d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5eaaba0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x434d7fd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5eac0c0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4352dbd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5eac1d8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x435357d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5eac288": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43536fd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5eac2a8": {
+   "sec": ".data",
+   "gadgets": [
+    "0x43537cd"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5eac398": {
+   "sec": ".data",
+   "gadgets": [
+    "0x4353bed"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  },
+  "0x5ce3bc0": {
+   "sec": ".data",
+   "gadgets": [
+    "0x435446d"
+   ],
+   "gcount": 1,
+   "value": 140701410077088
+  }
+ }
+}
