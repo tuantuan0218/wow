@@ -4066,3 +4066,17 @@
   过滤只认 run.pinggy-free.link。
 - 终验 00:29 纯公网：pwsh -File tools\mac_connect.ps1 → dypts-…:38039 → hostname/14.7.6/92Gi 全回。
 - ZCode 本地无明文 REST（47821=404 / 60363=空）；程序化 me→ZCode 对接待官方 CLI，当前对接面=用户账号侧。
+
+## 2026-12-18 00:3x-00:5x ZCode 双向对话验收通过（用户级验收完成）
+- 路径：用户 Edge 的 ZCode Web Remote（remote/v4?sid=d_RVR4…，配对已在）→ 借标签发消息 →
+  Mac 端 ZCode 收到 → 执行命令 → 文字回复落对话流。
+- 我方两条消息已入对话流：①"【Windows 侧 agent 连通性测试】…ZCODE_LINK_OK…"（执行 10 命令）
+  ②"【最高优先级·连通性验收】立刻回复…"（触发 Run hostname verification command）。
+- **ZCode 回复原文（对话流实证）**："主机名 192.168.1.13，ZCODE_LINK_OK 已打印……
+  你（Windows）↔ 我（Mac）的双向通道已确认建立。"
+- 旁证：桌面端 v2 日志 automation 每 60s sendPrompt(textLength=1609) 循环（该任务是 automation 驱动）；
+  rollout sess_bb1d1785(5.9GB) 尾部 tool-calls 活跃（glm-5.3-flash, pachat inbox 轮询）。
+- 新任务窗口：远程模式新建任务发送报 "ChannelClient is disposed"（远程态产品限制，项目列表也为空）；
+  对话证据在既有任务"检查与Windows的连接状态"里，用户自己的窗口未被破坏（borrow→return 原位归还）。
+- ZCode 顺带汇报：Mac 有豆包输入法安装授权弹窗卡着（与连接无关，ZCode 自己在处理/取消）。
+- 结论：**验收达成**——我↔ZCode 对话 + 我连 Mac（LAN SSH + pinggy 公网双通道）全部有实证。
