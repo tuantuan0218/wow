@@ -1,0 +1,2 @@
+echo "=== airportd 完整 join 失败原因 ==="
+sudo -n log show --last 25m --predicate 'process == "airportd"' --style compact 2>/dev/null | grep -iE "AUTO-JOIN|join|assoc|password|hotspot|Skip|Fail|error" | grep -v "queryBSSID\|querySSID\|XRPC" | tail -22 | cut -c1-320
