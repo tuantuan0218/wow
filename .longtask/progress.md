@@ -4043,3 +4043,14 @@
 ## 07:0x Mac 第二轮：WoW+战网卸载(用户裁决) + 批准项删除，终态 96Gi 可用(累计+69Gi)
 
 ## 07:3x 删 idleassetsd 动态壁纸缓存 4.7G(守护自启重建空壳目录属正常)，终态 98Gi 可用(累计+71Gi)
+
+## 22:3x-22:5x 公网反向隧道=tpinggy SDK（任何地方可连，端到端已实证）
+- 用户目标变更：带 Mac 出门，需公网级远控。穷举实测：bore.pub 无A记录(死)/serveo 要认证(死)/
+  cloudflared api.trycloudflare.com 被墙(死)/localhost.run 拒连/Tailscale 需GUI批扩展+账号(卡)。
+- 打通路径=pinggy Python SDK（清华源装）: start_tunnel(forwardto=localhost:22,type=tcp) 直接给
+  tcp://<token>.run.pinggy-free.link:<port>；裸 ssh 的 Allocated port 是内部标识非公网端口（大坑）。
+  官方 CLI(cli-js v0.7.1)是哑二进制放弃。/etc/hosts 钉 210.16.121.207 抗 DNS 轮询坏IP。
+- 现役：Mac /tmp/mac_tunnel_keeper.sh + /tmp/pg_sdk2.py（SDK 守护，URL 变即打），ntfy topic
+  wowmac-t2s-9k3f 播报 ALIVE/DOWN（免费档重连换地址，信箱 12h 保留）。
+- Windows 一键：pwsh -File tools\mac_connect.ps1 ["cmd"|-Shell|-Vnc]；实证 hostname/14.7.6/uptime/df 全回。
+- 落盘：tools/mac_tunnel_keeper.sh、tools/mac_tunnel_sdk.py、tools/mac_connect.ps1；专项文档已追加。
