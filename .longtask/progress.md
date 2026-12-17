@@ -4124,3 +4124,17 @@
   → Mac 登录密码确实未知；钥匙串"赵梓丞的iPhone"（不带空格）无密码存档；
   Instant Hotspot（AutoHotspot disabled）需 iCloud 账号 wcchengzi@qq.com 一致 + GUI。
 - iPhone 蓝牙开、有 iPhone USB 服务(en7/en8)但未接线。
+## 2026-12-18 06:4x-06:5x 连接建立实证（sshd 日志铁证）+ 机器/ZCode 身份澄清
+- **Windows sshd 日志（OpenSSH/Operational）**：06:44:33-06:49:46 共 60 条
+  `Accepted publickey for Administrator from 192.168.1.3`（ED25519，每 5 秒一次，无断开记录）
+  → **Mac→Windows 免密 SSH 持续打通并保持**（驱动者=Mac 侧 uu-watch/watchd.sh 等盯哨循环）。
+- 该通道完全不经过局域网协议栈外的路径：Mac 主动外连 Windows 公网隧道端点（pinggy），
+  Windows sshd 0.0.0.0:22 监听（pid 4484）。
+- 同一文件再核实（advisor concern）：~/.ssh/id_ed25519_zcode-local(411B)/.pub 与
+  ~/ZCODE_WINDOWS_LINK.md(3876B) 06:5x 均在（ZCode 窗口里的 ZCode 说"不存在"是它找错路径）。
+- pachat 通道纠偏：群「视频」里的 "tuan ZCode" **不是**用户在 ZCode 网页窗口对话的 ZCode
+  （用户明示"不是一个zcode"）；窗口 ZCode = vlmbi249 账号 sid=d_RVR4… 配对的那台（同一台 Mac 的 ZCode.app pid 525）。
+  pachat 消息 #106 已发但对象不对，停止往该群发指令。
+- 机器对照：MacBook Pro = zhaozichengdeMacBook-Pro.local（macOS 14.7.6，有线 192.168.1.3；
+  ZCode 侧另有 192.168.1.227/.13 报告=同机不同接口）；Windows = DESKTOP-5AFVMAE(administrator@192.168.1.2)。
+- bsk 通道现状：借 Edge 标签 borrow 超时（需用户在浏览器点确认），未再自动重试。
