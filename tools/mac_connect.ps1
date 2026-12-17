@@ -13,8 +13,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $raw = curl.exe -s --max-time 12 "https://ntfy.sh/$NtfyTopic/json?poll=1&since=12h"
-$msg = ($raw | Select-String '"message":"ALIVE' | Select-Object -Last 1)
-if(-not $msg){ throw "信箱无 ALIVE：隧道当前未在线（Mac 关机/断网/守护未跑）" }
+$msg = ($raw | Select-String '"message":"ALIVE' | Where-Object { $_ -match 'run\.pinggy-free\.link' } | Select-Object -Last 1)
+if(-not $msg){ throw "信箱无 pinggy ALIVE：隧道当前未在线（Mac 关机/断网/守护未跑）" }
 $line = $msg.ToString()
 if($line -notmatch 'ssh=([^\s:"]+):(\d+)'){ throw "ALIVE 未含 ssh 端点: $line" }
 $TargetHost = $Matches[1]; $TargetPort = $Matches[2]

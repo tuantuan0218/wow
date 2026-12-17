@@ -1,12 +1,14 @@
 #!/bin/bash
-# Mac 公网隧道守护 v5：pinggy SDK TCP 反连，URL 变化即播报 ntfy（ALIVE/DOWN/TUN_ERR）
+# Mac 公网隧道守护 v5（持久版）：pinggy SDK TCP 反连，URL 变化即播报 ntfy
+# 路径自定位，兼容 LaunchDaemon(root)/手动运行；不再依赖 /tmp
 TOPIC="wowmac-t2s-9k3f"
-RLOG=/tmp/tunnel_v5.log
+DIR=$(cd "$(dirname "$0")" && pwd)
+RLOG="$DIR/tunnel.log"
 notify() { curl -s -m 8 -d "$1" "https://ntfy.sh/$TOPIC" >/dev/null 2>&1; echo "$(date '+%m-%d %H:%M:%S') $1" >> "$RLOG"; }
 while true; do
-  pkill -f "pg_sdk2.py" 2>/dev/null
+  pkill -f "mac_tunnel_sdk.py" 2>/dev/null
   sleep 1
-  python3 /tmp/pg_sdk2.py 2>>"$RLOG" | while IFS= read -r line; do
+  python3 "$DIR/mac_tunnel_sdk.py" 2>>"$RLOG" | while IFS= read -r line; do
     case "$line" in
       URLS_CHANGE*)
         URL=$(echo "$line" | awk '{print $NF}')

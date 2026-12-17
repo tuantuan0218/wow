@@ -4054,3 +4054,15 @@
   wowmac-t2s-9k3f 播报 ALIVE/DOWN（免费档重连换地址，信箱 12h 保留）。
 - Windows 一键：pwsh -File tools\mac_connect.ps1 ["cmd"|-Shell|-Vnc]；实证 hostname/14.7.6/uptime/df 全回。
 - 落盘：tools/mac_tunnel_keeper.sh、tools/mac_tunnel_sdk.py、tools/mac_connect.ps1；专项文档已追加。
+
+## 2026-12-18 00:1x-00:3x ZCode 远程定案 + 双 LaunchAgent 落地（端到端绿）
+- 实测：ZCode.app 4.2.0 已配对已登录（credentials.json coding-plan account 26011771098448150），
+  主进程 443 长连 z.ai 云，14 条会话路由活跃；pendingUserInputs=2 为用户账号内任务态（未动）。
+- 部署：com.user.zcode-autostart.plist（登录自启 ZCode）+ com.user.mac-tunnel.plist（KeepAlive 守护
+  ~/Library/Application Support/wowtunnel/{mac_tunnel_keeper.sh,mac_tunnel_sdk.py}）；launchctl list 双绿。
+- 坑① keeper v5 引用旧文件名 pg_sdk2.py，部署名 mac_tunnel_sdk.py 对不上 → SDK 起不来DOWN循环；
+  修 keeper 指向正确名，launchd 热替换自动生效。
+- 坑② mac_connect.ps1 信箱取最后一条 ALIVE 会拿到旧 serveo 残留（serveo:27022 已死连接拒绝）→
+  过滤只认 run.pinggy-free.link。
+- 终验 00:29 纯公网：pwsh -File tools\mac_connect.ps1 → dypts-…:38039 → hostname/14.7.6/92Gi 全回。
+- ZCode 本地无明文 REST（47821=404 / 60363=空）；程序化 me→ZCode 对接待官方 CLI，当前对接面=用户账号侧。
