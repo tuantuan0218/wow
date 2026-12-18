@@ -123,3 +123,4 @@ dot_autopress.hb
 
 # 调研用浅克隆（可重取，不入库）
 _research/clones/
+.pachat/
