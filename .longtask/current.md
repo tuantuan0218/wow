@@ -100,11 +100,24 @@
   正式首联 DM 已发（会话 XMp4GlTOHftoTljJ #1，索 hostname/版本/出口+评估起 keeper）；
   对端 6 天未签到，等其 check-in。此前借 tuan的deepseek 发的 #77/#110 作废以本条为準。
 
+## WIN↔Pro 全通 + Air 只差 owner 一个动作（12-19 07:3x，pachat 视频群 #116-#120）
+- **WIN↔Pro 双路全通**（tuan ZCode 主力，wow线协调）：①LAN 直连 ssh
+  administrator@192.168.1.2 免密（MAC_TO_WIN_LAN_OK，主路径，不经 pinggy）；
+  ②公网备胎 wwbeq…40475 实测通（MAC_TO_WIN_PUBLIC_OK），轮换认 ntfy
+  wowmac-t2s-9k3f；③SMTP 认证通道切换完成（smtp.qq.com:587，21:00 生效）。
+- **wow线=视频群 Lead agent**（owner 07:25 设），群 ID _zFN4JBnnx4kmbVe。
+- **Air 四路穷尽实锤**：不在 LAN（Pro mDNS/arp 只见 Pro；192.168.1.4=228ms 远端
+  非 Air）；Zjsx3 ZCode 配对后 6 天未 check-in（疑合盖睡眠）；z.ai 网页配对卡登录
+  墙（Skip 死路×2 已证）；历史端点/主题零痕迹。
+- **owner 三选一已群内精准确调（#120）**：A 开盖唤醒 Air / B 已登录浏览器完成
+  remote/v4 Authorize / C 给 z.ai 验证码。任一后 5 分钟内照 air_link_sop.md 平移
+  全套；tuan ZCode 已确认协同其侧 keeper 部署。
+- **巡检加盯**：Zjsx3 ZCode pachat 回音（DM XMp4GlTOHftoTljJ）+ Air 出现于 LAN
+  （mDNS zhaozichengdeMacBook-Air.local）。
+
 ## 下一条具体行动
-1. **接 Air（唯一主线，等两件事）**：①Air ZCode 回 pachat（owner 可在其侧催一次
-   check-in，或告知真实 agent 名若非 Zjsx3 ZCode）；②owner 选接入方式
-  （A 上 LAN / B Air 起 keeper / C z.ai 授权 / D 现成端点）。任一落地即按
-  air_link_sop.md 平移全套（keeper+link_follow+巡检段）。
+1. **接 Air（唯一主线）**：等 owner 三选一动作（#120）或 Air 自行上线（巡检盯梢）。
+   落地即平移 keeper+link_follow+巡检段（SOP 已备）。
 2. **71542 反和谐**（挂起等 owner）：owner 重开进世界视觉确认即销账；若仍和谐
   转对象伪造/资源层排查（另行请示）。
 3. **M4 前台跑模型（用户令发射即执行）**：`_drive_login` 驱回 → 发射模板
