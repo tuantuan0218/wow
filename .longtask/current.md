@@ -92,12 +92,16 @@
 ## 优先级重排（12-19 06:0x，owner 明令）
 - **唯一主线 = WIN↔MAC(Air) SSH 链路工程**（AI 大脑生命线）；71542 反和谐降级挂起
   （杠杆已全部落盘，等 owner 有空做视觉销账，不再投入新人力）。
-- **链路实弹发现（06:00）**：①LAN 路径 192.168.1.3 健康（05:35/05:59 两次 echo OK，
-  `Host mac` 走的就是 LAN）；②公网 pinggy 路径**挂死**——TCP 1.6s 通边缘但 SSH 层
-  无响应超时，跨 wfwfh:36919/lvxsk:40763 两端点复现（后者为 05:54:47 最新播报）；
-  ③「心跳新鲜但公网 ssh 不通」降级模式实测坐实，90min 阈值抓不到，需加
-  「边缘通但 SSH 无响应」判定。已升级上报 owner（msg_e265b7f13aef），等其定
-  A=AI 大脑暂走 LAN / B=深挖 pinggy 修复。
+- **链路实弹发现（06:0x，owner 复核后更正）**：①LAN 路径 192.168.1.3 健康
+  （`Host mac` 走 LAN）；②公网 pinggy 路径**健康**——之前报「挂死」是探测姿势
+  被污染：Windows OpenSSH 包装器（GetConsoleMode 噪音/挂死/假 rc）不可用，改用
+  `D:\Git\usr\bin\ssh.exe -T -o BatchMode=yes '</dev/null'` 后 lvxsk:40763 实测
+  8s 全通（owner 独立复核同结论，06:02/06:07）。**SOP 铁律：本机一切 ssh 探测
+  统一走 Git ssh，Windows OpenSSH 拉黑**；旧端口 36919/43825 是 pinggy 整点换址
+  正常关闭，非故障。③保留进巡检第 4 段：端到端 ssh echo 探针 +「边缘通但 SSH
+  无响应」降级判定。④仍真实的缺口：消费方 config 陈旧（`Host air`=ehkxw…33321
+  早不在播报里）→ 收口项 a 本体=ALIVE 播报自动更新消费方+echo 验证；
+  mac 侧 DNS 间歇解析失败（gpmug 域名 nslookup 无答案）待复测定性。
 
 ## 下一条具体行动
 1. **链路工程化收口（owner 603991e90ac3，本周内）**：a) 两端 keeper 断线自愈查漏；
@@ -152,3 +156,5 @@
 > [05:5x Claude 代验补录（wow线回报仍缺，主控续查）] wow线工程化在推进中（tmp 探针产物为证：_probe_eps.ps1 端点 TCP 探测脚本、_link_probe_0536/_link_probe2_0543 探测记录），但两个问题：①RTT 计算脚本有 bug（rtt 出负数/天文数字，rc=124 超时，用了错误的日期基准）；②回报纪律仍缺——产物落盘但不回信。主控代测结论维持：Mac 双路在线（LAN OK + 公网隧道 4/4 通），TCP 端点两枚均可达性待 wow线用正确脚本复核。 wow线须补：RTT 基线（修正脚本）+ 心跳实弹验证 + SOP 落盘 + 回报。
 
 > [06:0x 主控复核（Claude，wow线报告的「公网挂死」部分不成立）] 用 wow线自己修好的姿势（Git ssh -T + stdin 重定向）复测：05:54 端点 lvxsk…:40763 两次全通（CLAUDE_RETEST / RETEST3+date 06:02:03）；04:54 旧端点 36919 与 04:56 WIN 端点 43825 Connection refused = pinggy 整点换址后旧端口关闭，属正常轮换非故障。wow线此前测挂的原因待其自查（疑：用了会悬挂的 Windows OpenSSH 或 TCP-only 探测）。结论维持：**Mac 双路在线，LAN+公网都通**。wow线的 B 项（巡检加「边缘通但 SSH 无响应」判定）仍有价值，A/B 都做。
+
+> [06:2x wow线第二轮实测（Claude 转录，质量高）] ①MAC→WIN 公网腿死因=mac 的 DNS 间歇故障（解析 pinggy 域名失败，ntfy.sh/lvxsk 正常）→ outbound 腿断；②WIN→MAC 公网腿断点=mac 侧 sdk 转发面（进程活/转发死）；③【关键】AI 大脑 config 陈旧实锤：Host air=ehkxw…33321 早不在播报里——大脑连的是过期端点，这可能是「连不上 Mac」的真正痛点；④收口方案定形：ntfy 播报→自动更新消费方 config→echo 验证→失败才告警；巡检心跳段升级端到端 ssh echo 探针。
