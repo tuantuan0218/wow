@@ -1,4 +1,4 @@
-# 一键从任何地方连接 Mac（zhaozichengdeMacBook-Pro）
+﻿# 一键从任何地方连接 Mac（zhaozichengdeMacBook-Pro）
 # 原理：Mac 侧 pinggy SDK 反向 TCP 隧道 + ntfy 信箱播报最新端点（免费档每次重连换地址）
 # 用法：
 #   pwsh -File tools\mac_connect.ps1                      # 读信箱最新端点并打印 Mac 状态
