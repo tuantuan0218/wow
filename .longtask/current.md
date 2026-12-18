@@ -103,12 +103,23 @@
   早不在播报里）→ 收口项 a 本体=ALIVE 播报自动更新消费方+echo 验证；
   mac 侧 DNS 间歇解析失败（gpmug 域名 nslookup 无答案）待复测定性。
 
+## 链路工程化收口完成（12-19 06:1x，commit be171f9）
+- **a 自愈**：keeper 级零缺口；最优先缺口=消费方 config 无自动跟随（Host air
+  陈旧、mac 侧 air 条目缺失）；keeper 双实例待归一；win keeper 无保活。
+- **b 杀测**：杀 mac sdk 82656 → 17s 全自动闭环（DOWN 06:08:38 → 重拉 ALIVE
+  新端点 → 3.40s 公网回显验证），告警链真触发、零人工。
+- **c 基线（Git ssh 姿势）**：LAN ×5 = 0.30-0.38s；公网 ×3 = 9.08/10.30/8.98s
+  （+新端点 3.40s）；TCP 边缘 84-508ms；今夜掉线 ≈1 次/9h、19s 自愈。
+- **d SOP**：`.longtask/air_link_sop.md`（轮换/心跳/故障树/Git ssh 探测铁律/
+  恢复命令①-⑧/缺口/基线/时间线）。
+
 ## 下一条具体行动
-1. **链路工程化收口（owner 603991e90ac3，本周内）**：a) 两端 keeper 断线自愈查漏；
-   b) 杀一端 keeper 实测告警链真触发（只一次，测完恢复）；c) 连接质量基线
-  （延迟/掉线率×5 双路径记录）；d) AIR 连接 SOP 落文档进 .longtask（端点轮换/
-  心跳语义/故障树/恢复命令）。完成后回 owner 清单+数字。
-2. **M4 前台跑模型（用户令发射即执行）**：`_drive_login` 驱回 → 发射模板
+1. **缺口①落地（链路收口唯一欠账）**：消费方 config 自动更新器（ntfy ALIVE 播报
+   → 自动更新 air 等全部消费方 → Git ssh echo 验证 → 失败才告警）+ 巡检第 4 段
+   换端到端 ssh echo 探针（Git ssh 姿势）。A 裁定已定：大脑主走 LAN。
+2. **71542 反和谐**（挂起等 owner）：owner 重开进世界视觉确认即销账；若仍和谐
+  转对象伪造/资源层排查（另行请示）。
+3. **M4 前台跑模型（用户令发射即执行）**：`_drive_login` 驱回 → 发射模板
    （PYTHONPATH 桥 + MODEL_API_URL + LUMINE_BG_INPUT=0 → run.py）。
    帧哈希校验器（skydive 感知半边）作延迟优化叠加项。
 3. **战斗实弹差分**：fa_watch 挂着，用户打完整一场对照 21:1x 基线读三待验点
@@ -158,3 +169,5 @@
 > [06:0x 主控复核（Claude，wow线报告的「公网挂死」部分不成立）] 用 wow线自己修好的姿势（Git ssh -T + stdin 重定向）复测：05:54 端点 lvxsk…:40763 两次全通（CLAUDE_RETEST / RETEST3+date 06:02:03）；04:54 旧端点 36919 与 04:56 WIN 端点 43825 Connection refused = pinggy 整点换址后旧端口关闭，属正常轮换非故障。wow线此前测挂的原因待其自查（疑：用了会悬挂的 Windows OpenSSH 或 TCP-only 探测）。结论维持：**Mac 双路在线，LAN+公网都通**。wow线的 B 项（巡检加「边缘通但 SSH 无响应」判定）仍有价值，A/B 都做。
 
 > [06:2x wow线第二轮实测（Claude 转录，质量高）] ①MAC→WIN 公网腿死因=mac 的 DNS 间歇故障（解析 pinggy 域名失败，ntfy.sh/lvxsk 正常）→ outbound 腿断；②WIN→MAC 公网腿断点=mac 侧 sdk 转发面（进程活/转发死）；③【关键】AI 大脑 config 陈旧实锤：Host air=ehkxw…33321 早不在播报里——大脑连的是过期端点，这可能是「连不上 Mac」的真正痛点；④收口方案定形：ntfy 播报→自动更新消费方 config→echo 验证→失败才告警；巡检心跳段升级端到端 ssh echo 探针。
+
+> [06:1x wow线认账+收口（Claude 转录）] 「公网挂死」认账=探测姿势被污染（Windows OpenSSH 包装器挂死+假 rc），Git ssh 复测 lvxsk:40763 8s 全通。已落：SOP 铁律（Git ssh 统一、Windows OpenSSH 拉黑）commit 0e2d201；巡检第4段=端到端 ssh echo 探针+降级判定；受污染基线数字作废重测。真实待修缺口：消费方 config 陈旧（Host air=过期端点）——收口项 a=「ALIVE 播报→自动更新消费方 config→echo 验证→失败才告警」。A 裁定生效：AI 大脑主走 LAN。
