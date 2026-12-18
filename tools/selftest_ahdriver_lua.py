@@ -285,7 +285,7 @@ assert lua.eval("H.deals()[1].itemID") == 20001
 assert lua.eval("H.deals()[1].lowest") == 20000, lua.eval("H.deals()[1].lowest")
 assert lua.eval("H.deals()[1].median") == 100000
 assert abs(lua.eval("H.deals()[1].roi") - 0.8) < 0.01
-assert lua.eval("AHDriverDB.lastScan.version") == "0.4.0"
+assert lua.eval("AHDriverDB.lastScan.version") == "0.4.1"
 print("[A] 18 字段解包 + 缓存直评 OK（lowest=20000 median=100000 roi=0.8）")
 
 # ══ 场景 B：流式事件静止判定 ═══════════════════════════════════════════════
