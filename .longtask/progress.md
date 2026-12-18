@@ -4138,3 +4138,8 @@
 - 机器对照：MacBook Pro = zhaozichengdeMacBook-Pro.local（macOS 14.7.6，有线 192.168.1.3；
   ZCode 侧另有 192.168.1.227/.13 报告=同机不同接口）；Windows = DESKTOP-5AFVMAE(administrator@192.168.1.2)。
 - bsk 通道现状：借 Edge 标签 borrow 超时（需用户在浏览器点确认），未再自动重试。
+## 2026-12-18 17:1x ZCode 通道复验（双腿实测通，用户问"能不能连接上了"）
+- 备份腿：mac_connect.ps1 读信箱自动换址成功（新端点 lrttl-2409-8a3c-2a11-2240-7c84-307-4ef-f12e.run.pinggy-free.link:46269）→ SSH 直连 Mac 全回：zhaozichengdeMacBook-Pro.local / 14.7.6 / up 2d18h41m / load ~14 / 磁盘 82%。
+- 主通道：ZCode.app 4.2.0 全家桶在跑（主进程 pid525 + zcode-host-local-1 pid710 + cli 899/915）；443 长连 ESTABLISHED 实证：525→120.222.220.156:443（z.ai 云，与定案同 IP）、665→120.222.220.149:443 ×2、915→CF 172.67.166.138 + IPv6 2606:4700:3036::6815:42f9。
+- 凭证/自启：~/.zcode/v2/credentials.json 在位（2932B, 600, Dec15）；launchctl：com.user.zcode-autostart 已载（exit 0）、application.dev.zcode.app pid525、com.user.mac-tunnel pid84471 存活。
+- 结论：ZCode 通道连接正常——用户 z.ai 账号（手机/网页/桌面 ZCode）打开 remote 即见 Mac；备份腿 pinggy 同样在线。Mac 当前家庭网（en0 192.168.1.3 + IPv6 2409:8a3c:…）。
