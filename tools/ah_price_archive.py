@@ -151,14 +151,37 @@ def main(argv=None):
     ap.add_argument("--src", type=Path, default=GUGU_SV)
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--all", action="store_true", help="归档全部 scan（默认只取最新一个）")
+    ap.add_argument("--once", action="store_true", help="同默认：只取最新一个（显式别名）")
     ap.add_argument("--json", action="store_true", help="打印本次写入的行")
     args = ap.parse_args(argv)
 
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except AttributeError:
+        pass
     t0 = time.time()
     done = existing_keys(args.out)
     scans = list(iter_scan_blocks(args.src))
     print(f"解析完成：{len(scans)} 个 scan，耗时 {time.time()-t0:.1f}s")
+    if args.json:
+        # 摘要：scan 数 / 覆盖 itemID 数 / 最新 ts / 市场清单
+        union: set[str] = set()
+        for sc in scans:
+            data = sc.get("data", "").strip('"')
+            for lot in data.split(";"):
+                f = lot.split(":")
+                if len(f) >= 3 and f[0].isdigit() and int(f[2]) > 0:
+                    union.add(f[0])
+        tss = [int((s.get("timestamp") or s.get("receivedAt") or 0))
+               for s in scans if (s.get("timestamp") or s.get("receivedAt", "")).isdigit()]
+        mkts = [s.get("market", "").strip('"') for s in scans]
+        print(json.dumps({
+            "scans": len(scans),
+            "items_covered": len(union),
+            "latest_ts": max(tss) if tss else None,
+            "latest_market": mkts[tss.index(max(tss))] if tss else None,
+            "markets": sorted(set(mkts)),
+        }, ensure_ascii=False))
 
     targets = scans if args.all else scans[-1:]
     written = 0

@@ -111,13 +111,16 @@ def main(argv=None):
     ap.add_argument("--cap-g", type=float, default=20.0, help="单件买价硬顶（金）")
     args = ap.parse_args(argv)
 
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except AttributeError:
+        pass
     recs = load_history(args.hist)
     if not recs:
         print("价格史为空：先跑 tools/ah_price_archive.py")
         return 1
     fairs = fair_prices(recs)
-    print(f"价格史 {len(recs)} 个 scan，公平价覆盖 {len(fairs)} 个 item")
+    print(f"价格史 {len(recs)} 个 scan，最新 ts={recs[-1][0]}，公平价覆盖 {len(fairs)} 个 item")
 
     if args.json:
         text = json.dumps({str(k): v for k, v in fairs.items()},
