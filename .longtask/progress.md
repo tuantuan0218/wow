@@ -4281,3 +4281,30 @@
   重编译 csc /platform:x64 零错（18432B），运行中 exe 重命名换盘（pin_old.exe），
   05:20:35 生效 → 05:27:20 起 respawn 子代加载新码。
 - **探针脚本**：.longtask/tmp/_vpex_probe_71542.py（矩阵可复现全部数字）。
+- **[12-19 05:4x 巡检 run5 运维笔记] WIN→MAC ssh 经 pinggy 端点的可用姿势**：必须用
+  `D:\Git\usr\bin\ssh.exe -T -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=no
+  -i C:\Users\Administrator\.ssh\id_ed25519 -p <port> zhaozicheng@<host> "<cmd>" </dev/null`。
+  Windows 自带 OpenSSH 或不重定向 stdin 时报 "GetConsoleMode on STD_INPUT_HANDLE failed with 6"
+  并悬挂 20–40s（ConnectTimeout 只限 TCP 建连，不 cover banner 停滞）。本次以此姿势一次打通
+  （MAC_SSH_OK，tunnel.log 与信箱一致、kling keeper.log 05:45 正常一轮）。
+  另：巡检临时脚本一律落 .longtask/tmp\（不写 C 盘铁律）；TCP 探测用 PowerShell TcpClient
+  脚本文件，bash 的 /dev/tcp 与 curl telnet 在本机均产生假阴性，勿当端点故障上报。
+
+## 2026-12-19 06:06-06:15 ★链路工程化收口四项交付（owner 603991e90ac3，air_link_sop.md 落盘）
+- **a 自愈查漏**：杀测实证 keeper 级无缺口（sdk 死→17s 自动重拉+DOWN/ALIVE 双播报）；
+  缺口=①消费方 config 陈旧无自动更新（最优先，收口项 a 本体：ntfy ALIVE→自动更新
+  全部消费方→Git ssh echo 验证→失败才告警；`Host air`=ehkxw…33321 陈旧实锤，mac
+  ~/.ssh/config 现无 air 条目、陈旧源待定位）；②keeper 双实例并存（launchd 84471 +
+  手动 82657）需归一，win 端 keeper 无保活；③巡检第 4 段需升级端到端 ssh echo 探针
+  （owner 已裁定）；④mac DNS 间歇故障单次观测待定性；⑤Host mac 建议换 .local。
+- **b 杀测（一次，只 mac 端 sdk pid 82656）**：06:08:36 杀→06:08:38 ntfy DOWN→
+  06:08:53 自动重拉新 sdk 22088 + ALIVE 新端点 mineq:40879→06:11:5x 公网 3.40s 回显
+  NEW_EP_OK。告警链真触发 ✓、自愈零人工 ✓。17s 短闪心跳新鲜度抓不到（设计内，靠 DOWN 行）。
+- **c 质量基线（全 Git ssh 姿势）**：LAN×5 = 0.38/0.31/0.32/0.30/0.32s 全绿；公网×3
+  = 9.08/10.30/8.98s 全绿（「公网挂死」旧结论作废=Windows OpenSSH 包装器假象）；
+  TCP 边缘 508/84/94ms；今夜掉线 ≈1 次/9h（03:54 sdk 退出，19s 自愈），无 >90min 静默。
+- **d SOP**：`.longtask/air_link_sop.md` 落盘——端点轮换（~60min/次，旧端口 refused=正常）、
+  心跳语义（ALIVE 90min 阈值/孤儿模式）、故障树、探测铁律（Git ssh 拉黑 Windows OpenSSH、
+  mac 无 timeout）、恢复命令速查（①-⑧）、缺口清单、基线数字、杀测时间线，全部可复查。
+- 证据：ntfy json 回放（DOWN/ALIVE 时间戳）、两端 tunnel.log/windows_tunnel.log、
+  本 progress 本节。下一步=缺口①消费方 config 自动更新器 + ③巡检 echo 探针落地。
