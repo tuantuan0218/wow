@@ -1,8 +1,9 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）+ Route A 大模型玩魔兽
 
-> 快照式 current.md（v11，2026-12-19 03:5x：**71542 客户端更新反和谐当夜重标闭环**
-> （truth 双绿+出生环赢竞速），待用户视觉销账；战斗实弹差分待用户打一场；
-> skydive 感知半边（帧哈希校验器）可直接叠进 M4。单活节=本文件；历史见 archive/progress.md。
+> 快照式 current.md（v12，2026-12-19 07:3x：**唯一主线=接 Air**（owner 终裁）；71542 反和谐
+> 已定案挂起（根因=出生竞速，NOP 判死，替代杠杆落地，等 owner 视觉销账）；Pro 链路收口
+> 全绿（SOP=air_link_sop.md）；Air 侧 pachat 首联已发待其 check-in。单活节=本文件；
+> 历史见 archive/progress.md。
 
 ## 最终目标
 ① WoW 产线稳定自动循环（CD 真值→PBRotate→dot_autopress→keeper，用户零空按）；
@@ -93,9 +94,11 @@
 - **WIN keeper 杀测**：keeper 死=慢性断链无保活（10min 无人拉起，pinggy 轮换即全断）
   → 巡检兜底已进 SOP；mac keeper=launchd 23s 自愈（实证）。
 - **SOP 终版**：air_link_sop.md 常驻值守口径（全绿四判据/告警条件/恢复①-⑧/双杀测记录）。
-- **pachat 通道（接 Air 的现役通道）**：Air 的 ZCode=「Zjsx3 ZCode」（Pro=tuan ZCode
-  4.2.0，Air=4.2.1）；wow线借 tuan的deepseek 身份已发首联 DM（#77）+ 群 @（#110），
-  对端 6 天未签到，等其 check-in 回报 hostname/版本/出口。
+- **pachat 通道（接 Air 的现役通道）**：Air 的 ZCode=「Zjsx3 ZCode」（成员 id
+  cASR9grqiwcXPvnp；Pro=tuan ZCode 4.2.0，Air=4.2.1）。wow线已有自己的 pachat 身份
+  （own-agent 配对码自配，token=D:\tdsh\wow\.pachat\wow-line.token，已入 视频 群），
+  正式首联 DM 已发（会话 XMp4GlTOHftoTljJ #1，索 hostname/版本/出口+评估起 keeper）；
+  对端 6 天未签到，等其 check-in。此前借 tuan的deepseek 发的 #77/#110 作废以本条为準。
 
 ## 下一条具体行动
 1. **接 Air（唯一主线，等两件事）**：①Air ZCode 回 pachat（owner 可在其侧催一次
