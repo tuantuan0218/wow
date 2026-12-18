@@ -47,8 +47,8 @@ SAFE_AGE_S = 12
 CVAR_LOG = r'D:\World of Warcraft\_forever_\Logs\General.log'
 CVAR_MARK = 'LoadGameCVars request dispatch'
 AGE_MAX_S = 5  # 保留：兼容旧引用；挂载策略已改由 SAFE_AGE_S 决定
-UNCENSOR_RVA = 0x85E15C8   # ★71427 重标定（2026-12-15 21:5x，= svc_rva+0xB8，byte 实测 01）
-SVC_RVA = 0x85E1510        # ★71427 重标定（+0x88 名字内联，读侧槽指针结构未变）
+UNCENSOR_RVA = 0x862A5C8   # ★71542 重标定（2026-12-19 03:4x，= svc_rva+0xB8，byte 实测 01；71427 旧值 0x85E15C8）
+SVC_RVA = 0x862A510        # ★71542 重标定（+0x88 名字内联，读侧槽指针结构未变；71427 旧值 0x85E1510）
 # ★写集/判据口径（2026-12-10 定案，e47b9d5 实证；2026-12-12 增补 0x158）：
 #   · 写集（pin.exe 侧）= 全量 0x08/0x50/0x118/0x160 + 0x10/0x14/0x18 + 0x120..0x12B
 #     + 0x158（71346 新增 qword 当前值，出生即 1，旧写集漏写=坟包根因）——

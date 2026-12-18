@@ -1,11 +1,12 @@
 // pin.cs - 反和谐盲写环（C# 端口 of CNWoW_Patcher UncensorPinThread 语义）
-// 无限服 _forever_ Wow.exe 1.60.1.71427（★2026-12-15 21:5x 重标定，71427 客户端更新：
-//   svc_rva=0x85E1510（_scan_svc_71427.py .data 解引用扫描唯一命中，+0x88 名字仍内联
-//   "overrideArchive"）；uncensor_rva=svc+0xB8=0x85E15C8（byte 实测 01=和谐态，
-//   规律与 71346/71309/71139 一致）；violence_rva=0x855DF64（_violence_probe.py
+// 无限服 _forever_ Wow.exe 1.60.1.71542（★2026-12-19 03:4x 重标定，71542 客户端更新：
+//   svc_rva=0x862A510（_scan_svc_71427.py .data 解引用扫描唯一命中，+0x88 名字仍内联
+//   "overrideArchive"）；uncensor_rva=svc+0xB8=0x862A5C8（byte 实测 01=和谐态，
+//   规律与 71427/71346/71309 一致）；violence_rva=0x85A6F64（_violence_probe.py
 //   .text FindViolenceRva 签名唯一命中，现值=1 绿血档）；
-//   服务对象布局未变（+0x120 三元组/+0x158 当前值/四槽位'1'字符串指针），
-//   历史偏移（71346：svc=0x8351750/uncensor=0x8351808/vio=0x82CE124）仅存档不再使用。）
+//   ★71542 三偏移相对 71427 全部统一 +0x49000（.data 段整体平移，交叉自洽）；
+//   服务对象布局未变（+0x120 三元组 1.0f/1/1 / +0x158 当前值=1 / 四槽位'1'字符串指针），
+//   历史偏移（71427：svc=0x85E1510/uncensor=0x85E15C8/vio=0x855DF64）仅存档不再使用。）
 // 编译: csc /platform:x64 /optimize+ /out:pin.exe pin.cs
 using System;
 using System.Diagnostics;
@@ -13,16 +14,16 @@ using System.Runtime.InteropServices;
 using System.Threading;
 
 static class Pin {
-    const uint UNCENSOR_RVA = 0x85E15C8u;
-    const uint SVC_RVA      = 0x85E1510u;
-    // ★2026-12-14 71346 [forever] 新增 violenceLevel 运行时全局（71427 重标定
-    //   violence_rva=0x855DF64；历史 71346=0x82CE124。判定双源：活体 .text 签名扫描
+    const uint UNCENSOR_RVA = 0x862A5C8u;
+    const uint SVC_RVA      = 0x862A510u;
+    // ★2026-12-14 71346 [forever] 新增 violenceLevel 运行时全局（71542 重标定
+    //   violence_rva=0x85A6F64；历史 71427=0x855DF64。判定双源：活体 .text 签名扫描
     //   （FindViolenceRva 同款）唯一命中。
     //   语义：2=国际服正常档（红血）；zhCN 进世界时被 CVar 回调钳回 1（绿血）。
     //   自 12-07 建环起从未写过它 = 血液/gore 层从未反和谐 = 「内存全绿画面和谐」
     //   系列反复发生的结构性根因之一（12-12 坟包=+0x158、12-14 血液=violence）。
     //   写 2 立即生效（gore 逐效果读值，无登录定格），无需重登。
-    const uint VIOLENCE_RVA = 0x855DF64u;
+    const uint VIOLENCE_RVA = 0x85A6F64u;
     const int  SVC_VOFF     = 0x120;
     const int  DURATION_MS  = 900000;   // 15 分钟窗口（覆盖慢登录）；到期自我接力（见 Respawn）
     const int  AGE_MAX_S    = 5;
@@ -449,8 +450,8 @@ static class Pin {
         string exeFile = exePath.ToString();
         string fileVer = FileVersionInfo.GetVersionInfo(exeFile).FileVersion;
         Log("[pin] exe=" + exeFile + " version=" + fileVer);
-        if (fileVer != "1.60.1.71427") {
-            Log("[pin] SKIP version mismatch (expected 1.60.1.71427) — offsets stale"); return;
+        if (fileVer != "1.60.1.71542") {
+            Log("[pin] SKIP version mismatch (expected 1.60.1.71542) — offsets stale"); return;
         }
         // 4) ★立即开写：不再被 svc 锚/SvcNormalize 门控。字节写只碰已知 1 字节；
         //    svc 对象未就绪时归一化早退，就绪后由第一个 writer 高频补零。

@@ -1,15 +1,23 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）+ Route A 大模型玩魔兽
 
-> 快照式 current.md（v10，2026-12-17 00:0x：**B2 二次收档（wowbot 全清，零残留），
-> M4 前台制现役**；战斗实弹差分待用户打一场；skydive 感知半边（帧哈希校验器）
-> 可直接叠进 M4。单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
+> 快照式 current.md（v11，2026-12-19 03:5x：**71542 客户端更新反和谐当夜重标闭环**
+> （truth 双绿+出生环赢竞速），待用户视觉销账；战斗实弹差分待用户打一场；
+> skydive 感知半边（帧哈希校验器）可直接叠进 M4。单活节=本文件；历史见 archive/progress.md。
 
 ## 最终目标
 ① WoW 产线稳定自动循环（CD 真值→PBRotate→dot_autopress→keeper，用户零空按）；
 ② Route A：大模型（Lumine2 视觉大脑）接管 Wow 角色自主玩（M1✅ M2✅ M3=视觉导航
    简化✅ M4=管线贯通✅/模型能力⏳）。
 
-## 当前状态（2026-12-16 23:1x：pid=24168 在世界+pin 33780 反和谐 truth 绿，fa-bridge-7 已 /reload）
+## 当前状态（2026-12-19 03:5x：pid=37200 build 71542 反和谐 truth 双绿，pin 17744 写环在岗）
+- **★71542 反和谐重标闭环（03:3x-03:5x）**：客户端更新 71427→71542 → 版本闸设计内
+  自停（[FAIL] pin 提前退出 code=0）。活体双扫描唯一定点：svc=0x862A510 /
+  uncensor=0x862A5C8 / violence=0x85A6F64（三偏移相对 71427 统一 +0x49000 交叉自洽）。
+  pin.cs 五文件改毕重编译（csc 零错），备份 backups/20261219-71542/。用户 03:38:57
+  重开新局 pid=37200 → 发射链闸 PASS → hot 竞速赢 759ms 默认值窗 + violence 出生
+  armed 1→2 → truth {byte:0,slots全0,triple 0,violence:2} exit 0，pytest 230 绿。
+  **待用户视觉销账**；欠账=pbread 锚槽/build_anchors.json 仍 71427（产线启用前重标）。
+  环境变更：exe 路径现报 J:\World of Warcraft\_forever_（疑 junction，不影响 RVA）。
 - **★战斗线解锁（23:0x）**：fa-bridge-7 /reload 成功（会话 1 内注入，用户无感）——
   FAVER=fa-bridge-7 ✓ FAERR=ok ✓（392 secret 雷清零监控端实证，handler 存活）。
   战斗实弹只剩用户打一场 + fa_watch 差分对照。
@@ -35,7 +43,7 @@
   借 Mars 版感知/校验架构——**本地帧哈希/OCR 校验器=省每步模型往返，
   压 1.2-3.2s/步延迟的最大杠杆**；输入侧盯正主 openskydive/skydive（SendInput 路线未实现）。
   存档 4 份 `_research\skydive_*.md`（已入库 b629b4f/1447682/1d19d29，verify 9/9 绿）。
-- 前情：反和谐 71427 全链销账（12-16 00:5x）；fa_watch 对 24168 实测全通道正常
+- 前情：反和谐 71427 全链销账（12-16 00:5x，archive）；fa_watch 对 24168 实测全通道正常
   （err=ok/beat 跳动/pid 自动发现免疫变更）。
 
 ## 当前阻塞点（00:0x 刷新：B2 已清空）
@@ -51,15 +59,19 @@
    （借架构定案，不再调研）；黑帧守卫+帧过期签名+VDD 兜底就绪。
 
 ## 下一条具体行动
-1. **M4 前台跑模型（用户令发射即执行）**：`_drive_login` 驱回 → 发射模板
+1. **71542 反和谐视觉销账（用户看一眼即可）**：pid=37200 模型+红血确认 → 本项完结。
+   机器侧已全绿（truth exit 0 + pin 17744 在岗 + pytest 230 绿）。
+2. **M4 前台跑模型（用户令发射即执行）**：`_drive_login` 驱回 → 发射模板
    （PYTHONPATH 桥 + MODEL_API_URL + LUMINE_BG_INPUT=0 → run.py）。
    帧哈希校验器（skydive 感知半边）作延迟优化叠加项。
-2. **战斗实弹差分**：fa_watch 挂着，用户打完整一场对照 21:1x 基线读三待验点
+3. **战斗实弹差分**：fa_watch 挂着，用户打完整一场对照 21:1x 基线读三待验点
    （FATRG do= 明文性 / FASPCD !rS / FADOTSECS 语义）。
-3. 模型能力升级线：Lumine2 官方 server（RTX 40 系 16GB+ 原生 Win 可跑，
+4. 模型能力升级线：Lumine2 官方 server（RTX 40 系 16GB+ 原生 Win 可跑，
    精确需求清单见 vault 交接）；输入侧顺带盯正主 openskydive/skydive
    Windows 适配器进展（SendInput 路线）。
-4. 收工例行：verify-longtask exit 0 + commit。
+5. 挂起欠账：pbread 锚槽/build_anchors.json 71542 重标（补 buff 产线启用前必做，
+   derive_anchors 流程）；游戏路径 D:\↔J:\ junction 双视图根因（低优先）。
+6. 收工例行：verify-longtask exit 0 + commit。
 
 ## 验收方法
 - 例行：prod_status.py PASS / verify-longtask.ps1 exit 0（必须 pwsh）/ pytest tests -q 全绿

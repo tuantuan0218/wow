@@ -4143,3 +4143,31 @@
 - 主通道：ZCode.app 4.2.0 全家桶在跑（主进程 pid525 + zcode-host-local-1 pid710 + cli 899/915）；443 长连 ESTABLISHED 实证：525→120.222.220.156:443（z.ai 云，与定案同 IP）、665→120.222.220.149:443 ×2、915→CF 172.67.166.138 + IPv6 2606:4700:3036::6815:42f9。
 - 凭证/自启：~/.zcode/v2/credentials.json 在位（2932B, 600, Dec15）；launchctl：com.user.zcode-autostart 已载（exit 0）、application.dev.zcode.app pid525、com.user.mac-tunnel pid84471 存活。
 - 结论：ZCode 通道连接正常——用户 z.ai 账号（手机/网页/桌面 ZCode）打开 remote 即见 Mac；备份腿 pinggy 同样在线。Mac 当前家庭网（en0 192.168.1.3 + IPv6 2409:8a3c:…）。
+
+## 2026-12-19 03:3x-03:5x 71542 客户端更新 → 反和谐偏移重标定（当夜发射链闭环）
+- 现象：用户报反和谐又坏。实锤链：Wow.exe FileVersion **1.60.1.71542**（03:14 启动
+  pid=14752），launch_cmd_latest.log 03:14:17 [FAIL] pin 提前退出 code=0；_pin_cs.log
+  `SKIP version mismatch (expected 1.60.1.71427) — offsets stale` → 版本闸设计内自停
+  （防旧偏移盲写新 .data），与 71427 事件同签名。
+- 重标定（活体双扫描唯一定点，pid=14752）：
+  `python tools/_scan_svc_71427.py 14752` → svc_rva=**0x862A510**（唯一 DEREF-HIT，
+  +0x88 内联名 overrideArchive，+0x120 三元组 1.0f/1/1 布局未变）；
+  uncensor_rva=svc+0xB8=**0x862A5C8**（byte=01 和谐态实证）；
+  `.longtask/tmp/_violence_probe.py 14752` → violence_rva=**0x85A6F64**（.text
+  FindViolenceRva 签名唯一命中，cur=1 绿血档；探针打印含 ✓/✗ 需 -X utf8，GBK 曾绊倒）。
+  ★三偏移相对 71427 统一 +0x49000（.data 段整体平移，交叉自洽）。
+- 修改集：pin.cs（3 常量+版本闸 1.60.1.71542+头注）、_uncensor_check.py（常量单源）、
+  uncensor_watch.py（2 常量）、uncensor_truth.py（注释）、_violence_probe.py（INI 值）。
+  备份 .longtask/backups/20261219-71542/（含旧 pin.exe 可回滚）。
+- 重编译：Framework64 csc /platform:x64 /optimize+ 零错，pin.exe 03:38:51（16384B）。
+- 活体闭环：用户 03:38:57 重开新局（pid=37200，恰在新 pin 编译后）→ 桌面发射链版本闸
+  PASS → HANDLE READY inherited → 4 writers hot 竞速 ~300k writes/s 赢 759ms 默认值窗
+  → `[violence] armed 0x85a6f64 1→2` 出生即写 → truth 双绿
+  {ok:True, byte:0, slots:['0','0'], triple_zero:True, violence:2} exit 0。
+  pin pid=17744 存活（lastErr=998=svc 页只读噪音，写集值已到位，同 71427 稳态）。
+  pytest 230 绿（3.33s）。_attach_pin 对旧局 14752 报 err=87 = 进程已逝（重开前窗口）。
+- 环境变更记录：游戏 exe 路径现报 **J:\World of Warcraft\_forever_\Wow.exe**
+  （pin QueryFullProcessImageNameW；Get-Process.Path 仍报 D:\，疑 junction/subst 双视图，
+  不影响 RVA 与写环）。
+- 待办：用户视觉确认销账（模型/红血）；pbread 锚槽+build_anchors.json 仍是 71427 的，
+  产线启用前必须重标（derive_anchors 流程）；游戏路径迁移根因未查（低优先）。
