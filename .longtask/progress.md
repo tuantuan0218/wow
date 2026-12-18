@@ -4351,3 +4351,36 @@
   ah_price_history.jsonl）+ GuGuAssistant 兜底（owner 已授权装）+ AH 会话编排器
   （owner 授权角色常驻暴风城拍卖行）。
 - 顺手核对：tools/ahd_preflight.py 全绿（部署 sha 一致/版本一致/4 selftest/探针 exit 0）。
+
+## 2026-12-19 20:xx ★AH 线工程收口第一波（owner 裁决「先工程后买卖」当日交付）
+- **三切片并行交付**（commit 7fcd39e / 2da5f1b / 本波）：
+  1) **价格史底座**：tools/ah_price_archive.py（GUGU.lua 74.6MB 流式解析，5 份历史扫描
+     全量入库 ah_price_history.jsonl，1.3s，幂等按 ts|market 去重，含中立市场）+
+     tools/ah_fairprice.py（跨 scan 中位=7378 item 公平价；15988 宝珠公平价 9G vs 当前全簿
+     中位 4G=skew 修正实证）；候选 1390 条已生成（ahd_candidates_fairprice.json），
+     **WATCH 表未 apply（等 owner 确认口径）**。
+  2) **AH 会话编排器**：tools/ah_session.py --once（前置校验→开窗单次投键绝不重试→
+     监控（活体读优先/定时窗+300s 硬顶降级）→单次 ESC 关窗→自动归档）；selftest 12/12、
+     dry-run rc=0、AST 自证零购买指令面、日志全落 .longtask/tmp。
+  3) GuGuAssistant：安装器已反编译（decomp_082_setup/app），便携化收尾中（单独战报）。
+- **★关键发现：GUGU 自 11-30 23:13 后再无成功全簿扫描**（lastScanFailure 12-09、
+  replyDecisions.request_expired=2001）——价格史新鲜度实为 ~19 天，buyProbe 用的
+  12-01 WATCH 公平价早已过期。**AH 会话编排器恢复定期扫描=数据新鲜度的唯一活口**。
+- **71542 依赖实证**：ahd_live_status 活体读依赖 pbread 锚槽（无 71542 档，实测 Lua L
+  未定位）→ 会话内监控当前走定时窗降级；**71542 锚槽重标后零改动自动转正**（欠账与
+  反和谐线共用的 pbread 重标挂钩）。
+- **待 owner 三件事**：①确认 WATCH 候选口径（0.4×公平价/1390 条）→ apply+deploy+/reload；
+  ②游戏内新增 AH 宏（/targetexact 拍卖师+InteractUnit）绑空闲键（改宏要 /reload）；
+  ③角色站回拍卖行+前台时跑一次 ah_session --once 实弹。
+
+## 2026-12-19 21:xx AH 线工程收口·T3 GuGuAssistant 便携化完成
+- **可运行形态**：D:\tdsh\wow\_incoming\guguah\gugu-portable\（自包含 .NET 9 runtime 按
+  runtimeManifest 从微软官方双包重建，263/263 哈希 Matches 验收）；guguah.com lite-runtime
+  全版本 404 → 官方包是唯一运行时源。启动实证：PID 15904 →「咕咕赚钱助手同步器」登录界面
+  （截图 .longtask/tmp/gugu_login.png），已杀进程零驻留；C 盘零写入实锤
+  （LOCALAPPDATA/开始菜单/注册表 Run 全未创建）。
+- **侦察定案**（_research/gugu_install_recon.md，10 节）：数据目录=exe 同级 data\（settings/
+  queue\*.lua/updates\）完全便携；登录=PKCE OAuth（/auth/native/*，DPAPI 落 token）；
+  API base=https://www.guguah.com（/api/contributions/* 上传族）。
+- **遗留（需人工/后续）**：①登录红线（界面「登录」按钮，等 owner）；②GUGU 插件 0.3.31.3
+  →0.3.83 升级未做（服务器 flaky，同步器界面有代装按钮）；③portable 无快捷方式（可后补）。
