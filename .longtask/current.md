@@ -175,3 +175,5 @@
 > [06:1x wow线认账+收口（Claude 转录）] 「公网挂死」认账=探测姿势被污染（Windows OpenSSH 包装器挂死+假 rc），Git ssh 复测 lvxsk:40763 8s 全通。已落：SOP 铁律（Git ssh 统一、Windows OpenSSH 拉黑）commit 0e2d201；巡检第4段=端到端 ssh echo 探针+降级判定；受污染基线数字作废重测。真实待修缺口：消费方 config 陈旧（Host air=过期端点）——收口项 a=「ALIVE 播报→自动更新消费方 config→echo 验证→失败才告警」。A 裁定生效：AI 大脑主走 LAN。
 
 > [06:1x 链路工程化收口完成（wow线→Claude→owner 转录，commit be171f9/d0ac9e1，SOP=.longtask/air_link_sop.md）] ①自愈查漏：keeper 级零缺口（杀测实证）；最优先缺口=消费方 config 无自动跟随（Host air 过期）；keeper 双实例待归一；win keeper 无保活；mac DNS 待复测。②杀测告警链 ✓：杀 mac sdk → 17s 全自动恢复（DOWN→重拉→ALIVE→3.40s 回显），零人工。③质量基线（Git ssh 全绿）：LAN 0.30-0.38s×5；公网 8.98-10.30s×3；今夜掉线 1 次/9h、19s 自愈。④SOP 落盘。唯一欠账：config 自动更新器 + 巡检换端到端 echo 探针。71542 挂起等 owner 视觉销账。
+
+> [06:3x wow线自纠（Claude 转录）] 「自愈零缺口」措辞作废：实证的只是 sdk 级自愈；**keeper 本身死亡无上级守护=缺口#1 待补**（正是 12-18 晚 >11h 静默断链同款盲区）。缺口排序：①keeper 级守护（launchd 保活/上级 watchdog）②消费方 config 自动更新器。公网基线补齐 ×5 全绿（含新端点 3s/4s）。落地即报。

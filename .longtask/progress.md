@@ -4290,6 +4290,18 @@
   另：巡检临时脚本一律落 .longtask/tmp\（不写 C 盘铁律）；TCP 探测用 PowerShell TcpClient
   脚本文件，bash 的 /dev/tcp 与 curl telnet 在本机均产生假阴性，勿当端点故障上报。
 
+## 2026-12-19 06:12 巡检勘误+坑笔记（run5，wow线）
+- **勘误**：06:08:38 的 sdk DOWN 我在巡检报告里归因为「pinggy 轮换掐掉」——错。按下方 06:06-06:15 节实为
+  owner 授权杀测（mac sdk pid 82656，06:08:36 杀→17s 自愈→mineq:40879）。链路健康，非免费档随机掉线。
+  全程记录见 `.longtask/air_link_sop.md`。本巡检 06:11:55 新端点探测 MAC_NEW_EP_PROBE_OK 与杀测
+  NEW_EP_OK 互证；「ALIVE 新鲜但端点已死」B 项场景恰被本次杀测实弹验证。
+- **坑笔记（巡检 grep 姿势）**：①信箱 Mac 播报是裸「ALIVE <ts> ssh=…」行，无 MAC_TUNNEL_ALIVE 字面量，
+  grep 应匹配 `ALIVE|WIN_TUN`；按 MAC_TUNNEL_ALIVE 匹配会误判 Mac 全静默。②WIN 侧 ~/.ssh 唯一私钥
+  =id_ed25519；zcode-local 私钥在 Mac 侧（WINDOWS_LINK *8/*9），WIN 端探测两端点均用 id_ed25519，
+  信箱行「key=zcode-local」只是 MAC→WIN 方向标注。③pinggy 轮换主机名全新，known_hosts 必无记录：
+  ssh 探测必带 `-o StrictHostKeyChecking=accept-new`（BatchMode 下缺它=Host key verification failed，
+  勿记成断链证据）。
+
 ## 2026-12-19 06:06-06:15 ★链路工程化收口四项交付（owner 603991e90ac3，air_link_sop.md 落盘）
 - **a 自愈查漏**：杀测实证 keeper 级无缺口（sdk 死→17s 自动重拉+DOWN/ALIVE 双播报）；
   缺口=①消费方 config 陈旧无自动更新（最优先，收口项 a 本体：ntfy ALIVE→自动更新
@@ -4308,3 +4320,16 @@
   mac 无 timeout）、恢复命令速查（①-⑧）、缺口清单、基线数字、杀测时间线，全部可复查。
 - 证据：ntfy json 回放（DOWN/ALIVE 时间戳）、两端 tunnel.log/windows_tunnel.log、
   本 progress 本节。下一步=缺口①消费方 config 自动更新器 + ③巡检 echo 探针落地。
+
+## 2026-12-19 06:4x 巡检 run6 补录（Claude 代巡检）
+- **全绿**：Wow.exe 12808 + sdk 28416 存活；信箱 MAC ALIVE 06:08:53（25min）/WIN ALIVE 05:56:24
+  （37min），均 <90min。06:08 DOWN=授权杀测自愈，非故障。
+- **补齐两漏项**（初报漏查，本轮勘误）：①Mac tunnel.log 复核 = 最新 06:08:54 ALIVE mineq:40879，
+  与信箱一致；②产线新鲜度 = tools/_pin_cs.log 06:42:12 仍在写（writes=1857345 +20880，vio=0），
+  pin 写环活着。
+- **端到端探测**：MAC 端点 mineq:40879 一次打通 MAC_EP_PROBE_OK；kling keeper 最新轮 06:19:08
+  （~20min，节奏内）。**WIN 端点 gsygt:33493 自连 Permission denied = 预期**（WIN 自家
+  id_ed25519 不在 administrators_authorized_keys，那里装的是 MAC 的 5 把钥匙；TCP/转发面活，
+  MAC→WIN 真腿走 zcode-local 不受影响），勿当断链上报。
+- **verify-longtask.ps1 直查勘误**：tools/*.stop 实际不存在（ls 空）；git 脏仅 current.md/
+  progress.md 两个在途文档（wow线待 commit）。
