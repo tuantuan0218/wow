@@ -115,9 +115,19 @@
 - **巡检加盯**：Zjsx3 ZCode pachat 回音（DM XMp4GlTOHftoTljJ）+ Air 出现于 LAN
   （mDNS zhaozichengdeMacBook-Air.local）。
 
+## Air 身份锚定（12-19 07:5x，tuan ZCode DM #2 决定性回报）
+- **Air 最后在线 = 家庭 WiFi 192.168.1.13**（Pro 的 ~/.zcode 唯一 remote/v4 配对记录
+  会话名=192.168.1.13，sid 与 owner 给的 URL 同源 → 配对 URL 确为 Air 的）。
+- **现在双端全黑**：ping .13 全丢（Pro+WIN）、ssh/VNC 端口关 → Air 睡眠/离线；
+  Zjsx3 ZCode 6 天未 check-in 与此吻合。
+- **唤醒守望已布**：Pro /tmp/air_watch.sh（pid 52741，45min 窗，20s 一拍）——
+  .13 一应答即 ntfy 播报 AIR_UP + 探 22 端口。
+- **落地脚本就绪**：Air 一醒即 ①若 22 开 → WIN/Pro ssh 直连 → 平移全套；
+  ②若 22 关 → 经 pachat DM 让 Zjsx3 ZCode 开 Remote Login 或起 keeper。
+
 ## 下一条具体行动
-1. **接 Air（唯一主线）**：等 owner 三选一动作（#120）或 Air 自行上线（巡检盯梢）。
-   落地即平移 keeper+link_follow+巡检段（SOP 已备）。
+1. **接 Air（唯一主线）**：等 ①owner 三选一（#120：开盖唤醒/浏览器 Authorize/给
+   验证码）或 ②air_watch 唤醒守望命中。任一后 5 分钟内平移全套（SOP 已备）。
 2. **71542 反和谐**（挂起等 owner）：owner 重开进世界视觉确认即销账；若仍和谐
   转对象伪造/资源层排查（另行请示）。
 3. **M4 前台跑模型（用户令发射即执行）**：`_drive_login` 驱回 → 发射模板
