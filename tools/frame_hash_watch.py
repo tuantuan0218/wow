@@ -38,9 +38,12 @@ REPO = HERE.parent
 LOGDIR = REPO / ".longtask" / "tmp"
 
 # ---- 判据阈值（2026-12-19 初始档，selftest 校验函数、实弹后再标定）----
-DIFF_BITS_LIMIT = 6        # 汉明距 > 此值 = 画面有实质变化（dHash 64bit，噪声通常 ≤2）
-BLACK_MEAN_LIMIT = 8.0     # 全帧灰度均值 < 此值 = 黑帧（0-255 档）
-FROZEN_SAMPLES = 12        # 连续 N 次采样汉明距=0 → FROZEN（--interval 0.5s 即 6s）
+DIFF_BITS_LIMIT = 6        # 判据①：dHash 64bit 汉明距 > 此值 = 有实质变化
+CENTER_RATIO_LIMIT = 0.10  # 判据②：96x64 中心化网格差分 > 此值 = 有实质变化
+                           #（12-19 真帧标定：±3噪声 0.003 / 亮度±12 ≤0.049 /
+                           #  平移24px 0.29 / 半屏覆盖 1.25 → 双侧 ≥2x 余量）
+BLACK_MEAN_LIMIT = 8.0     # 网格灰度均值 < 此值 = 黑帧（0-255 档）
+FROZEN_SAMPLES = 12        # 连续 N 次采样零变化 → FROZEN（--interval 0.5s 即 6s）
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -146,11 +149,39 @@ def dhash64(img: Image.Image) -> int:
     return bits
 
 
+GRID = (96, 64)            # 网格差分/统计分辨率（截屏后只转一次灰度）
+
+
+def _grid(img: Image.Image, size=GRID) -> np.ndarray:
+    return np.asarray(img.convert("L").resize(size, Image.BILINEAR), dtype=np.float64)
+
+
 def frame_stats(img: Image.Image) -> dict:
-    """全帧统计：黑帧守卫用 mean/std + 分辨率。"""
-    a = np.asarray(img.convert("L"), dtype=np.float64)
-    return {"mean": round(float(a.mean()), 2), "std": round(float(a.std()), 2),
+    """网格统计：黑帧守卫用 mean/std + 分辨率（网格档足够，省全帧 float 开销）。"""
+    g = _grid(img)
+    return {"mean": round(float(g.mean()), 2), "std": round(float(g.std()), 2),
             "w": img.width, "h": img.height}
+
+
+def center_ratio(ga: np.ndarray, gb: np.ndarray) -> float:
+    """两网格的中心化差分：各去均值除以自身 std（去亮度耦合）后取平均绝对差。
+    亮度平移 →≈0；几何位移 → 显著 >0（12-19 真帧标定见 CENTER_RATIO_LIMIT）。"""
+    a = (ga - ga.mean()) / max(ga.std(), 1e-6)
+    b = (gb - gb.mean()) / max(gb.std(), 1e-6)
+    return float(np.abs(a - b).mean())
+
+
+def frame_signature(img: Image.Image) -> dict:
+    """单帧签名：dHash 64bit + 网格（判据②/黑帧共用），单次灰度转换复用。"""
+    g = _grid(img)
+    bits = 0
+    g9 = np.asarray(img.convert("L").resize((9, 8), Image.BILINEAR), dtype=np.int16)
+    for row in range(8):
+        for col in range(8):
+            bits = (bits << 1) | (1 if g9[row, col] > g9[row, col + 1] else 0)
+    return {"hash": bits, "grid": g,
+            "stats": {"mean": round(float(g.mean()), 2), "std": round(float(g.std()), 2),
+                      "w": img.width, "h": img.height}}
 
 
 def hamming(a: int, b: int) -> int:
@@ -162,20 +193,29 @@ def is_black(stats: dict, limit: float = BLACK_MEAN_LIMIT) -> bool:
 
 
 def diff_verdict(h1: int, s1: dict, h2: int, s2: dict,
-                 threshold: int = DIFF_BITS_LIMIT) -> str:
-    """两帧对照判语：BLACK 优先（黑屏闪烁不算 CHANGED），再看汉明距。"""
+                 threshold: int = DIFF_BITS_LIMIT, grid1=None, grid2=None,
+                 ratio_limit: float = CENTER_RATIO_LIMIT) -> str:
+    """双判据对照：BLACK 优先（黑屏闪烁不算 CHANGED）→ 汉明距 OR 中心化网格差分。
+    12-19 真帧教训：dHash 9x8 对真实游戏帧 24px 平移仅 hamming=3（合成图 26），
+    单靠判据①漏报 → 判据②（真帧 0.29 vs 亮度≤0.049）兜底。任一超阈即 CHANGED。"""
     if is_black(s1) or is_black(s2):
         return "BLACK"
-    return "CHANGED" if hamming(h1, h2) > threshold else "STABLE"
+    if hamming(h1, h2) > threshold:
+        return "CHANGED"
+    if grid1 is not None and grid2 is not None and center_ratio(grid1, grid2) > ratio_limit:
+        return "CHANGED"
+    return "STABLE"
 
 
 def analyze_pair(img1: Image.Image, img2: Image.Image,
                  threshold: int = DIFF_BITS_LIMIT) -> dict:
-    h1, h2 = dhash64(img1), dhash64(img2)
-    s1, s2 = frame_stats(img1), frame_stats(img2)
-    d = hamming(h1, h2)
-    return {"hamming": d, "hash1": f"{h1:016x}", "hash2": f"{h2:016x}",
-            "stats1": s1, "stats2": s2, "verdict": diff_verdict(h1, s1, h2, s2, threshold)}
+    s1, s2 = frame_signature(img1), frame_signature(img2)
+    d = hamming(s1["hash"], s2["hash"])
+    return {"hamming": d, "center_ratio": round(center_ratio(s1["grid"], s2["grid"]), 4),
+            "hash1": f"{s1['hash']:016x}", "hash2": f"{s2['hash']:016x}",
+            "stats1": s1["stats"], "stats2": s2["stats"],
+            "verdict": diff_verdict(s1["hash"], s1["stats"], s2["hash"], s2["stats"],
+                                    threshold, s1["grid"], s2["grid"])}
 
 
 # ────────────────────────── CLI：--once / --watch / --selftest ──────────────────────────
@@ -188,32 +228,38 @@ def cmd_once(args) -> int:
     hwnd, w, h, rect = win
     print(f"目标 hwnd={hwnd:#x} {w}x{h} at ({rect.left},{rect.top})")
 
-    frames, hashes, stats, ts = [], [], [], []
+    sigs, frames, ts = [], [], []
     for i in range(args.samples):
         img = grab_frame(hwnd, w, h, rect, focus=args.focus)
         frames.append(img)
-        hashes.append(dhash64(img))
-        stats.append(frame_stats(img))
+        sigs.append(frame_signature(img))
         ts.append(time.time())
         if i < args.samples - 1:
             time.sleep(args.interval)
 
     rows = []
     for i in range(args.samples):
+        sg = sigs[i]
         row = {"i": i, "t": datetime.datetime.fromtimestamp(ts[i]).strftime("%H:%M:%S.%f")[:-3],
-               "hash": f"{hashes[i]:016x}", **stats[i]}
+               "hash": f"{sg['hash']:016x}", **sg["stats"]}
         if i > 0:
-            row["hamming_vs_prev"] = hamming(hashes[i - 1], hashes[i])
-            row["verdict"] = diff_verdict(hashes[i - 1], stats[i - 1], hashes[i], stats[i],
-                                          args.threshold)
+            pv = sigs[i - 1]
+            row["hamming_vs_prev"] = hamming(pv["hash"], sg["hash"])
+            row["center_ratio"] = round(center_ratio(pv["grid"], sg["grid"]), 4)
+            row["verdict"] = diff_verdict(pv["hash"], pv["stats"], sg["hash"], sg["stats"],
+                                          args.threshold, pv["grid"], sg["grid"])
         rows.append(row)
         print(json.dumps(row, ensure_ascii=False))
 
     # 汇总：总观测窗内的整体变化 + 黑帧/卡死判据
     span = ts[-1] - ts[0]
-    overall = diff_verdict(hashes[0], stats[0], hashes[-1], stats[-1], args.threshold)
-    frozen = all(hashes[i] == hashes[0] for i in range(args.samples))
-    black = any(is_black(s) for s in stats)
+    f0, fl = sigs[0], sigs[-1]
+    overall = diff_verdict(f0["hash"], f0["stats"], fl["hash"], fl["stats"],
+                           args.threshold, f0["grid"], fl["grid"])
+    frozen = all(s["hash"] == sigs[0]["hash"] and
+                 center_ratio(s["grid"], sigs[0]["grid"]) <= CENTER_RATIO_LIMIT
+                 for s in sigs)
+    black = any(is_black(s["stats"]) for s in sigs)
     summary = {"window_s": round(span, 3), "samples": args.samples,
                "first_last_verdict": overall, "frozen_all": frozen, "black_seen": black}
     print("SUMMARY " + json.dumps(summary, ensure_ascii=False))
@@ -239,29 +285,34 @@ def cmd_watch(args) -> int:
     LOGDIR.mkdir(parents=True, exist_ok=True)
     logpath = args.jsonl or (LOGDIR / f"frame_hash_watch_{datetime.datetime.now():%Y%m%d-%H%M%S}.jsonl")
     print(f"watch hwnd={hwnd:#x} interval={args.interval}s → {logpath}")
-    prev_h = prev_s = None
+    prev = None
     stable_run = 0
     t0 = time.time()
     fh = open(logpath, "a", encoding="utf-8")
     try:
         while args.duration <= 0 or time.time() - t0 < args.duration:
             img = grab_frame(hwnd, w, h, rect)
-            cur_h, cur_s = dhash64(img), frame_stats(img)
+            sg = frame_signature(img)
             rec = {"t": datetime.datetime.now().strftime("%H:%M:%S.%f")[:-3],
-                   "hash": f"{cur_h:016x}", **cur_s}
-            if prev_h is not None:
-                rec["hamming_vs_prev"] = hamming(prev_h, cur_h)
-                rec["verdict"] = diff_verdict(prev_h, prev_s, cur_h, cur_s, args.threshold)
-                stable_run = stable_run + 1 if cur_h == prev_h else 0
+                   "hash": f"{sg['hash']:016x}", **sg["stats"]}
+            if prev is not None:
+                rec["hamming_vs_prev"] = hamming(prev["hash"], sg["hash"])
+                rec["center_ratio"] = round(center_ratio(prev["grid"], sg["grid"]), 4)
+                rec["verdict"] = diff_verdict(prev["hash"], prev["stats"], sg["hash"],
+                                              sg["stats"], args.threshold,
+                                              prev["grid"], sg["grid"])
+                same = (sg["hash"] == prev["hash"] and
+                        rec["center_ratio"] <= CENTER_RATIO_LIMIT)
+                stable_run = stable_run + 1 if same else 0
                 if stable_run >= args.frozen_limit:
                     rec["alert"] = "FROZEN"
                     print(f"ALERT FROZEN 连续{stable_run}次采样画面不动 @ {rec['t']}")
                     stable_run = 0
-            if is_black(cur_s):
+            if is_black(sg["stats"]):
                 rec["alert"] = "BLACK"
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
             fh.flush()
-            prev_h, prev_s = cur_h, cur_s
+            prev = sg
             time.sleep(args.interval)
     except KeyboardInterrupt:
         print("手动停止")
@@ -317,6 +368,18 @@ def cmd_selftest() -> int:
     # 7) 分辨率无关：320x240 与其 160x120 缩放版 hamming 应很小
     small = base.resize((160, 120), Image.BILINEAR)
     check("半分辨率 hamming≤4", hamming(h, dhash64(small)) <= 4)
+
+    # 8) 双判据（12-19 真帧教训：dHash 对真实帧小幅位移不敏感，判据②兜底）
+    g_base = _grid(base)
+    check("判据② 恒等 ratio=0", center_ratio(g_base, _grid(base.copy())) == 0.0)
+    check("判据② 亮度+10 ratio<0.05", center_ratio(g_base, _grid(bright)) < 0.05)
+    check("判据② ±3噪声 ratio<0.05", center_ratio(g_base, _grid(noisy)) < 0.05)
+    check("判据② 平移20px ratio>0.10 → CHANGED（带网格双判据）",
+          diff_verdict(h, frame_stats(base), dhash64(shifted), frame_stats(shifted),
+                       grid1=g_base, grid2=_grid(shifted)) == "CHANGED")
+    check("判据②不翻转 dHash 结论（平移单判据①也 CHANGED）",
+          hamming(h, dhash64(shifted)) > DIFF_BITS_LIMIT or
+          center_ratio(g_base, _grid(shifted)) > CENTER_RATIO_LIMIT)
 
     print("SELFTEST " + ("ALL PASS" if ok else "HAS FAILURES"))
     return 0 if ok else 1
