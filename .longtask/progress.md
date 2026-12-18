@@ -4333,3 +4333,21 @@
   MAC→WIN 真腿走 zcode-local 不受影响），勿当断链上报。
 - **verify-longtask.ps1 直查勘误**：tools/*.stop 实际不存在（ls 空）；git 脏仅 current.md/
   progress.md 两个在途文档（wow线待 commit）。
+
+## 2026-12-18 23:16 → 12-19 04:27 ★拍卖行线实弹补记（12-19 20:xx 补录，当时零记录）
+- **v0.4.0 首次全量实弹扫描通过（12-09 冻结事故实战销账）**：12-19 02:01:24 全量扫描
+  parsedCount=609793 / replicateCount=609797（61 万条挂单），分片解析零冻结，market=|Alliance|1453。
+  落盘 deals：野猪之光辉宝珠 ROI 0.928（lowest 2G / p25 2.4G / 全簿中位 28G）、粗丝线 0.925、
+  孤狼之大师魔杖 0.91 等 5+ 项（lastScan.at=1797616884 实盘核对）。
+- **buyProbe 买入链 814 轮零成交**：从 12-09 04:14 断续跑到 12-19 02:01，doneSeq=814，全文件
+  0 次 PlaceBid / StartCommodities / purchases / FORBIDDEN。每轮候选全止步
+  「skip: 无挂单 ≤ 上限 X G」（装备通道 ITEM_MAX_RATIO=0.4，WATCH 表公平价源=12-01 旧缓存）。
+  API 通道本身健康（ahd_probe_reader exit 0=买入通），两次 aborted（23:16:39 / 02:01:27）
+  均为拍卖行窗口被手动关闭。
+- **工程定性（12-19 20:xx owner 对齐裁决：先工程后买卖）**：扫描/评估/买入 API 三链全通；
+  断点=①数据底座断供（61 万条用完即弃只留 lastScan，价格史停 12-01）②无人值守缺位
+  （开/关 AH 全靠手动）③价源分裂（全簿中位被天价单污染 vs WATCH 表×0.4）④本轮记录缺失（本节补）。
+- **收口派工（已定案）**：自建价格史（GUGU.lua 74.6MB AuctionArbitrageDB.scans 为源 →
+  ah_price_history.jsonl）+ GuGuAssistant 兜底（owner 已授权装）+ AH 会话编排器
+  （owner 授权角色常驻暴风城拍卖行）。
+- 顺手核对：tools/ahd_preflight.py 全绿（部署 sha 一致/版本一致/4 selftest/探针 exit 0）。
