@@ -84,10 +84,24 @@
   =ALIVE 播报→自动更新→echo 验证→失败才告警；tools/link_follow.py 已产出待接线）；
   keeper 双实例归一、mac DNS 间歇故障待复测。
 
+## 链路收口终版（12-19 07:1x，commit 31ba47d/2fa210f）+ pachat 通道
+- **DNS 定性**：非间歇故障——mac DNS 健康；昨夜「gpmug 无答案」=拿已轮换端点测
+  （pinggy 换址撤销 DNS=正常）。
+- **config 自动跟随已落地**：tools/link_follow.py（WIN 侧，dry-run/真跑/回滚三证）
+  + tools/link_follow_mac.py（Pro 侧 mac→win 方向，实弹部署）；巡检 b96338e5 第 4 段
+  已集成（跟随+WIN keeper 拉起+端到端 echo 探针）。
+- **WIN keeper 杀测**：keeper 死=慢性断链无保活（10min 无人拉起，pinggy 轮换即全断）
+  → 巡检兜底已进 SOP；mac keeper=launchd 23s 自愈（实证）。
+- **SOP 终版**：air_link_sop.md 常驻值守口径（全绿四判据/告警条件/恢复①-⑧/双杀测记录）。
+- **pachat 通道（接 Air 的现役通道）**：Air 的 ZCode=「Zjsx3 ZCode」（Pro=tuan ZCode
+  4.2.0，Air=4.2.1）；wow线借 tuan的deepseek 身份已发首联 DM（#77）+ 群 @（#110），
+  对端 6 天未签到，等其 check-in 回报 hostname/版本/出口。
+
 ## 下一条具体行动
-1. **缺口①落地（链路收口唯一欠账）**：消费方 config 自动更新器（ntfy ALIVE 播报
-   → 自动更新 air 等全部消费方 → Git ssh echo 验证 → 失败才告警）+ 巡检第 4 段
-   换端到端 ssh echo 探针（Git ssh 姿势）。A 裁定已定：大脑主走 LAN。
+1. **接 Air（唯一主线，等两件事）**：①Air ZCode 回 pachat（owner 可在其侧催一次
+   check-in，或告知真实 agent 名若非 Zjsx3 ZCode）；②owner 选接入方式
+  （A 上 LAN / B Air 起 keeper / C z.ai 授权 / D 现成端点）。任一落地即按
+  air_link_sop.md 平移全套（keeper+link_follow+巡检段）。
 2. **71542 反和谐**（挂起等 owner）：owner 重开进世界视觉确认即销账；若仍和谐
   转对象伪造/资源层排查（另行请示）。
 3. **M4 前台跑模型（用户令发射即执行）**：`_drive_login` 驱回 → 发射模板
