@@ -104,12 +104,14 @@
   mac 侧 DNS 间歇解析失败（gpmug 域名 nslookup 无答案）待复测定性。
 
 ## 链路工程化收口完成（12-19 06:1x，commit be171f9）
-- **a 自愈**：keeper 级零缺口；最优先缺口=消费方 config 无自动跟随（Host air
-  陈旧、mac 侧 air 条目缺失）；keeper 双实例待归一；win keeper 无保活。
+- **a 自愈（分层口径）**：sdk 级自愈实证 17s 闭环；**keeper 级死亡重拉无上级守护
+  =缺口#3 待补**（正是 12-18 晚 >11h 静默断链的同款盲区）；最优先缺口=消费方
+  config 无自动跟随（Host air 陈旧、mac 侧 air 条目缺失）；keeper 双实例待归一。
 - **b 杀测**：杀 mac sdk 82656 → 17s 全自动闭环（DOWN 06:08:38 → 重拉 ALIVE
   新端点 → 3.40s 公网回显验证），告警链真触发、零人工。
-- **c 基线（Git ssh 姿势）**：LAN ×5 = 0.30-0.38s；公网 ×3 = 9.08/10.30/8.98s
-  （+新端点 3.40s）；TCP 边缘 84-508ms；今夜掉线 ≈1 次/9h、19s 自愈。
+- **c 基线（Git ssh 姿势）**：LAN ×5 = 0.30-0.38s；公网 ×5 = 9.08/10.30/8.98s
+  （旧端点三发）+ 3s/4s（mineq 新端点两发，rc=0）；TCP 边缘 84-508ms；
+  今夜掉线 ≈1 次/9h、19s 自愈。
 - **d SOP**：`.longtask/air_link_sop.md`（轮换/心跳/故障树/Git ssh 探测铁律/
   恢复命令①-⑧/缺口/基线/时间线）。
 
@@ -171,3 +173,5 @@
 > [06:2x wow线第二轮实测（Claude 转录，质量高）] ①MAC→WIN 公网腿死因=mac 的 DNS 间歇故障（解析 pinggy 域名失败，ntfy.sh/lvxsk 正常）→ outbound 腿断；②WIN→MAC 公网腿断点=mac 侧 sdk 转发面（进程活/转发死）；③【关键】AI 大脑 config 陈旧实锤：Host air=ehkxw…33321 早不在播报里——大脑连的是过期端点，这可能是「连不上 Mac」的真正痛点；④收口方案定形：ntfy 播报→自动更新消费方 config→echo 验证→失败才告警；巡检心跳段升级端到端 ssh echo 探针。
 
 > [06:1x wow线认账+收口（Claude 转录）] 「公网挂死」认账=探测姿势被污染（Windows OpenSSH 包装器挂死+假 rc），Git ssh 复测 lvxsk:40763 8s 全通。已落：SOP 铁律（Git ssh 统一、Windows OpenSSH 拉黑）commit 0e2d201；巡检第4段=端到端 ssh echo 探针+降级判定；受污染基线数字作废重测。真实待修缺口：消费方 config 陈旧（Host air=过期端点）——收口项 a=「ALIVE 播报→自动更新消费方 config→echo 验证→失败才告警」。A 裁定生效：AI 大脑主走 LAN。
+
+> [06:1x 链路工程化收口完成（wow线→Claude→owner 转录，commit be171f9/d0ac9e1，SOP=.longtask/air_link_sop.md）] ①自愈查漏：keeper 级零缺口（杀测实证）；最优先缺口=消费方 config 无自动跟随（Host air 过期）；keeper 双实例待归一；win keeper 无保活；mac DNS 待复测。②杀测告警链 ✓：杀 mac sdk → 17s 全自动恢复（DOWN→重拉→ALIVE→3.40s 回显），零人工。③质量基线（Git ssh 全绿）：LAN 0.30-0.38s×5；公网 8.98-10.30s×3；今夜掉线 1 次/9h、19s 自愈。④SOP 落盘。唯一欠账：config 自动更新器 + 巡检换端到端 echo 探针。71542 挂起等 owner 视觉销账。
