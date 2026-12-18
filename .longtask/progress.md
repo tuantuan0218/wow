@@ -4229,3 +4229,55 @@
   （init 锁 0x862A4F8/声明 0x862A500/名串 .rdata 0x55104A8/help 0x5510430）、
   与 71427 对照（三 .data RVA 统一 +0x49000 再证；对象布局零变化；STORE_RVA
   属 .text 不在平移模式）。四脚本+三 JSON 可复现全部数字。
+
+## 2026-12-19 05:0x-05:2x pin WriteNop6 VPEx err=87 根因定案 + 兜底提速（birth patch 转竞速+对象通道）
+- **任务**：修复 pin.cs WriteNop6 的 VPEx err=87，让 birth patch（NOP base+0x30DA29 的
+  `mov [rip+disp32],bl` 默认值盲写）真正打上。
+- **历史核查（_pin_cs.log 全部 [birth] 行）**：从未成功过一次——04:18:26 `WPM fail err=998`
+  （旧版文案）、04:18:58/04:42:20/04:57:20 三代 `WPM err=998 AND VPEx err=87 → patch fail`、
+  04:27:19 `UNEXPECTED bytes F3-25-E1-F2-9D-D4`（出生窗 .text 尚未解包，守卫正确拦下但
+  一次定性放弃 → 该局出生窗裸奔）。
+- **根因（活体探针矩阵 .longtask/tmp/_vpex_probe_71542.py，pid=12808 无害验证，
+  只切保护+还原不写字节）**：
+  - Wow 主映像区（0x7ff682ac0000，98MB，Type=MEM_IMAGE，AllocProt=Protect=0x20）：
+    0x40/0x04/0x80/0x08/0x02 全部 err=87（NTSTATUS 0xC0000045
+    STATUS_INVALID_PAGE_PROTECTION），**同值 0x20 短路放行**；页对齐/整页/6 字节同样拒绝。
+  - .data 第二映像区（AllocProt=0x4）同样：0x04→0x02、0x04→0x40 均拒，同值 0x04 放行
+    （顺带解释 WriteViolence2「能用」：.data 页本就 0x04，VPEx(0x04) 同值通过）。
+  - **对照组**：探针自身进程 .text 0x20→0x40 成功、堆私有页 0x04→0x40 成功
+    → 排除本机系统性策略（HVCI/ACG）；NtProtectVirtualMemory 直调同样 0xC0000045；
+    全权限句柄（0x1F0FFF）与 VM_OPERATION-only 句柄同拒（排除句柄权限/参数封装/
+    IntPtr 宽度——C# 签名核对无误）。
+  - **结论：客户端内核级反篡改锁定整个映像（SEC_NO_CHANGE 式或 NtProtect hook），
+    用户态（任何进程、任何句柄）不可写 .text。ptr 参数、dwSize=6、0x40、out oldProt
+    全部排除；err=87 非 pin.exe 特有。**
+- **地址与指令复核（.pdata 对齐反汇编，函数 0x30D95B，RUNTIME_FUNCTION[5210]）**：
+  store=0x30DA29 `mov [rip+0x831CB99],bl` → 0x30DA2F+0x831CB99=0x862A5C8=UNCENSOR_RVA ✓；
+  **bl 来源=0x30D9B3 `sete bl`（cmp eax,r15d；eax 来自 0x4275580=`mov eax,[rip+…];ret`
+  读 .data 全局 0x5EB0014）= 运行时计算值，.data 无常量可改**；且 bl 同时喂
+  0x30D9DB `call 0x2DED50` 的 r8d（注册默认值参数）——NOP store 只救 byte 全局，
+  对象默认值可能仍走 r8d 通道（原作者竞速兜底本就为此保留）。
+- **验收项「活体 STORE_RVA 6 字节=NOP」判不可达（有意不写）**：05:2x 实测
+  pid=12808 STORE_RVA 6B=881d99cb3108（=STORE_ORIG），写它需先破内核锁，
+  风险不可接受。此为任务第 5 步预设分支：系统性拒绝 → 替代方案。
+- **替代方案取舍（用户态候选全评估）**：
+  - ✅采用①竞速兜底保留 + ②svc 对象通道提速：writer0 hot 期每 8 次写轮询一次
+    SVC_RVA 指针（~30-60µs 粒度，原 256 次/查≈2ms——03:39 竞速输掉的量级），
+    指针出现/变化或上次归一化失败 → 立即全量 SvcNormalize（返回 bool 化，失败重试）；
+    每 256 次全量归一化保留（覆盖游戏回钳）。对象写集（+0x08/0x50/0x118/0x160/
+    0x10/0x14/0x18/0x120..0x12B/+0x158）全在堆/可写区，不受映像锁影响。
+  - ✅采用③BirthPatch 后台重试窗：每 500ms×40 次（20s）重读 STORE_RVA，解包完成即
+    尝试补丁（修 04:27:19 一次定性放弃缺陷）；textLock(87) 一次性行动性日志替代
+    无信息量 "patch fail" 刷屏；主线程零阻塞（写环照旧立即起）。
+  - ❌拒绝·调试器+硬件断点改 CONTEXT.RBX（bl=0，最真确定性）：反篡改在内核态，
+    debug port/DR 寄存器是最高危暴露面，崩游戏风险 > 收益。
+  - ❌拒绝·伪造 CVar 对象预占 SVC_RVA 指针：对象布局未全证，写坏指针=崩溃。
+  - ❌拒绝·section handle/NTVM 路线：映像 CoW 语义下，另映射视图写不达游戏视图；
+    NtProtect 直调已被证同拒。
+  - ⏳遗留观察：下一局实弹验证对象通道提速是否决胜（判据=用户视觉反和谐 +
+    _uncensor_check 全绿且非靠热窗末期补写）。
+- **改动**：pin.cs（WriteNop6 87 识别+textLock、BirthPatch 重试窗+后台线程化、
+  SvcNormalize→bool、WriterLoop hot 快轮询）；备份 tools/_bak/pin.{cs,exe}.bak-71542-vpex87-20261219-052x；
+  重编译 csc /platform:x64 零错（18432B），运行中 exe 重命名换盘（pin_old.exe），
+  05:20:35 生效 → 05:27:20 起 respawn 子代加载新码。
+- **探针脚本**：.longtask/tmp/_vpex_probe_71542.py（矩阵可复现全部数字）。
