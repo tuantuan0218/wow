@@ -18,9 +18,8 @@
 - **★销账失败（用户「还是没有生效」）**：pin 日志时间线——violence t+30s 被钳回再补写
   =用户 ~03:39:2x 已进世界，**当时仍在 60s hot 满速窗内**，byte 全速覆盖下画面仍定格
   和谐 → 「维护档竞速输掉」假说排除。03:41:17 用户退游戏（pin target exited，无残留）。
-- 主嫌疑：①71542 登录定格读**写集外新位置**（+0x158 坟包 71542 版）；②.data 这个
-  svc 是副本/弃子，真对象在堆上（解引用扫描只见 1 个≠全部）；③出生 759ms 竞速偶输
-  （重开即验）。诊断工具已备：tmp/_svc_dump_71542.py + tmp/_scan_svc_heap_71542.py。
+- 主嫌疑（销账失败期旧嫌疑，后被 05:0x xref 定性裁决，见下节）：出生 759ms 竞速
+  真根因。诊断工具：tmp/_svc_dump_71542.py + tmp/_scan_svc_heap_71542.py。
 - 欠账：pbread 锚槽/build_anchors.json 仍 71427（产线启用前重标）；exe 路径双视图
   D:\↔J:\（疑 junction，不影响 RVA）。
 - **★战斗线解锁（23:0x）**：fa-bridge-7 /reload 成功（会话 1 内注入，用户无感）——
@@ -43,13 +42,9 @@
   rdpwrap 全回滚（ServiceDll 原值、3389 关）、~338MB 释放；纯后台功能验证完成
   （位移+交替脱困+全链自愈）台账在案，重装可按 progress 21:3x-22:0x 复原。
   **M4 前台制（时段制）为现役方案。**
-- **skydive 调研定案（23:0x 回收落盘，`.longtask\skydive_recon_20261216.md`）**：
-  无现成 OpenSkydive 能后台驱动 WoW（自绘无 a11y 树+WM_* 不更新 async key state）；
-  借 Mars 版感知/校验架构——**本地帧哈希/OCR 校验器=省每步模型往返，
-  压 1.2-3.2s/步延迟的最大杠杆**；输入侧盯正主 openskydive/skydive（SendInput 路线未实现）。
-  存档 4 份 `_research\skydive_*.md`（已入库 b629b4f/1447682/1d19d29，verify 9/9 绿）。
-- 前情：反和谐 71427 全链销账（12-16 00:5x，archive）；fa_watch 对 24168 实测全通道正常
-  （err=ok/beat 跳动/pid 自动发现免疫变更）。
+- **skydive 定案（`.longtask\skydive_recon_20261216.md`）**：无现成 OpenSkydive 可后台驱动
+  WoW；借 Mars 架构——本地帧哈希/OCR 校验器=压 1.2-3.2s/步延迟的最大杠杆；存档
+  `_research\skydive_*.md` ×4。前情：反和谐 71427 全链销账（archive）；fa_watch 实测全通道正常。
 
 ## 当前阻塞点（00:0x 刷新：B2 已清空）
 1. **M4 直接跑模型**（用户说跑就跑）：驱回世界（_drive_login）→ 发射模板发射。
@@ -96,28 +91,14 @@
 ## 优先级重排（12-19 06:0x，owner 明令）
 - **唯一主线 = WIN↔MAC(Air) SSH 链路工程**（AI 大脑生命线）；71542 反和谐降级挂起
   （杠杆已全部落盘，等 owner 有空做视觉销账，不再投入新人力）。
-- **链路实弹发现（06:0x，owner 复核后更正）**：①LAN 路径 192.168.1.3 健康
-  （`Host mac` 走 LAN）；②公网 pinggy 路径**健康**——之前报「挂死」是探测姿势
-  被污染：Windows OpenSSH 包装器（GetConsoleMode 噪音/挂死/假 rc）不可用，改用
-  `D:\Git\usr\bin\ssh.exe -T -o BatchMode=yes '</dev/null'` 后 lvxsk:40763 实测
-  8s 全通（owner 独立复核同结论，06:02/06:07）。**SOP 铁律：本机一切 ssh 探测
-  统一走 Git ssh，Windows OpenSSH 拉黑**；旧端口 36919/43825 是 pinggy 整点换址
-  正常关闭，非故障。③保留进巡检第 4 段：端到端 ssh echo 探针 +「边缘通但 SSH
-  无响应」降级判定。④仍真实的缺口：消费方 config 陈旧（`Host air`=ehkxw…33321
-  早不在播报里）→ 收口项 a 本体=ALIVE 播报自动更新消费方+echo 验证；
-  mac 侧 DNS 间歇解析失败（gpmug 域名 nslookup 无答案）待复测定性。
-
-## 链路工程化收口完成（12-19 06:1x，commit be171f9）
-- **a 自愈（分层口径）**：sdk 级自愈实证 17s 闭环；**keeper 级死亡重拉无上级守护
-  =缺口#3 待补**（正是 12-18 晚 >11h 静默断链的同款盲区）；最优先缺口=消费方
-  config 无自动跟随（Host air 陈旧、mac 侧 air 条目缺失）；keeper 双实例待归一。
-- **b 杀测**：杀 mac sdk 82656 → 17s 全自动闭环（DOWN 06:08:38 → 重拉 ALIVE
-  新端点 → 3.40s 公网回显验证），告警链真触发、零人工。
-- **c 基线（Git ssh 姿势）**：LAN ×5 = 0.30-0.38s；公网 ×5 = 9.08/10.30/8.98s
-  （旧端点三发）+ 3s/4s（mineq 新端点两发，rc=0）；TCP 边缘 84-508ms；
-  今夜掉线 ≈1 次/9h、19s 自愈。
-- **d SOP**：`.longtask/air_link_sop.md`（轮换/心跳/故障树/Git ssh 探测铁律/
-  恢复命令①-⑧/缺口/基线/时间线）。
+- **链路实弹定案（06:0x-06:3x，详见 progress + air_link_sop.md）**：LAN 健康；
+  公网健康（此前「挂死」=Windows OpenSSH 包装器污染，探测统一 Git ssh，已立铁律
+  commit 0e2d201）。杀测：mac sdk →17s 全自动闭环零人工；基线 LAN 0.30-0.38s×5 /
+  公网 3-10s×5 全绿；掉线 ≈1 次/9h、19s 自愈。SOP=`.longtask/air_link_sop.md`。
+- **缺口排序（06:3x 定案）**：①keeper 级守护（keeper 死亡无上级守护=12-18 晚
+  >11h 静默同款盲区）②消费方 config 自动跟随（`Host air` 陈旧实锤，收口项 a 本体
+  =ALIVE 播报→自动更新→echo 验证→失败才告警；tools/link_follow.py 已产出待接线）；
+  keeper 双实例归一、mac DNS 间歇故障待复测。
 
 ## 下一条具体行动
 1. **缺口①落地（链路收口唯一欠账）**：消费方 config 自动更新器（ntfy ALIVE 播报
@@ -164,20 +145,3 @@
   action_input_grace_ms + PBPOS 组合，别单看一次读数。
 - 每步 commit（含失败记录）；不信交接文字，用 verify 实测复核。
 
-> [05:1x 中途战报（wow线→owner，Claude 转录）] 根因已钉死：71542 出生 ~759ms 有一条盲写和谐默认值的指令（STORE_RVA=0x30DA29），跨进程写环在收紧后的竞速窗必输。确定性修复（NOP 掉该指令）已实现、修复代理在跑；落地判据=STORE_RVA 六字节直读为 NOP + 下次接力无 patch fail。**修复落地前请勿重开客户端验证**（大概率再吃一次和谐且会被误判没修好）；落地后 wow线会说「可以了」。
-
-> [05:3x 修复收口（wow线→owner，Claude 转录）] NOP 方案判死（内核级反篡改锁，主映像保护变更一律 0xC0000045）；已落地替代杠杆=出生补丁后台重试窗 500ms×40 + svc 写提速 2ms→30-60µs，05:27 接力活体验证通过。**现在可以重开客户端做视觉验证**（重开进世界即可，pin 自动挂）。看两点：模型/材质无和谐、血液红色。通过=销账；仍和谐→转对象伪造或资源层排查（另行请示）。
-
-> [05:4x Claude 代巡检实录（wow线执行令超时未回报，主控直测）] **Mac 在线实锤**：①局域网 `ssh mac` 回显 LAN_TO_MAC_OK（05:42:18 CST）；②公网隧道最新端点 wfwfh…:36919 连测 4/4 次全通（MAC_TUNNEL_OK/t1/t2/t3），端点为 04:54:42 播报、距今 48min（<90min 阈值，健康）；③WIN 侧 keeper 04:56 换址正常。链路双路（LAN+公网）全通。wow线工程化四项（自愈查漏/心跳实弹/延迟基线/SOP）仍未交，追问已发 msg_212a67929648。
-
-> [05:5x Claude 代验补录（wow线回报仍缺，主控续查）] wow线工程化在推进中（tmp 探针产物为证：_probe_eps.ps1 端点 TCP 探测脚本、_link_probe_0536/_link_probe2_0543 探测记录），但两个问题：①RTT 计算脚本有 bug（rtt 出负数/天文数字，rc=124 超时，用了错误的日期基准）；②回报纪律仍缺——产物落盘但不回信。主控代测结论维持：Mac 双路在线（LAN OK + 公网隧道 4/4 通），TCP 端点两枚均可达性待 wow线用正确脚本复核。 wow线须补：RTT 基线（修正脚本）+ 心跳实弹验证 + SOP 落盘 + 回报。
-
-> [06:0x 主控复核（Claude，wow线报告的「公网挂死」部分不成立）] 用 wow线自己修好的姿势（Git ssh -T + stdin 重定向）复测：05:54 端点 lvxsk…:40763 两次全通（CLAUDE_RETEST / RETEST3+date 06:02:03）；04:54 旧端点 36919 与 04:56 WIN 端点 43825 Connection refused = pinggy 整点换址后旧端口关闭，属正常轮换非故障。wow线此前测挂的原因待其自查（疑：用了会悬挂的 Windows OpenSSH 或 TCP-only 探测）。结论维持：**Mac 双路在线，LAN+公网都通**。wow线的 B 项（巡检加「边缘通但 SSH 无响应」判定）仍有价值，A/B 都做。
-
-> [06:2x wow线第二轮实测（Claude 转录，质量高）] ①MAC→WIN 公网腿死因=mac 的 DNS 间歇故障（解析 pinggy 域名失败，ntfy.sh/lvxsk 正常）→ outbound 腿断；②WIN→MAC 公网腿断点=mac 侧 sdk 转发面（进程活/转发死）；③【关键】AI 大脑 config 陈旧实锤：Host air=ehkxw…33321 早不在播报里——大脑连的是过期端点，这可能是「连不上 Mac」的真正痛点；④收口方案定形：ntfy 播报→自动更新消费方 config→echo 验证→失败才告警；巡检心跳段升级端到端 ssh echo 探针。
-
-> [06:1x wow线认账+收口（Claude 转录）] 「公网挂死」认账=探测姿势被污染（Windows OpenSSH 包装器挂死+假 rc），Git ssh 复测 lvxsk:40763 8s 全通。已落：SOP 铁律（Git ssh 统一、Windows OpenSSH 拉黑）commit 0e2d201；巡检第4段=端到端 ssh echo 探针+降级判定；受污染基线数字作废重测。真实待修缺口：消费方 config 陈旧（Host air=过期端点）——收口项 a=「ALIVE 播报→自动更新消费方 config→echo 验证→失败才告警」。A 裁定生效：AI 大脑主走 LAN。
-
-> [06:1x 链路工程化收口完成（wow线→Claude→owner 转录，commit be171f9/d0ac9e1，SOP=.longtask/air_link_sop.md）] ①自愈查漏：keeper 级零缺口（杀测实证）；最优先缺口=消费方 config 无自动跟随（Host air 过期）；keeper 双实例待归一；win keeper 无保活；mac DNS 待复测。②杀测告警链 ✓：杀 mac sdk → 17s 全自动恢复（DOWN→重拉→ALIVE→3.40s 回显），零人工。③质量基线（Git ssh 全绿）：LAN 0.30-0.38s×5；公网 8.98-10.30s×3；今夜掉线 1 次/9h、19s 自愈。④SOP 落盘。唯一欠账：config 自动更新器 + 巡检换端到端 echo 探针。71542 挂起等 owner 视觉销账。
-
-> [06:3x wow线自纠（Claude 转录）] 「自愈零缺口」措辞作废：实证的只是 sdk 级自愈；**keeper 本身死亡无上级守护=缺口#1 待补**（正是 12-18 晚 >11h 静默断链同款盲区）。缺口排序：①keeper 级守护（launchd 保活/上级 watchdog）②消费方 config 自动更新器。公网基线补齐 ×5 全绿（含新端点 3s/4s）。落地即报。

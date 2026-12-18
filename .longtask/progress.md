@@ -4384,3 +4384,22 @@
   API base=https://www.guguah.com（/api/contributions/* 上传族）。
 - **遗留（需人工/后续）**：①登录红线（界面「登录」按钮，等 owner）；②GUGU 插件 0.3.31.3
   →0.3.83 升级未做（服务器 flaky，同步器界面有代装按钮）；③portable 无快捷方式（可后补）。
+
+## 2026-12-19 06:5x-07:1x ★链路收口最后三件 + SOP 终版（c DNS / b 消费方跟随 / 巡检集成 / WIN keeper 杀测）
+- **c DNS 定性=非间歇故障**：Pro 侧 nslookup ×3 全通 + Resolve-DnsName 705ms；mac 侧
+  当前播报域名 ×3 全通 0.13-0.32s，过期域名（gpmug/wfwfh/lvxsk）全 NXDOMAIN。
+  昨夜「单次失败」= 拿已轮换端点测（pinggy 换址撤销 DNS 记录=正常），mac DNS 健康。
+- **b 消费方跟随落地**：tools/link_follow.py（Pro, airpub, I:\Python314）+ Pro 侧同步
+  tools/link_follow_mac.py（mac→win 方向，scp 到 mac ~/tools/ 实弹跑通；mac python3.9
+  urllib 对 ntfy SSLEOF → 改 curl 姿势）。证据：dry-run 贴块→真跑落块→airpub 别名
+  echo 3.65s OK→rollback 验证→恢复终态。受管块 # BEGIN/END MANAGED + config.bak-linkfollow。
+- **巡检集成**：automation b96338e5 第 4 段追加 f 项链路收口三动作（①跑 link_follow.py
+  ②WIN keeper 未运行则 Start-Process 拉起 ③端到端 echo 探针+孤儿模式降级），edit
+  落库 + show --json 复核通过（LEN 1763，f 段尾部全文在）。
+- **WIN keeper 杀测（结论：死=慢性断链，必须巡检兜底）**：06:55:10 杀 keeper 40380
+  → sdk 28416 存活、端点仍响应、10min 无人拉起 → ~07:03 pinggy 轮换（sdk 收新 URL
+  letbk:38689 但零播报，旧域名 gsygt DNS 撤销，mac 侧跟随失败）→ 07:05:22 手动拉起
+  keeper 37708 → ALIVE wwbeq:40475 → mac 侧 link_follow_mac 实弹 winpub 更新+echo ok
+  +端到端 MAC2WIN_E2E_OK 全绿。**无 launchd 等价保活，兜底已进巡检 f② 与 SOP。**
+- **SOP 终版**：.longtask/air_link_sop.md 重写为常驻值守口径（全绿判据四条/告警条件/
+  拓扑说明「今夜全链路=Pro，Air 待 owner 选道」/铁律/杀测双记录/DNS 定性）。
