@@ -4187,3 +4187,45 @@
 - advisor 补课（03:45）：verify 9/9 绿复跑 PASS；惯例核查——pin.exe 系仓内惯例二进制
   （9772b1f/fc70eb1 先例）、endpoint txt 例行轮换入库有先例（e3490c4），均无需回滚；
   mac_connect.ps1 BOM 系外部编辑器噪音，已剥离入库。
+
+## 2026-12-19 03:5x-04:0x 71542 取证推进（只读双扫完成）+ 弹窗风暴止血（wow线零新 bash）
+- 活局核查：Wow pid=37580（71542，03:39:34 起）存活；win_tunnel pid=28416 存活；
+  pin **未挂上现局**（_pin_cs.log 03:41:17 target exited 后无新 pin）→ dump 实测
+  archive byte=01（和谐）/ violence=1（绿血）= 画面和谐直接原因就是写环缺席。
+- 堆全扫（_scan_svc_heap_71542.py pid=37580，5.29GB/6s）：布局合格 overrideArchive
+  对象**仅 1 个** = .data 槽 0x1fbeecb3ee0 → **主嫌疑②（真对象在堆）排除**。
+- 新线索（主嫌疑①落点）：svc 对象 +0x118 与 +0x160 两字符串槽均 str='1'（和谐值
+  字符串），pin 写集只覆盖 UNCENSOR_RVA byte + violence RVA → 渲染层若读字符串槽
+  则 byte 写绿无效。方向：写集扩到字符串槽 '1'→'0'（需先证实再改）。
+- 待办（均挂起等批量放行，不再单条弹窗）：①python tools/_attach_pin.py 37580 补挂
+  写环 → 用户视觉确认；②若仍和谐 → 改写集重编译。
+- 注：本节由 file 工具落盘（止血期零 bash），commit 待权限恢复后补。
+- 环境欠账（自查）：取证期间两个临时脚本（chk.ps1/wowver.ps1）经 Git Bash /tmp 落到了
+  C:\Users\Administrator\AppData\Local\Temp（违「不写 C 盘」约束，属 OS temp 非项目产物）；
+  待 bash 批量放行窗口删除，后续临时脚本一律放 D:\tdsh\wow\.longtask\tmp\。
+
+## 2026-12-19 04:4x-05:1x 71542 离线 xref 静态验证 + 新偏移表（+0x1B0 裁决=不扩写集）
+- **方法论修正（前任脚本 0 命中根因钉死）**：磁盘 Wow.exe(71542) 的 .text 是
+  加密/压缩态（17,491 页全高熵 min6.04/mean7.95、入口反汇编垃圾、Import size 损坏
+  0x87CF231B）→ 对盘扫 disp32 无意义。改从活体 pid=12808（04:27 局，pin 已挂）
+  RPM dump 解密映像 145.2MB（tmp/wow71542_mem_image.bin，RVA==偏移）后全部离线静态分析。
+- **xref 精确命中（.pdata 驱动 12,875,058 条指令全量，capstone 5.0.7，无跨指令误报）**：
+  三 RVA 共 11 条引用全部落网——svc 3 条（读 0x30D080/0x30D0E4 + init 清零 0x30D9D4）、
+  uncensor byte 3 条（读 0x30D08C/0x30D0F9 + 默认值写 0x30DA29==pin STORE_RVA ✓）、
+  violence 5 条（表索引读 0x287CC4E / cmp 读 0x4189FBC / setter 写 0x41B1103、0x41B1149
+  含区域钳制：locale∈{1,4}→上限1，与 CNWoW_Patcher 语义一致）。唯一定点获静态证明。
+- **读者链解码**：FUNC A(0x30CFCB) 惰性同步——byte 全局为权威源，每次运行经
+  0x30dac0→0x426DEA0(SetValueFromString) 推入对象；有效值优先读对象 +0x14 int 镜像
+  （0x30D0F0 setne），byte 全局仅作对象为空 fallback。这解释了 pin 写 byte 后游戏
+  自身会把对象镜像（0x08/0x50/0x118/0x120/0x160）同步成 '0'。
+- **★+0x1B0/+0x1B8 裁决：pin 写集不需要扩**。三证据：①三 RVA 全部 11 条引用的
+  函数+传递闭包（→0x426AB90/0x426C050/0x426EF50/间接回调）对该对象的字段访问
+  完整枚举，无任何 +0x1B0/+0x1B8 访问；②全 .text disp 扫描（8,350 条
+  {0x120,0x158,0x160,0x1B0,0x1B8} 命中）中 CVar 系统邻域 0x1B0/0x1B8 零命中
+  （其余全是无关类）；③活体两态（03:43 和谐 / 04:12+现局 反和谐）+0x1B0/+0x1B8
+  恒 1,1=非状态载体。
+- **71542 新偏移表落盘 tmp/offset_table_71542_xref.md**：PE 节映射、11 条 xref
+  命中清单（含反汇编行）、svc 对象字段表（偏移/读写/语义/证据指令）、.data 集群
+  （init 锁 0x862A4F8/声明 0x862A500/名串 .rdata 0x55104A8/help 0x5510430）、
+  与 71427 对照（三 .data RVA 统一 +0x49000 再证；对象布局零变化；STORE_RVA
+  属 .text 不在平移模式）。四脚本+三 JSON 可复现全部数字。
