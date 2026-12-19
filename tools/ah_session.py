@@ -19,12 +19,16 @@
      （send_cmd.py / press_macro.py 均实测宏/命令从未真正生效），默认改走
      --open-mode hw：tools/ah_interact.py 的 keybd_event 硬件事件（系统输入
      队列，含 MapVirtualKeyW 扫描码，前台校验绝不抢焦点，单次不重试）。
-     --open-mode post 保留原 PostMessage 配方仅作回退/对照。macros-cache.txt
-     现状：无 /focus+InteractUnit 宏、动作条键位 R/G/F/V/T/ALT-Q/ALT-E/` 已被
-     占用 → 需新增宏（改宏要 /reload，先侦察后由用户定，本脚本键位/宏名可配）。
+     --open-mode post 保留原 PostMessage 配方仅作回退/对照。
+     ★ T3 实弹侦察（2026-12-20，双实证）：宏键断点①已解除——AHInteract 走
+     Bindings.xml 绑定键方案（非动作条宏，宏非必需）：auto_bind() 登录时自动挑
+     空闲键绑定 AHI_INTERACT，实测绑定 SHIFT-F8（bindings-cache.wtf
+     `bind SHIFT-F8 AHI_INTERACT` + SavedVariables/AHInteract.lua
+     `boundKey="SHIFT-F8"` 双证）。F8 本身空闲未绑任何动作。开窗键=--key
+     默认 SHIFT-F8，实际以 recon_ah_binding() 只读侦察为准。
 
 用法：
-    python tools/ah_session.py --once [--key F] [--open-mode hw|post]
+    python tools/ah_session.py --once [--key SHIFT-F8] [--open-mode hw|post]
                             [--timeout 300] [--skip-zone-check]
     python tools/ah_session.py --dry-run   # 零游戏依赖：逐步打印将做什么/依赖是否满足
 日志：.longtask/tmp/ah_session_YYYYmmdd-HHMMSS.log（--dry-run 不落日志）
@@ -48,7 +52,12 @@ sys.path.insert(0, str(REPO))
 LOGDIR = REPO / ".longtask" / "tmp"
 DEFAULT_TIMEOUT = 300          # 硬顶秒数
 READY_GRACE = 20               # 开窗后等扫描就绪的宽限（活体判据缺失时）
-STEP_QUIET_LIMIT = 90          # 定时模式：这么久无任何进展就收窗
+# STEP_QUIET_LIMIT=90 推演（T3，2026-12-20）：设计意图「90s 无 steps 增量就收窗」，
+# 但定时模式下无任何进展信号可观测（SV 只在 /rl/登出写；WoWChatLog 11-20 后停写
+# 且无 AHI 标记，CVAR 态不可靠）→ 当前定时分支实际=宽限 20s + 固定睡满硬顶 300s。
+# 该参数保留给活体模式（71542 重标后接 steps 增量）使用，勿在定时分支假引用。
+# 300s 硬顶合理性：单次会话超顶即 ESC 收窗+归档，失败可整会话重跑，无粘状态。
+STEP_QUIET_LIMIT = 90          # 活体模式预留：这么久无 steps 增量就收窗（定时模式不用）
 
 _WOW_CLASSES = ("GxWindowClass", "waApplication Window", "GxWindowClassD3d")
 _STORMWIND_MARKERS = ("暴风城", "Stormwind")   # 窗口标题不含地名，占位：活体/落盘判据待重标后接入
@@ -59,6 +68,12 @@ user32.PostMessageW.restype = ctypes.c_int
 user32.MapVirtualKeyW.argtypes = [wt.UINT, wt.UINT]
 user32.MapVirtualKeyW.restype = wt.UINT
 user32.GetForegroundWindow.restype = wt.HWND
+
+# ══ T3 侦察真值（2026-12-20 只读实测，只读不改）══════════════════════════
+# AHI_INTERACT 实际绑定键 = SHIFT-F8（bindings-cache.wtf + AHInteract.lua SV 双证）。
+# 插件 auto_bind() 会自动挑空闲键——若用户/插件日后换键，以
+# recon_ah_binding() 只读侦察结果为准，它优先于本常量。
+DEFAULT_OPEN_KEY = "SHIFT-F8"
 
 _WM_KEYDOWN, _WM_KEYUP = 0x0100, 0x0101
 _VK = {ch: ord(ch) for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"}
@@ -130,8 +145,80 @@ def _dep(name: str) -> tuple[bool, str]:
         return False, f"{type(e).__name__}: {e}"
 
 
-def dry_run(key: str = "F") -> int:
-    """零游戏依赖：逐步打印本次 --once 将做什么 + 依赖是否满足。全过 rc=0。"""
+# ══ T3 开窗前置检查单（只读侦察，绝不写 WTF）════════════════════════════
+# 三证齐全 = 开窗链路 100% 准备度：
+#   证A AHI_INTERACT 绑定键（bindings-cache.wtf）→ 决定投哪个键
+#   证B 插件自记 boundKey（SavedVariables/AHInteract.lua）→ 与证A 互验
+#   证C 目标键可解析（ah_interact.parse_key）→ hw 通道可投递
+# 备选通道：NUMPADDECIMAL=原生 INTERACTTARGET（bindings-cache 实证已绑）。
+_AHI_ACCOUNT_DIR = "WTF/Account/155878451#2"
+
+
+def _parse_bindings_cache(text: str) -> dict[str, str]:
+    """bindings-cache.wtf → {键: 动作}（'bind SHIFT-F8 AHI_INTERACT' 行；
+    NONE 动作跳过=键已解绑空闲）。容错：空行/缺字段行忽略。"""
+    out: dict[str, str] = {}
+    for line in text.splitlines():
+        parts = line.strip().split()
+        if len(parts) >= 3 and parts[0].lower() == "bind" and parts[2].upper() != "NONE":
+            out[parts[1].upper()] = parts[2]
+    return out
+
+
+def _parse_sv_boundkey(text: str) -> str | None:
+    """AHInteract.lua SV → boundKey 字符串（找 boundKey = "X" 行）。"""
+    import re as _re
+    m = _re.search(r'boundKey"\]\s*=\s*"([^"]+)"', text)
+    return m.group(1) if m else None
+
+
+def recon_ah_binding(game_dir: Path | None = None,
+                     account_dir: Path | None = None) -> dict:
+    """开窗前置检查单：只读侦察 AHI_INTERACT 绑定真值。绝不抛、绝不写盘。
+    account_dir 可注入（selftest 合成数据用）；默认=真游戏目录+账号 155878451#2。
+    → {'bind_key': 'SHIFT-F8'|None, 'sv_key': ...|None, 'consistent': bool,
+       'key_parseable': bool, 'parse_why': str, 'occupied_by': {...同键冲突...},
+       'fallback_interacttarget': bool, 'sources': [存在的证据文件名]}"""
+    if account_dir is not None:
+        acc = account_dir
+    else:
+        import ahd_reader  # 纯路径常量，只读
+        acc = (game_dir or ahd_reader.GAME) / _AHI_ACCOUNT_DIR
+    r: dict = {"bind_key": None, "sv_key": None, "consistent": False,
+               "key_parseable": False, "parse_why": "", "occupied_by": {},
+               "fallback_interacttarget": False, "sources": []}
+    # 证A：账号级 bindings-cache.wtf（角色级无 bindings 文件，实测确认）
+    bc = acc / "bindings-cache.wtf"
+    if bc.exists():
+        r["sources"].append("bindings-cache.wtf")
+        table = _parse_bindings_cache(bc.read_text(encoding="utf-8", errors="replace"))
+        for k, a in table.items():
+            if a == "AHI_INTERACT":
+                r["bind_key"] = k
+            elif k == "F8":           # 默认值 F8 若被占要如实报
+                r["occupied_by"]["F8"] = a
+        r["fallback_interacttarget"] = table.get("NUMPADDECIMAL") == "INTERACTTARGET"
+    # 证B：插件自记 boundKey（SV 只在 /rl 或登出写，可能滞后于证A——冲突以证A为准）
+    sv = acc / "SavedVariables" / "AHInteract.lua"
+    if sv.exists():
+        r["sources"].append("SavedVariables/AHInteract.lua")
+        r["sv_key"] = _parse_sv_boundkey(sv.read_text(encoding="utf-8", errors="replace"))
+    r["consistent"] = (r["bind_key"] is not None and r["bind_key"] == r["sv_key"])
+    # 证C：键可被 hw 通道解析（parse_key 支持 SHIFT-/CTRL-/ALT- 前缀组合键）
+    k = r["bind_key"]
+    if k:
+        try:
+            import ah_interact
+            ah_interact.parse_key(k)
+            r["key_parseable"] = True
+        except Exception as e:  # noqa: BLE001
+            r["parse_why"] = f"{type(e).__name__}: {e}"
+    return r
+
+
+def dry_run(key: str | None = None) -> int:
+    """零游戏依赖：逐步打印本次 --once 将做什么 + 依赖是否满足。全过 rc=0。
+    key=None（默认）→ 以 recon_ah_binding() 侦察真值为准（实测 SHIFT-F8）。"""
     import ahd_reader  # 仅为拿 GAME 路径常量（纯读，不碰进程）
 
     checks: list[tuple[str, bool, str]] = []
@@ -147,17 +234,22 @@ def dry_run(key: str = "F") -> int:
                    "Wow 在前台" if hwnd and fg == hwnd else
                    "Wow 不在前台（真跑时此处安全退出）", "warn"))
 
-    # 2 开窗：宏位侦察（只读 macros-cache，不改宏——改宏要 /reload，归用户裁决）
-    macros = ahd_reader.GAME / "WTF/Account/155878451#2/macros-cache.txt"
-    ah_macro = False
-    if macros.exists():
-        body = macros.read_text(encoding="utf-8", errors="replace")
-        ah_macro = "InteractUnit" in body or "拍卖" in body
-        checks.append(("开窗① 动作条宏（/focus+InteractUnit）是否已部署（只读侦察）",
-                       ah_macro, "已部署" if ah_macro else
-                       "未部署——真跑会投键但无效果，需用户新增宏+/reload 后才可实弹", "warn"))
+    # 2 开窗：绑定键只读侦察（T3 实弹侦察：AHInteract=绑定键方案，宏非必需）
+    rec = recon_ah_binding()
+    if key is None:
+        key = rec["bind_key"] or DEFAULT_OPEN_KEY
+    if rec["bind_key"]:
+        mutual = ("，双证一致" if rec["consistent"]
+                  else f"，⚠ SV boundKey={rec['sv_key']} 与绑定文件不一致（SV 可能滞后，以绑定文件为准）")
+        checks.append(("开窗① AHI_INTERACT 绑定键侦察（bindings-cache 实测）",
+                       True, f"绑定键={rec['bind_key']}{mutual}", "warn"))
     else:
-        checks.append(("开窗① 动作条宏侦察", False, f"找不到 {macros}", "fail"))
+        checks.append(("开窗① AHI_INTERACT 绑定键侦察", False,
+                       "bindings-cache.wtf 无 AHI_INTERACT 条目——游戏侧未绑过键，"
+                       "需登录一次让插件 auto_bind() 自动绑，或手动 /click 面板绑", "fail"))
+    if rec["fallback_interacttarget"]:
+        checks.append(("开窗①b 备选通道 NUMPADDECIMAL=INTERACTTARGET（原生与目标互动）",
+                       True, "已绑定——主键失效时的回退投递目标", "warn"))
     key_ok, key_why = False, "键名不可解析"
     try:
         import ah_interact
@@ -261,7 +353,7 @@ def open_ah(hwnd: int, key: str, log: Log, mode: str = "hw") -> bool:
         if not ah_interact.foreground_is_wow(hwnd):
             log("FAIL 开窗：Wow 不在前台（纪律：绝不抢焦点）——安全退出")
             return False
-        log(f"开窗：keybd_event 键 {key!r}（vk=0x{vk:02X}，动作条宏=开AH/InteractUnit，"
+        log(f"开窗：keybd_event 键 {key!r}（vk=0x{vk:02X}，AHI_INTERACT 绑定键，"
             "单次不重试；PostMessage 已实证不可靠故弃用）")
         ok = ah_interact.send_key(mods, vk)
         log("OK 开窗：键已发送" if ok else "FAIL 开窗：keybd_event 发送失败")
@@ -291,9 +383,10 @@ def wait_and_monitor(hwnd: int, pid: int, timeout: int, log: Log) -> str:
             time.sleep(5)
         log(f"TIMEOUT 硬顶 {timeout}s 到，收窗")
         return "timeout"
-    # 定时模式：就绪宽限 + 静默上限
+    # 定时模式：就绪宽限 + 固定睡满硬顶（无进展信号可观测，静默上限无意义——
+    # 见文件头 STEP_QUIET_LIMIT 推演；宁可多守望，也不瞎收窗）
     log(f"WARN 活体读不可用（71542 锚槽未重标）→ 定时模式：宽限 {READY_GRACE}s + "
-        f"静默上限 {STEP_QUIET_LIMIT}s + 硬顶 {timeout}s")
+        f"硬顶 {timeout}s（静默上限活体模式预留，定时模式无信号可判）")
     time.sleep(READY_GRACE)
     log("OK 定时窗开完（插件 BUY 状态机自决；本侧只等）")
     while time.time() - t0 < timeout:
@@ -331,7 +424,9 @@ def run_archive(log: Log) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true")
-    ap.add_argument("--key", default="F8", help="开 AH 键（AHInteract 绑定键 AHI_INTERACT；默认取插件首选 F8，实际以 /ahi hint 为准）")
+    ap.add_argument("--key", default=None,
+                    help="开 AH 键（AHI_INTERACT 绑定键，实测 SHIFT-F8；"
+                         "默认取 recon_ah_binding() 侦察真值，回退 %s）" % DEFAULT_OPEN_KEY)
     ap.add_argument("--open-mode", choices=("hw", "post"), default="hw",
                     help="开窗投键通道：hw=keybd_event 硬件事件（默认，"
                          "PostMessage 已实证不可靠）；post=PostMessage 回退")
@@ -344,6 +439,8 @@ def main(argv=None) -> int:
     if not args.once:
         print("需要 --once（本脚本只做单次会话编排）")
         return 2
+    if args.key is None:
+        args.key = recon_ah_binding()["bind_key"] or DEFAULT_OPEN_KEY
 
     pre = preflight(args.skip_zone_check)
     if pre is None:
