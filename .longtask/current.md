@@ -1,8 +1,8 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）+ Route A 大模型玩魔兽
 
-> 快照式 current.md（v13.1，2026-12-19 21:4x：**唯一主线=接 Air**——「瞬醒」实锤
-> 为 ping 假象已定案，WoL 已撤，机器侧无解；守望 24h 在守真上线，唯一解锁=
-> owner 三选一 A/B/C。71542 反和谐挂起等 owner 视觉销账。历史见 archive/progress.md。
+> 快照式 current.md（v13.2，2026-12-19 23:4x：**接艾尔线已验收通过**（issue #5
+> 待 owner 关卡），23:4x WIN 侧复核=链路活+keeper 轮换准时。71542 反和谐挂起等
+> owner 视觉销账。历史见 archive/progress.md。
 
 ## 最终目标
 ① WoW 产线稳定自动循环（CD 真值→PBRotate→dot_autopress→keeper，用户零空按）；
@@ -61,7 +61,10 @@
 ## 已结案（勿再投入）：网关 400；venv 拦截（Low IL 实锤）；M5-B2/FreeRDP；
    OpenSkydive 选型；黑帧守卫+VDD 兜底；71542 四假说（出生竞速定案）。
 
-## 接 Air 链路（唯一主线，SOP=.longtask/air_link_sop.md）
+## 接艾尔链路（已验收，SOP=.longtask/air_link_sop.md）
+- **★23:4x WIN 侧复核通过**：经 ntfy 最新 ALIVE 端点（qhvme-...:37213）Git ssh
+  直入艾尔成功；keeper 三件套在守（34266/34274），tunnel.log 四次 ALIVE 轮换准时
+  （21:27→23:33）。issue #5 已留复核评论，待 owner 关卡。
 - **链路实弹全绿**：LAN 0.30-0.38s×5 / 公网 3-10s×5；掉线 ≈1 次/9h、19s 自愈。
 - **WIN↔Pro 双路全通**：LAN ssh administrator@192.168.1.2 免密 + 公网备胎（认 ntfy
   wowmac-t2s-9k3f）+ SMTP。wow线=视频群 Lead（_zFN4JBnnx4kmbVe），DM

@@ -4526,3 +4526,13 @@
   前台=Microsoft Edge Dev。群内验收回报已发。
 - 现役连接姿势：Git ssh -p <最新端口> zhaozicheng@<最新 host>（端点从 ntfy
   wowmac-t2s-9k3f ALIVE 取，keeper ~60min 轮换自动播报）。
+
+## 2026-12-19 23:4x 复核轮（owner 令「看卡片到哪步，继续往前推」）
+- 卡片核对：issue #5 已于 23:2x 验收通过（反向隧道 ssh 进艾尔 + 远程开抖音），
+  状态=「待 owner 确认关闭」。
+- **艾尔链路实弹复核通过**：ntfy 拉 1h 内最新 ALIVE=qhvme-...:37213（23:32:58），
+  Git ssh 直入成功（hostname=zhaozichengdeMacBook-Pro.local）；keeper 34266/34274
+  在守，tunnel.log 四次 ALIVE（21:27→23:33，~60min 轮换准时），launchd 日志空=健康。
+- issue #5 留复核评论（7869855881）；current.md 升 v13.2（接艾尔线转已验收）。
+- 遗留在守项核实：air_watch_loop 仍在跑但持续 PING_FAIL（对象=旧 Air/.13，
+  保存判据无碍，等 owner 裁是否停）；Wow.exe 未开（维护期，fa_watch 重挂待游戏）。
