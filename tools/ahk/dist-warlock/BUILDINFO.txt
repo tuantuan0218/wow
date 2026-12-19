@@ -1,0 +1,11 @@
+﻿WarlockColorLoop build info
+===========================
+Date      : 2026-12-20 (build 3, ColorNear hex-nibble fix included)
+Source    : ahk/upstream/术士色块循环_骨架.ahk (v0.2, GBK/ANSI)
+Icon      : ahk/assets/WarlockColorLoop.ico
+Compiler  : Ahk2Exe 1.1.37.02, base AutoHotkey 1.1.37.02
+Command   : Ahk2Exe /in <source> /out WarlockColorLoop.exe /icon <ico> /base <base>
+SHA256    : 31739BCB8BD4B3ED6F0ED9230DA812A73188F889FB9BFC34E42E93F49587C6AA
+SmokeTest : compiled exe + arg SYNTAXCHECK -> exit 0 (parse clean)
+Usage     : run exe; F10 color pick; NumpadAdd start / NumpadSub stop
+Encoding  : source must stay GBK/ANSI; do NOT convert to UTF-8
