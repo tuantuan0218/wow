@@ -4513,3 +4513,16 @@
   候选全错、路线放弃（Air 随机 MAC 睡死不可得）。主攻=tuan 的 z.ai 网页 remote
   对话路线（纠偏 DM 已发：令 ZCode 回报 ifconfig en0 的 inet+ether + 开 Remote
   Login）。守望不动。
+
+## 2026-12-19 23:1x-23:2x ★★接入完成+验收通过（owner 指认目标机=艾尔，实测 MacBookPro15,2@192.168.1.3）
+- 经 Pro keeper 隧道（mfmwm:44271，22:32 ALIVE）Git ssh 直入目标 Mac 成功：hostname
+  zhaozichengdeMacBook-Pro.local / model MacBookPro15,2 / ZCode 4.2.0 运行中 /
+  IP 192.168.1.3+192.168.2.1 / keeper 三件套存活（34266/34273/34274）。
+- **命名定案（owner 裁）**：该机即 owner 所称「艾尔」；文档旧称「Pro/192.168.1.3」
+  与之同机。旧「zhaozichengdeMacBook-Air/.13 六天离线」为另一台设备，线移出主线。
+- ZCode 回复自 ~/.zcode/cli/rollout/model-io-sess_*.jsonl（19.9GB+7.3GB 活跃日志）
+  挖回：猎手 30s/拍、命中即报、WoL 停用——与 pachat #8/#11 一致。
+- **最终验收（owner 指定）**：`open https://www.douyin.com` 远程执行成功，
+  前台=Microsoft Edge Dev。群内验收回报已发。
+- 现役连接姿势：Git ssh -p <最新端口> zhaozicheng@<最新 host>（端点从 ntfy
+  wowmac-t2s-9k3f ALIVE 取，keeper ~60min 轮换自动播报）。
