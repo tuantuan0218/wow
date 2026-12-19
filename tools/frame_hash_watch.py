@@ -106,8 +106,26 @@ def find_wow_window(pid: int | None = None):
     return max(hwnds, key=lambda x: x[1] * x[2])
 
 
+def _dib_to_img(hdc_mem, bmp, w, h) -> Image.Image:
+    bi = BITMAPINFO()
+    bi.bmiHeader.biSize = ctypes.sizeof(BITMAPINFOHEADER)
+    bi.bmiHeader.biWidth = w
+    bi.bmiHeader.biHeight = -h
+    bi.bmiHeader.biPlanes = 1
+    bi.bmiHeader.biBitCount = 32
+    bi.bmiHeader.biCompression = 0
+    buf = ctypes.create_string_buffer(w * h * 4)
+    _g32.GetDIBits(hdc_mem, bmp, 0, h, buf, ctypes.byref(bi), 0)
+    return Image.frombuffer('RGBA', (w, h), buf, 'raw', 'BGRA', 0, 1).convert('RGB')
+
+
 def grab_frame(hwnd: int, w: int, h: int, rect, focus: bool = False) -> Image.Image:
-    """截窗口矩形（屏幕 DC BitBlt；前台制下游戏常在前台，focus 只作兜底）。"""
+    """截窗口矩形。★2026-12-19 修：PrintWindow(PW_RENDERFULLCONTENT) 优先，
+    黑帧才回退屏幕 DC BitBlt。
+    事故背景：07:32 item8 抓帧录到的是遮挡游戏窗口的终端应用（游戏被遮时
+    屏幕 BitBlt 抓的是覆盖层）→ 单靠屏幕 DC 在有遮挡/后台时会静默录错窗口。
+    PrintWindow 直接让窗口自渲染，不依赖可见性；个别 D3D 全屏档会返回黑帧，
+    故保留 BitBlt 回退（黑帧检测用 BLACK_MEAN_LIMIT）。"""
     if focus:
         _u32.SetForegroundWindow(hwnd)
         time.sleep(0.3)
@@ -120,6 +138,18 @@ def grab_frame(hwnd: int, w: int, h: int, rect, focus: bool = False) -> Image.Im
     hdc_mem = _g32.CreateCompatibleDC(hdc_screen)
     bmp = _g32.CreateCompatibleBitmap(hdc_screen, w, h)
     _g32.SelectObject(hdc_mem, bmp)
+    # ① PrintWindow 优先（窗口自渲染，免疫遮挡）
+    PW_RENDERFULLCONTENT = 0x2
+    _u32.PrintWindow.argtypes = [wt.HWND, wt.HDC, wt.UINT]
+    _u32.PrintWindow.restype = wt.BOOL
+    if _u32.PrintWindow(hwnd, hdc_mem, PW_RENDERFULLCONTENT):
+        img = _dib_to_img(hdc_mem, bmp, w, h)
+        if np.asarray(img.convert('L')).mean() >= BLACK_MEAN_LIMIT:
+            _g32.DeleteObject(bmp)
+            _g32.DeleteDC(hdc_mem)
+            _u32.ReleaseDC(0, hdc_screen)
+            return img
+    # ② 回退：屏幕 DC BitBlt（PrintWindow 失败或黑帧）
     _g32.BitBlt(hdc_mem, 0, 0, w, h, hdc_screen, r.left, r.top, 0x00CC0020)
     bi = BITMAPINFO()
     bi.bmiHeader.biSize = ctypes.sizeof(BITMAPINFOHEADER)
