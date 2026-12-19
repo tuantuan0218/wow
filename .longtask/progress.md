@@ -4498,3 +4498,4 @@
 - 失败路线：①PowerShell 5.1 无 ForEach-Object -Parallel（扫描换 Python
   ThreadPoolExecutor 64 线程 ~3s）；②mac 无 timeout 命令（违 SOP 一次，改
   dns-sd 后台+sleep+kill 原生姿势）。
+- 22:05 巡检 run 38 补账：Wow.exe 21:03:13 退出实证（_pin_cs.log 尾行 "target process exited, stop (no respawn)"），pin_autowatch 32316 仍在跑但无目标；fa_watch 已死（run 31 定案），若 owner 21:03 前打过一场，战斗差分**未在录=取证窗口已错失**，重打前须先重挂 fa_watch。
