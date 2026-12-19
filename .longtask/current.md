@@ -125,3 +125,10 @@
   ConnectTimeout=15 -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_ed25519
   -p <PORT> <user>@<host> '<echo>' </dev/null`（必带 stdin 重定向）。
 - 每步 commit（含失败记录）；不信交接文字，用 verify 实测复核。
+
+## 23:0x Air 反向隧道已实测打通 + GitHub 任务卡已推
+- Air 经 owner 浏览器登录的 zcode.z.ai Web Remote 对话直达（sid=d_RVR4v8Q…，任务「检查与Windows的连接状态」）。
+- Air 公钥 ~/.ssh/id_ed25519_wowline（wowline-air）已写入 WIN administrators_authorized_keys。
+- 反向 SSH 实测通：Air ssh -p <WIN pinggy 端点> administrator@<host> -R 127.0.0.1:2222:localhost:22 -N → WIN 见 Authenticated + remote forward success → WIN ssh -p 2222 直进 Air。pinggy SDK 0.4.0 在 Air 阻塞（弃）。
+- 已把常驻 keeper 脚本模板 + 验收标准发 Air（待其执行）；GitHub issue #5 正文/评论 7869674963 已更新为最新状态与模板（owner 的 AI 可领）。
+- 注意：Web Remote 标签页现退回 auth 页（会话可能过期）；Air 在手机热点，WIN 侧 2222 尚无 LISTEN（keeper 未起）。
