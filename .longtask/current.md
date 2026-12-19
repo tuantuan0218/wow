@@ -19,9 +19,12 @@
   Air 合盖=pachat 进程冻结，消息要等醒后 check-in 才被读）。
 - **守望常驻**：tools/air_watch_loop.py（24h 窗，20s 拍 ping+mDNS 兜底，离→在线
   沿触发 ntfy AIR_UP，DM 每 10min 盯梢回音即播 AIR_DM_REPLY，到点自播
-  AIR_WATCH_EXPIRED），pid=52848，日志 .longtask/tmp/air_watch_persistent.log。
-  ⚠AIR_UP 判定待取证 v2 复核：21:18-21:21 三次 PING_OK 但 arp 无表项=身份未钉死
-  （本机占位已排除：ipconfig 无任何适配器持 .13）。坐实假象需群内更正。
+  AIR_WATCH_EXPIRED），日志 .longtask/tmp/air_watch_persistent.log。
+- **★21:3x 实锤：「Air 瞬醒」全是假象（已更正，群 #124/ntfy/tuan 三通道）**：
+  Windows ping 把自身「无法访问目标主机」计入已接收 → rc=0 假上线；AIR_UP×2
+  （20:57/21:01）作废；-n 2 的第二包恰吃 self-unreachable，「忽通忽断」=ARP 竞态。
+  判据已修（`rc==0 and b"TTL=" in stdout`，真回显才有 TTL=）并重启（pid=54916）。
+  **Air 从 19:52 起没醒过；唯一解锁=owner 物理动作 A/B/C（#120）。**
 - **★71542 重标（机器侧全绿，视觉销账失败）**：客户端 71427→71542 版本闸自停
   （设计内）。活体双扫描唯一定点：svc=0x862A510 / uncensor=0x862A5C8 /
   violence=0x85A6F64（统一 +0x49000 交叉自洽）。五文件改毕重编译零错，备份

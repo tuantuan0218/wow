@@ -73,13 +73,15 @@ def ping_air() -> bool:
 
     铁律: ping 输出是系统码页(GBK), -X utf8 下 text=True 会用 UTF-8 解码
     炸 reader thread → 只取 returncode, 不解码输出。
+    判据铁律 (21:3x 实锤): Windows ping 把自身「无法访问目标主机」也计入
+    已接收 → rc=0 假上线 (AIR_UP×2 误报根因)。真回显才有 TTL=, unreachable 没有。
     """
     try:
         p = subprocess.run(
             ["ping", "-n", "2", "-w", "1000", AIR_IP],
             capture_output=True, timeout=8,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        return p.returncode == 0
+        return p.returncode == 0 and b"TTL=" in p.stdout
     except Exception as e:
         log(f"PING_ERR {e!r}")
         return False

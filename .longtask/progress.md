@@ -4468,3 +4468,10 @@
   arp 抓取或 tuan 侧 ~/.zcode 记录。
 - **收编现场**：tools/ah_interact.py NUMPAD 键位（AH 线遗留，如实署名单独 commit）；
   windows_tunnel_endpoint.txt=keeper 轮换产物（lhfgo:46849）。
+- **★21:3x 误报实锤与更正**：Windows ping 把自身「来自 192.168.1.2 的回复: 无法
+  访问目标主机」计入已接收 → rc=0 假上线（复现 ×3：sent=2/received=1/lost=1）。
+  AIR_UP×2（20:57:01/21:01:56）与「瞬醒」全部作废——-n 2 第二包恰吃 self-unreachable，
+  v2（-n 1+arp-d）全灭反证。判据修为 `rc==0 and b"TTL=" in stdout` 并重启
+  （pid=54916，首拍即正确 PING_FAIL）。更正三通道：群 #124 / ntfy
+  AIR_WATCH_CORRECTION(200) / tuan 撤 WoL 任务（DM #4）。**Air 19:52 起未醒，
+  唯一解锁=owner A/B/C。** commit 见 git log。
