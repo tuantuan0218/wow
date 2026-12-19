@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: AHPuppet
+## Notes: 纯后台外部控制木偶（Python WriteProcessMemory 写 _G.AHP_CMD → OnUpdate 轮询执行拍卖师交互，零购买/零施法/零移动）
+## Author: tdsh
+## Version: 0.1.0
+## X-Category: Auction & Economy
+
+AHPuppet.lua

@@ -59,7 +59,10 @@ TT = {0: 'nil', 1: 'bool', 2: 'lightud', 3: 'number', 4: 'string',
 NODE_STRIDE = 56
 
 # 三张全局表的探测顺序（与 wowtap_precheck.Proc.tables 一致）
-# L 锚槽：0x817f7b8 = 1.60.1.71427 主 VM 实测（★2026-12-16 06:1x pid 18324 在世界；
+# L 锚槽：0x81c87b8 = 1.60.1.71542 主 VM 实测（★2026-12-20 pid 14884 在世界；
+#   71427 槽 0x817f7b8 按 .data 整体 +0x49000 平移推出，主 VM 标记键
+#   UnitHealth/CastSpellByID/RunScript + FAVER='fa-bridge-7'/AHInteractDB 活值验证）；
+#   0x817f7b8 = 1.60.1.71427 主 VM 实测（★2026-12-16 06:1x pid 18324 在世界；
 #   find_l2 全内存扫描 2 mainthread 交叉 + 13353 .data 槽 → 主 VM 标记键唯一通过；
 #   pbread 实测 PBVER/FAVER/PBRNextSpellID/PBRDotSecs/PBRVER 全部可读）；
 #   0x7eef978 = 1.60.1.71346 主 VM 实测（★2026-12-10 00:2x pid 24244 在世界；
@@ -68,7 +71,10 @@ NODE_STRIDE = 56
 #   活体验证为 glue/登录 VM（结构过、产线全局缺读——不烤入，防顺序误命中）；
 #   0x80417f8 / 0x60a55f8 = 1.60.1.71309 实测（旧版兼容保留，q=0 自动跳过）；
 #   0x7ff1878 = 1.60.1.71139 实测；后三个是 70959 旧锚（保留作回滚兼容）
-_ANCHOR_RVAS = (0x817f7b8, 0x7eef978, 0x80417f8, 0x60a55f8, 0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8)
+_ANCHOR_RVAS = (0x81c87b8, 0x817f7b8, 0x7eef978, 0x80417f8, 0x60a55f8, 0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8)
+
+# 额外候选 L 槽（仅供外部/新 build 手动探测；find_L 默认不遍历，防误命中）
+EXTRA_L_ANCHORS = ()
 
 
 class GlobalReader(MemReader):

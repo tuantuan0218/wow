@@ -165,5 +165,20 @@
   },
   "gadget_thunk_group": "11 个 FF25 thunk 指向 slot1（0x3db9c81/0x3dc622e/0x3dc69b8/0x3dc6ba4/0x3dcc87c...）",
   "castspellbyid_wrapper": "0x6a3880"
+ },
+ "1.60.1.71542": {
+  "status": "只读 L 锚点已定（2026-12-20 pid 14884 在世界实证）——pbread 可读 _G；arm/call 锚点未派生，check_build 仍禁写",
+  "L_slots_main_vm": [
+   "0x81c87b8"
+  ],
+  "L_slots_login_vm": [],
+  "anchor_notes": [
+   "0x81c87b8 = 71427 主 VM 槽 0x817f7b8 + .data 整体平移 0x49000（与反和谐三偏移 +0x49000 交叉自洽）",
+   "活体验证：pbread.GlobalReader(14884) L=0x21857aef0d8，主 VM 标记键 UnitHealth/CastSpellByID/RunScript 命中，FAVER='fa-bridge-7'、AHInteractDB 表可读",
+   "写入通道验证：WriteProcessMemory 写 number 全局 PET_BATTLE_EVENT_ON_SWAP_OUT 11.0→424242.25→回滚 11.0 成功（tt 保持 3）"
+  ],
+  "notes": [
+   "其余锚点（usage/castspellbyid/runscript/strlen/gadget/slot1）未派生，禁止 unlocker arm/call/run；仅放行 pbread/ahpuppet 只读+写 _G 数字全局"
+  ]
  }
 }
