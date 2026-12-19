@@ -50,7 +50,9 @@ def main() -> int:
         rec = a.aggregate(scans[0])
         assert rec["ts"] == 1000 and rec["market"] == "|Alliance|cn"
         it1 = rec["items"]["1"]
-        assert it1 == {"n": 2, "low": 10, "p25": 10, "med": 15, "p75": 20, "max": 20}, it1
+        # 列 3 修正（AH-B1）：列 3 是整堆 buyout，第二条 1:2:20 → unit=20/2=10，
+        # 两单单价都是 10（旧语义当单件价得 med=15 是错的）
+        assert it1 == {"n": 2, "low": 10, "p25": 10, "med": 10, "p75": 10, "max": 10}, it1
         assert rec["items"]["2"] == {"n": 1, "low": 5, "p25": 5, "med": 5, "p75": 5, "max": 5}
         assert "999" not in rec["items"]  # decoy 不入
 
@@ -65,7 +67,7 @@ def main() -> int:
         assert len(lines) == 2, lines  # 两个不同 market 的 scan 各一行，二次执行幂等
         by_mkt = {json.loads(l)["market"]: json.loads(l) for l in lines}
         assert by_mkt["|Neutral|cn"]["items"]["3"]["med"] == 100
-        assert by_mkt["|Alliance|cn"]["items"]["1"]["med"] == 15
+        assert by_mkt["|Alliance|cn"]["items"]["1"]["med"] == 10  # 列 3 修正后两单均 unit=10
 
         # 4) 摘要
         with contextlib.redirect_stdout(io.StringIO()) as so:

@@ -1,4 +1,4 @@
--- AHDriver.lua v0.4.0 — 拍卖行套利驱动器（扫描/复筛定价/双通道买入/成交事件确认/自动取信/逐笔卖出）
+-- AHDriver.lua v0.4.1 — 拍卖行套利驱动器（扫描/复筛定价/双通道买入/成交事件确认/自动取信/逐笔卖出）
 --
 -- 用法（游戏内）：
 --   /ahd scan     全量扫订单薄 → 评估差价 → 报告写 AHDriverDB + 聊天摘要
@@ -21,6 +21,14 @@
 --   保持单帧同步（行为与旧版一致）。PLAYER_LOGOUT 兜底加解析上限，
 --   超限直接跳过（登出卡死比丢一份报告严重得多）。
 --   另：db.events 加 200 条上限（原版无界增长）。
+-- ★ v0.4.1（2026-12-20，AH-B1）：itemStats 价格史聚合（T2 方案 B）。每代解析成功后
+--   （含 open_with_cache 重评与登出兜底）把 byItem 聚合成 per-item
+--   {n, low, p25, med, p75, max} 追加到 db.itemStats[market_key()].gens，环形保留
+--   最近 MAX_ITEMSTATS_GENS=8 代。挂载点在 do_evaluate_parsed 的 pcall 内、
+--   两个早退 return（缓存为空/0 解析）**之前**（挂载点铁律，reviewer 复核）；
+--   空缓存/0 解析由 persist_itemstats 内部防御，不产生空代。
+--   单价语义=buyout/stack（单件价，列 3 整堆 buyout 实锤修正，见
+--   docs/t2_decision.md §3）。ah_price_archive.py --src ahdriver 消费本表。
 
 local ADDON, NS = ...
 
@@ -33,6 +41,7 @@ local CFG = {
     CHUNK = 4000,            -- v0.4.0：分片解析每帧条数（超过则 C_Timer 分帧）
     LOGOUT_PARSE_MAX = 20000,-- v0.4.0：登出兜底同步解析上限（防登出卡死）
     MAX_EVENTS = 200,        -- v0.4.0：db.events 留存上限（原版无界）
+    MAX_ITEMSTATS_GENS = 8,  -- v0.4.1：itemStats 每市场环形保留代数
 }
 
 local REP = { items = {}, n = 0 }
@@ -208,12 +217,56 @@ local function add_event(db, rec)
     if #db.events > CFG.MAX_EVENTS then table.remove(db.events, 1) end
 end
 
+-- v0.4.1：byItem → per-item 聚合统计（价格史底座，T2 方案 B）。
+-- 结构：db.itemStats[market][gen] = { ts=, items={ [itemID]={n,low,p25,med,p75,max} } }
+-- 环形保留最近 CFG.MAX_ITEMSTATS_GENS 代。★挂载点铁律（reviewer 复核）：
+-- 聚合调用必须在 do_evaluate_parsed 的 pcall 内、两个早退 return **之前**，
+-- 放函数尾部会被早退跳过。persist 内部对空缓存/0 解析自行防御（不产生空代）。
+-- 单价=buyout/stack（单件价，列 3 整堆 buyout 实锤修正，docs/t2_decision.md §3）。
+local function build_itemstats(byItem)
+    local items = {}
+    for itemID, e in pairs(byItem) do
+        local lots = e.lots
+        if #lots > 0 then
+            table.sort(lots)
+            local m = #lots
+            items[tostring(itemID)] = {
+                n = m,
+                low = math.floor(lots[1]),
+                p25 = math.floor(lots[math.max(1, math.floor((m + 1) * 0.25))]),
+                med = math.floor(m % 2 == 1 and lots[(m + 1) / 2]
+                                     or (lots[m / 2] + lots[m / 2 + 1]) / 2),
+                p75 = math.floor(lots[math.min(m, math.floor((m + 1) * 0.75))]),
+                max = math.floor(lots[m]),
+            }
+        end
+    end
+    return items
+end
+
+local function persist_itemstats(db, byItem, reason, n, lots_ok)
+    -- 无数据（空缓存/0 解析）不产生空代：早退分支本来就无 byItem 可聚合
+    if not (n and n > 0 and lots_ok and lots_ok > 0) then return end
+    local mk = market_key()
+    local per = db.itemStats and db.itemStats[mk] or nil
+    if not per then
+        per = { gens = {} }
+        db.itemStats = db.itemStats or {}
+        db.itemStats[mk] = per
+    end
+    per.gens[#per.gens + 1] = { ts = time(), reason = reason, items = build_itemstats(byItem) }
+    while #per.gens > CFG.MAX_ITEMSTATS_GENS do table.remove(per.gens, 1) end
+end
+
 -- 落盘 + 报告（解析完成后的公共尾段）。任何错误进 errors，绝不炸 UI。
 local function do_evaluate_parsed(byItem, n, lots_ok, reason)
     local ok, err = pcall(function()
         local rows = evaluate(byItem)
         local db = dbg()
         local prev = db.lastScan
+        -- ★ v0.4.1 AH-B1：价格史聚合——必须在两个早退 return 之前（挂载点铁律）；
+        -- 空缓存/0 解析由 persist_itemstats 内部防御，不产生空代
+        persist_itemstats(db, byItem, reason, n, lots_ok)
         -- 缓存为空时不覆盖历史报告
         if n <= 0 and prev then
             add_event(db, { at = time(), ev = reason, skipped = "缓存为空，保留上次报告" })
@@ -432,7 +485,8 @@ end
 
 NS._private = { parse_replicate = parse_replicate, evaluate = evaluate, CFG = CFG,
                 start_parse = start_parse, step_parse = step_parse,
-                add_event = add_event, state = function() return parseState end }
+                add_event = add_event, state = function() return parseState end,
+                build_itemstats = build_itemstats, persist_itemstats = persist_itemstats }
 
 
 -- ══ v0.2.1 购买探针（双通道，单次 latch，白名单+硬上限）════════════════════

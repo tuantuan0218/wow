@@ -1,6 +1,16 @@
 # -*- coding: utf-8 -*-
-"""ah_price_archive.py — 从 GUGU.lua 的 AuctionArbitrageDB.scans 构建拍卖行价格史。
+"""ah_price_archive.py — 构建拍卖行价格史（GUGU scans 源 / AHDriver itemStats 源）。
 
+★列 3 语义 caveat（2026-12-20 T2 实锤，历史行全局适用）：
+    GUGU scan.data 列 3 是**整堆 buyout**（GUGU G.CacheScan: unit=b/q；readListing
+    写入的是 GetReplicateItemInfo 原始 buyout），不是单件价。2026-12-20 之前归档的
+    ah_price_history.jsonl 历史行按「单件价」聚合 → stack>1 挂单的 unit/p25/med
+    **系统性偏大 stack 倍**。stack=1 的装备候选不受影响（WATCH 首单结论不翻）。
+    本版已修正：gugu 源聚合前按 b/q 折算单件价；ahdriver 源（v0.4.1+）本来就
+    存单件价。历史数据行不改（幂等键是 ts|market，改行会破坏去重），消费方
+    （ah_fairprice 等）对 stack>1 占比高的商品类历史值需打折使用。
+
+源 1（默认，--src gugu）：GUGU.lua 的 AuctionArbitrageDB.scans
 源结构（2026-12-19 实勘，74.6MB）：
     AuctionArbitrageDB = { ..., ["scans"] = { { ...scan 元素... }, ... } }
     scan 元素为扁平表，关键字段：
@@ -8,18 +18,29 @@
       ["receivedAt"] = unix 秒（收到原始数据时刻）
       ["market"]     = "CN5 Realm 1 PvP|Alliance|cn" / "|Alliance|cn" / "|Neutral|cn"（含中立市场）
       ["listingCount"] / ["full"] / ["addonVersion"] / ["build"] 等
-      ["data"]       = 单行巨串，挂单以 ';' 分隔，每条 "itemID:stack:unit:0:1"
-                       （unit = 单件买价，铜；stack = 堆叠数量）
+      ["data"]       = 单行巨串，挂单以 ';' 分隔，每条 "itemID:stack:buyout:0:1"
+                       （buyout = 整堆买价，铜；单件价 = buyout/stack）
+
+源 2（--src ahdriver）：AHDriver.lua（v0.4.1+ AH-B1）的 AHDriverDB.itemStats
+    AHDriverDB = { ..., ["itemStats"] = { [market_key] = { gens = { {ts=, reason=,
+        items={ ["itemID"] = {n,low,p25,med,p75,max} } }, ... } } } }
+    预聚合单件价（buyout/stack），环形保留最近 8 代；聚合在游戏内完成，
+    无需解析 61 万原始挂单。★GUGU 升级陷阱（只记档不动手）：GUGU 0.3.73+ 的
+    getDb() **加载即压缩** AuctionArbitrageDB.scans 旧记录——补归档（--src gugu --all）
+    必须在 GUGU 升级部署**之前**做，赶在「首次成功保存」之前也来不及。
 
 输出：tools/ah_price_history.jsonl，每行
-    {"ts": int, "market": str, "items": {itemID: {"n","low","p25","med","p75","max"}}}
-幂等：jsonl 中已存在的 (ts, market) 跳过（ts 相同但市场不同仍写入，防中立市场被吞）。
+    {"ts": int, "market": str, "src": "gugu"|"ahdriver",
+     "items": {itemID: {"n","low","p25","med","p75","max"}}}
+幂等：jsonl 中已存在的 (ts, market, src) 跳过（同 ts 不同市场/源仍写入）。
 
 解析方式：行级流式状态机（不整文件入 Lua 解析器），内存 ~O(单 scan 聚合)。
 用法：
     python tools/ah_price_archive.py            # 读最新 scan 并追加 jsonl
     python tools/ah_price_archive.py --all      # 全部 scan 逐个追加（幂等）
     python tools/ah_price_archive.py --json     # 打印本次聚合结果摘要
+    python tools/ah_price_archive.py --src ahdriver [--all]
+        # 读 AHDriverDB.itemStats（AHDriver v0.4.1+），预聚合，环形 8 代全量归档
     python tools/ah_price_archive.py --watch-forever [--interval 300]
         # 前台轮询（Sleep 循环，非后台服务）：每 interval 秒一轮全量幂等归档
         # （等价 --all：两次轮询间攒下的多个 scan 不丢；聚合前先查幂等键，
@@ -35,6 +56,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import statistics
 import subprocess
 import sys
@@ -43,6 +65,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 GUGU_SV = Path(r"D:/World of Warcraft/_forever_/WTF/Account/155878451#2/SavedVariables/GUGU.lua")
+AHDRIVER_SV = Path(r"D:/World of Warcraft/_forever_/WTF/Account/155878451#2/SavedVariables/AHDriver.lua")
 OUT = HERE / "ah_price_history.jsonl"
 POLL_LOG = HERE.parent / ".longtask" / "tmp" / "ah_archive_poll.log"
 
@@ -116,7 +139,10 @@ def iter_scan_blocks(path: Path):
 
 
 def parse_data(data: str) -> dict[int, list[int]]:
-    """'iid:stack:unit:0:1;...' → {itemID: [unit,...]}，unit<=0 丢弃。"""
+    """'iid:stack:buyout:0:1;...' → {itemID: [unit,...]}。
+
+    ★列 3 语义修正（T2 实锤）：列 3 是**整堆 buyout**（GUGU G.CacheScan: unit=b/q），
+    单件价 = buyout/stack（stack<=0 防御性丢弃整条）。unit<=0 丢弃。"""
     out: dict[int, list[int]] = {}
     for lot in data.split(";"):
         f = lot.split(":")
@@ -124,11 +150,12 @@ def parse_data(data: str) -> dict[int, list[int]]:
             continue
         try:
             iid = int(f[0])
-            unit = int(f[2])
+            stack = int(f[1])
+            buyout = int(f[2])
         except ValueError:
             continue
-        if unit > 0:
-            out.setdefault(iid, []).append(unit)
+        if buyout > 0 and stack > 0:
+            out.setdefault(iid, []).append(buyout // stack)
     return out
 
 
@@ -147,7 +174,7 @@ def _parse_ts(raw: str) -> int | None:
 
 
 def aggregate(scan: dict) -> dict | None:
-    """单 scan → jsonl 行 dict；缺关键字段返回 None。"""
+    """单 scan → jsonl 行 dict；缺关键字段返回 None。单价=buyout/stack（列 3 修正后）。"""
     ts = _parse_ts(scan.get("timestamp") or scan.get("receivedAt") or "")
     if ts is None:
         return None
@@ -168,11 +195,96 @@ def aggregate(scan: dict) -> dict | None:
             "p75": us[min(n - 1, int(round(0.75 * (n - 1))))],
             "max": us[-1],
         }
-    return {"ts": ts, "market": market, "items": items}
+    return {"ts": ts, "market": market, "src": "gugu", "items": items}
+
+
+def iter_itemstats_gens(path: Path):
+    """AHDriverDB.itemStats → 逐代产出 scan 形状的 dict（ts/market/src/items）。
+
+    源结构（AHDriver v0.4.1+）：
+        AHDriverDB = { ..., ["itemStats"] = { ["realm|side|map"] =
+            { ["gens"] = { { ["ts"]=, ["reason"]=, ["items"] = { ["iid"] = {n,low,...} } }, ... } } } }
+    行级流式状态机（与 iter_scan_blocks 同风格）：进入 ["itemStats"] 后按
+    ["gens"] 数组元素切块。不整文件入内存。"""
+    in_stats = False
+    in_gens = False
+    in_gen = False
+    cur: dict[str, str] = {}
+    market = ""
+
+    with open_shared(path) as f:
+        for line in f:
+            s = line.strip()
+            if not in_stats:
+                if s.startswith('["itemStats"]'):
+                    in_stats = True
+                continue
+            if not in_gens:
+                if s.startswith('["gens"]'):
+                    in_gens = True
+                elif s.startswith("}"):        # itemStats 收口（或全表收口）
+                    break
+                continue
+            if not in_gen:
+                if s == "{":
+                    in_gen = True
+                    cur = {}
+                elif s.startswith("}"):        # gens 收口
+                    break
+                continue
+            if s.startswith('["ts"] ='):
+                cur["ts"] = s.split("] = ", 1)[1].rstrip(",").strip()
+            elif s.startswith('["reason"] ='):
+                cur["reason"] = s.split("] = ", 1)[1].rstrip(",").strip()
+            elif s.startswith('["items"] ='):
+                # items 单行巨串（Lua SV 序列化风格）：{["123"]={...},...} → JSON dict
+                raw = s.split("] = ", 1)[1].rstrip(",").strip()
+                cur["items"] = raw
+            elif s.startswith("}"):            # 元素结束（带/不带逗号）
+                in_gen = False
+                if cur.get("items") and cur.get("ts"):
+                    yield {"ts": _parse_ts(cur["ts"]),
+                           "market": market,
+                           "src": "ahdriver",
+                           "items_json": cur["items"]}
+                cur = {}
+                continue
+            elif s.startswith('["') and not cur.get("_market_set"):
+                # gens 前的顶层键 = market_key（形如 ["realm|side|map"] = {）
+                if not in_gens or market == "":
+                    pass
+            elif s.endswith("{") and not in_gens:
+                market = s.split("] = ", 1)[0][2:-1] if s.startswith('["') else market
+
+
+def aggregate_itemstats(rec: dict) -> dict | None:
+    """iter_itemstats_gens 的产出 → jsonl 行 dict；items 解析失败返回 None。"""
+    ts = rec.get("ts")
+    if not ts:
+        return None
+    raw = rec.get("items_json", "")
+    if not raw:
+        return None
+    try:
+        items = json.loads(_lua_items_to_json(raw))
+    except (json.JSONDecodeError, ValueError):
+        return None
+    if not isinstance(items, dict) or not items:
+        return None
+    return {"ts": ts, "market": rec.get("market") or "", "src": "ahdriver", "items": items}
+
+
+def _lua_items_to_json(raw: str) -> str:
+    """Lua 表文本 {["iid"]={["n"]=3,...},...} → JSON {"iid":{...},...}。
+    SV 串无字符串值（全数字），只需处理键引号与 = / 分隔。"""
+    s = re.sub(r'\["([^"]+)"\]\s*=', r'"\1":', raw)
+    s = s.replace("=", ":")
+    s = re.sub(r":\s*{", ":{", s)
+    return s
 
 
 def existing_keys(path: Path) -> set[str]:
-    """已归档的 'ts|market' 集合（幂等去重）。"""
+    """已归档的 'ts|market|src' 集合（幂等去重；兼容旧两段键 'ts|market'）。"""
     keys: set[str] = set()
     if not path.exists():
         return keys
@@ -183,7 +295,7 @@ def existing_keys(path: Path) -> set[str]:
                 continue
             try:
                 rec = json.loads(line)
-                keys.add(f"{rec.get('ts')}|{rec.get('market')}")
+                keys.add(f"{rec.get('ts')}|{rec.get('market')}|{rec.get('src', 'gugu')}")
             except json.JSONDecodeError:
                 continue
     return keys
@@ -233,7 +345,7 @@ def archive_round(args, scans=None) -> int:
         if rec is None:
             print("跳过：scan 缺 timestamp/data")
             continue
-        key = f"{rec['ts']}|{rec['market']}"
+        key = f"{rec['ts']}|{rec['market']}|{rec.get('src', 'gugu')}"
         if key in done:
             continue
         with args.out.open("a", encoding="utf-8") as f:
@@ -312,7 +424,7 @@ def main(argv=None):
                 f = lot.split(":")
                 if len(f) >= 3 and f[0].isdigit() and int(f[2]) > 0:
                     union.add(f[0])
-        tss = [t for t in (_parse_ts(s.get("timestamp") or s.get("receivedAt") or "") or 0)
+        tss = [_parse_ts(s.get("timestamp") or s.get("receivedAt") or "") or 0
                for s in scans]
         tss = [t for t in tss if t > 0]
         mkts = [s.get("market", "").strip('"') for s in scans]
