@@ -4442,3 +4442,29 @@
   state.json 正确落盘；空转期间锁互斥（二实例拒绝）+退出即释放；
   恢复拍（合成 pid 424242 全绿+pin 在守）→ GREEN，且 active=False 零 spawn。
 - 结论：空转路径零崩溃、零假绿、零写动作；NO_WOW 不告警口径正确。
+
+## 2026-12-19 20:5x-21:3x ★air-wake-watch 常驻化 + Air 瞬醒转主动进攻（owner 催令）
+- **air_watch_loop.py 上线**（commit 712e2a1）：24h 窗常驻（20s 拍 ping+mDNS 兜底，
+  沿触发 ntfy AIR_UP，DM 每 10min 盯梢，AIR_WATCH_EXPIRED 自退出），Start-Process
+  分离 pid=52848，err/out 双零字节。验证四件全过：日志心跳拍、ntfy AIR_WATCH_TEST
+  往返 200+poll 回收、DM 基线（首拍 #1→后 0=#1 已读，回音 seq>0 即触发）、进程存活。
+- **Air 瞬醒时间线**：20:56:59 首个 PING_OK（19:52 诊断时全丢）→ 20:57-21:01 PING_OK
+  ×N / 21:0x 丢 → 21:07-21:11 再连 PING_OK → **22 始终 CLOSED、Git ssh
+  zhaozicheng@192.168.1.13 超时**（铁律姿势）。AIR_UP 沿触发播报 ×2（20:57:01/21:01:56）。
+- **身份未钉死（异常）**：21:18-21:21 抓捕循环三次 PING_OK 但 arp 全程无 .13 表项。
+  「自己 ping 自己」假象部分排除（ipconfig 无适配器持 .13），但不能排除其它本地
+  回应者 → 取证 v2（tools/_air_mac_capture.py：清 arp→ping→记 TTL+arp dump，
+  TTL≈64=macOS/128=Win/无 arp=本地假象）在守醒窗。**AIR_UP 在钉死前只当线索。**
+- **失败路线**：①ping subprocess text=True 在 -X utf8 下按 UTF-8 解 GBK 输出，炸
+  reader thread（UnicodeDecodeError 0xd5）刷 err——修法=只取 returncode 不解码；
+  DM read 同理改 bytes+errors=replace。②nohup 后台抓 MAC 被会话 15s 超时杀
+  （nohup 在本环境不作数）→ 改 Start-Process 分离。
+- **pachat 动作**：DM #2（21:03）让 Zjsx3 ZCode 开 Remote Login（sudo
+  systemsetup -setremotelogin on）或起 keeper；DM #3（21:14）紧急追问「怎么接」，
+  inbox --wait 堵等 5min 零回音（Air 合盖=pachat 进程冻结，收不到属预期）；
+  tuan ZCode DM #3（21:17）协同：找 MAC（arp/~/.zcode）+发 WoL+唤醒即探；
+  群播 #123 守望重布回执（owner 三选一 A/B/C 仍有效）。
+- **WoL 前置**：本地全库无 Air MAC（只有 Pro 的 f0:18:98:31:a8:9c 等）；待醒窗
+  arp 抓取或 tuan 侧 ~/.zcode 记录。
+- **收编现场**：tools/ah_interact.py NUMPAD 键位（AH 线遗留，如实署名单独 commit）；
+  windows_tunnel_endpoint.txt=keeper 轮换产物（lhfgo:46849）。
