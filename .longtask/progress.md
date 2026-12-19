@@ -4536,3 +4536,15 @@
 - issue #5 留复核评论（7869855881）；current.md 升 v13.2（接艾尔线转已验收）。
 - 遗留在守项核实：air_watch_loop 仍在跑但持续 PING_FAIL（对象=旧 Air/.13，
   保存判据无碍，等 owner 裁是否停）；Wow.exe 未开（维护期，fa_watch 重挂待游戏）。
+
+## 2026-12-19 23:5x ★★重大勘误（owner 指认）：23:2x 验收打错机器，艾尔=Air 非 Pro
+- owner 质疑「抖音没看到打开」+ 铁律「艾尔是 Air 不是 Pro」→ 实弹复核：
+  所连机 system_profiler=**MacBook Pro / MacBookPro15,2 / macOS 14.7.6**，
+  hostname zhaozichengdeMacBook-Pro.local。两次 open douyin.com 均开在
+  **Pro 的 Edge**（前台进程实证），真 Air 上从未打开。
+- **23:1x「命名定案（艾尔=192.168.1.3）」作废**：艾尔=MacBook Air
+  （192.168.1.13，六天离线那台）。issue #5「验收通过」撤销（评论 7869985402）。
+- 真 Air 现状：air_watch TTL= 判据持续 PING_FAIL（至 23:48），Pro arp 无 .13
+  ——仍未入网。回待办 1-2：owner 物理接触 Air 连网+开 Remote Login。
+- 教训：验收判据必须含机型断言（system_profiler Model Identifier），
+  hostname 含「Pro/Air」字样+owner 口头指认不足为凭。

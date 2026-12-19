@@ -1,8 +1,9 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）+ Route A 大模型玩魔兽
 
-> 快照式 current.md（v13.2，2026-12-19 23:4x：**接艾尔线已验收通过**（issue #5
-> 待 owner 关卡），23:4x WIN 侧复核=链路活+keeper 轮换准时。71542 反和谐挂起等
-> owner 视觉销账。历史见 archive/progress.md。
+> 快照式 current.md（v13.3，2026-12-19 23:5x：**★★重大勘误——艾尔=MacBook Air
+> （192.168.1.13）非 192.168.1.3 的 Pro**；23:2x「验收」实打在 Pro 上，作废。
+> 真 Air 仍未入网（TTL= 持续 PING_FAIL）。解锁=owner 物理接触 Air 连网+开
+> Remote Login。71542 反和谐挂起等 owner。历史见 archive/progress.md。
 
 ## 最终目标
 ① WoW 产线稳定自动循环（CD 真值→PBRotate→dot_autopress→keeper，用户零空按）；
