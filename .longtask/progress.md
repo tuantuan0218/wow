@@ -4581,3 +4581,22 @@
   DeepSeek 桥/多余 claude 会话×14/omp×7 全清，终态 commit 空闲 66.6G）。
 - 遗留：air_race.sh 安全审查 MEDIUM（ntfy 端点无验证+HostKeyChecking=no），
   未处置，等 owner 裁（建议不用时删）。
+
+## 2026-12-20 03:4x-04:0x ★AH实弹冲刺：纯后台输入方案穷尽+前台便车方案部署
+- **71542 实测补充**：PostMessage/SendMessage 直发键均被忽略（1-2% 画面变化）——
+  考古报告的「PostMessage 不可靠」结论在 71542 依旧成立。
+- **考古定案**（.longtask/tmp/local_input_recon.md，agent 产出）：今晚 AH 没开
+  三因：①只发 /targetexact 没发 InteractUnit ②短名匹配不到（NPC 全名「拍卖师
+  弗拉塔」等）③可能不在交互距离。**.tele stormwind 纯 ASCII 可直发**（服务器
+  源码 .tele 无坐标形式实锤）；NUMPADDECIMAL=INTERACTTARGET+SHIFT-F8=AHI_INTERACT
+  双证。
+- **owner 约束更新**：纯后台方案（前台 owner 在用鼠标，抢焦点=干扰他）。
+  PostMessage/SendMessage 双确认死路后，唯一路径=**前台便车**：监视游戏窗口
+  激活事件（owner 自然点击），0.15s 内发命令。工具：tools/_fg_watch_v2.py
+  （30min 常驻，发 .tele stormwind）+ tools/_ah_chain_v2.py（三步链：
+  target全名→InteractUnit→开窗，剪贴板粘贴中文）。
+- **游戏实例状态**：14884（03:50 启动）→ 曾进世界（/dance 46% 实证打字执行）
+  → /reload 实验弹回登录表单 → Enter x6 重新驱动（OCR 读到 LFG 面板+角色名=
+  已回到世界）。窗口 hwnd=49613048。
+- **等待中**：owner 点游戏窗口（3 次）触发三步链；GitHub 侦察 agent 在搜
+  后台输入黑科技（github_input_recon.md 未落盘）。
