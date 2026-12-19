@@ -25,6 +25,8 @@
         # （等价 --all：两次轮询间攒下的多个 scan 不丢；聚合前先查幂等键，
         # 已归档的 scan 不做 data 解析，稳态开销≈流式读文件）。
         # 日志落 .longtask/tmp/ah_archive_poll.log；Wow.exe 进程消失即自动退出。
+        # 注意：--watch-forever 需游戏开着才有新数据（GUGU 只在游戏内扫描，
+        # 游戏退出即停——本来就是正确行为，不会空转）。
     python tools/ah_price_archive_selftest.py   # 合成数据自测（不依赖真实 GUGU.lua）
 """
 from __future__ import annotations
