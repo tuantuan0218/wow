@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: AHInteract
+## Notes: 拍卖师交互助手（按键→InteractUnit，自动绑键，零购买）
+## Author: tdsh
+## Version: 0.1.0
+## SavedVariables: AHInteractDB
+## X-Category: Auction & Economy
+
+AHInteract.lua

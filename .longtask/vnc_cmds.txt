@@ -1,0 +1,15 @@
+move 640 928
+pause 1
+click 1
+pause 1.5
+key k
+pause 0.5
+key l
+pause 0.5
+key semicolon
+pause 0.5
+key apostrophe
+pause 0.8
+key return
+pause 4
+capture D:\tdsh\wow\.longtask\vnc_unlock5.png

@@ -1,11 +1,12 @@
 // pin.cs - 反和谐盲写环（C# 端口 of CNWoW_Patcher UncensorPinThread 语义）
-// 无限服 _forever_ Wow.exe 1.60.1.71427（★2026-12-15 21:5x 重标定，71427 客户端更新：
-//   svc_rva=0x85E1510（_scan_svc_71427.py .data 解引用扫描唯一命中，+0x88 名字仍内联
-//   "overrideArchive"）；uncensor_rva=svc+0xB8=0x85E15C8（byte 实测 01=和谐态，
-//   规律与 71346/71309/71139 一致）；violence_rva=0x855DF64（_violence_probe.py
+// 无限服 _forever_ Wow.exe 1.60.1.71542（★2026-12-19 03:4x 重标定，71542 客户端更新：
+//   svc_rva=0x862A510（_scan_svc_71427.py .data 解引用扫描唯一命中，+0x88 名字仍内联
+//   "overrideArchive"）；uncensor_rva=svc+0xB8=0x862A5C8（byte 实测 01=和谐态，
+//   规律与 71427/71346/71309 一致）；violence_rva=0x85A6F64（_violence_probe.py
 //   .text FindViolenceRva 签名唯一命中，现值=1 绿血档）；
-//   服务对象布局未变（+0x120 三元组/+0x158 当前值/四槽位'1'字符串指针），
-//   历史偏移（71346：svc=0x8351750/uncensor=0x8351808/vio=0x82CE124）仅存档不再使用。）
+//   ★71542 三偏移相对 71427 全部统一 +0x49000（.data 段整体平移，交叉自洽）；
+//   服务对象布局未变（+0x120 三元组 1.0f/1/1 / +0x158 当前值=1 / 四槽位'1'字符串指针），
+//   历史偏移（71427：svc=0x85E1510/uncensor=0x85E15C8/vio=0x855DF64）仅存档不再使用。）
 // 编译: csc /platform:x64 /optimize+ /out:pin.exe pin.cs
 using System;
 using System.Diagnostics;
@@ -13,16 +14,24 @@ using System.Runtime.InteropServices;
 using System.Threading;
 
 static class Pin {
-    const uint UNCENSOR_RVA = 0x85E15C8u;
-    const uint SVC_RVA      = 0x85E1510u;
-    // ★2026-12-14 71346 [forever] 新增 violenceLevel 运行时全局（71427 重标定
-    //   violence_rva=0x855DF64；历史 71346=0x82CE124。判定双源：活体 .text 签名扫描
+    const uint UNCENSOR_RVA = 0x862A5C8u;
+    const uint SVC_RVA      = 0x862A510u;
+    // ★2026-12-14 71346 [forever] 新增 violenceLevel 运行时全局（71542 重标定
+    //   violence_rva=0x85A6F64；历史 71427=0x855DF64。判定双源：活体 .text 签名扫描
     //   （FindViolenceRva 同款）唯一命中。
     //   语义：2=国际服正常档（红血）；zhCN 进世界时被 CVar 回调钳回 1（绿血）。
     //   自 12-07 建环起从未写过它 = 血液/gore 层从未反和谐 = 「内存全绿画面和谐」
     //   系列反复发生的结构性根因之一（12-12 坟包=+0x158、12-14 血液=violence）。
     //   写 2 立即生效（gore 逐效果读值，无登录定格），无需重登。
-    const uint VIOLENCE_RVA = 0x855DF64u;
+    const uint VIOLENCE_RVA = 0x85A6F64u;
+    // ★2026-12-19 71542 出生确定性补丁（销账失败两次实证：内存全绿画面和谐）：
+    //   注册线程 ~759ms 用 `mov [rip+disp32],bl`（88 1D）往默认值字节盲写 1（区域默认），
+    //   模型/材质烘焙紧随其后——外部 WPM 有 ~10-100µs 系统调用开销，71542 把竞速窗
+    //   收紧后跨进程写必输。解法：把这条存储指令 NOP（全 .text 98MB 唯一命中，
+    //   _store_scan_71542.py 实证 RVA=0x30DA29，目标 0x30DA2F+0x0831CB99=UNCENSOR_RVA），
+    //   默认值字节由写环从 resume 起保持 0 → 注册值恒 0 → 烘焙必读 0，竞速变确定性。
+    const uint STORE_RVA = 0x30DA29u;
+    static readonly byte[] STORE_ORIG = { 0x88, 0x1D, 0x99, 0xCB, 0x31, 0x08 };
     const int  SVC_VOFF     = 0x120;
     const int  DURATION_MS  = 900000;   // 15 分钟窗口（覆盖慢登录）；到期自我接力（见 Respawn）
     const int  AGE_MAX_S    = 5;
@@ -203,11 +212,12 @@ static class Pin {
         return true;
     }
 
-    static void SvcNormalize() {
+    // ★2026-12-19 返回 bool：true=对象校验通过且写集已落（供 writer0 快速轮询失败重试）。
+    static bool SvcNormalize() {
         lock (svcLock) {
         IntPtr svc = (IntPtr)ReadQ((IntPtr)((long)baseAddr + SVC_RVA));
-        if (svc == IntPtr.Zero) return;
-        if (!SvcNameOk(svc)) return;
+        if (svc == IntPtr.Zero) return false;
+        if (!SvcNameOk(svc)) return false;
         if (zeroStrAddr == IntPtr.Zero) {
             IntPtr one = IntPtr.Zero;
             uint[] slots = { 0x08, 0x50, 0x118, 0x160 };
@@ -260,7 +270,7 @@ static class Pin {
         }
         // zeroStrAddr 仍为 0（找不到也分配不出 "0" 字面量）→ 绝不写槽位指针。
         //   宁可不反和谐，也不能写 NULL（写 NULL = 必崩）。
-        if (zeroStrAddr == IntPtr.Zero) return;
+        if (zeroStrAddr == IntPtr.Zero) return false;
         // 照挬 CNWoW_Patcher 原版写集：值字符串槽位 + 数值字段。此刻 zeroStrPtr
         //   已是合法指针，不再产生 NULL。
         // ★2026-12-12 71346 新增 +0x158（qword 当前值，实测出生即 1，写集外漏写=坟包根因）：
@@ -273,7 +283,69 @@ static class Pin {
         uint[] zoffs = { 0x10, 0x14, 0x18, (uint)SVC_VOFF, (uint)SVC_VOFF+4, (uint)SVC_VOFF+8 };
         foreach (var o in zoffs) WriteBytes((IntPtr)((long)svc + o), zero4);
         WriteBytes((IntPtr)((long)svc + 0x158), zero8);
+        return true;
         }
+    }
+
+    // .text 是 EXECUTE_READ 页，裸 WPM 恒 998（4:18 活体实测）→ VPEx 换 EXECUTE_READWRITE
+    //   写完还原旧保护（同 WriteViolence2 模式；指令在注册路径只执行一次，撕裂风险可忽略）。
+    // ★2026-12-19 根因定案（.longtask/tmp/_vpex_probe_71542.py 活体探针矩阵，pid=12808）：
+    //   本客户端对【整个主映像区 + .data 映像区】的任何 VirtualProtect(Ex)/NtProtect
+    //   改保护请求一律 NTSTATUS 0xC0000045（STATUS_INVALID_PAGE_PROTECTION → Win32 87），
+    //   同值短路放行、去执行位 0x02 也拒；对照组【探针自身进程 .text 0x20→0x40 成功、
+    //   堆私有页 0x04→0x40 成功】→ 排除本机系统性策略（HVCI 等），实锤客户端内核级
+    //   反篡改锁定（SEC_NO_CHANGE 式或 NtProtect hook）。→ .text NOP 本构建用户态不可行。
+    static bool textLock = false;   // 87 一旦出现即永久成立（保护不会自己解开）
+    static bool WriteNop6(IntPtr addr, byte[] nop) {
+        if (WriteBytes(addr, nop)) return true;
+        int err = Marshal.GetLastWin32Error();
+        uint old;
+        if (!VirtualProtectEx(hProc, addr, (IntPtr)6, 0x40u /*PAGE_EXECUTE_READWRITE*/, out old)) {
+            int vpErr = Marshal.GetLastWin32Error();
+            if (vpErr == 87) { textLock = true; return false; }   // 行动性日志由 BirthPatch 统一发
+            Log("[birth] WPM err=" + err + " AND VPEx err=" + vpErr);
+            return false;
+        }
+        bool ok = WriteBytes(addr, nop);
+        uint tmp;
+        VirtualProtectEx(hProc, addr, (IntPtr)6, old, out tmp);
+        if (!ok) Log("[birth] WPM after VPEx err=" + Marshal.GetLastWin32Error());
+        return ok;
+    }
+
+    // ★71542 出生确定性补丁：NOP 掉注册线程的默认值=1 盲写（字节级校验，宁缺勿错；
+    //   原字节不符/读失败时只记日志不写 .text，写环竞速兜底）。
+    // ★2026-12-19 两修：①后台线程重试窗——04:27:19 局实证出生挂载时 .text 仍处加密态
+    //   （读到 F3-25-… 守卫拦下后一次定性放弃 → 整个出生窗裸奔）；改每 500ms 重读，
+    //   最多 40 次（20s），解包完成即补。②必须后台跑——写环要抢在 ~759ms 注册前起来，
+    //   主线程绝不阻塞。
+    static void BirthPatch() {
+        IntPtr addr = (IntPtr)((long)baseAddr + STORE_RVA);
+        for (int attempt = 0; attempt < 40; attempt++) {
+            if (attempt > 0) Thread.Sleep(500);
+            var cur = ReadBytes(addr, 6);
+            if (cur == null || cur.Length != 6) { if (attempt == 0) Log("[birth] read fail, will retry"); continue; }
+            if (cur[0] == 0x90 && cur[1] == 0x90 && cur[2] == 0x90
+                && cur[3] == 0x90 && cur[4] == 0x90 && cur[5] == 0x90) {
+                Log("[birth] store already NOPed (respawn gen)"); return;
+            }
+            bool same = true;
+            for (int i = 0; i < 6; i++) if (cur[i] != STORE_ORIG[i]) { same = false; break; }
+            if (!same) continue;   // 未解包/仍在变 → 稍后再读（守卫语义不变：宁缺勿错）
+            byte[] nop = { 0x90, 0x90, 0x90, 0x90, 0x90, 0x90 };
+            if (WriteNop6(addr, nop)) {
+                var back = ReadBytes(addr, 6);
+                bool ok = back != null && back.Length == 6 && back[0] == 0x90 && back[5] == 0x90;
+                Log("[birth] store NOPed RVA=0x" + STORE_RVA.ToString("x") + " readback=" + (ok ? "OK" : "FAIL"));
+            } else if (textLock) {
+                Log("[birth] .text 被客户端反篡改锁定（活体探针实证：全映像任何改保护 err=87、" +
+                    "本机其他进程不受影响）→ NOP 不可行，写环竞速 + svc 对象提速兜底");
+            } else {
+                Log("[birth] patch fail — 写环竞速兜底");
+            }
+            return;
+        }
+        Log("[birth] 20s 内 .text 未出现预期字节（未解包?），放弃 NOP，写环竞速兜底");
     }
 
     // ★violenceLevel 补写（2026-12-14）：zhCN 进世界钳 1 → 回读≠2 补写 2。
@@ -325,6 +397,7 @@ static class Pin {
         bool normalize = (bool)arg;
         IntPtr addr = (IntPtr)((long)baseAddr + UNCENSOR_RVA);
         long n = 0;
+        long svcSeen = 0;   // ★2026-12-19：上次见到的 svc 对象指针（0=尚未出现），仅本线程用
         while (!stop) {
             bool hot = DateTime.Now < hotUntil;
             IntPtr w;
@@ -340,7 +413,21 @@ static class Pin {
             //   维护档（timeBeginPeriod(1) 已设），4 线程合计 ~4k writes/s ≈1% 负载，
             //   归一化/violence 每拍都做（~1k/s，远快于上游 5s 容忍窗）。
             if (hot) {
-                if (normalize && (n & 0xFF) == 0) SvcNormalize();
+                if (normalize) {
+                    // ★2026-12-19 竞速提速（svc 对象通道）：对象指针出现在 SVC_RVA 后，
+                    //   SvcNormalize 的延迟直接决定 71542 烘焙竞速胜负（03:39 局实证
+                    //   原 256 次/查 ≈2ms 粒度必输）。每 8 次写轮询一次指针（~30-60µs 粒度），
+                    //   指针出现/变化或上次归一化失败 → 立即全量归一化；
+                    //   每 256 次的全量归一化保留（覆盖游戏后续回钳场景）。
+                    if ((n & 7) == 0) {
+                        IntPtr p = (IntPtr)ReadQ((IntPtr)((long)baseAddr + SVC_RVA));
+                        if (p != (IntPtr)svcSeen) {
+                            svcSeen = (long)p;
+                            if (p != IntPtr.Zero && !SvcNormalize()) svcSeen = 0;   // 失败下拍重试
+                        }
+                    }
+                    if ((n & 0xFF) == 0) SvcNormalize();
+                }
                 if ((n & 0x3FFF) == 0) ViolenceFix();
             } else {
                 if (normalize) { SvcNormalize(); ViolenceFix(); }
@@ -449,9 +536,14 @@ static class Pin {
         string exeFile = exePath.ToString();
         string fileVer = FileVersionInfo.GetVersionInfo(exeFile).FileVersion;
         Log("[pin] exe=" + exeFile + " version=" + fileVer);
-        if (fileVer != "1.60.1.71427") {
-            Log("[pin] SKIP version mismatch (expected 1.60.1.71427) — offsets stale"); return;
+        if (fileVer != "1.60.1.71542") {
+            Log("[pin] SKIP version mismatch (expected 1.60.1.71542) — offsets stale"); return;
         }
+        // 3c) ★出生确定性补丁（71542）：NOP 注册线程的默认值=1 盲写。
+        //   ★2026-12-19 改后台线程：解包未完成时需重试（原版一次定性放弃），但主线程
+        //   绝不能等 —— 写环必须立即起来抢在 ~759ms 注册前跑。
+        var bpt = new Thread(BirthPatch) { IsBackground = true };
+        bpt.Start();
         // 4) ★立即开写：不再被 svc 锚/SvcNormalize 门控。字节写只碰已知 1 字节；
         //    svc 对象未就绪时归一化早退，就绪后由第一个 writer 高频补零。
         timeBeginPeriod(1);   // 维护档 Sleep(1)≈1ms（否则默认 15.6ms=竞速必输）

@@ -1,71 +1,109 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）+ Route A 大模型玩魔兽
 
-> 快照式 current.md（v7，2026-12-16 10:4x：**M4 管线级贯通**——注入/桥接/热键全实证，
-> 模型层=qwen3.8-27b 慢动作+撞墙循环+网关 400，待用户视觉确认与模型升级。
-> 单活节=本文件；历史见 `.longtask/archive/` 与 progress.md。
+> 快照式 current.md（v13.3，2026-12-19 23:5x：**★★重大勘误——艾尔=MacBook Air
+> （192.168.1.13）非 192.168.1.3 的 Pro**；23:2x「验收」实打在 Pro 上，作废。
+> 真 Air 仍未入网（TTL= 持续 PING_FAIL）。解锁=owner 物理接触 Air 连网+开
+> Remote Login。71542 反和谐挂起等 owner。历史见 archive/progress.md。
 
 ## 最终目标
 ① WoW 产线稳定自动循环（CD 真值→PBRotate→dot_autopress→keeper，用户零空按）；
-② Route A：大模型（Lumine2 视觉大脑）接管 Wow 角色自主玩（M1✅ M2✅ M3=视觉导航
-   简化✅ M4=管线贯通✅/模型能力⏳）。
+② Route A：大模型（Lumine2 视觉大脑）接管 Wow 角色自主玩（M1✅ M2✅ M3 简化✅
+   M4 管线✅/模型能力⏳）。
 
-## 当前状态（2026-12-16 10:4x：pid=22440 在世界，M4d 已 Ctrl+F12 干净停机）
-- **★M4 管线级验收项全过**（hangrun_m4d.jsonl，10:27-10:34）：
-  ①步数=12 记录/10 executed；②Ctrl+F12 全局热键停机实证（进程退出+键释放+
-  "Stopped. Model-controlled keys and mouse buttons released"）；③fallback 比例 6/12
-  （全部=网关 HTTP 400 "unsupported JSON type"+重试超时，adapter 兜底 noop）；
-  ④PBPOS 净位移 ~2.3 单位（模型驱动，障碍区+网关抖动拖慢）+ 桥接保持实证
-  （action_input_grace_ms=12015×4，w 跨推理保持，autorepeat 实测 800ms→1.8 单位）。
-- **三根因闭环（今日最大成果，progress.md 详录）**：
-  ①scancode-only SendInput 对本客户端不可见（按 VK 层读键）→ windows_input.py
-  已补丁发 wVk（备份 _bak_windows_input.scancode_orig.py）；
-  ②venv python.exe 来源注入被路径级静默拦截（同 API 的 I:\Python314 正常）
-  → PYTHONPATH 桥跑 run.py（根因未定案，火绒嫌疑）；
-  ③run.py grace=0.1s 掐死桥接 → 已补丁 12s（备份 _bak_run.py.20261216）+
-  config.json wow_test_cn handoff_release_keys=[]（备份 _bak_config.json.20261216）。
-- **发射模板（M4 后续所有发射照抄）**：
+## 当前状态（2026-12-19 21:2x）
+- **★接 Air 定案收档（21:1x-21:5x）**：①「瞬醒」=Windows ping self-unreachable
+  假 rc=0（AIR_UP×2 作废，判据已修验 TTL=），Air 19:52 起未醒、MAC 不可得；
+  ②WoL 已派即撤（tuan DM #3→#4）；③Zjsx3 DM #2/#3 已发但其收不到（合盖=
+  pachat 冻结）；④owner 报「开好了」后五路侦察全负：全 /24 扫 22 仅 .2/.3，
+  **Pro 侧名字无关 dns-sd 浏览（_ssh+_companion-link）全网段仅 Pro 自己**
+  （assumed hostname 从未确认过，「解析失败」≠不在网，此判据为准）。
+  **定性：Air 未连上家庭 WiFi**（开盖≠入网≠ZCode 自启）。产线 bot 全 DEAD=
+  维护期预期，与本线无关。
+- **等待中**：owner 在 Air 终端跑 `ipconfig getifaddr en0` 回报 IP（有 IP 直连
+  平移，空输出=Wi-Fi 没连上）。双保险在守：WIN 守望（pid=54916，24h，TTL=
+  判据）+ Pro 猎手（tuan DM #5，发现 Air 任意 IP 即报）。
+- **守望常驻**：tools/air_watch_loop.py（24h 窗，20s 拍 ping+mDNS 兜底，离→在线
+  沿触发 ntfy AIR_UP，DM 每 10min 盯梢回音即播 AIR_DM_REPLY，到点自播
+  AIR_WATCH_EXPIRED），日志 .longtask/tmp/air_watch_persistent.log。
+- **★21:3x 实锤：「Air 瞬醒」全是假象（已更正，群 #124/ntfy/tuan 三通道）**：
+  Windows ping 把自身「无法访问目标主机」计入已接收 → rc=0 假上线；AIR_UP×2
+  （20:57/21:01）作废；-n 2 的第二包恰吃 self-unreachable，「忽通忽断」=ARP 竞态。
+  判据已修（`rc==0 and b"TTL=" in stdout`，真回显才有 TTL=）并重启（pid=54916）。
+  **Air 从 19:52 起没醒过；唯一解锁=owner 物理动作 A/B/C（#120）。**
+- **★71542 重标（机器侧全绿，视觉销账失败）**：71427→71542 版本闸自停。活体
+  双扫描定点：svc=0x862A510 / uncensor=0x862A5C8 / violence=0x85A6F64（+0x49000
+  自洽）。重编译零错，备份 backups/20261219-71542/。销账失败=出生 759ms 竞速
+  真根因（STORE_RVA=0x30DA29）；NOP 判死（0xC0000045）；替代落地=重试窗
+  500ms×40 + svc 通道 30-60µs（cb0d2f1）。挂起等 owner 视觉销账。
+- **★战斗线解锁（23:0x）**：fa-bridge-7 /reload 成功（FAVER✓ FAERR=ok✓，392
+  secret 雷清零）。战斗实弹=先重挂 fa_watch（已死，run 31/38 定案）+ 用户打一场
+  + 差分对照；owner 21:03 前若打过一场，取证窗口已错失。
+- **★M4 管线级验收全过**（hangrun_m4d.jsonl）：12 记录/10 executed；Ctrl+F12
+  停机；fallback 全=网关 400 兜底；PBPOS ~2.3。三根因闭环：scancode→补 wVk；
+  venv 被拦→PYTHONPATH 桥；grace 掐死→补丁 12s。
+- **发射模板（M4 所有发射照抄）**：
   `$env:PYTHONPATH='D:\tdsh\lumine2\client;D:\tdsh\lumine2\client\.venv314\Lib\site-packages'`
   + MODEL_API_URL=http://127.0.0.1:8765 + LUMINE_BG_INPUT=0 →
-  `I:\Python314\python.exe run.py --game wow_test_cn ...`（Start-Process 分离+日志重定向）。
-  adapter 照旧（venv 跑无妨，不做输入）。
-- 模型层现状（21:0x 数据分析修正）：qwen3.8-27b 零动作=场景函数（自由 2-12%，
-  卡墙 42%——卡墙时合理放弃），动作组合丰富（w61/rmb44/a28@91 步长跑）；
-  真短板=速度 1.2-3.2s/步 + 脱困策略弱（提示词已对症：禁连续零动作+
-  脱困优先级+dx 幅度）。网关 400 已结案（10:2x 瞬时抖动，17:42 后零复发，监控）。
-  真练级需 Lumine2 官方 server（SM89+/16GB）。详见 progress 21:0x。
-- M1/M2 ✅（pbread 71427 重标 + keybd_event 移动，progress.md 详录）；PBPOS 全可读。
-- 前情：反和谐 71427 全链销账（12-16 00:5x，双击即用）；FABridge fa-bridge-7 已部署（392/378 secret 真值雷修复，/reload 待切换后）；
-  22440 已 +85min 稳定（今日三连崩台账见 progress.md，#1/#2/#3 未归因但已不复现）。
+  `I:\Python314\python.exe run.py --game wow_test_cn ...`（Start-Process 分离+重定向）。
+  模型短板=速度 1.2-3.2s/步 + 脱困弱（提示词已对症）；真练级需 Lumine2 官方 server。
+- M5-B2 双会话按用户裁决收档（wowbot 删号、rdpwrap 回滚）；M4 前台制=现役。
+- skydive 定案：借 Mars 架构，本地帧哈希/OCR 校验器=压延迟最大杠杆
+  （_research/skydive_*.md ×4）。
 
-## 当前阻塞点（21:1x 全量刷新）
-1. **M5-B2 用户切换**（唯一主阻塞）：全组件就绪，30 秒物理切换（协议
-   tmp/m5_switch_protocol.md）；切后 `tools/m5_post_switch.py` 一键到判定。
-2. 用户可选（不阻塞）：火绒信任区加 D:\tdsh\lumine2（恢复 venv 直跑）；
-   RTX 40 系 16GB+（Lumine2 server 本机原生部署，需求清单见 vault 交接）。
-3. 战斗实弹（fa-bridge-7 /reload 后打一场读差分）/ UIERR 归因 / keeper 心火
-   豁免 / AHDriver v0.4.0——挂起待窗口。
+## 当前阻塞点
+1. **M4 直接跑模型**（用户说跑就跑）：驱回世界（_drive_login）→ 发射模板发射。
+   约束：bot 跑时用户别碰键盘（单键盘互斥，打字顶掉 bot 按键）。
+2. 用户可选（不阻塞）：RTX 40 系 16GB+（Lumine2 server 本机部署，清单见 vault）。
+3. 挂起待窗口：战斗差分 / UIERR 归因 / keeper 心火豁免 / 帧哈希校验器。
+   AH 线单开（owner 裁「先工程后买卖」）：v0.4.0 实测已过；工程收口=价格史归档器
+   +公平价引擎+AH 会话编排器（角色常驻拍卖行已授权）+GuGuAssistant（便携版就绪，
+   登录等 owner；GUGU 饿死=与 AHDriver 共享 15min CD，修复二选一待定）。
 
-## 已结案（勿再投入）：网关 400（瞬时抖动，监控）；venv 拦截根因（火绒路径
-   信任区 Low IL，拷贝测试实锤）；黑帧守卫+帧过期签名+VDD 兜底就绪。
+## 已结案（勿再投入）：网关 400；venv 拦截（Low IL 实锤）；M5-B2/FreeRDP；
+   OpenSkydive 选型；黑帧守卫+VDD 兜底；71542 四假说（出生竞速定案）。
+
+## 接艾尔链路（真 Air 未入网，等 owner 物理解锁；SOP=.longtask/air_link_sop.md）
+- **★23:4x 「WIN 侧复核」勘误（随 v13.3）**：经 ntfy 最新 ALIVE 端点
+  （qhvme-...:37213）Git ssh 直入的是 **192.168.1.3 的 Pro（非艾尔）**；
+  keeper 三件套在守（34266/34274），tunnel.log 四次 ALIVE 轮换准时
+  （21:27→23:33）=Pro 链路健康属实。issue #5 验收作废。
+- **链路实弹全绿**：LAN 0.30-0.38s×5 / 公网 3-10s×5；掉线 ≈1 次/9h、19s 自愈。
+- **WIN↔Pro 双路全通**：LAN ssh administrator@192.168.1.2 免密 + 公网备胎（认 ntfy
+  wowmac-t2s-9k3f）+ SMTP。wow线=视频群 Lead（_zFN4JBnnx4kmbVe），DM
+  XMp4GlTOHftoTljJ=对 Zjsx3 ZCode 的正式通道。
+- **Air 四路穷尽实锤**：不在 LAN 常驻（Pro mDNS/arp 只见 Pro）；Zjsx3 ZCode 配对
+  7 天未 check-in；z.ai 网页配对 Skip 死路×2；历史端点零痕迹。
+- **Air 身份**：最后在线=家庭 WiFi 192.168.1.13（Pro ~/.zcode 配对记录 sid 同源实锤）。
+- **owner 三选一（#120，仍是最快解）**：A 开盖唤醒 / B 浏览器 remote/v4 Authorize /
+  C 给 z.ai 验证码。任一后 5 分钟内按 SOP §6 平移全套。
+- **probe 姿势**：ssh 一律 Git ssh（/d/Git/usr/bin/ssh.exe，stdin 重定向+accept-new，
+  Windows OpenSSH 拉黑）；Air 侧用户 zhaozicheng@192.168.1.13 显式写（Host air
+  别名指向死隧道域名）。
 
 ## 下一条具体行动
-1. **M5-B2 双会话（路线已定，全组件就绪）**：唯一剩余=用户 30 秒切换
-   （Win+L→wowbot；协议 tmp/m5_switch_protocol.md 已重写 9 节终版）。
-   切后一键：`tools/m5_post_switch.py`（三腿联锁验证+自愈+自动发射+自动报告）。
-   tools/ 三件套：m5_three_legs.py / m5_post_switch.py / m5_launch_bot.cmd。
-   历史包袱：单系统四路全灭与三变体选边过程见 progress.md 17:5x-20:0x；
-   rdpwrap 已装（3389 监听，留作监听层）。
-2. 切换后：fa-bridge-7 /reload（断连侧）→ 战斗实弹差分。
-3. 模型能力升级线：Lumine2 官方 server（RTX 40 系 16GB+ 原生 Win 可跑，
-   精确需求清单见 vault 交接）。
-4. 收工例行：verify-longtask exit 0 + commit。
+1. **接艾尔（真 Air=192.168.1.13，仍未入网；唯一主动解锁=owner 物理接触 Air
+   连网+开 Remote Login，v13.3 口径）**：机器侧无可推进项——air_watch_loop
+   （pid 54916，TTL= 判据）盯真上线，命中即 AIR_UP。Pro 链路（.3）照旧维护：
+   端点取 ntfy 最新 ALIVE（keeper ~60min 轮换），巡检 f① link_follow.py 换址兜底。
+2. **71542 反和谐**（挂起等 owner）：视觉确认即销账；仍和谐→另行请示。
+3. **M4 前台跑模型（用户令发射即执行）**：_drive_login 驱回 → 发射模板。
+4. **战斗实弹差分**：fa_watch 已死（run 31/38 定案），重打前须先重挂 fa_watch，
+   再等用户打完整一场对照 21:1x 基线读三待验点
+   （FATRG do= 明文性 / FASPCD !rS / FADOTSECS 语义）。
+5. 模型升级线：Lumine2 官方 server；盯 skydive Windows 适配器（SendInput 路线）。
+6. 挂起欠账：pbread 锚槽/build_anchors.json 71542 重标（产线启用前必做）；
+   D:\↔J:\ junction 双视图根因（低优）。
+7. 收工例行：verify-longtask exit 0 + commit。
 
 ## 验收方法
 - 例行：prod_status.py PASS / verify-longtask.ps1 exit 0（必须 pwsh）/ pytest tests -q 全绿
-- Route A M4：hangrun_m4*.jsonl 步数>0 executed / tuan_adapter_log fallback 比例 /
-  PBPOS 位移 / Ctrl+F12 可停（均已实测）/ 用户视觉确认（待）
+- Route A M4：hangrun_m4*.jsonl 步数>0 / fallback 比例 / PBPOS 位移 / Ctrl+F12 可停
 - 反和谐：uncensor_truth.py exit 0（内存）+ _uncensor_check.py violence=2
-- FA 桥：fa_watch.py（/reload 后必须验 FAVER=fa-bridge-7 + FAERR 清零）
+- FA 桥：战斗差分=fa_watch 抓整场 + 三待验点对照 21:1x 基线
+
+## item 8 执行协议（71542 销账会话照抄）
+手工 `_attach_pin.py`（--gens 96）→ `frame_hash_watch.py --once --save` 目视验窗 →
+`--watch` 3s/拍 JSONL → pin_autowatch v0 影子在守（observe-only，攒 2-3 局转正）。
 
 ## 恢复顺序（新会话照做，勿依赖聊天记忆）
 1. `AGENTS.md` → 本文件 → `progress.md -Tail 150` → `tools\verify-longtask.ps1`
@@ -81,7 +119,9 @@
 - 战斗中 PBGCD 派生信号不可靠 → CD 以本地回执/拒绝文本/毫秒节拍为真值。
 - FABridge 铁律：纯读+导出，绝不施法/改宏/写 SavedVariables，不碰 Private.regions。
 - keybd_event 需前台（窗口不能最小化）；Git Bash 发键必须 MSYS_NO_PATHCONV=1。
-- **输入判据铁律（今日新增）**：PBPOS 位移判输入必防顶墙混淆，用 turn_w（转身+W）
-  免疫墙探针；本客户端 autorepeat 语义，短 hold≈0.1 单位；判位移看 jsonl 的
-  action_input_grace_ms + PBPOS 组合，别单看一次读数。
+- 输入判据铁律：PBPOS 位移判输入必防顶墙混淆，用 turn_w 免疫墙探针；判位移看
+  jsonl 的 action_input_grace_ms + PBPOS 组合，别单看一次读数。
+- ssh 探测统一 Git ssh：`/d/Git/usr/bin/ssh.exe -T -o BatchMode=yes -o
+  ConnectTimeout=15 -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_ed25519
+  -p <PORT> <user>@<host> '<echo>' </dev/null`（必带 stdin 重定向）。
 - 每步 commit（含失败记录）；不信交接文字，用 verify 实测复核。

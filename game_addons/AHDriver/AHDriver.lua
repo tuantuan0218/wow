@@ -235,7 +235,7 @@ local function do_evaluate_parsed(byItem, n, lots_ok, reason)
         db.lastScan = {
             at = time(), seq = db.scanSeq, reason = reason, market = market_key(),
             replicateCount = n, parsedCount = lots_ok, dealCount = #rows, deals = rows,
-            version = "0.4.0",
+            version = "0.4.1",
         }
         msg(("扫描完成[%s]：%d 条挂单（解析 %d）→ %d 个候选"):format(reason, n, lots_ok, #rows))
         for i = 1, math.min(6, #rows) do
@@ -493,6 +493,10 @@ local BUY = {
         [10388] = { fair = 89900, note = "" },
         [14928] = { fair = 53800, note = "" },
         [12027] = { fair = 64499, note = "" },
+        -- 12-19 首单精选（owner 验收=完成一次交易；公平价=ah_price_history 3 scan 跨scan中位，
+        -- 低价证据=12-19 02:01 本插件实测扫描：lowest 20000 / p25 24000 / lots 26）
+        [15988] = { fair = 90000, note = "野猪之光辉宝珠" },
+        [15942] = { fair = 330000, note = "孤狼之大师魔杖" },
     },
     -- WATCH:END
 }
