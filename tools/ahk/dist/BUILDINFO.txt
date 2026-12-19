@@ -1,0 +1,19 @@
+﻿[Application]
+Name=KeyRepeat
+Version=1.0.0.0
+Architecture=x64
+
+[Build]
+Runtime=AutoHotkey 2.0.19 (portable, toolchain\AutoHotkey64.exe)
+Compiler=Ahk2Exe 1.1.37.02a2
+Compression=None
+SourceEncoding=UTF-8
+BuiltAt=2026-12-19 23:29:06
+SHA256=58239c163f6bda3536923136cc099bbbd387f111d4c8407d5221715561766a3a
+FingerprintScan=AutoHotkey x5 / AHK-SCRIPT-Marker x0 (informational, unmodified)
+
+[Runtime]
+AdministratorRequired=False
+InstallationRequired=False
+NetworkRequired=False
+AutoStart=False

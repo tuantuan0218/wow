@@ -1,0 +1,78 @@
+{
+  "time": "2026-12-19T14:14:53",
+  "backup": "D:\\魔兽\\backup\\AddOns_orig_20261219_140744.zip",
+  "map": {
+    "AHDriver": {
+      "files": {
+        "AHDriver.lua": "TradeLedger.lua",
+        "AHDriver.toc": "TradeLedger.toc"
+      },
+      "new_dir": "TradeLedger"
+    },
+    "BuffProbe": {
+      "files": {
+        "BuffProbe.lua": "AuraMark.lua",
+        "BuffProbe.toc": "AuraMark.toc"
+      },
+      "new_dir": "AuraMark"
+    },
+    "CDVProbe": {
+      "files": {
+        "CDVProbe.lua": "CdTracker.lua",
+        "CDVProbe.toc": "CdTracker.toc"
+      },
+      "new_dir": "CdTracker"
+    },
+    "FABridge": {
+      "files": {
+        "FABridge.lua": "StatusLink.lua",
+        "FABridge.toc": "StatusLink.toc",
+        "README.md": "README.md"
+      },
+      "new_dir": "StatusLink"
+    },
+    "FlashTapDriver": {
+      "files": {
+        "FlashTapDriver.lua": "KeyEcho.lua",
+        "FlashTapDriver.toc": "KeyEcho.toc"
+      },
+      "new_dir": "KeyEcho"
+    },
+    "PBRotate": {
+      "files": {
+        "PBRotate.lua": "CastBoard.lua",
+        "PBRotate.toc": "CastBoard.toc"
+      },
+      "new_dir": "CastBoard"
+    },
+    "PBSlot": {
+      "files": {
+        "PBSlot.lua": "BarSense.lua",
+        "PBSlot.toc": "BarSense.toc"
+      },
+      "new_dir": "BarSense"
+    },
+    "PixelBridge": {
+      "files": {
+        "PixelBridge.lua": "HueRail.lua",
+        "PixelBridge.toc": "HueRail.toc"
+      },
+      "new_dir": "HueRail"
+    },
+    "SlotDump": {
+      "files": {
+        "SlotDump.lua": "BarLedger.lua",
+        "SlotDump.toc": "BarLedger.toc"
+      },
+      "new_dir": "BarLedger"
+    },
+    "UncensorStatus": {
+      "files": {
+        "UncensorStatus.lua": "LangGuard.lua",
+        "UncensorStatus.toc": "LangGuard.toc"
+      },
+      "new_dir": "LangGuard"
+    }
+  },
+  "notes": []
+}
