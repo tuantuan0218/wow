@@ -253,6 +253,13 @@ def main(argv=None):
     ap.add_argument("--min-lots", type=int, default=15)
     ap.add_argument("--cap-g", type=float, default=20.0, help="单件买价硬顶（金）")
     args = ap.parse_args(argv)
+    if args.engine == "v2":
+        if args.half_life <= 0:
+            ap.error(f"--half-life 必须 > 0（衰减语义），收到 {args.half_life}")
+        if args.mad_threshold <= 0:
+            ap.error(f"--mad-threshold 必须 > 0，收到 {args.mad_threshold}")
+        if args.mad_min_samples < 1:
+            ap.error(f"--mad-min-samples 必须 >= 1，收到 {args.mad_min_samples}")
 
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -299,7 +306,8 @@ def main(argv=None):
                             encoding="utf-8")
         print(f"候选已写 {CAND_OUT}")
 
-    if args.engine == "v2" and not args.no_report:
+    # skew 报告仅在 --watch（有候选上下文）时写/更新；裸跑 --json 不覆盖旧报告。
+    if args.engine == "v2" and args.watch and not args.no_report:
         report = build_v2_report(fairs, rows or [], recs[-1][0], args.engine,
                                  params)
         args.report_out.write_text(json.dumps(report, ensure_ascii=False, indent=1),

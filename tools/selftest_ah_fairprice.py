@@ -163,7 +163,7 @@ def main() -> int:
                    fp.build_watch_rows(f1_for_rows, {}, ratio=0.9, min_lots=1,
                                        cap_copper=1))
 
-        # ---------- --json 端到端（v2 落盘 + 报告落盘） ----------
+        # ---------- --json 端到端（v2 落盘；裸跑不写报告） ----------
         outp = Path(td) / "fair.json"
         rep = Path(td) / "report.json"
         with contextlib.redirect_stdout(io.StringIO()):
@@ -172,8 +172,17 @@ def main() -> int:
         assert rc == 0
         d = json.loads(outp.read_text(encoding="utf-8"))
         assert d["1"]["fair"] == 2000 and d["3"]["mode"] == "latest_p50", d["1"]
-        r2 = json.loads(rep.read_text(encoding="utf-8"))
-        assert r2["engine"] == "v2" and "params" in r2, r2
+        # 裸 --json 不产报告（防空候选覆盖旧报告）
+        assert not rep.exists(), "裸 --json 不应写 skew 报告"
+        # 参数校验：half-life<=0 直接报错（SystemExit rc=2）
+        with contextlib.redirect_stdout(io.StringIO()), \
+             contextlib.redirect_stderr(io.StringIO()):
+            try:
+                fp.main(["--hist", str(hist), "--half-life", "0"])
+                raised = False
+            except SystemExit as e:
+                raised = e.code != 0
+        assert raised, "--half-life 0 应被 argparse 拒绝"
 
         # ---------- v1 CLI 兼容端到端 ----------
         outp1 = Path(td) / "fair_v1.json"
