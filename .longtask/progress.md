@@ -4600,3 +4600,25 @@
   已回到世界）。窗口 hwnd=49613048。
 - **等待中**：owner 点游戏窗口（3 次）触发三步链；GitHub 侦察 agent 在搜
   后台输入黑科技（github_input_recon.md 未落盘）。
+
+## 2026-12-20 04:0x-06:3x ★★纯后台通道建成：AHPuppet（WPM写Lua全局→插件OnUpdate执行）
+- **owner 需求**：纯后台控制 WoW（他前台要用电脑），打开拍卖行完成交易。
+- **侦察三路全回**：①本地考古（local_input_recon.md）：今晚失败三因=缺InteractUnit
+  第二步/短名不匹配/距离；.tele stormwind 纯ASCII可发。②GitHub（github_input_recon.md）：
+  PostMessage死路确认；FocusLock焦点对抗（会抢owner前台，弃）；fjaros/wowchat协议
+  直连（中期）。③后台深研（bg_input_research.md）：驱动级无per-HWND定向；UIAccess
+  不解决前台问题；**服务器SendAuctionHello是正道但服务器不归我们**；TrinityCore
+  .tele name 支持指定玩家。
+- **AHPuppet 建成（重大资产）**：game_addons/AHPuppet/（插件）+ tools/ahpuppet.py
+  （WPM写Lua全局+ACK回执协议）。**71542 L锚槽重标成功**（0x81c87b8=71427+0x49000，
+  活体验证 FAVER 可读）。纯后台写/读/执行全通（AHP_SEQ/ACK 闭环实证）。
+- **暴雪保护墙（实弹）**：TargetUnit/​/target 宏从插件 OnUpdate 调用触发
+  ADDON_ACTION_BLOCKED→插件被系统禁用（弹窗「只对暴雪UI开放」）。插件已改安全版
+  （命令1=只报告target状态、命令8=纯InteractUnit）并 /reload 恢复。
+- **角色状态**：暴风城贸易区 pos 0.6145,0.7050（owner 指定位置：邮箱旁，隔墙拍卖师）。
+  InteractUnit 单独调用 ack=20（pcall 成功）但窗口未开=当时无 target。
+- **剩余一步**：owner 鼠标点拍卖师 → 监视器（ahpuppet_watch.py，命令1轮询）自动发
+  InteractUnit → 窗口开 → 扫描/交易全自动。
+- **owner 10秒操作卡**：docs/owner_10s_op.md。任务卡=GitHub issue #9（全中文）。
+- **GitHub 界面中文化**：Settings→Appearance→Language 选简体中文（网页端设置，
+  API 无此端点，Orca 浏览器未登录 GitHub 做不了，owner 一句话搞定）。

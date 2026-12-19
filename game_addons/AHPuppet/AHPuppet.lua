@@ -28,6 +28,13 @@
 --   30 = 命令3 成功：TargetUnit 命中且 InteractUnit 已调用
 --   31 = 命令3 失败：TargetUnit 未命中
 --   32 = 命令3 部分失败：TargetUnit 命中但 InteractUnit 失败
+--   40 = 命令4 成功：位置探针（AHP_MSG 带 map/zone/pos）
+--   50 = 命令5 成功：.tele stormwind 已提交（RunMacroText）
+--   51 = 命令5 失败：RunMacroText 不可用或提交失败
+--   60 = 命令6 成功：NPC 枚举（AHP_MSG 带名字列表）
+--   80 = 命令8 成功：/target 拍卖师 命中 + InteractUnit 已调用（AHP_MSG 带 NPC 名）
+--   81 = 命令8 失败：未命中/交互失败/API 不可用
+--   70 = 命令7 成功：向前走 2 秒已启动
 --   90 = 命令9 清零完成
 --   99 = 未知命令码
 --   另：OnUpdate 里抛异常时 _G.AHP_ACK = -1、_G.AHP_ERR = 错误文本
@@ -36,11 +43,16 @@ local TICK = 0.2                     -- 轮询周期（秒）
 
 -- 暴风城拍卖师候选全名（按尝试顺序；TargetUnit 按名精确匹配）
 local AUCTIONEERS = {
+    "拍卖师",           -- 短名（部分私服 NPC 真名就叫这个）
+    "拍卖行",           -- AHInteract zh 表同款
     "拍卖师弗拉塔",
     "拍卖师奥兰妮",
     "拍卖师费尔西娜·雷明顿",
     "拍卖师巴克斯特",
     "拍卖师格里克",
+    "拍卖师莫尔金",
+    "拍卖师苏雷娜",
+    "拍卖师加尔文",
 }
 
 -- ══ 注册全局（必须在文件顶层立即执行，Python 侧才能在插件加载后找到 node）══
@@ -70,23 +82,23 @@ local function target_matches()
 end
 
 -- 命令 1：TargetUnit 逐个候选名尝试
+-- ★2026-12-20 实弹：TargetUnit 从 OnUpdate 调用触发 ADDON_ACTION_BLOCKED，
+--   客户端弹出「AHPuppet 已被禁用，因为该功能只对暴雪的 UI 开放」并禁用本插件。
+--   修法：TargetUnit 包 C_Timer.After(0)？——taint 检查不分时机，没用。
+--   真修法：**不再从插件调 TargetUnit**。命令 1 语义改为「报告当前 target 状态」，
+--   选中动作交给 owner 鼠标点击（游戏正常操作）。InteractUnit 待实弹验证是否同拦。
 local function do_target()
-    if type(TargetUnit) ~= "function" then
-        set_ack(11, "TargetUnit API 不可用")
-        return
-    end
-    for _, p in ipairs(AUCTIONEERS) do
-        local ok, err = pcall(TargetUnit, p)
-        if not ok then
-            _G.AHP_ERR = tostring(err)
-        end
+    local okn, tname = pcall(UnitName, "target")
+    if okn and type(tname) == "string" and tname ~= "" then
         local hit = target_matches()
         if hit then
-            set_ack(10, "TargetUnit 命中 " .. hit)
-            return
+            set_ack(10, "当前 target 已是拍卖师: " .. hit)
+        else
+            set_ack(10, "当前 target: " .. tname .. "（非拍卖师名单内）")
         end
+        return
     end
-    set_ack(11, "TargetUnit 未命中任何拍卖师")
+    set_ack(11, "无 target（请 owner 鼠标点拍卖师后重试命令 2）")
 end
 
 -- 命令 2：InteractUnit("target")
@@ -137,6 +149,123 @@ local function handle_cmd(cmd)
         do_interact()
     elseif cmd == 3 then
         do_target_interact()
+    elseif cmd == 4 then
+        -- 位置探针：把地图/区域/坐标写进 AHP_MSG（只读不动作）
+        local mapName, zone, pos = "?", "?", "?"
+        pcall(function()
+            local mid = C_Map.GetBestMapForUnit("player")
+            if mid then mapName = C_Map.GetMapInfo(mid).name or "?" end
+        end)
+        pcall(function() zone = GetMinimapZoneText() or "?" end)
+        pcall(function()
+            -- MoP 引擎：C_Map.GetPlayerMapPosition(mapID, unit) 返回 {x=, y=}
+            local mid = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+            if mid and C_Map.GetPlayerMapPosition then
+                local pt = C_Map.GetPlayerMapPosition(mid, "player")
+                if pt and pt.x then
+                    pos = string.format("%.4f, %.4f", pt.x, pt.y)
+                end
+            end
+            -- 兜底：UnitPosition（世界坐标）
+            if pos == "?" and UnitPosition then
+                local uy, ux, _, umap = UnitPosition("player")
+                pos = string.format("world %.1f, %.1f map%d", ux or -1, uy or -1, umap or -1)
+            end
+        end)
+        set_ack(40, "map=" .. tostring(mapName) .. " zone=" .. tostring(zone) .. " pos=" .. tostring(pos))
+    elseif cmd == 8 then
+        -- 纯 InteractUnit（owner 已手动点选拍卖师后发本命令）
+        -- ★/target 宏路线已废：同样触发 taint 禁用（2026-12-20 实弹）
+        do_interact()
+    elseif cmd == 6.1 then
+        -- NPC 枚举 v2：扫 nameplate + Nearby 友方/全部单位（含拍卖师命中检测）
+        local names = {}
+        local hit = nil
+        pcall(function()
+            for i = 1, 60 do
+                for _, pref in ipairs({"nameplate", "npc", "party", "raid"}) do
+                    local u = pref .. i
+                    if UnitExists(u) then
+                        local okn, nm = pcall(UnitName, u)
+                        if okn and nm and nm ~= "" and not names[nm] then
+                            names[nm] = true
+                            for _, a in ipairs(AUCTIONEERS) do
+                                if nm == a then hit = a end
+                            end
+                        end
+                    end
+                end
+            end
+        end)
+        pcall(function()
+            local guids = { "target", "mouseover", "focus" }
+            for _, u in ipairs(guids) do
+                if UnitExists(u) then
+                    local okn, nm = pcall(UnitName, u)
+                    if okn and nm and nm ~= "" and not names[nm] then names[nm] = true end
+                end
+            end
+        end)
+        local list = {}
+        for nm in pairs(names) do list[#list+1] = nm end
+        table.sort(list)
+        local msg = (#list > 0) and table.concat(list, ", ") or "无可见单位"
+        if hit then msg = "命中拍卖师[" .. hit .. "] " .. msg end
+        set_ack(hit and 61 or 60, msg)
+    elseif cmd == 6 then
+        -- NPC 枚举：把可见 nameplate 的名字写进 AHP_MSG（只读不动作）
+        local names = {}
+        pcall(function()
+            local plates = C_NamePlate.GetNamePlatesVisible()
+            for _, p in ipairs(plates or {}) do
+                local u = p.namePlateUnitToken or p.unit
+                if u then
+                    local okn, nm = pcall(UnitName, u)
+                    if okn and nm and nm ~= "" then
+                        names[#names+1] = nm
+                    end
+                end
+            end
+        end)
+        if #names == 0 then
+            pcall(function()
+                for i = 1, 40 do
+                    local u = "nameplate" .. i
+                    if UnitExists(u) then
+                        local okn, nm = pcall(UnitName, u)
+                        if okn and nm and nm ~= "" then names[#names+1] = nm end
+                    end
+                end
+            end)
+        end
+        set_ack(60, "NPC: " .. (table.concat(names, ", ") ~= "" and table.concat(names, ", ") or "无可见nameplate"))
+    elseif cmd == 7 then
+        -- 向前走 2 秒（移动 API 非 protected；C_Timer 定时停）
+        pcall(function()
+            MoveForwardStart()
+            C_Timer.After(2.0, function() MoveForwardStop() end)
+        end)
+        set_ack(70, "向前走 2 秒已启动")
+    elseif cmd == 7.5 then
+        -- 原地转向 1.5 秒（TurnLeft，非 protected）
+        pcall(function()
+            TurnLeftStart()
+            C_Timer.After(1.5, function() TurnLeftStop() end)
+        end)
+        set_ack(71, "左转 1.5 秒已启动")
+    elseif cmd == 5 then
+        -- GM 传送：执行 .tele stormwind（走 RunMacroText，聊天命令从插件侧可发）
+        if type(RunMacroText) == "function" then
+            local ok, err = pcall(RunMacroText, ".tele stormwind")
+            if ok then
+                set_ack(50, ".tele stormwind 已提交")
+            else
+                _G.AHP_ERR = tostring(err)
+                set_ack(51, ".tele 提交失败: " .. tostring(err))
+            end
+        else
+            set_ack(51, "RunMacroText API 不可用")
+        end
     elseif cmd == 9 then
         set_ack(90, "清零")
         _G.AHP_CMD = 0
