@@ -4475,3 +4475,8 @@
   （pid=54916，首拍即正确 PING_FAIL）。更正三通道：群 #124 / ntfy
   AIR_WATCH_CORRECTION(200) / tuan 撤 WoL 任务（DM #4）。**Air 19:52 起未醒，
   唯一解锁=owner A/B/C。** commit 见 git log。
+- **TUN/路由劫持假说排除（21:4x）**：route print -4 无任何罩住 192.168.1.0/24 的
+  细路由/隧道接口（.13 走正常在链路，metric 291）；tracert 第 2 跳=「192.168.1.2
+  报告: 无法访问目标主机」=本机协议栈自身报告，纯 ARP 失败，无旁路。**「瞬醒」
+  定案闭环=ping rc 计数 bug 单一根因**，Air 19:52 起未上线。守望修后仅 PING_FAIL
+  （pid=54916 单实例，TTL= 判据生效）。
