@@ -150,6 +150,15 @@
 - FA 桥：/reload 已完成（FAVER=fa-bridge-7 + FAERR=ok 已实测 23:0x）；
   战斗差分验收=fa_watch 抓整场 + 三待验点对照 21:1x 基线
 
+## item 8 执行协议（71542 视觉销账，Claude 09:3x 裁决定版）
+1. **先满链**：销账/取证会话前必须手工 `python -X utf8 tools/_attach_pin.py`（--gens 96
+   ≈24h 无监督上限），不吃 --active 的 --gens 3（45min 链 + ~25s 周期盲区会污染证据簇）。
+2. **先 --save 目视验窗**：`frame_hash_watch.py --once --save` PNG 亲眼看是游戏画面
+   再录（防遮挡层事故复发，07:32 教训）。
+3. **再挂 --watch**：3s/拍 JSONL 落 .longtask/tmp/，录和谐/反和谐帧簇对照。
+4. 自动补挂 pin_autowatch v0 常驻影子模式在守（observe-only，影子数据攒 2-3 局后
+   报 Claude 转正裁决；--active 裁定=--gens 3 + supervisor 补偿，选①保守）。
+
 ## 恢复顺序（新会话照做，勿依赖聊天记忆）
 1. `AGENTS.md` → 本文件 → `progress.md -Tail 150` → `tools\verify-longtask.ps1`
    →「下一条具体行动」。
