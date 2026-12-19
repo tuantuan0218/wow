@@ -15,13 +15,17 @@
        活体读（71542 重标后自动恢复）→ 定时窗 + 300s 硬顶。
      SV 落盘（AHDriver.lua）只在 /rl 或登出时写 → 会话内监控不可用，仅退出后判读
      （ahd_probe_reader.py 的角色，不在本脚本实时路径内）。
-  ② 开 AH 通道：游戏前台 + 动作条宏键（PostMessage WM_KEYDOWN 带
-     MapVirtualKeyW 扫描码，配方同 buff_keeper.post_char）。macros-cache.txt
+  ② 开 AH 通道：游戏前台 + 动作条宏键。**PostMessage 直投已实证不可靠**
+     （send_cmd.py / press_macro.py 均实测宏/命令从未真正生效），默认改走
+     --open-mode hw：tools/ah_interact.py 的 keybd_event 硬件事件（系统输入
+     队列，含 MapVirtualKeyW 扫描码，前台校验绝不抢焦点，单次不重试）。
+     --open-mode post 保留原 PostMessage 配方仅作回退/对照。macros-cache.txt
      现状：无 /focus+InteractUnit 宏、动作条键位 R/G/F/V/T/ALT-Q/ALT-E/` 已被
      占用 → 需新增宏（改宏要 /reload，先侦察后由用户定，本脚本键位/宏名可配）。
 
 用法：
-    python tools/ah_session.py --once [--key F] [--timeout 300] [--skip-zone-check]
+    python tools/ah_session.py --once [--key F] [--open-mode hw|post]
+                            [--timeout 300] [--skip-zone-check]
     python tools/ah_session.py --dry-run   # 零游戏依赖：逐步打印将做什么/依赖是否满足
 日志：.longtask/tmp/ah_session_YYYYmmdd-HHMMSS.log（--dry-run 不落日志）
 """
@@ -154,8 +158,18 @@ def dry_run(key: str = "F") -> int:
                        "未部署——真跑会投键但无效果，需用户新增宏+/reload 后才可实弹", "warn"))
     else:
         checks.append(("开窗① 动作条宏侦察", False, f"找不到 {macros}", "fail"))
-    checks.append((f"开窗② 键位 {key!r} 投递配方（PostMessage+扫描码，同 buff_keeper）",
-                   key.upper() in _VK, "vk 可映射" if key.upper() in _VK else "未知键", "fail"))
+    key_ok, key_why = False, "键名不可解析"
+    try:
+        import ah_interact
+        ah_interact.parse_key(key)
+        key_ok = True
+    except ah_interact.KeyParseError as e:
+        key_why = str(e)
+    except Exception as e:  # noqa: BLE001
+        key_why = f"{type(e).__name__}: {e}"
+    checks.append((f"开窗② 键位 {key!r} 投递配方（默认 hw=keybd_event 硬件事件，"
+                   "PostMessage 已实证不可靠，仅 --open-mode post 回退）",
+                   key_ok, "键名可解析" if key_ok else key_why, "fail"))
 
     # 3 监控：活体读依赖（71542 重标后自动转正，缺失则降级定时）
     ok_l, why = _dep("pbread")
@@ -232,10 +246,27 @@ def preflight(skip_zone: bool) -> tuple[int, int, Log] | None:
     return hwnd, pid, log
 
 
-def open_ah(hwnd: int, key: str, log: Log) -> bool:
+def open_ah(hwnd: int, key: str, log: Log, mode: str = "hw") -> bool:
     """按动作条宏键开 AH。宏位未部署时投递会成功但无效果，
-    由就绪等待阶段超时兜底暴露——绝不重试投递（防重复开窗/误触）。"""
-    log(f"开窗：PostMessage 键 {key!r}（动作条宏=开AH/InteractUnit，前台直投）")
+    由就绪等待阶段超时兜底暴露——绝不重试投递（防重复开窗/误触）。
+    mode='hw'（默认）：keybd_event 硬件事件（PostMessage 已实证不可靠）；
+    mode='post'：原 PostMessage 直投，仅作回退/对照。"""
+    if mode == "hw":
+        import ah_interact
+        try:
+            mods, vk = ah_interact.parse_key(key)
+        except ah_interact.KeyParseError as e:
+            log(f"FAIL 开窗：键名解析失败 {e}")
+            return False
+        if not ah_interact.foreground_is_wow(hwnd):
+            log("FAIL 开窗：Wow 不在前台（纪律：绝不抢焦点）——安全退出")
+            return False
+        log(f"开窗：keybd_event 键 {key!r}（vk=0x{vk:02X}，动作条宏=开AH/InteractUnit，"
+            "单次不重试；PostMessage 已实证不可靠故弃用）")
+        ok = ah_interact.send_key(mods, vk)
+        log("OK 开窗：键已发送" if ok else "FAIL 开窗：keybd_event 发送失败")
+        return ok
+    log(f"开窗：PostMessage 键 {key!r}（回退模式 post；注意该通道对本游戏已实证不可靠）")
     ok = post_key(hwnd, key)
     log("OK 开窗：键已投递" if ok else "FAIL 开窗：键投递失败（vk 不支持？）")
     return ok
@@ -300,8 +331,10 @@ def run_archive(log: Log) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true")
-    ap.add_argument("--key", default="F", help="动作条宏键（开 AH），默认 F")
-    ap.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
+    ap.add_argument("--key", default="F8", help="开 AH 键（AHInteract 绑定键 AHI_INTERACT；默认取插件首选 F8，实际以 /ahi hint 为准）")
+    ap.add_argument("--open-mode", choices=("hw", "post"), default="hw",
+                    help="开窗投键通道：hw=keybd_event 硬件事件（默认，"
+                         "PostMessage 已实证不可靠）；post=PostMessage 回退")
     ap.add_argument("--skip-zone-check", action="store_true")
     ap.add_argument("--dry-run", action="store_true",
                     help="零游戏依赖：逐步打印将做什么/依赖是否满足，不落日志不发键")
@@ -317,7 +350,7 @@ def main(argv=None) -> int:
         return 1
     hwnd, pid, log = pre
     try:
-        if not open_ah(hwnd, args.key, log):
+        if not open_ah(hwnd, args.key, log, mode=args.open_mode):
             return 1
         verdict = wait_and_monitor(hwnd, pid, args.timeout, log)
         close_ah(hwnd, log)

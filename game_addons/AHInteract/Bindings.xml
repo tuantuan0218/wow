@@ -1,0 +1,114 @@
+<Bindings>
+	<Binding name="AHI_INTERACT" header="BINDING_HEADER_AHINTERACT" category="BINDING_HEADER_AHINTERACT">
+		-- ══ AHI 实弹逻辑（内联，安全环境直调，不依赖 AHInteract.lua 是否加载）══
+		-- · 安全：只调 InteractUnit/TargetUnit/UnitName/UnitDistanceSquared，绝不触碰购买 API
+		-- · 契约标记：AHI_OK / AHI_FAIL（Python 侧 grep）
+		-- · 结果落 AHInteractDB.lastAttempt
+		local ok, err = pcall(function()
+			local function ahi_msg(s)
+				if DEFAULT_CHAT_FRAME then
+					DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[AHI]|r " .. tostring(s))
+				end
+			end
+			AHInteractDB = AHInteractDB or {}
+
+			-- 名字匹配：返回 nil / "exact" / "loose"
+			local function name_match(name, pattern)
+				if type(name) ~= "string" or type(pattern) ~= "string" then return nil end
+				if name == pattern then return "exact" end
+				if name:find(pattern, 1, true) then return "loose" end
+				return nil
+			end
+
+			-- target 是否命中名字列表：返回 unit 名 + 匹配方式
+			local function target_matches(list)
+				if not UnitName then return nil end
+				local ok2, name = pcall(UnitName, "target")
+				if not ok2 or type(name) ~= "string" or name == "" then return nil end
+				for _, p in ipairs(list) do
+					local m = name_match(name, p)
+					if m then return name, m end
+				end
+				return nil
+			end
+
+			-- lastAttempt：记录 result/detail/target/distYd
+			local function record(result, detail)
+				local distYd = nil
+				if UnitDistanceSquared then
+					local ok3, v = pcall(UnitDistanceSquared, "target")
+					if ok3 and type(v) == "number" then
+						distYd = math.floor(math.sqrt(v) * 10) / 10
+					end
+				end
+				AHInteractDB.lastAttempt = {
+					at = time(),
+					result = result,
+					detail = detail,
+					target = (function()
+						if not UnitName then return nil end
+						local o, n = pcall(UnitName, "target")
+						if o and type(n) == "string" and n ~= "" then return n end
+						return nil
+					end)(),
+					distYd = distYd,
+				}
+			end
+
+			-- 安全直调交互：失败（protected 拦截/报错/API 缺失）必须如实上报，绝不假报 AHI_OK
+			local function do_interact(detail)
+				if not InteractUnit then
+					record("blocked", "InteractUnit API 缺失（客户端不支持）")
+					ahi_msg("AHI_FAIL InteractUnit API 缺失（客户端不支持）")
+					return
+				end
+				local iok, ierr = pcall(InteractUnit, "target")
+				if not iok then
+					record("blocked", "InteractUnit 失败：" .. tostring(ierr))
+					ahi_msg("AHI_FAIL InteractUnit 被拦/失败：" .. tostring(ierr))
+					return
+				end
+				record("interact", detail)
+				ahi_msg("AHI_OK 拍卖师在目标位，已交互")
+			end
+
+			local NAMES = {
+				zh = { "拍卖师", "拍卖行" },
+				en = { "Auctioneer", "Auction House", "Auction" },
+			}
+
+			-- 1) target 已是拍卖师（中/英精确或宽松）→ 安全环境直调 InteractUnit
+			local tname, m = target_matches(NAMES.zh) or target_matches(NAMES.en)
+			if tname then
+				do_interact(("名字匹配 %s（%s）"):format(tname, m))
+				return
+			end
+
+			-- 2) 不是 → TargetUnit 中文名回退 → 英文名回退 → 全失败报 AHI_FAIL
+			local tried = {}
+			for _, list in ipairs({ NAMES.zh, NAMES.en }) do
+				for _, p in ipairs(list) do
+					tried[#tried + 1] = p
+					if TargetUnit then pcall(TargetUnit, p) end
+					local nm, mm = target_matches(list)
+					if nm then
+						do_interact(("TargetUnit(%s) 命中 %s（%s）"):format(p, nm, mm))
+						return
+					end
+				end
+			end
+
+			record("notarget", "无 target 且 " .. table.concat(tried, "/") .. " 均未命中")
+			ahi_msg("AHI_FAIL 找不到拍卖师（先走近选中一个）")
+		end)
+		if not ok then
+			AHInteractDB = AHInteractDB or {}
+			AHInteractDB.errors = AHInteractDB.errors or {}
+			AHInteractDB.errors[#AHInteractDB.errors + 1] =
+				{ at = time(), where = "AHI_INTERACT", err = tostring(err) }
+			if DEFAULT_CHAT_FRAME then
+				DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[AHI]|r AHI_FAIL 内部错误：" .. tostring(err))
+			end
+		end
+	</Binding>
+</Bindings>
