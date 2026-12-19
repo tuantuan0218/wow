@@ -79,10 +79,10 @@
   别名指向死隧道域名）。
 
 ## 下一条具体行动
-1. **接 Air（唯一主线，已定案）**：无瞬醒、MAC 不可得、WoL 已撤——行动=①守望
-   TTL= 判据盯真上线（命中即 ntfy AIR_UP，20s 内）；②Zjsx3 醒后回 DM #2/#3
-   即照 SOP §6 平移（22 开→Git ssh 直连；22 关→其侧开 Remote Login）；③**owner
-   三选一（#120：A 开盖/B Authorize/C 验证码）仍是唯一主动解锁，催而不代**。
+1. **接 Air（已完成 23:1x-23:2x，验收通过）**：现役连接=Git ssh -p <最新端口>
+   zhaozicheng@<最新 host>（端点取 ntfy wowmac-t2s-9k3f 最新 ALIVE，keeper
+   ~60min 轮换；巡检 f① link_follow.py 自动换址兜底）。air_watch_loop（pid 54916）
+   转 PING_FAIL 常态观察，Air 旧线（.13）已移出主线。
 2. **71542 反和谐**（挂起等 owner）：视觉确认即销账；仍和谐→另行请示。
 3. **M4 前台跑模型（用户令发射即执行）**：_drive_login 驱回 → 发射模板。
 4. **战斗实弹差分**：fa_watch 已死（run 31/38 定案），重打前须先重挂 fa_watch，
