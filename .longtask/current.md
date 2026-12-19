@@ -29,19 +29,16 @@
   （20:57/21:01）作废；-n 2 的第二包恰吃 self-unreachable，「忽通忽断」=ARP 竞态。
   判据已修（`rc==0 and b"TTL=" in stdout`，真回显才有 TTL=）并重启（pid=54916）。
   **Air 从 19:52 起没醒过；唯一解锁=owner 物理动作 A/B/C（#120）。**
-- **★71542 重标（机器侧全绿，视觉销账失败）**：客户端 71427→71542 版本闸自停
-  （设计内）。活体双扫描唯一定点：svc=0x862A510 / uncensor=0x862A5C8 /
-  violence=0x85A6F64（统一 +0x49000 交叉自洽）。五文件改毕重编译零错，备份
-  backups/20261219-71542/。销账失败定案=出生 759ms 竞速真根因（STORE_RVA=
-  0x30DA29，写集不扩、堆无第二对象，xref 实证）；NOP 判死（内核反篡改锁
-  0xC0000045）；替代已落地=出生重试窗 500ms×40 + svc 通道 2ms→30-60µs
-  （commit cb0d2f1）。挂起等 owner 视觉销账。
+- **★71542 重标（机器侧全绿，视觉销账失败）**：71427→71542 版本闸自停。活体
+  双扫描定点：svc=0x862A510 / uncensor=0x862A5C8 / violence=0x85A6F64（+0x49000
+  自洽）。重编译零错，备份 backups/20261219-71542/。销账失败=出生 759ms 竞速
+  真根因（STORE_RVA=0x30DA29）；NOP 判死（0xC0000045）；替代落地=重试窗
+  500ms×40 + svc 通道 30-60µs（cb0d2f1）。挂起等 owner 视觉销账。
 - **★战斗线解锁（23:0x）**：fa-bridge-7 /reload 成功（FAVER✓ FAERR=ok✓，392
   secret 雷清零）。战斗实弹只剩用户打一场 + fa_watch 差分对照。
 - **★M4 管线级验收全过**（hangrun_m4d.jsonl）：12 记录/10 executed；Ctrl+F12
-  干净停机；fallback 6/12 全=网关 400 兜底；PBPOS 净位移 ~2.3 + 桥接保持实证。
-  三根因闭环：scancode 不可见→补 wVk；venv 被拦→PYTHONPATH 桥跑 run.py；
-  grace 掐死→补丁 12s + handoff_release_keys=[]。
+  停机；fallback 全=网关 400 兜底；PBPOS ~2.3。三根因闭环：scancode→补 wVk；
+  venv 被拦→PYTHONPATH 桥；grace 掐死→补丁 12s。
 - **发射模板（M4 所有发射照抄）**：
   `$env:PYTHONPATH='D:\tdsh\lumine2\client;D:\tdsh\lumine2\client\.venv314\Lib\site-packages'`
   + MODEL_API_URL=http://127.0.0.1:8765 + LUMINE_BG_INPUT=0 →
@@ -98,9 +95,8 @@
 - FA 桥：战斗差分=fa_watch 抓整场 + 三待验点对照 21:1x 基线
 
 ## item 8 执行协议（71542 销账会话照抄）
-手工 `python -X utf8 tools/_attach_pin.py`（--gens 96，防 45min 链污染证据簇）→
-`frame_hash_watch.py --once --save` 目视验窗 → `--watch` 3s/拍落 JSONL 对照 →
-pin_autowatch v0 影子在守（observe-only，攒 2-3 局报 Claude 转正）。
+手工 `_attach_pin.py`（--gens 96）→ `frame_hash_watch.py --once --save` 目视验窗 →
+`--watch` 3s/拍 JSONL → pin_autowatch v0 影子在守（observe-only，攒 2-3 局转正）。
 
 ## 恢复顺序（新会话照做，勿依赖聊天记忆）
 1. `AGENTS.md` → 本文件 → `progress.md -Tail 150` → `tools\verify-longtask.ps1`
