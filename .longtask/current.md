@@ -1,8 +1,8 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）+ Route A 大模型玩魔兽
 
-> 快照式 current.md（v13，2026-12-19 21:2x：**唯一主线=接 Air，转主动进攻**
-> （WoL/瞬醒身份取证/DM 催 Remote Login）；71542 反和谐挂起等 owner 视觉销账。
-> 单活节=本文件；历史见 archive/progress.md。
+> 快照式 current.md（v13.1，2026-12-19 21:4x：**唯一主线=接 Air**——「瞬醒」实锤
+> 为 ping 假象已定案，WoL 已撤，机器侧无解；守望 24h 在守真上线，唯一解锁=
+> owner 三选一 A/B/C。71542 反和谐挂起等 owner 视觉销账。历史见 archive/progress.md。
 
 ## 最终目标
 ① WoW 产线稳定自动循环（CD 真值→PBRotate→dot_autopress→keeper，用户零空按）；
@@ -10,13 +10,12 @@
    M4 管线✅/模型能力⏳）。
 
 ## 当前状态（2026-12-19 21:2x）
-- **★接 Air 转主动进攻（21:1x，owner 催令）**：Air（192.168.1.13）瞬醒频发但
-  22 始终 CLOSED、Git ssh 超时。三路齐发：①WIN 侧醒窗身份取证
-  tools/_air_mac_capture.py（**清 arp→ping→记 TTL+arp dump**，防「自己 ping 自己」
-  假象；TTL≈64=macOS / 128=Windows / 无 arp 行=本地假象）；②tuan ZCode（Pro 同
-  WiFi）DM #3 协同：找 MAC+发 WoL 魔术包（255.255.255.255:9 与 .255:9 双发）+
-  唤醒即探 22；③Zjsx3 ZCode DM #2/#3 催开 Remote Login（其 7 天未 check-in，
-  Air 合盖=pachat 进程冻结，消息要等醒后 check-in 才被读）。
+- **★接 Air 进攻记录（21:1x-21:4x，已定案收档）**：owner 催令后主动出击三路，
+  全部收敛为「机器侧无解」：①「瞬醒」实锤=Windows ping self-unreachable 假 rc=0
+  （AIR_UP×2 作废，判据已修验 TTL=），**Air 19:52 起未醒过，MAC 不可得**；
+  ②tuan ZCode WoL 任务已派即撤（DM #3→#4）；③Zjsx3 ZCode DM #2/#3 催开
+  Remote Login 已发但其收不到（Air 合盖=pachat 进程冻结，7 天未 check-in）。
+  守望（修后 pid=54916）继续 24h 盯真上线（TTL= 判据）。
 - **守望常驻**：tools/air_watch_loop.py（24h 窗，20s 拍 ping+mDNS 兜底，离→在线
   沿触发 ntfy AIR_UP，DM 每 10min 盯梢回音即播 AIR_DM_REPLY，到点自播
   AIR_WATCH_EXPIRED），日志 .longtask/tmp/air_watch_persistent.log。
@@ -74,10 +73,10 @@
   别名指向死隧道域名）。
 
 ## 下一条具体行动
-1. **接 Air（唯一主线，转主动）**：①取证 v2 醒窗钉身份（TTL+arp）→ 有 MAC 即
-   WIN/Pro 双发 WoL；②等 tuan ZCode 协同回报；③Zjsx3 回 DM 即照 SOP §6 平移
-   （22 开→Git ssh 直连；22 关→其侧开 Remote Login 或起 keeper）；④owner 三选一
-   仍待。⚠AIR_UP 在身份钉死前只当线索不当结论。
+1. **接 Air（唯一主线，已定案）**：无瞬醒、MAC 不可得、WoL 已撤——行动=①守望
+   TTL= 判据盯真上线（命中即 ntfy AIR_UP，20s 内）；②Zjsx3 醒后回 DM #2/#3
+   即照 SOP §6 平移（22 开→Git ssh 直连；22 关→其侧开 Remote Login）；③**owner
+   三选一（#120：A 开盖/B Authorize/C 验证码）仍是唯一主动解锁，催而不代**。
 2. **71542 反和谐**（挂起等 owner）：视觉确认即销账；仍和谐→另行请示。
 3. **M4 前台跑模型（用户令发射即执行）**：_drive_login 驱回 → 发射模板。
 4. **战斗实弹差分**：fa_watch 挂着，用户打完整一场对照 21:1x 基线读三待验点
