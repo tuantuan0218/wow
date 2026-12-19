@@ -35,7 +35,8 @@
   真根因（STORE_RVA=0x30DA29）；NOP 判死（0xC0000045）；替代落地=重试窗
   500ms×40 + svc 通道 30-60µs（cb0d2f1）。挂起等 owner 视觉销账。
 - **★战斗线解锁（23:0x）**：fa-bridge-7 /reload 成功（FAVER✓ FAERR=ok✓，392
-  secret 雷清零）。战斗实弹只剩用户打一场 + fa_watch 差分对照。
+  secret 雷清零）。战斗实弹=先重挂 fa_watch（已死，run 31/38 定案）+ 用户打一场
+  + 差分对照；owner 21:03 前若打过一场，取证窗口已错失。
 - **★M4 管线级验收全过**（hangrun_m4d.jsonl）：12 记录/10 executed；Ctrl+F12
   停机；fallback 全=网关 400 兜底；PBPOS ~2.3。三根因闭环：scancode→补 wVk；
   venv 被拦→PYTHONPATH 桥；grace 掐死→补丁 12s。
@@ -81,7 +82,8 @@
    三选一（#120：A 开盖/B Authorize/C 验证码）仍是唯一主动解锁，催而不代**。
 2. **71542 反和谐**（挂起等 owner）：视觉确认即销账；仍和谐→另行请示。
 3. **M4 前台跑模型（用户令发射即执行）**：_drive_login 驱回 → 发射模板。
-4. **战斗实弹差分**：fa_watch 挂着，用户打完整一场对照 21:1x 基线读三待验点
+4. **战斗实弹差分**：fa_watch 已死（run 31/38 定案），重打前须先重挂 fa_watch，
+   再等用户打完整一场对照 21:1x 基线读三待验点
    （FATRG do= 明文性 / FASPCD !rS / FADOTSECS 语义）。
 5. 模型升级线：Lumine2 官方 server；盯 skydive Windows 适配器（SendInput 路线）。
 6. 挂起欠账：pbread 锚槽/build_anchors.json 71542 重标（产线启用前必做）；
