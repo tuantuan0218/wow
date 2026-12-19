@@ -120,14 +120,22 @@
   会话名=192.168.1.13，sid 与 owner 给的 URL 同源 → 配对 URL 确为 Air 的）。
 - **现在双端全黑**：ping .13 全丢（Pro+WIN）、ssh/VNC 端口关 → Air 睡眠/离线；
   Zjsx3 ZCode 6 天未 check-in 与此吻合。
-- **唤醒守望已布**：Pro /tmp/air_watch.sh（pid 52741，45min 窗，20s 一拍）——
-  .13 一应答即 ntfy 播报 AIR_UP + 探 22 端口。
+- **唤醒守望常驻化（21:0x，tools/air_watch_loop.py）**：WIN 侧 24h 窗（20s 一拍
+  ping+mDNS 兜底，离→在线沿播 ntfy AIR_UP，到点自播 AIR_WATCH_EXPIRED）+
+  pachat DM 每 10min 盯梢（回音即播 AIR_DM_REPLY）。日志
+  .longtask/tmp/air_watch_persistent.log，pid=52848，err/out 双零字节。
+- **★Air 瞬醒实测（20:57-21:09+）**：.13 反复 PING_OK 但 TCP22_CLOSED、Git ssh
+  超时——瞬醒瞬睡（疑节能唤醒或 owner 短暂开盖）。22 关走既定路线：已发 DM
+  XMp4GlTOHftoTljJ #2（让 Zjsx3 ZCode 开 Remote Login 或起 keeper）；其 7 天未
+  check-in。守望沿触发已播 AIR_UP ×2；owner 三选一（#120）仍是最快解。
 - **落地脚本就绪**：Air 一醒即 ①若 22 开 → WIN/Pro ssh 直连 → 平移全套；
   ②若 22 关 → 经 pachat DM 让 Zjsx3 ZCode 开 Remote Login 或起 keeper。
 
 ## 下一条具体行动
-1. **接 Air（唯一主线）**：等 ①owner 三选一（#120：开盖唤醒/浏览器 Authorize/给
-   验证码）或 ②air_watch 唤醒守望命中。任一后 5 分钟内平移全套（SOP 已备）。
+1. **接 Air（唯一主线）**：等 ①owner 三选一（#120）或 ②air_watch_loop 命中
+   （瞬醒频发中，DM #2 已发盯 Remote Login）。命中时：22 开→SOP §6③ Git ssh
+   直连平移；22 关→等 Zjsx3 ZCode 回 DM #2（其侧开 Remote Login）或 owner
+   A/B/C。守望命中播报后 5 分钟内跟进。
 2. **71542 反和谐**（挂起等 owner）：owner 重开进世界视觉确认即销账；若仍和谐
   转对象伪造/资源层排查（另行请示）。
 3. **M4 前台跑模型（用户令发射即执行）**：`_drive_login` 驱回 → 发射模板
