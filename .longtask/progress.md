@@ -4622,3 +4622,19 @@
 - **owner 10秒操作卡**：docs/owner_10s_op.md。任务卡=GitHub issue #9（全中文）。
 - **GitHub 界面中文化**：Settings→Appearance→Language 选简体中文（网页端设置，
   API 无此端点，Orca 浏览器未登录 GitHub 做不了，owner 一句话搞定）。
+
+## 2026-12-20 06:0x-07:3x ★暴雪保护墙全貌确认+SecureActionButton 方案部署+owner 全退出
+- **owner 点中拍卖师「拍卖师亚克森」**（命令1 回执实锤 target 在）——但 InteractUnit
+  从插件调用也是 protected（ack=21「API 不可用」=被禁用）。
+- **v0.2.0 SecureActionButton 方案部署**：AHP_SecureBtn（type=macro，
+  macrotext=/targetexact 拍卖师亚克森 + /interact）+ SetBinding ALT-1（非
+  protected，auto_bind 实证）。owner 按 ALT-1 → secure 上下文 → protected 动作
+  放行。**等待 owner 实按**（游戏需前台；ntfy 已通知）。
+- **启动竞态偶发一次**（slots 空 FAIL），重试成功。多次重启轮回：驱登录
+  Enter 流程稳定可用。
+- **owner 裁「太卡了，全退出」**：游戏+后台脚本全杀，多余 claude/omp 清理
+  （357→303 进程，Commit 空闲 14.7→62.1GB）。AHPuppet 通道下轮随游戏重启即恢复。
+- **GitHub 界面中文化**：网页端 Settings→Appearance→Language（API 无端点，
+  Orca 浏览器未登录 GitHub，留 owner 一句话）。
+- **当前最优路径已固化**：游戏开 → AHPuppet 自动加载 → owner 按 ALT-1 →
+  拍卖行开窗 → owner 说一声 → 交易全自动（AHDriver 扫描+公平价 v2）。

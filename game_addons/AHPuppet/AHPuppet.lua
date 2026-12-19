@@ -302,6 +302,22 @@ f:SetScript("OnEvent", function(_, event, arg1)
         pcall(function()
             print("|cff66ccff[AHPuppet]|r 已加载 v0.1.0（轮询 _G.AHP_CMD，每 0.2s）")
         end)
+        -- ★SecureActionButton（v0.2.0 新增）：owner 按 ALT-1 → secure 上下文执行
+        --   /targetexact 拍卖师亚克森 + /interact → protected 动作在硬件键信任链下放行
+        pcall(function()
+            if not AHP_SecureBtn then
+                local btn = CreateFrame("Button", "AHP_SecureBtn", UIParent, "SecureActionButtonTemplate")
+                btn:SetAttribute("type", "macro")
+                btn:SetAttribute("macrotext", "/targetexact 拍卖师亚克森\n/interact")
+                btn:SetPoint("CENTER")
+                btn:SetSize(1, 1)
+                btn:Hide()
+                -- SetBinding 非 protected（AHInteract auto_bind 已实证）
+                SetBinding("ALT-1", "CLICK AHP_SecureBtn:LeftButton")
+                SaveBindings(GetCurrentBindingSet())
+                print("|cff66ccff[AHPuppet]|r ALT-1 已绑定：targetexact 拍卖师亚克森 + interact（secure 上下文）")
+            end
+        end)
     end
 end)
 
