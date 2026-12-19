@@ -8,7 +8,7 @@
 #   pid 省略 → 自动找唯一 Wow.exe 进程。
 #   --interact 默认只测命令 1（TargetUnit）；加 --interact 再测命令 3（Target+Interact）。
 #   收尾始终写 9 清零。
-import sys, os, subprocess, re
+import sys, os, subprocess, re, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -102,9 +102,10 @@ def main():
             rc = 5
         else:
             print(f'[OK] {label} ACK={r["ack"]} msg={r["msg"]!r}')
-        # 命令间隔：清 0 让 lastCmd 复位（命令 3 后 lastCmd=3，再测 1 不会撞，但显式清更稳）
+        # 命令间隔：清 0 并等一个轮询周期让插件 lastCmd 复位
         try:
             p.write_number('AHP_CMD', 0)
+            time.sleep(0.25)
         except Exception as ee:
             print(f'[WARN] 清 AHP_CMD=0 失败: {ee}')
 

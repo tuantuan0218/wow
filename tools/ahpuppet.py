@@ -144,11 +144,16 @@ class AHPuppet(GlobalReader):
         self.write_number('AHP_CMD', cmd)
         deadline = time.time() + wait
         executed = False
+        st = {}
+        # 插件同一 OnUpdate 里先 AHP_SEQ+=1 再写 ACK；RPM 异步可能读到「SEQ 已增
+        # 但 ACK 还是上一条」的中间态 → 两个条件同时满足才算完成。
         while time.time() < deadline:
             seq_now = self.read_number('AHP_SEQ')
+            ack_now = self.read_number('AHP_ACK')
             if seq_now is not None and seq_now > seq_before:
                 executed = True
-                break
+                if ack_now in EXPECT_ACK[cmd]:
+                    break
             time.sleep(poll)
         st = self.status()
         return {

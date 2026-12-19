@@ -73,9 +73,6 @@ NODE_STRIDE = 56
 #   0x7ff1878 = 1.60.1.71139 实测；后三个是 70959 旧锚（保留作回滚兼容）
 _ANCHOR_RVAS = (0x81c87b8, 0x817f7b8, 0x7eef978, 0x80417f8, 0x60a55f8, 0x7ff1878, 0x65481b0, 0x65481e0, 0x828b6f8)
 
-# 额外候选 L 槽（仅供外部/新 build 手动探测；find_L 默认不遍历，防误命中）
-EXTRA_L_ANCHORS = ()
-
 
 class GlobalReader(MemReader):
     """Lua 全局变量只读访问器（跨 tick 缓存节点地址）。
