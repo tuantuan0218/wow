@@ -19,13 +19,24 @@
 用法：
     python tools/ah_price_archive.py            # 读最新 scan 并追加 jsonl
     python tools/ah_price_archive.py --all      # 全部 scan 逐个追加（幂等）
-    python tools/ah_price_archive.py --json -   # 打印本次聚合结果
+    python tools/ah_price_archive.py --json     # 打印本次聚合结果摘要
+    python tools/ah_price_archive.py --watch-forever [--interval 300]
+        # 前台轮询（Sleep 循环，非后台服务）：每 interval 秒一轮全量幂等归档
+        # （等价 --all：两次轮询间攒下的多个 scan 不丢；聚合前先查幂等键，
+        # 已归档的 scan 不做 data 解析，稳态开销≈流式读文件）。
+        # 日志落 .longtask/tmp/ah_archive_poll.log；Wow.exe 进程消失即自动退出。
+        # 注意：--watch-forever 需游戏开着才有新数据（GUGU 只在游戏内扫描，
+        # 游戏退出即停——本来就是正确行为，不会空转）。
+    python tools/ah_price_archive_selftest.py   # 合成数据自测（不依赖真实 GUGU.lua）
 """
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
+import os
 import statistics
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -33,8 +44,28 @@ from pathlib import Path
 HERE = Path(__file__).parent
 GUGU_SV = Path(r"D:/World of Warcraft/_forever_/WTF/Account/155878451#2/SavedVariables/GUGU.lua")
 OUT = HERE / "ah_price_history.jsonl"
+POLL_LOG = HERE.parent / ".longtask" / "tmp" / "ah_archive_poll.log"
 
 SCAN_KEYS = {"timestamp", "receivedAt", "market", "data", "listingCount", "full"}
+
+
+def open_shared(path: Path, retries: int = 4, delay: float = 0.5):
+    """Windows 容错打开：游戏进程写 SavedVariables / AV 扫盘瞬间会短暂独占，
+    用 FILE_SHARE_READ|WRITE|DELETE 语义的 os.open 重试若干次。
+    全部失败抛最后一次异常（调用方记日志后本轮放弃，不算致命）。"""
+    last_exc: Exception | None = None
+    for _ in range(retries):
+        try:
+            return open(path, "r", encoding="utf-8", errors="replace", opener=_shared_opener)
+        except (PermissionError, FileNotFoundError, OSError) as e:
+            last_exc = e
+            time.sleep(delay)
+    raise last_exc  # type: ignore[misc]
+
+
+def _shared_opener(path, flags):
+    # os.O_BINARY：Windows 上避免文本模式换行转换叠加
+    return os.open(path, flags | getattr(os, "O_BINARY", 0) | os.O_NOINHERIT)
 
 
 def iter_scan_blocks(path: Path):
@@ -46,7 +77,7 @@ def iter_scan_blocks(path: Path):
     depth = 0  # 元素内嵌套深度（防万一出现嵌套表；正常为 0）
     cur: dict[str, str] = {}
 
-    with path.open("r", encoding="utf-8", errors="replace") as f:
+    with open_shared(path) as f:
         for line in f:
             s = line.strip()
             if not in_scans:
@@ -101,12 +132,24 @@ def parse_data(data: str) -> dict[int, list[int]]:
     return out
 
 
+def _parse_ts(raw: str) -> int | None:
+    """时间戳容错：整数字符串直取；浮点字符串截断；其余 None。"""
+    raw = (raw or "").strip().strip('"')
+    if not raw:
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        try:
+            return int(float(raw))
+        except ValueError:
+            return None
+
+
 def aggregate(scan: dict) -> dict | None:
     """单 scan → jsonl 行 dict；缺关键字段返回 None。"""
-    ts_raw = scan.get("timestamp") or scan.get("receivedAt") or ""
-    try:
-        ts = int(ts_raw)
-    except ValueError:
+    ts = _parse_ts(scan.get("timestamp") or scan.get("receivedAt") or "")
+    if ts is None:
         return None
     market = (scan.get("market") or "").strip('"')
     data = scan.get("data", "").strip('"')
@@ -146,6 +189,90 @@ def existing_keys(path: Path) -> set[str]:
     return keys
 
 
+def wow_running() -> bool:
+    """Wow.exe 是否在运行（tasklist 探测，零依赖）。探测失败按在运行处理（宁可多守一轮）。"""
+    try:
+        r = subprocess.run(
+            ["tasklist", "/FI", "IMAGENAME eq Wow.exe", "/NH"],
+            capture_output=True, text=True, timeout=10,
+        )
+        return "Wow.exe" in (r.stdout or "")
+    except Exception:
+        return True
+
+
+def _poll_log(msg: str) -> None:
+    """watch 轮询日志：一行一事件，落 .longtask/tmp/ah_archive_poll.log。"""
+    POLL_LOG.parent.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        with POLL_LOG.open("a", encoding="utf-8") as f:
+            f.write(f"[{stamp}] {msg}\n")
+    except OSError:
+        pass  # 日志写不进不影响归档主流程
+
+
+def archive_round(args, scans=None) -> int:
+    """一轮归档：流式解析 → 逐 scan 幂等追加 → 返回写入行数。
+    --all / --watch-forever 走全量（两轮间隔攒下的 scan 不丢）；
+    默认/--once 只取最新。源文件被占用等 I/O 异常在此兜住记日志。
+    scans 可传入已解析列表（--json 摘要复用，避免二次解析大文件）。"""
+    done = existing_keys(args.out)
+    if scans is None:
+        try:
+            scans = list(iter_scan_blocks(args.src))
+        except (PermissionError, OSError) as e:
+            print(f"源文件读取失败（本轮跳过）：{e!r}")
+            _poll_log(f"READ_FAIL {e!r}")
+            return 0
+    targets = scans if (getattr(args, "all", False) or getattr(args, "watch", False)) else scans[-1:]
+
+    written = 0
+    for scan in targets:
+        rec = aggregate(scan)
+        if rec is None:
+            print("跳过：scan 缺 timestamp/data")
+            continue
+        key = f"{rec['ts']}|{rec['market']}"
+        if key in done:
+            continue
+        with args.out.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n")
+        done.add(key)
+        written += 1
+        print(f"已归档：ts={rec['ts']} market={rec['market'] or '(空)'} items={len(rec['items'])}")
+        if args.json:
+            print(json.dumps({**rec, "items": dict(list(rec["items"].items())[:5])},
+                             ensure_ascii=False)[:1200])
+    print(f"共写入 {written} 行 → {args.out}")
+    return written
+
+
+def watch_forever(args) -> int:
+    """前台 Sleep 轮询：每 interval 秒跑一轮 --all 等价幂等归档。
+    游戏退出（Wow.exe 消失）→ 完成本轮后自动停止。非后台服务，Ctrl+C 可中断。"""
+    interval = max(30, args.interval)
+    _poll_log(f"WATCH_START interval={interval}s pid={os.getpid()}")
+    print(f"watch-forever 启动：interval={interval}s，Wow.exe 退出即停；日志 {POLL_LOG}")
+    try:
+        while True:
+            t0 = time.time()
+            n = archive_round(args)
+            msg = f"round written={n} elapsed={time.time()-t0:.1f}s wow_running={wow_running()}"
+            print(msg, flush=True)
+            _poll_log(msg)
+            if not wow_running():
+                _poll_log("WATCH_STOP game exited (Wow.exe not found)")
+                print("Wow.exe 已退出，watch 停止。")
+                return 0
+            # 扣掉本轮耗时，保持固定节奏
+            time.sleep(max(5, interval - (time.time() - t0)))
+    except KeyboardInterrupt:
+        _poll_log("WATCH_STOP KeyboardInterrupt")
+        print("watch 已手动中断。")
+        return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--src", type=Path, default=GUGU_SV)
@@ -153,6 +280,10 @@ def main(argv=None):
     ap.add_argument("--all", action="store_true", help="归档全部 scan（默认只取最新一个）")
     ap.add_argument("--once", action="store_true", help="同默认：只取最新一个（显式别名）")
     ap.add_argument("--json", action="store_true", help="打印本次写入的行")
+    ap.add_argument("--watch-forever", dest="watch", action="store_true",
+                    help="前台轮询模式：每 --interval 秒一轮全量幂等归档，Wow.exe 退出即停")
+    ap.add_argument("--interval", type=int, default=300,
+                    help="watch 轮询间隔秒数（默认 300，下限 30）")
     args = ap.parse_args(argv)
 
     try:
@@ -160,8 +291,17 @@ def main(argv=None):
     except AttributeError:
         pass
     t0 = time.time()
-    done = existing_keys(args.out)
-    scans = list(iter_scan_blocks(args.src))
+
+    if args.watch:
+        return watch_forever(args)
+
+    done_keys = existing_keys(args.out)
+    try:
+        scans = list(iter_scan_blocks(args.src))
+    except (PermissionError, OSError) as e:
+        print(f"源文件读取失败：{e!r}")
+        _poll_log(f"READ_FAIL {e!r}")
+        return 1
     print(f"解析完成：{len(scans)} 个 scan，耗时 {time.time()-t0:.1f}s")
     if args.json:
         # 摘要：scan 数 / 覆盖 itemID 数 / 最新 ts / 市场清单
@@ -172,8 +312,9 @@ def main(argv=None):
                 f = lot.split(":")
                 if len(f) >= 3 and f[0].isdigit() and int(f[2]) > 0:
                     union.add(f[0])
-        tss = [int((s.get("timestamp") or s.get("receivedAt") or 0))
-               for s in scans if (s.get("timestamp") or s.get("receivedAt", "")).isdigit()]
+        tss = [t for t in (_parse_ts(s.get("timestamp") or s.get("receivedAt") or "") or 0)
+               for s in scans]
+        tss = [t for t in tss if t > 0]
         mkts = [s.get("market", "").strip('"') for s in scans]
         print(json.dumps({
             "scans": len(scans),
@@ -183,27 +324,8 @@ def main(argv=None):
             "markets": sorted(set(mkts)),
         }, ensure_ascii=False))
 
-    targets = scans if args.all else scans[-1:]
-    written = 0
-    for scan in targets:
-        rec = aggregate(scan)
-        if rec is None:
-            print("跳过：scan 缺 timestamp/data")
-            continue
-        key = f"{rec['ts']}|{rec['market']}"
-        if key in done:
-            print(f"跳过（已归档）：ts={rec['ts']} market={rec['market']}")
-            continue
-        with args.out.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n")
-        done.add(key)
-        written += 1
-        n_items = len(rec["items"])
-        print(f"已归档：ts={rec['ts']} market={rec['market'] or '(空)'} items={n_items}")
-        if args.json:
-            print(json.dumps({**rec, "items": dict(list(rec["items"].items())[:5])},
-                             ensure_ascii=False)[:1200])
-    print(f"共写入 {written} 行 → {args.out}")
+    # 幂等复跑无新行也返回 0（常态）；
+    archive_round(args, scans=scans)
     return 0
 
 
