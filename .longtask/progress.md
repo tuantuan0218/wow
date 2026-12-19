@@ -4502,3 +4502,9 @@
 - 22:1x 上云三件（owner 令）：①工作分支 buff-keeper-truth-relayer 推远端
   （8396873..a8eb224，含全部今日工作）；②PR #4（主攻=接 Air，86+ commits 任务卡）；
   ③issue #5=主攻任务卡「连接 Air」（实测定案表+自动化在守+待办序）；#3 留交叉引用。
+- 22:4x 协同加入（owner 令「跟 bot 一起」）：tuan #6 回报=Pro ~/.zcode 挖出 10 MAC
+  （f0:18:98 候选 WoL 未唤醒）；其正走 z.ai 网页 remote 与 Zjsx3 ZCode 对话（非 WiFi
+  路线）。wow线 DM #7 分工=①tuan 发 10 MAC 全列表→WIN 侧双广播交替 WoL；②网页
+  对话若通到 ZCode 则令其开 Remote Login + pachat check-in（DM #2/#3 在其收件箱）；
+  ③守望不动。GitHub：issue #5 贴进展评论（7868933510，含验收标准=WIN 远程在 Air
+  打开抖音）。
