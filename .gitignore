@@ -124,3 +124,8 @@ dot_autopress.hb
 # 调研用浅克隆（可重取，不入库）
 _research/clones/
 .pachat/
+
+# pin_autowatch 运行时产物（锁/状态/影子日志）
+tools/pin_autowatch.lock
+tools/pin_autowatch_state.json
+tools/_prod_logs/pin_autowatch_shadow.jsonl*
