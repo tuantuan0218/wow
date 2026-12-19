@@ -62,10 +62,11 @@
 ## 已结案（勿再投入）：网关 400；venv 拦截（Low IL 实锤）；M5-B2/FreeRDP；
    OpenSkydive 选型；黑帧守卫+VDD 兜底；71542 四假说（出生竞速定案）。
 
-## 接艾尔链路（已验收，SOP=.longtask/air_link_sop.md）
-- **★23:4x WIN 侧复核通过**：经 ntfy 最新 ALIVE 端点（qhvme-...:37213）Git ssh
-  直入艾尔成功；keeper 三件套在守（34266/34274），tunnel.log 四次 ALIVE 轮换准时
-  （21:27→23:33）。issue #5 已留复核评论，待 owner 关卡。
+## 接艾尔链路（真 Air 未入网，等 owner 物理解锁；SOP=.longtask/air_link_sop.md）
+- **★23:4x 「WIN 侧复核」勘误（随 v13.3）**：经 ntfy 最新 ALIVE 端点
+  （qhvme-...:37213）Git ssh 直入的是 **192.168.1.3 的 Pro（非艾尔）**；
+  keeper 三件套在守（34266/34274），tunnel.log 四次 ALIVE 轮换准时
+  （21:27→23:33）=Pro 链路健康属实。issue #5 验收作废。
 - **链路实弹全绿**：LAN 0.30-0.38s×5 / 公网 3-10s×5；掉线 ≈1 次/9h、19s 自愈。
 - **WIN↔Pro 双路全通**：LAN ssh administrator@192.168.1.2 免密 + 公网备胎（认 ntfy
   wowmac-t2s-9k3f）+ SMTP。wow线=视频群 Lead（_zFN4JBnnx4kmbVe），DM
@@ -80,10 +81,10 @@
   别名指向死隧道域名）。
 
 ## 下一条具体行动
-1. **接 Air（已完成 23:1x-23:2x，验收通过）**：现役连接=Git ssh -p <最新端口>
-   zhaozicheng@<最新 host>（端点取 ntfy wowmac-t2s-9k3f 最新 ALIVE，keeper
-   ~60min 轮换；巡检 f① link_follow.py 自动换址兜底）。air_watch_loop（pid 54916）
-   转 PING_FAIL 常态观察，Air 旧线（.13）已移出主线。
+1. **接艾尔（真 Air=192.168.1.13，仍未入网；唯一主动解锁=owner 物理接触 Air
+   连网+开 Remote Login，v13.3 口径）**：机器侧无可推进项——air_watch_loop
+   （pid 54916，TTL= 判据）盯真上线，命中即 AIR_UP。Pro 链路（.3）照旧维护：
+   端点取 ntfy 最新 ALIVE（keeper ~60min 轮换），巡检 f① link_follow.py 换址兜底。
 2. **71542 反和谐**（挂起等 owner）：视觉确认即销账；仍和谐→另行请示。
 3. **M4 前台跑模型（用户令发射即执行）**：_drive_login 驱回 → 发射模板。
 4. **战斗实弹差分**：fa_watch 已死（run 31/38 定案），重打前须先重挂 fa_watch，
