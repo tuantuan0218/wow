@@ -49,6 +49,8 @@ VK_KEYS: dict[str, int] = {
     **{ch: ord(ch) for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"},
     **VK_F,
     "ESCAPE": 0x1B, "ESC": 0x1B, "SPACE": 0x20, "TAB": 0x09,
+    "NUMPADDECIMAL": 0x6E, "DECIMAL": 0x6E, "NUMPAD0": 0x60,
+    "NUMPADENTER": 0x0D,
     "`": 0xC0, "-": 0xBD, "=": 0xBB, "[": 0xDB, "]": 0xDD, "\\": 0xDC,
     ";": 0xBA, "'": 0xDE, ",": 0xBC, ".": 0xBE, "/": 0xBF,
 }
@@ -74,7 +76,8 @@ def parse_key(name: str) -> tuple[list[int], int]:
         mods.append(VK_MODIFIERS[p])
     main = parts[-1]
     if main not in VK_KEYS:
-        raise KeyParseError(f"未知主键: {main!r}（支持 F1-F12/字母/数字/常用符号）")
+        raise KeyParseError(
+            f"未知主键: {main!r}（支持 F1-F12/字母/数字/常用符号/NUMPADDECIMAL 等）")
     return mods, VK_KEYS[main]
 
 
