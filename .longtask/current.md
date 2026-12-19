@@ -1,9 +1,32 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）+ Route A 大模型玩魔兽
 
-> 快照式 current.md（v13.3，2026-12-19 23:5x：**★★重大勘误——艾尔=MacBook Air
-> （192.168.1.13）非 192.168.1.3 的 Pro**；23:2x「验收」实打在 Pro 上，作废。
-> 真 Air 仍未入网（TTL= 持续 PING_FAIL）。解锁=owner 物理接触 Air 连网+开
-> Remote Login。71542 反和谐挂起等 owner。历史见 archive/progress.md。
+> 快照式 current.md（v14，2026-12-20 03:1x：**★OOM 定案+页面文件已修+AH 线两波
+> 收官；进游戏卡在私服 TactKey CDN（Hotfix.log 两轮同位死，服务端问题，非我方），
+> 等私服恢复后重跑驱登录→进世界→拍卖行 AH 实弹**。历史见 archive/progress.md。
+
+## ★2026-12-20 00:0x-03:1x 本轮总结（v14 新增段）
+- **OOM 根因定案（实锤三 dump）**：物理充足仍炸 ERROR#8 = commit limit 耗尽
+  （页文件 9G 太小+lean.exe 单进程 8.2G commit+omp 军团 16.5G）。修复=D 盘
+  页面文件 16-32GB（已重启生效，commit limit 80.8GB）；lean 是 p=np 科研线
+  反复自启，编译高峰期开游戏前先 `Get-Process lean` 检查。判据已存记忆。
+- **AH 线两波 6 卡全绿收官**（编排 T1-T4 + AH-B1 方案 B，全部进主线推 GitHub
+  737d40e）：①价格史归档器健壮化（--watch-forever 前台轮询）②GUGU 饿死尽调
+  （方案 A 不成立代码级实锤；方案 B=AHDriver itemStats 聚合 v0.4.1 已编码）
+  ③编排器实弹化（绑定键真值=SHIFT-F8 双证；宏非必需；NUMPADDECIMAL 备选回
+  退）④公平价 v2（时间加权+MAD 离群防御；15988 宝珠 90000→39999 案例）
+  ⑤列 3 语义修正（整堆 buyout→b/q 单件价，历史 jsonl stack>1 行偏大 caveat）。
+  操作卡=docs/t3_macro_card.md；决策卡=docs/t2_decision.md。
+- **owner 新规（记忆已存）**：停用 Orca 多 worker 编排；单线程对话推进；开
+  Team 在 Claude 里开。
+- **进游戏战况（03:0x）**：反和谐启动 4 轮全绿（写环验证 byte=0 slots=0）；
+  02:37 轮曾进到登录表单（黑白配色实拍），但 Hotfix.log 停在 Requesting
+  TactKey（02:38/03:04 两轮同位死）=私服 CDN 认证下发挂了 → 服务端问题，
+  非我方。驱登录 Enter 无效的真因=焦点被 Orca 抢（AttachThreadInput 强制前
+  台化后 Enter 生效 28% 画面变化，此姿势已验证，写进驱登录最佳实践）。
+- **隔墙与拍卖师交互宏（owner 要的，已交）**：
+  `/targetexact 拍卖师弗拉塔` + `/run InteractUnit("target")`（备选 /click
+  AHI_INTERACT / 模糊名 /targetexact 拍卖师）。暴风城名单：弗拉塔/奥兰妮/
+  费尔西娜·雷明顿/巴克斯特/格里克。
 
 ## 最终目标
 ① WoW 产线稳定自动循环（CD 真值→PBRotate→dot_autopress→keeper，用户零空按）；

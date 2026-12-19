@@ -4548,3 +4548,36 @@
   ——仍未入网。回待办 1-2：owner 物理接触 Air 连网+开 Remote Login。
 - 教训：验收判据必须含机型断言（system_profiler Model Identifier），
   hostname 含「Pro/Air」字样+owner 口头指认不足为凭。
+
+## 2026-12-20 00:4x 艾尔连接冲刺（ZCode Web 远程通道）
+- **通道**：用户给的 zcode.z.ai/remote/v4 链接（Air 桌面端 ZCode app 4.2.1 生成），Orca 内嵌浏览器打开→zchat 授权登录（用户手输）→进入 Air 控制台。
+- **已送达 Air 并执行**：网络体检（Air 在 iPhone 热点 172.20.10.13/28，非 192.168.1.x）；三件套部署（clone github.com/tuantuan0218/wow → ~/tools/ 三脚本 + pinggy --user OK + nohup keeper PID 57923）。
+- ** ZCode Start Plan 被封**：「因违规使用（代理到非 ZCode 客户端）已停用」——ZCode 通道不可再用，别再派任务。
+- **端到端实测（SOP Git ssh 姿势）**：00:33 ALIVE zhqhw-…3830-4f19…:43613 实锤 = **Pro**（MacBookPro15,2, Serial C02X604SJHCF, 192.168.1.3），是 Pro 侧旧 keeper 发的，非艾尔。
+- **艾尔现状**：无 ALIVE、LAN ARP 无 .13、ZCode 桌面端超时 → 嫌疑=合盖睡眠或热点网络断续。三件套已就位，醒着即自动播报。
+- **后台监测**：be45n6aup 盯 ntfy（35min 窗口），ALIVE 一到即做 system_profiler 机型实锤验收（铁律：必须 MacBookAir 才算艾尔）。
+
+## 2026-12-20 00:0x-03:1x ★OOM定案+AH两波收官+进游戏卡私服CDN（v14）
+- **OOM 根因（三 dump 交叉实锤）**：ERROR#8=commit limit 耗尽非物理不足；页文件
+  C:1G+D:8G 太小+lean.exe（p=np split_glue.lean）单进程 8.2G commit 反复自启+
+  omp 军团 24 个 16.5G。修复=D 盘页文件 16-32GB（重启已生效，limit 80.8G）。
+  反和谐写环 4 轮启动全绿无责（pin 句柄/写集验证正常）。判据存记忆
+  wow-oom-commit-limit。01:27 轮曾进世界（Active Player Created）。
+- **AH 线两波全绿**（第一波编排 T1-T4+第二波 AH-B1 方案 B，主线=737d40e 已推）：
+  归档器健壮化/selftest、GUGU 饿死尽调决策卡（docs/t2_decision.md，方案 A 不
+  成立+列 3 整堆 buyout 实锤+GUGU 0.3.73 getDb() 加载即压缩陷阱）、编排器宏键
+  侦察（绑定键=SHIFT-F8 双证，docs/t3_macro_card.md）、公平价 v2（时间加权
+  MAD）、AHDriver v0.4.1 itemStats 聚合+--src ahdriver。WATCH apply 仍押后
+  （等新扫描+owner 拍板）。
+- **owner 新规**：停用 Orca 编排多 worker；单线程对话；Team 在 Claude 里开。
+- **进游戏卡点（服务端）**：两轮 Hotfix.log 同位死在 Requesting TactKey
+  （02:38/03:04），私服 CDN 认证下发挂；3724 连接在但无数据。非我方，等恢复。
+- **驱登录姿势升级**：Enter 无效真因=前台被 Orca 抢走（SetForegroundWindow 被
+  系统前台锁拒绝）；解法=AttachThreadInput(本线程,前台线程+游戏线程)+SetForeground
+  （实弹 28% 画面变化 Enter 生效）。下次 _drive_login.py 应内置此姿势。
+- **隔墙拍卖师宏已交 owner**：/targetexact 拍卖师弗拉塔 + /run InteractUnit
+  ("target")（备选 /click AHI_INTERACT）。
+- **内存大扫除（owner 亲自把关）**：进程 356→242（lean/java/WSL podman/
+  DeepSeek 桥/多余 claude 会话×14/omp×7 全清，终态 commit 空闲 66.6G）。
+- 遗留：air_race.sh 安全审查 MEDIUM（ntfy 端点无验证+HostKeyChecking=no），
+  未处置，等 owner 裁（建议不用时删）。
