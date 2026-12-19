@@ -4508,3 +4508,8 @@
   对话若通到 ZCode 则令其开 Remote Login + pachat check-in（DM #2/#3 在其收件箱）；
   ③守望不动。GitHub：issue #5 贴进展评论（7868933510，含验收标准=WIN 远程在 Air
   打开抖音）。
+- 22:5x MAC 挖矿定案：Pro ~/.zcode（cli/v2/logs 113M/sqlite）全翻=唯一 MAC ec:d6:8a
+  (=WIN)；tuan WoL 用的 f0:18:98:31:a8:9c 实为 Pro 自身 en0（mac_wow 台账）→ WoL
+  候选全错、路线放弃（Air 随机 MAC 睡死不可得）。主攻=tuan 的 z.ai 网页 remote
+  对话路线（纠偏 DM 已发：令 ZCode 回报 ifconfig en0 的 inet+ether + 开 Remote
+  Login）。守望不动。
