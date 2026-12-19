@@ -4204,6 +4204,22 @@
   C:\Users\Administrator\AppData\Local\Temp（违「不写 C 盘」约束，属 OS temp 非项目产物）；
   待 bash 批量放行窗口删除，后续临时脚本一律放 D:\tdsh\wow\.longtask\tmp\。
 
+## 2026-12-19 07:2x-08:1x item8 触发应急 + 抓帧工具遮挡事故闭环
+- 07:20:52 新局 Wow pid=46672：桌面发射链**未自动挂 pin**（疑直启 exe 未走 .lnk），
+  07:30 手动 `_attach_pin` 补挂成功（pin pid=24500；70s 前台超时=管道 plumbing，
+  pin.exe 继承 python stdout 致 tail 无 EOF——**教训：_attach_pin 输出重定向落盘，
+  永不接管道**）。vio=1 = 进世界补写 07:30 触发 → owner 进世界。
+- truth 活体双绿（46672）：byte=0/slots 0/0/violence=2（内存侧全绿实证）。
+- **★抓帧事故（已修，commit 066e7af）**：frame_hash_watch 屏幕DC BitBlt 抓「窗口矩形
+  处的屏幕像素」，游戏被其他应用遮挡时**静默录到遮挡层**（07:32-07:52 JSONL 实为
+  终端应用画面，自查 --save PNG 目视实证）→ item8 本轮帧证据作废。
+  修法：grab_frame 改 PrintWindow(PW_RENDERFULLCONTENT) 优先 + 黑帧回退 BitBlt；
+  遮挡态炉石窗口烟雾实测抓回自身画面。--selftest 12/12 复跑 PASS。
+- 07:52:57 owner 退游戏（pin target exited 无残留）。item8 仍挂账，下次进世界：
+  ①先 --save PNG 目视验窗（防再录错）②挂 --watch 抓和谐/反和谐帧簇。
+- 运维备注：launcher 直启（-launcherlogin）不触发 pin 自动挂链=已知缺口，owner
+  用 .lnk 入口可避免；工具侧自动补挂未做（等裁决）。
+
 ## 2026-12-19 04:4x-05:1x 71542 离线 xref 静态验证 + 新偏移表（+0x1B0 裁决=不扩写集）
 - **方法论修正（前任脚本 0 命中根因钉死）**：磁盘 Wow.exe(71542) 的 .text 是
   加密/压缩态（17,491 页全高熵 min6.04/mean7.95、入口反汇编垃圾、Import size 损坏
@@ -4403,3 +4419,26 @@
   +端到端 MAC2WIN_E2E_OK 全绿。**无 launchd 等价保活，兜底已进巡检 f② 与 SOP。**
 - **SOP 终版**：.longtask/air_link_sop.md 重写为常驻值守口径（全绿判据四条/告警条件/
   拓扑说明「今夜全链路=Pro，Air 待 owner 选道」/铁律/杀测双记录/DNS 定性）。
+
+## 2026-12-19 21:3x ★GUGU 饿死机制定案 + WATCH apply 顺序陷阱（工程勘误）
+- **GUGU 19 天无成功扫描的机制解释**：AHDriver.lua:14 自证「ReplicateItems 服务端
+  15 分钟 CD 与 GUGU 共享」——AHDriver autoScan/own_request 自 12-01 上线后持续抢赢
+  共享 CD，GUGU 被饿死（lastScanFailure 12-09、replyDecisions.request_expired=2001，
+  5 份历史扫描全部止于 11-30 23:13）。**修复方向（二选一，未动）**：关 GUGU autoScan
+  让 AHDriver 独占 CD（数据经 ah_price_archive 入库），或 AHDriver 持久化 per-item
+  统计表（现 61 万条全簿只落 top deals 用完即弃）。
+- **WATCH apply 顺序陷阱**：1390 条候选（ahd_candidates_fairprice.json）的输入与现役
+  WATCH 同源=全是 ≤11-30 的 GUGU 旧扫描——现在 apply 只是换引擎不换数据。正确顺序=
+  ①编排器实弹攒出新扫描（jsonl 长出新行）→ ②ah_fairprice 重算候选 → ③owner 拍板
+  apply。apply 动作押后到 ah_session --once 跑通之后。
+- **GUGU 78MB scans 瘦身顺序安全确认**：价格史已提取入库（ah_price_history.jsonl
+  5 行），瘦身不再销毁数据源；仍需 Wow 进程关闭时做（12-09 定案），暂挂。
+
+## 2026-12-19 08:3x pin_autowatch Step2：selftest + 无游戏空转实测（全绿）
+- **selftest 复跑 rc=0，19/19**（锁 4/判定表 11/pid_reused 2/影子 3/state 1）。
+- **无游戏空转实测 11/11 ALL GREEN**（游戏在跑 pid=37536 不可杀 → monkeypatch
+  find_wow_pids=[] 跑真实 tick 循环）：3 拍全 NO_WOW+理由「正常态不告警」；
+  external_pins 零调用（无 pid 短路）；影子 3 行 pid=null/state=NO_WOW；
+  state.json 正确落盘；空转期间锁互斥（二实例拒绝）+退出即释放；
+  恢复拍（合成 pid 424242 全绿+pin 在守）→ GREEN，且 active=False 零 spawn。
+- 结论：空转路径零崩溃、零假绿、零写动作；NO_WOW 不告警口径正确。
