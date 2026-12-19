@@ -41,7 +41,9 @@ import uncensor_watch as uw  # noqa: E402  （复用枚举/活体读/覆盖判�
 
 LOCK_PATH = os.path.join(HERE, 'pin_autowatch.lock')
 STATE_PATH = os.path.join(HERE, 'pin_autowatch_state.json')
-SHADOW_PATH = os.path.join(HERE, '_prod_logs', 'pin_autowatch_shadow.jsonl')
+# ★2026-12-19 修：产线日志目录=仓根 _prod_logs（tools/_prod_logs 是误置——首跑落点
+#   偏离仓内惯例，巡检/prod_status 只看仓根 _prod_logs）
+SHADOW_PATH = os.path.join(os.path.dirname(HERE), '_prod_logs', 'pin_autowatch_shadow.jsonl')
 SHADOW_MAX_BYTES = 5 * 1024 * 1024        # 影子日志 5MB 轮转 → .1
 CLAMP_WINDOW_S = 120.0                    # 「刚才全绿→现在翻红」判钳回的窗口
 DEFAULT_INTERVAL_S = 20.0
