@@ -4499,3 +4499,6 @@
   ThreadPoolExecutor 64 线程 ~3s）；②mac 无 timeout 命令（违 SOP 一次，改
   dns-sd 后台+sleep+kill 原生姿势）。
 - 22:05 巡检 run 38 补账：Wow.exe 21:03:13 退出实证（_pin_cs.log 尾行 "target process exited, stop (no respawn)"），pin_autowatch 32316 仍在跑但无目标；fa_watch 已死（run 31 定案），若 owner 21:03 前打过一场，战斗差分**未在录=取证窗口已错失**，重打前须先重挂 fa_watch。
+- 22:1x 上云三件（owner 令）：①工作分支 buff-keeper-truth-relayer 推远端
+  （8396873..a8eb224，含全部今日工作）；②PR #4（主攻=接 Air，86+ commits 任务卡）；
+  ③issue #5=主攻任务卡「连接 Air」（实测定案表+自动化在守+待办序）；#3 留交叉引用。
