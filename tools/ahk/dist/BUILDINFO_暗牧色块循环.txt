@@ -1,0 +1,20 @@
+﻿[Application]
+Name=暗牧色块循环
+Version=0.1.0.0
+Architecture=x64
+
+[Build]
+Source=wow repo main:tools/ahk/暗牧色块循环_骨架.ahk (byte-preserved, GBK)
+Runtime=AutoHotkey v1 (portable)
+Compiler=Ahk2Exe 1.1.37.02a2
+Compression=None
+Codepage=936
+BuiltAt=2026-12-19 23:46:48
+SHA256=fec91647abcb3ba74975dc8b3e5c169c15597da5d087e87b11e83952142bc78b
+FingerprintScan=AutoHotkey x4 (informational, unmodified)
+
+[Runtime]
+AdministratorRequired=False
+InstallationRequired=False
+NetworkRequired=False
+AutoStart=False

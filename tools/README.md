@@ -29,6 +29,16 @@
 keeper 的 reader 兜底分支、auto_recover 看护、deploy_prod/prod_status 席位同日移除；
 `cd_mem_dbl.py`（已被 cd_channel 整链取代，堆扫描 FPS 卡顿源）随之退役。
 
+## 协作交付区（2026-12-19 入库，双人协作）
+
+产线现役之外，为「魔兽双人协作」（见 `../docs/双人协作说明.md` 与根目录「魔兽协作中心.html」）新入三组交付物：
+
+| 目录 | 内容 | 说明 |
+|---|---|---|
+| `ahk/` | KeyRepeat（单键连发，源码+exe+构建脚本）+ 暗牧色块循环骨架/原理（协作者向移植指引见 `ahk/README.md`） | toolchain 不入库：`build.ps1` 用环境变量 `AHK_TOOLCHAIN` 指向第三方 AHK 便携目录 |
+| `bridge/` | `bridge.ps1`（模型-游戏桥：截屏/键鼠注入）、`lua_check.py`（Lua 块平衡粗检） | 独立小工具，无产线依赖 |
+| `disguise/` | AddOns 换装流水线 + 换装报告（账号目录名已脱敏）+ 监控地图与加固 | 本机驱动清单与残留扫描原始输出不入库 |
+
 ## 离线验证器
 
 | 文件 | 作用 |

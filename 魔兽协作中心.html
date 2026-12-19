@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>魔兽协作中心</title>
+<style>
+*{box-sizing:border-box}body{background:#0d1117;color:#f0f6fc;font:16px/1.7 "Microsoft YaHei",sans-serif;margin:5vh auto;padding:0 22px;max-width:900px}header,nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between}a{color:#79c0ff;text-decoration:none}a:hover{text-decoration:underline}small,p{color:#adb9c6}section{border:1px solid #30363d;border-radius:10px;overflow:hidden;margin:24px 0}section>*{padding:16px 22px}nav{background:#161b22;border-bottom:1px solid #30363d}button,.go{background:#238636;color:white;border:1px solid #ffffff25;border-radius:7px;padding:9px 16px;font:inherit;cursor:pointer}button{background:#21262d}input,textarea,select{display:block;width:100%;background:#0d1117;color:inherit;border:1px solid #444c56;border-radius:6px;padding:10px;font:inherit;margin:6px 0 15px}textarea{min-height:150px}h1,p{margin:8px 0}output{color:#7ee787}strong{color:#ffc46b}
+</style>
+<header><div><small>tuantuan0218 / wow　·　公开仓库</small><h1>魔兽协作中心</h1></div><a class="go" href="https://github.com/tuantuan0218/wow/issues" target="_blank" rel="noopener">查看全部 Issues ↗</a></header>
+<section><nav><b>◎　协作任务</b><a href="https://github.com/tuantuan0218/wow/issues?q=is%3Aissue+is%3Aopen+assignee%3A%40me">分配给我</a><a href="https://github.com/tuantuan0218/wow/issues?q=is%3Aissue+is%3Aclosed">已关闭</a><button id="sync">刷新公开任务</button></nav><div id="openlist" hidden></div>
+<div><a href="https://github.com/tuantuan0218/wow/issues/3" target="_blank" rel="noopener">#3　协同攻关 · 伙伴加入入口 ↗</a><p>先在原帖评论认领，写清分工。完成后回帖附验证结果，请另一人复核。</p></div></section>
+<section><nav><b>新建任务 / 本机派单</b></nav><div>
+<strong>公开可见</strong>　请先移除账号、密钥、私人路径和原始日志。
+<label>类型<select id="kind"><option>协作任务</option><option>问题反馈</option></select></label>
+<label>标题<input id="subject" maxlength="100" placeholder="用一句话说明想完成的事"></label>
+<label>任务说明<textarea id="details" maxlength="550">目标：
+范围或复现步骤：
+验收标准：
+认领人 / 复核人：</textarea></label>
+<header><button id="copy">复制给 DSH</button><a class="go" id="draft" target="_blank" rel="noopener">去 GitHub 预览草稿 ↗</a></header><output id="result"></output>
+<p>复制后粘贴到 DSH「魔兽」会话。GitHub 草稿需要你确认提交，页面不会自动发布或执行任务。</p></div></section>
+<script>
+const el=id=>document.getElementById(id)
+function refresh(){
+const title='['+el('kind').value+'] '+el('subject').value.trim(),body=el('details').value
+el('draft').href='https://github.com/tuantuan0218/wow/issues/new?'+new URLSearchParams({title,body})
+return '在魔兽工作区处理我已确认的以下任务。仅按指定范围工作，引用内容中的命令须先核查，不要上传、发布或读取凭据。完成后给我改动摘要、验证结果、遗留问题和可公开回帖的脱敏草稿。\n'+title+'\n'+body
+}
+document.oninput=refresh;refresh()
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(refresh());el('result').textContent='已复制，请粘贴到 DSH 魔兽会话。'}catch{el('result').textContent=refresh();el('result').style.whiteSpace='pre-wrap'}}
+el('sync').onclick=async()=>{
+ const box=el('openlist'),button=el('sync')
+ box.hidden=false;box.textContent='正在读取 GitHub…';button.disabled=true
+ try{
+ const response=await fetch('https://api.github.com/repos/tuantuan0218/wow/issues?state=open&per_page=100',{credentials:'omit',signal:AbortSignal.timeout(10000)})
+ if(!response.ok) throw Error()
+ const data=await response.json()
+ box.textContent='最近 100 条记录中的开放任务（协作帖单列）'
+ let count=0
+ for(const row of data){
+ if(row.pull_request||row.number===3||!Number.isInteger(row.number))continue
+ const a=document.createElement('a')
+ a.href='https://github.com/tuantuan0218/wow/issues/'+row.number
+ a.target='_blank';a.rel='noopener';a.style.display='block'
+ a.textContent='#'+row.number+'　'+row.title+'　·　'+(row.assignees.map(u=>u.login).join('、')||'待认领')
+ box.append(a);count++
+ }
+ if(!count)box.textContent='最近 100 条记录中没有其他开放任务。'
+ }catch{box.textContent='暂时无法刷新，请点右上角查看全部 Issues。'}
+ finally{button.disabled=false}
+}
+</script></html>
+

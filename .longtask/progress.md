@@ -3829,3 +3829,18 @@
 - 结论：A/D 交替 3 行逻辑+语法已验，合成触发需模型先输出 W（静态帧下不会）；
   真实验证留切换后 8 步回合（三腿+bg_check 自动出报告）。time-box 到此为止。
 - 附带发现：合成请求 9-37s/次（网关延迟波动大），无 400 复发。
+
+## 2026-12-19 23:5x 协作区扩容：魔兽散件入 GitHub 仓库（双人协作）
+- 本地 D:\魔兽 散件按职责搬入 tuantuan0218/wow 仓库（私有，#3 协同攻关帖 + 魔兽协作中心.html）：
+  - 新增 .github/ISSUE_TEMPLATE/{task,bug}.yml、魔兽协作中心.html、docs/双人协作说明.md
+  - tools/ahk/：KeyRepeat.ahk + build.ps1（toolchain 参数化 AHK_TOOLCHAIN）+ KeyRepeat.ico
+    + codex_prompt.md + 暗牧色块循环_骨架.ahk + _build_暗牧色块循环.ahk
+    + dist/ 两成品 exe 与指纹件（.gitignore 追加 !tools/ahk/dist/*.exe 豁免）
+  - tools/bridge/：bridge.ps1（截屏+键鼠注入桥）、lua_check.py（Lua 块平衡粗检）
+  - tools/disguise/：disguise_pack.py、fixup_frames.py、manifest.json、
+    换装报告.md（账号目录名脱敏 <ACCOUNT_DIR>）、监控地图与加固.md
+- 不入户：drivers_running.csv（本机驱动隐私）、leftovers.txt（本机绝对路径残留扫描）、
+  ahk/toolchain（第三方全套可重取）、dist/*.log、Logs/、backup/、魔兽双人协作.zip
+- 工作区修复：D:\魔兽\wow 原为 partial clone(blob:none)+sparse(仅 3 路径)，已 sparse-checkout disable 全量检出
+- 待办：verify 绿 → commit → push origin main；q253477676-rgb 接受协作者邀请后即可 push/PR
+

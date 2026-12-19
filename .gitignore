@@ -119,3 +119,11 @@ dot_autopress.hb
 
 # 工具会话记忆（claude-flow 运行时产物，不入库）
 .claude-flow/
+
+# ★2026-12-19 协作区扩容（tools/ahk 等，双人协作入库定案）：
+# KeyRepeat/暗牧色块循环两个成品 exe 是交付物，豁免上面的 *.exe 全局忽略。
+!tools/ahk/dist/*.exe
+# AHK toolchain（第三方便携全套，可重取）与构建日志不入库
+tools/ahk/toolchain/
+tools/ahk/dist/*.log
+tools/ahk/dist/logs/

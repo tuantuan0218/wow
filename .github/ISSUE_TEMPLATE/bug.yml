@@ -1,0 +1,30 @@
+name: 问题反馈
+description: 记录可复现的问题
+title: "[问题反馈] "
+body:
+  - type: markdown
+    attributes:
+      value: 此仓库公开可见。请移除账号、凭据、本机路径和私人日志。请勿粘贴未审查的命令。
+  - type: textarea
+    id: field0
+    attributes:
+      label: 问题和预期结果
+    validations:
+      required: true
+  - type: textarea
+    id: field1
+    attributes:
+      label: 环境和复现步骤
+    validations:
+      required: true
+  - type: textarea
+    id: field2
+    attributes:
+      label: 实际结果及修复验收标准
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: 认领人和复核人
+      placeholder: 未定可留空，在评论区认领
