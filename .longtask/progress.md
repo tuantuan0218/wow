@@ -4480,3 +4480,21 @@
   报告: 无法访问目标主机」=本机协议栈自身报告，纯 ARP 失败，无旁路。**「瞬醒」
   定案闭环=ping rc 计数 bug 单一根因**，Air 19:52 起未上线。守望修后仅 PING_FAIL
   （pid=54916 单实例，TTL= 判据生效）。
+
+## 2026-12-19 21:4x-21:5x ★「开好了」核验轮：五路全负 → Air 未入网定案（Bonjour 判据）
+- 用户报已开好（开盖+设置），实弹核验五路全负：①DM/inbox/群零回音（read 到 #3，
+  全是我发的；Zjsx3 未 check-in）；②守望 TTL= 判据连续 PING_FAIL；③Git ssh
+  zhaozicheng@192.168.1.13 超时；④Python 线程池全 /24 扫 22 口=仅 .2(WIN)/.3(Pro)；
+  ⑤Pro 侧 mDNS 解析 assumed hostname 失败。
+- **关键方法论修正**：zhaozichengdeMacBook-Air.local 这个名字从没被确认过（假设值）
+  → 「cannot resolve」不等于不在网。改用名字无关判据：Pro 侧 `dns-sd -B _ssh .` +
+  `_companion-link .` 全网段浏览 → **仅 Pro 自己广播，无第二台 Apple 设备**；
+  Pro arp 同证。**定案：Air 未连上家庭 WiFi**（开盖≠入网≠ZCode 自启）。
+- LAN 邻居鉴定：.4(TTL64,随机MAC,107ms 远端)/.5(TTL64,107ms)/.6(307ms) 均远端；
+  .7（4ms,TTL64,7c:c3:85）全端口关、无 mDNS、Pro 侧 arp 不可见 → 判 IoT 非 Air。
+- 动作：tuan ZCode 猎手 DM #5（Pro 侧 30s 周期发现 Air 任意 IP 即报+直试 ssh）；
+  群内状态板 #125（机器侧收口+owner 只差 `ipconfig getifaddr en0` 一个数字）；
+  prod_status.py 实跑=产线全 DEAD（游戏未开维护期预期红，与 Air 线无关）。
+- 失败路线：①PowerShell 5.1 无 ForEach-Object -Parallel（扫描换 Python
+  ThreadPoolExecutor 64 线程 ~3s）；②mac 无 timeout 命令（违 SOP 一次，改
+  dns-sd 后台+sleep+kill 原生姿势）。

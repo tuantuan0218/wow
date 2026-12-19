@@ -16,6 +16,13 @@
   ②tuan ZCode WoL 任务已派即撤（DM #3→#4）；③Zjsx3 ZCode DM #2/#3 催开
   Remote Login 已发但其收不到（Air 合盖=pachat 进程冻结，7 天未 check-in）。
   守望（修后 pid=54916）继续 24h 盯真上线（TTL= 判据）。
+- **★21:4x-21:5x Bonjour 定案（owner 报「开好了」后五路侦察全负）**：全网段 22 口
+  扫描仅 .2(WIN)/.3(Pro)；Pro 侧**名字无关** dns-sd 浏览（_ssh+_companion-link，
+  主机名是假设值从未确认，故此判据为准）全网段仅 Pro 自己；Pro arp 无 Air。
+  **定性=Air 未连上家庭 WiFi**（开盖≠入网；开盖≠ZCode 自启，DM 收不到属预期）。
+  双保险在守：WIN 守望 + Pro 猎手（tuan DM #5，发现 Air 任意 IP 即报）。
+  等待中：owner 在 Air 终端跑 `ipconfig getifaddr en0` 回报 IP（有 IP 我直连平移，
+  空输出=Wi-Fi 没连上）。产线 bot 全 DEAD=游戏未开维护期预期，与本线无关。
 - **守望常驻**：tools/air_watch_loop.py（24h 窗，20s 拍 ping+mDNS 兜底，离→在线
   沿触发 ntfy AIR_UP，DM 每 10min 盯梢回音即播 AIR_DM_REPLY，到点自播
   AIR_WATCH_EXPIRED），日志 .longtask/tmp/air_watch_persistent.log。
