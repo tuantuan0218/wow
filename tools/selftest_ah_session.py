@@ -8,6 +8,8 @@
   · post_key 未知键折 False 不抛；find_wow_hwnd 安全返回
   · preflight 缺前台安全退出（不投任何键）
   · argparse：裸跑（无 --once/--dry-run）rc=2
+  · T3 绑定键侦察：合成 WTF 数据验 recon_ah_binding 三证链
+    （bind_key 提取 / SV boundKey 互验 / 键可解析 / 备选通道 / 空档安全降级）
 """
 from __future__ import annotations
 
@@ -92,6 +94,50 @@ def main() -> int:
     # 6 argparse：裸跑 rc=2；--dry-run 走 dry_run
     check("裸跑（无 --once/--dry-run）rc=2",
           ah_session.main([]) == 2)
+
+    # 7 T3 绑定键侦察：合成 WTF 数据（临时目录，用后即删，不碰真 WTF）
+    import tempfile
+    import json as _json
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        acc = root / "WTF" / "Account" / "TEST#1"
+        svdir = acc / "SavedVariables"
+        svdir.mkdir(parents=True)
+        # 7a 双证一致 + 备选通道
+        (acc / "bindings-cache.wtf").write_text(
+            "bind Q STRAFELEFT\n"
+            "bind SHIFT-V NONE\n"
+            "bind SHIFT-F8 AHI_INTERACT\n"
+            "bind NUMPADDECIMAL INTERACTTARGET\n"
+            "bind F8 MULTIACTIONBAR6BUTTON4\n",
+            encoding="utf-8")
+        (svdir / "AHInteract.lua").write_text(
+            'AHInteractDB = {\n["boundKey"] = "SHIFT-F8",\n}\n', encoding="utf-8")
+        rec = ah_session.recon_ah_binding(account_dir=acc)
+        check("侦察：绑定键提取 SHIFT-F8", rec["bind_key"] == "SHIFT-F8", str(rec["bind_key"]))
+        check("侦察：SV boundKey 双证一致", rec["consistent"] is True)
+        check("侦察：键可被 hw 通道解析（组合键）", rec["key_parseable"] is True)
+        check("侦察：备选通道 INTERACTTARGET 识别",
+              rec["fallback_interacttarget"] is True)
+        check("侦察：F8 占用如实报告",
+              rec["occupied_by"].get("F8") == "MULTIACTIONBAR6BUTTON4")
+        # 7b SV 缺失 → 证A 单证仍工作，consistent=False 不炸
+        (svdir / "AHInteract.lua").unlink()
+        rec2 = ah_session.recon_ah_binding(account_dir=acc)
+        check("侦察：SV 缺失不炸且单证降级",
+              rec2["bind_key"] == "SHIFT-F8" and rec2["consistent"] is False)
+        # 7c 空档（无任何文件）→ bind_key=None 安全降级
+        rec3 = ah_session.recon_ah_binding(account_dir=root / "no-such")
+        check("侦察：空 WTF 安全降级 bind_key=None",
+              rec3["bind_key"] is None and rec3["key_parseable"] is False)
+        # 7d NONE 动作视为未绑（键已解绑空闲语义）
+        (acc / "bindings-cache.wtf").write_text("bind SHIFT-F8 NONE\n", encoding="utf-8")
+        rec4 = ah_session.recon_ah_binding(account_dir=acc)
+        check("侦察：NONE 动作视为未绑定", rec4["bind_key"] is None, str(rec4["bind_key"]))
+
+    # 8 T3：dry-run 明确携带侦察出的绑定键；recon 只读（不改任何 WTF 文件）
+    check("dry-run 输出含侦察绑定键 SHIFT-F8", "SHIFT-F8" in out)
+    check("dry-run 输出含备选通道提示", "INTERACTTARGET" in out)
 
     print(f"\n结果：{passed} 过 / {failed} 挂")
     return 0 if failed == 0 else 1
