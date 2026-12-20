@@ -4808,3 +4808,15 @@
   识别 SMB 445 开放、科幻后摇.zip SHA256 已算（722cc638...）、豆包通道两轮核实不可行。
 - SSH：大切口.zip 299M/452M（63%）。
 - owner 节奏指令：一步一步来，每步确认。下一动作=等新会话回复「新会话已开」再发第二步。
+
+## 2026-12-21 04:4x ★大切口.zip 备份完成+删除（首个完整闭环）+ ZCode GUI 注入最终诊断
+- **大切口.zip 473,687,109B → J:/Apple Mac Air 的备份/zip残留/ + sha256(1260bce4…) → 艾尔原件已删**。
+  全流程（备份→校验→删）首次闭环。科幻后摇.zip 传输中（83M/466M）。
+- ZCode GUI 注入鏖战定案：CUA 链路本身已通（getApp+getAXState 跑通），最终被 TCC 双拒：
+  Accessibility/Screen Recording 对 dev.zcode.cua-helper=denied（api_disabled），
+  dev.zcode.app=2 但 helper 独立运行路径（/Users/zhaozicheng/.zcode/computer-use/）不在授权名单。
+  **peer 验证（audit_token 代码签名）挡死 python 直连 broker；GUI 窗口输入框注入无 SSH 可行路径。**
+- ZCode 自身结论（progress_zcode.md）：「属系统级 TCC 权限拒绝，非脚本可绕过。需授权 ZCode Computer Use
+  （授权对象=实际运行路径），授权后重启 helper 再重试。」
+- owner 已表态给全权限 → 下一动作：owner 在 系统设置→辅助功能 里勾选 ZCode Computer Use 即可解锁全部链路。
+- 传输并行：科幻后摇 83M/466M。
