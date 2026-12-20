@@ -4638,3 +4638,14 @@
   Orca 浏览器未登录 GitHub，留 owner 一句话）。
 - **当前最优路径已固化**：游戏开 → AHPuppet 自动加载 → owner 按 ALT-1 →
   拍卖行开窗 → owner 说一声 → 交易全自动（AHDriver 扫描+公平价 v2）。
+
+## 2026-12-20 18:0x-18:1x 艾尔迁移规划轮（owner 18:00 指令：不开游戏，先规划）
+- 艾尔仍离线（LAN .12 超时/UU 映射未激活/gist 无新/ntfy 30min 无 ALIVE）。
+- **gist 信箱升级双向**：新建 win 字段投「8 项全机盘点任务」（硬件/内存/磁盘/进程/
+  应用/网络/ZCode 状态/可清理项），艾尔醒后其侧执行并回贴 mac 字段。
+- **守望重发**：air_watch_loop.py 升级双 IP（.12/.13，ping 真值判据不变），
+  pid=20512，24h 窗；命中即 ntfy AIR_UP。
+- **调研定稿**（issue #10 正文）：OpenAI computer-use（云端 CUA+本地 desktop
+  driver，绕开 8GB 内存）vs trycua/cua（Mac 原生开源）vs UI-TARS（本地 VLM 跑不动）。
+  倾向 A/B：大脑在云，艾尔只当轻量手脚。
+- **GitHub**：#9 补挂起状态（7884881959）；**#10 迁移规划卡开卡**。

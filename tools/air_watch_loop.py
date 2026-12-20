@@ -24,7 +24,7 @@ import sys
 import time
 import urllib.request
 
-AIR_IP = "192.168.1.13"
+AIR_IPS = ("192.168.1.12", "192.168.1.13")
 MDNS_HOST = "zhaozichengdeMacBook-Air.local"
 NTFY_URL = "https://ntfy.sh/wowmac-t2s-9k3f"
 LOG = r"D:\tdsh\wow\.longtask\tmp\air_watch_persistent.log"
@@ -68,6 +68,9 @@ def ntfy(title: str, message: str) -> bool:
     return False
 
 
+AIR_HIT = None  # 最近一次命中的 IP
+
+
 def ping_air() -> bool:
     """ICMP ping 2 包, 每包超时 1s。
 
@@ -76,21 +79,25 @@ def ping_air() -> bool:
     判据铁律 (21:3x 实锤): Windows ping 把自身「无法访问目标主机」也计入
     已接收 → rc=0 假上线 (AIR_UP×2 误报根因)。真回显才有 TTL=, unreachable 没有。
     """
-    try:
-        p = subprocess.run(
-            ["ping", "-n", "2", "-w", "1000", AIR_IP],
-            capture_output=True, timeout=8,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        return p.returncode == 0 and b"TTL=" in p.stdout
-    except Exception as e:
-        log(f"PING_ERR {e!r}")
-        return False
+    global AIR_HIT
+    for ip in AIR_IPS:
+        try:
+            p = subprocess.run(
+                ["ping", "-n", "2", "-w", "1000", ip],
+                capture_output=True, timeout=8,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if p.returncode == 0 and b"TTL=" in p.stdout:
+                AIR_HIT = ip
+                return True
+        except Exception as e:
+            log(f"PING_ERR {e!r}")
+    return False
 
 
 def tcp22() -> bool:
     """TCP 22 探测, 1.5s 超时。"""
     try:
-        with socket.create_connection((AIR_IP, 22), timeout=1.5):
+        with socket.create_connection((AIR_HIT or AIR_IPS[0], 22), timeout=1.5):
             return True
     except OSError:
         return False
@@ -155,7 +162,7 @@ def main() -> int:
                 log(tag)
                 if not online:
                     online = True
-                    msg = (f"Air 上线 @{ts} (ip {AIR_IP})\n"
+                    msg = (f"Air 上线 @{ts} (ip {AIR_HIT})\n"
                            f"TCP22: {'OPEN' if p22 else 'CLOSED'}"
                            f"{' | mDNS OK' if m else ''}\n"
                            f"22 开→按 air_link_sop.md §6 直连平移; "
