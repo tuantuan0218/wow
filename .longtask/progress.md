@@ -4696,3 +4696,11 @@
 - **B5 两宇宙定案**：22 个工程 Resources/Alternatives grep "260626|R_20260626" **零引用** + R_20260626 整场 md5 实锤（c1ee562c…）+ 命名/结构/日期三重不同 → 260626 一个人的宇宙 10G 为独立原始录音，可归档外移（待 owner 拍板）。
 - 缓存类 ≈0.8G（Caches 583M+抖音日志 181M+AppSupport 28M+pip 19M）待 owner 一句话即删。
 - owner 待拍板清单：缓存 0.8G／实锤重复 1.6G／Downloads 旧工程 5.9G／Music 旧版双份 3.8G／260626 10G——全批再回收 ≈22G。
+
+## 2026-12-21 01:3x ★12月18日整组删除（owner 指令）+ Logic 现场勘察
+- owner 在 Logic 打开全长后问「12.18 里面都有什么」→ 答：7 条 48k/24bit 整场立体声录音（74-91 分钟）；
+  cmp 实锤 (1)(1).wav 与 _1 前 1.57G 全同仅尾差 ~7s；owner 裁「作用不大，不要了」→ 7 条全删 **8.9G**，
+  manifest（7 行 md5）入 docs/air_deleted_manifest_20261221.md + 艾尔 /tmp。
+- **df 未变（173Gi/33Gi）= Logic 持句柄，APFS 延迟释放**，Logic Cmd+Q 后才落账。
+- Logic 现场实锤：前台=Logic Pro，工程=全长.logicx 唯一副本，49 音频句柄，Autosave 空=无未保存改动。
+- 顺手实锤：mp4 3.55G=视频版非重复；全长 19G 大头=53 条真分轨，非垃圾。
