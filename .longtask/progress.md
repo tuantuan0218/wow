@@ -4668,3 +4668,11 @@
 - 档案：tools/air_inventory_1220-2337.md（tmp 同名 gitignored）。
 - 清理候选（待 owner 拍板）：zcode 旧日志 7.4G + Caches 2G ≈ 9.4G 安全可清；
   owner 素材（zip 重复/mp4）需确认。
+
+## 2026-12-20 23:5x 艾尔磁盘清整第一轮（owner 授权无脑清）
+- 已清：updater 缓存 1.4G（webcast_mate+zcodedesktop）+ rollout 旧日志 1.7G
+  （保留最新 3.4G sess_8dd909c6）+ Downloads 安装器小件 ~45M ≈ **3.2G，可用 18G→21G**。
+- 报给 owner 待判断：「一个人的宇宙」11G vs「260626一个人的宇宙」10G（内容结构
+  不同，疑似 6-26 原始录音 vs 后期工程，未动）；Downloads 的 .logicx 工程 ~8G（创作素材未动）。
+- 身份钉死：MAC=7a:58:e0:d5:ca:0f（随机化私有地址，随时会变→7c:c3 旧 MAC 作废，
+  WoL 对艾尔不可靠，此路关闭）。
