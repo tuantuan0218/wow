@@ -4785,3 +4785,9 @@
 - **正式任务已派（pid 8521）**：prompt=读 ~/air_backup_task.md，传科幻后摇.zip 466M 经微信/百度网盘
   到 Windows，铁律写入（不 rm、mv 废纸篓、progress_zcode.md 留账）。运行中。
 - SSH 通道并行：大切口.zip 190M/452M（42%）。两通道分工：SSH=大切口+超长12，ZCode=科幻后摇起步。
+
+## 2026-12-21 03:5x owner 令「让 ZCode 用豆包传，做完再报」→ 重派任务
+- 旧任务 8521 卡在自修 CUA 插件（ax_native.node 软链已通但 permission broker socket 未接上）6 分钟无进展 → kill。
+- 重派 pid 9076：豆包跨设备优先（实测只支持剪贴板图片，466M 大概率不可行，卡里写明 5 分钟止损）→ ToDesk（辅助访问已授权 com.youqu.todesk.mac）→ 百度网盘 → 微信。铁律不变（不 rm、progress 留账）。
+- SSH 通道继续：大切口.zip 210M/452M（46%）。
+- owner 态度：做完再报，中间不打扰。
