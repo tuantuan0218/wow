@@ -4843,3 +4843,12 @@
   /Users/zhaozicheng/.zcode/computer-use/ZCode Computer Use.app；屏幕录制同；然后 Cmd+Q 重开 ZCode。
 - 传输线毫发无损继续：科幻后摇 323M/466M（66%）→超长12 1.7G→分轨包 11G→50 工程。
 - 资产沉淀：ZCode CLI 无头通道全通（provider 软链+CUA broker 协议+AX 调试经验全留台账）。
+
+## 2026-12-21 05:3x ★ZCode 正式干活成功：清整任务完成 + 科幻后摇闭环
+- **科幻后摇.zip 489,056,551B → J盘 + sha256(722cc638…，与 ZCode 独立计算完全一致=双保险) → 艾尔原件已删**。
+- 超长12.zip 1.7G 传输中（793M/1782M=45%）。
+- **ZCode 会话 15698 完成艾尔内存清整**：log 4 个 jsonl 共 108.5M 逐个删（17/18/19/20）；3.4G 大日志
+  model-io-sess_8dd909c6 已不在（早前批次已删）；db.sqlite 先备份 ~/.zcode/backup/db.sqlite.bak_20261221
+  再处理 wal（4M 留待确认=ZCode 谨慎守铁律）；df 162Gi/44Gi。
+- ZCode 的 TodoWrite 纪律+铁律遵守（未递归、未删点名外文件）——第一次真正意义上的「领任务干活」。
+- GUI 窗口 AX 注入仍受签名身份墙限制（ZCode 结论同前），但**无头 CLI 干活线已完全可用**。
