@@ -4717,3 +4717,12 @@
   bundle 自带 8 个排除正确）→ 清单可信，交 owner 勾选「要/不要」。
 - Logic 已关（无未保存改动），8.9G 落账：**df 33Gi→43Gi 可用（85%→80%）**。
 - owner 指令链：工程清单勾选 → 超 1 年整条工程迁 G 盘（校验后删原件）；全长不动；zip 归档仍后台跑。
+
+## 2026-12-21 02:2x 空间全景二扫 + zcode 对话日志清点（owner 令清理，先盘点）
+- 全景：Desktop 43G（pgm 20G/超长12分轨 11G/繁星 5G/mp4 3.3G全长在用）｜Music 33G（工程 21G+Library.bundle 11G 不可删）｜
+  Downloads 29G（一个人的宇宙 11G+260626 10G+旧工程 8G）｜Library 18G（微信 3.1G 沾聊天记录不动）｜.zcode 5.6G。
+- **.zcode 实锤（艾尔 MacBookAir10,1 @.12，身份已核）**：3.4G=rollout/model-io-sess_8dd909c6 单文件（12-20 15:29 后无写入、
+  无进程占用）；log 109M（12-17~20 四天）；db.sqlite 54M；preinstalled-tools 1.6G+computer-use 250M=工具本体勿动。
+- 可清合计 ≈3.6G（大日志 3.4G + 4 天 log 109M + db 54M 备份后清），**待 owner 一句话执行**。
+- 桌面散 wav 三件套（螺丝刀/大切口调整速度/大切口 各 96M）= 11 月大切口歌的导出成品，非工程垃圾；用户问询已答。
+- 传输批次状态：大切口.zip 452M 单流拉取中（b0kl6x7gr）→ J 盘。
