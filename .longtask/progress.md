@@ -4820,3 +4820,15 @@
   （授权对象=实际运行路径），授权后重启 helper 再重试。」
 - owner 已表态给全权限 → 下一动作：owner 在 系统设置→辅助功能 里勾选 ZCode Computer Use 即可解锁全部链路。
 - 传输并行：科幻后摇 83M/466M。
+
+## 2026-12-21 04:5x ZCode GUI 注入最终诊断（ZCode 自己写的权威结论）
+- 多轮重试（重启 broker/helper/GUI ×3、绕道 Skill computer-use 正规入口）后 ZCode 写下结论：
+  **TCC 授权未生效+运行身份不匹配**：Helper 从 /Applications/ZCode.app 启动（签名=dev.zcode.app, team 8A5X4JJ39T），
+  而 TCC 名单里的 dev.zcode.cua-helper 对应 ~/.zcode/computer-use/ 副本，stable_identity=false
+  →「grants for a different ZCode Computer Use.app copy may not apply」→ 旧授权不应用到当前进程。
+  broker 连接正常（listApps 能列进程），唯独 AX 树读不到+截屏 denied，未弹系统授权窗。
+- **ZCode 给出的精确修复步骤（需 owner 一次手动操作）**：
+  ① 系统设置→辅助功能：移除旧条目，为 /Applications/ZCode.app 内的「ZCode Computer Use」重新授权
+  ② 屏幕录制同样授权 ③ 完全退出重开 ZCode ④ 重跑流程
+- 此路=唯一剩余解锁项。SSH 传输线不受影响：科幻后摇 214M/466M（44%）。
+- 已向 owner 报告此 40 秒操作；等待期间继续推传输批次。
