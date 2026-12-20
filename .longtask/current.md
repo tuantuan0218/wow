@@ -1,8 +1,10 @@
 # 当前长程任务：71346 产线自动循环（CD 真值 → 施法决策 → 零空按）+ Route A 大模型玩魔兽
 
-> 快照式 current.md（v14.1，2026-12-20 17:5x：**OOM 已修；AH 线 6 卡全绿；进游戏卡
-> 私服 TactKey CDN（服务端）；★艾尔已接入（真机实锤+UU 隧道+gist 信箱）现离线；
-> AH 实弹等 owner 开游戏按 ALT-1**。历史见 archive/progress.md。
+> 快照式 current.md（v14.2，2026-12-20 18:5x：**owner 令挂起暂停——游戏不开、
+> 守望已停（pid 20512 killed）、后台清空，等 owner 回来叫人再继续**。
+> 恢复要点：艾尔真 MAC=7c-c3-85-84-20-f3 已实锤（tools/air_wol.py 可唤醒）；
+> 盘点任务在 gist win 字段排队；#10 迁移规划卡等 owner 拍板 A/B 操控选型。
+> OOM 已修；AH 线 6 卡全绿；进游戏卡私服 TactKey CDN（服务端）。历史见 archive/。
 
 ## 2026-12-20 00:0x-07:3x 定案（v14 新增段，详情在 progress）
 - **OOM 定案**：ERROR#8=commit limit 耗尽（页文件 9G 小+lean.exe 8.2G+omp 军团
