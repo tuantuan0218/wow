@@ -4775,3 +4775,13 @@
   （Air 本地 tar.gz 已压 2.36G，~90% 压缩率佳）→ 50 项工程 tar.gz 分批。
 - **WiFi 瓶颈实锤**：802.11n 2.4GHz 20MHz，Signal -54dBm 但 Transmit Rate 5 / MCS 0 = 低速档。
   全量 ~30G 备份预计 80-100h——向 owner 交代实情，建议插网线/换 5G 频段可提速 10-50x（待 owner 裁）。
+
+## 2026-12-21 03:4x ★★ZCode CLI 直通成功（owner 连环催办「你去唤醒它对话它」）
+- 艰难考古后打通：ZCode 4.2.1 = Electron 壳 + glm/zcode.cjs（agent 核心 0.18.4）。
+  ELECTRON_RUN_AS_NODE=1 + zcode.cjs -p "<prompt>" --cwd = 无头单发模式实锤。
+- 坑位三连：provider 配置不在 app 内（需 glm/provider/zcode-builtin.json → 真身在
+  ~/.zcode/v2/runtime/provider/darwin-aarch64/4.2.1/endpoint-78d7…/，已软链修复）；
+  osascript 辅助访问被拒（SSH 会话无 TCC 授权）；screen 无、script 伪终端挂 TUI 会死。
+- **正式任务已派（pid 8521）**：prompt=读 ~/air_backup_task.md，传科幻后摇.zip 466M 经微信/百度网盘
+  到 Windows，铁律写入（不 rm、mv 废纸篓、progress_zcode.md 留账）。运行中。
+- SSH 通道并行：大切口.zip 190M/452M（42%）。两通道分工：SSH=大切口+超长12，ZCode=科幻后摇起步。
