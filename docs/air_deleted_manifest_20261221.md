@@ -259,3 +259,5 @@ md5 已留（艾尔 /tmp/air_deleted_12y18_manifest.txt 同内容）：
 | 超长12.zip | 1,782,820,636 | 传输中（b8ygav7bu） | 🔄 |
 
 落盘：J:/Apple Mac Air 的备份/zip残留/（.stream + .sha256）
+
+| 超长12.zip | 1,782,820,636 | 20d07afe21fe41882515b827c5be7597eb456d93f63eb511a681a974cfb506ae | ✅ 备份→校验→已删（05:46 闭环） |

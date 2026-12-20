@@ -4852,3 +4852,10 @@
   再处理 wal（4M 留待确认=ZCode 谨慎守铁律）；df 162Gi/44Gi。
 - ZCode 的 TodoWrite 纪律+铁律遵守（未递归、未删点名外文件）——第一次真正意义上的「领任务干活」。
 - GUI 窗口 AX 注入仍受签名身份墙限制（ZCode 结论同前），但**无头 CLI 干活线已完全可用**。
+
+## 2026-12-21 05:4x ★超长12.zip 闭环（1.7G 传输 33 分钟）
+- 超长12.zip 1,782,820,636B → J盘 + sha256(20d07afe…) → 艾尔原件已删。
+- **zip 三件全部闭环**（2.6G → J:/Apple Mac Air 的备份/zip残留/）。
+- 下一批：超长12分轨.tar.gz 2.36G 传输中（b系列）→ 之后 50 项工程。
+- ZCode GUI 键入战线收尾定案：broker 客户端必须 ZCode 签名（--allow-external-broker-client-local-dev
+  旗标+env 全试无效=peer audit_token 校验在内核层）。合法路径=ZCode 会话的 node_repl MCP（ZCode 签名+authenticateParams）。
