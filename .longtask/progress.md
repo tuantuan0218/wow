@@ -4676,3 +4676,11 @@
   不同，疑似 6-26 原始录音 vs 后期工程，未动）；Downloads 的 .logicx 工程 ~8G（创作素材未动）。
 - 身份钉死：MAC=7a:58:e0:d5:ca:0f（随机化私有地址，随时会变→7c:c3 旧 MAC 作废，
   WoL 对艾尔不可靠，此路关闭）。
+
+## 2026-12-21 00:3x-01:0x 艾尔清整三笔 + 飞书侦察（Vibe 导演态双 worker）
+- 深度二扫报告入 docs/air_clean_scan2_20261221.md（13.4G 安全可清+22G 超1年+125 组重复候选+52 工程拆包）；
+- 治理套件入库：tools/air_logicx_slim.sh（dry-run 默认）/tools/air_archive_to_g.sh（sha256 后才删）/docs/air_media_cleanup_plan.md（ac6fdfc）；
+- 删除执行：桌面「2026.10.03 录音分轨+邮件分段」7.0GiB（owner 确认邮件已发；manifest docs/air_deleted_manifest_20261221.md，6ec3e44）；
+- 废纸篓 4.1G：owner 00:54:52 亲手清空（worker 复查 0 条目，账目闭合）；
+- **本日回收合计 ≈11.1G，df 21G→32G 可用（90%→85%）**；
+- 飞书侦察（误听「废纸篓」）：本机无客户端；仓库 Tomoko 自建应用凭据有效，API 实读 2 个「团团」群（10-16 zcode↔pi 交接刷屏 / 04-07 真人对话），secret 建议轮换；报告 .longtask/tmp/feishu_api_view.md（不入库）。
