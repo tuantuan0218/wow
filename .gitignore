@@ -133,3 +133,8 @@ tools/_prod_logs/pin_autowatch_shadow.jsonl*
 _prod_logs/pin_autowatch_shadow.jsonl*
 _prod_logs/pin_autowatch.out
 _prod_logs/pin_autowatch.err
+# 2026-12-20 长程任务运行时产物豁免（截图取证/轮询快照/通道状态）
+.longtask/*.png
+.longtask/*.html
+.longtask/ntfy_poll.json
+.longtask/gist_chan_state.txt
