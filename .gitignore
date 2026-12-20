@@ -138,3 +138,5 @@ _prod_logs/pin_autowatch.err
 .longtask/*.html
 .longtask/ntfy_poll.json
 .longtask/gist_chan_state.txt
+.longtask/zico_win_endpoint.txt
+.longtask/zk_task.txt

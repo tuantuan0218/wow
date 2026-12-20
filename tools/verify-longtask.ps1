@@ -1,5 +1,6 @@
-# verify-longtask.ps1 — 长程工作流可执行验收（复用 p=np v2 模板）
+﻿# verify-longtask.ps1 — 长程工作流可执行验收（复用 p=np v2 模板）
 # exit 0 = 绿（9 项全过）；exit 1 = 红。运行时日志豁免（*.log/*.err/*.stop 已在 .gitignore）。
+[Console]::OutputEncoding=[System.Text.Encoding]::UTF8
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -12,12 +13,12 @@ function Check($name, $ok, $detail = '') {
 # 1 快照存在且 ≤120 行
 Check 'current.md 存在' (Test-Path '.longtask/current.md')
 $lines = 0
-if (Test-Path '.longtask/current.md') { $lines = (Get-Content '.longtask/current.md' | Measure-Object -Line).Lines }
+if (Test-Path '.longtask/current.md') { $lines = (Get-Content '.longtask/current.md' -Encoding UTF8 | Measure-Object -Line).Lines }
 Check 'current.md ≤120 行（快照上限）' ($lines -gt 0 -and $lines -le 120) "实际 $lines 行"
 
 # 2 单活节要素齐全
 $txt = ''
-if (Test-Path '.longtask/current.md') { $txt = Get-Content '.longtask/current.md' -Raw }
+if (Test-Path '.longtask/current.md') { $txt = Get-Content '.longtask/current.md' -Raw -Encoding UTF8 }
 foreach ($k in '最终目标', '当前状态', '当前阻塞点', '下一条具体行动', '验收方法', '恢复顺序') {
     Check "current.md 含「$k」" ($txt.Contains($k))
 }
