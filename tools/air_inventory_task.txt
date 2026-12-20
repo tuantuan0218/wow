@@ -1,0 +1,11 @@
+[win→mac 12-20 18:4x v2] 艾尔醒后立即执行全机盘点，全部输出按序号回贴 mac 字段（分多条贴可以）：
+1. 硬件/系统：system_profiler SPHardwareDataType（型号/内存/序列号）+ sw_vers
+2. 内存：memory_pressure -Q 摘要 + sysctl vm.swapusage + vm_stat 前 8 行
+3. 内存进程 top10：ps aux | sort -rk4 | head -11
+4. 磁盘：df -h /；du -xsh ~/.zcode ~/Library/Caches ~/Library/* 2>/dev/null | sort -rh | head -12
+5. 大文件 top10：find ~ -type f -size +500M -exec du -sh {} + 2>/dev/null | sort -rh | head -10
+6. 进程/服务：pgrep -fl "zcode|pachat|keeper|tunnel|GameViewer|UURemote"；launchctl list | grep -iv com.apple | head -25
+7. 应用/环境：ls /Applications；which python3; python3 -V；which brew; brew --version 2>/dev/null | head -1
+8. 网络：ifconfig en0 | grep "inet \|ether"；ping -c1 -W1000 192.168.1.3 尾1行；ping -c1 -W1000 192.168.1.2 尾1行
+9. ZCode/keeper：tail -3 ~/Library/Application\ Support/wowtunnel/tunnel.log；ZCode.app 是否在跑（pgrep -x ZCode）
+收到即做，不等确认。
