@@ -4657,3 +4657,14 @@
 - 18:17-18:39 在线窗实测：22=REFUSED→后续全 TIMEOUT（瞬态隐身/防火墙），
   5900/3283/88/631/443/7000/3689/2222 全无服务；DM 无回音（ZCode 未跑）。
 - 盘点任务 v2 已在 gist win 字段排队（9 项，含 swap/大文件/launchctl）。
+
+## 2026-12-20 23:3x ★★艾尔盘点完成（SSH 直入 @192.168.1.12，macOS 26.2）
+- **真机实锤**：MacBook Air M1 (MacBookAir10,1) / 8GB / 序列号 HXJMP2FX1WFV / macOS 26.2。
+- **内存当下健康**：free 81%、swap 0——「内存不够」只在跑重型（游戏/VLM）时成立。
+- **磁盘紧**：可用仅 ~19GB/228GB。大头：~/.zcode 7.4G（单文件 3.4G 日志）、
+  Containers 8.6G、App Support 6.1G、Caches 2G；owner 素材：Desktop mp4 3.3G、
+  超长12.zip 重复两份(1.8G+1.7G)、Logic wav ×6 各 1.5G。
+- **服务态**：UURemote 三件套跑着（daemon/service/app）；**ZCode 没跑**、keeper 没起。
+- 档案：tools/air_inventory_1220-2337.md（tmp 同名 gitignored）。
+- 清理候选（待 owner 拍板）：zcode 旧日志 7.4G + Caches 2G ≈ 9.4G 安全可清；
+  owner 素材（zip 重复/mp4）需确认。
