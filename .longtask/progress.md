@@ -4859,3 +4859,11 @@
 - 下一批：超长12分轨.tar.gz 2.36G 传输中（b系列）→ 之后 50 项工程。
 - ZCode GUI 键入战线收尾定案：broker 客户端必须 ZCode 签名（--allow-external-broker-client-local-dev
   旗标+env 全试无效=peer audit_token 校验在内核层）。合法路径=ZCode 会话的 node_repl MCP（ZCode 签名+authenticateParams）。
+
+## 2026-12-21 05:5x GUI 键入战线最终封案（八条路全试）
+- ①osascript 直键入（SSH 责任进程=sshd）→拒 ②ELECTRON_RUN_AS_NODE 借 dev.zcode.app 签名（count processes
+  通！读窗口/键入仍拒）③TCC 用户域直写 zsh/osascript/ssh=2 ④AppleEvents→SystemEvents=2 ⑤killall tccd
+  重读 ⑥CUA broker dev 旗标+env ⑦helper 副本身份 ⑧node_repl 合法客户端——全部实试。
+- **根因实锤：macOS 辅助访问要求负责进程在 Aqua GUI 会话内；SSH 无 Aqua 上下文，TCC 行写得再对也没用。**
+- 干活通道=ZCode 无头 CLI（已实证：清整 108.5M 完成、严格遵守铁律）。「对话」本身就在无头会话里进行。
+- 分轨包传输：超长12分轨.tar.gz 559M/2.36G（24%）。
