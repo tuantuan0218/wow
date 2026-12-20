@@ -4684,3 +4684,15 @@
 - 废纸篓 4.1G：owner 00:54:52 亲手清空（worker 复查 0 条目，账目闭合）；
 - **本日回收合计 ≈11.1G，df 21G→32G 可用（90%→85%）**；
 - 飞书侦察（误听「废纸篓」）：本机无客户端；仓库 Tomoko 自建应用凭据有效，API 实读 2 个「团团」群（10-16 zcode↔pi 交接刷屏 / 04-07 真人对话），secret 建议轮换；报告 .longtask/tmp/feishu_api_view.md（不入库）。
+
+## 2026-12-21 01:1x-01:4x ★艾尔清整推进轮：md5 复核推翻二扫 B2-1 + zip 归档 + 两宇宙定案
+- **★md5 实锤复核（docs/air_dup_verify_20261221.md）**：二扫 B2「完全同字节」仅是大小+mtime 旁证。
+  G1 全长.logicx 四份 1.46G take md5 全不同=**四个真 take，非重复**——「可回收 4.4-5.9G」作废，幸好未删。
+  实锤重复：G2 pgm 三工程互拷 guitar MMM（×3 md5 同）≈0.46G；G3 pgm/2 内嵌 Classic Bass caf vs Library 正本（两对 md5 同）≈0.44G；G4 超长12 双份 4 对 Wind 系 md5 同 ≈0.75G。合计 ≈1.6G，均需 Logic 内操作/owner 裁，不可裸删。
+- **★12月18日系列定案（owner 在 Logic 中打开全长时问询）**：7 条 48k/24bit 整场立体声录音共 8.9G。
+  cmp 逐字节：**(1) (1).wav 与 _1 前 1.57G 完全相同仅结尾差 ~7 秒**=同录音两种结尾处理，owner 听后择一删即省 1.46G；
+  _2/_3/(1)(1) 系列为真不同版本不动。Logic Pro 12.0 (6584) 打开的即 ~/Music/Logic/全长.logicx 唯一副本，最后保存 11-06。
+- **zip 残留归档**：3 个（超长12 1.7G/大切口 452M/科幻后摇 466M）→ G:/AirArchive/logic_zip_residual/（tar.gz+sha256），进行中（SSH 流式 ~20min），完成后删 Air 原件再回收 2.6G。
+- **B5 两宇宙定案**：22 个工程 Resources/Alternatives grep "260626|R_20260626" **零引用** + R_20260626 整场 md5 实锤（c1ee562c…）+ 命名/结构/日期三重不同 → 260626 一个人的宇宙 10G 为独立原始录音，可归档外移（待 owner 拍板）。
+- 缓存类 ≈0.8G（Caches 583M+抖音日志 181M+AppSupport 28M+pip 19M）待 owner 一句话即删。
+- owner 待拍板清单：缓存 0.8G／实锤重复 1.6G／Downloads 旧工程 5.9G／Music 旧版双份 3.8G／260626 10G——全批再回收 ≈22G。
