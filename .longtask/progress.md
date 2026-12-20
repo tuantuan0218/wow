@@ -4887,3 +4887,10 @@
 - 双传输并行确认：①ZCode 的 scp（cqhy_fenzhen.tar.gz → J:/AirBackup/）282M/2.36G 增长中
   ②我的分轨包重跑（by54ngjes）。同一 WiFi 两流分流，各 ~150KB/s。
 - 验收流程不变：落袋→sha256→删原件→台账。
+
+## 2026-12-21 07:2x Ralph Loop 启动 + 传输架构定案
+- Ralph 已挂（max 30 迭代，任务=监督传输全部完成）。
+- **传输架构实况**：①旧流 22082（我的分轨包 cat，28 分钟）仍在写 J 盘 part（374M/2.36G）
+  ②ZCode 流 22282（scp→J:/AirBackup/cqhy_fenzhen.tar.gz）386M/2.36G 增长中。双流各 ~150KB/s。
+  ③by54ngjes 重跑立即失败=part 被旧流占用（正确，防双写损坏）——不重启，等双流自然完成。
+- 完成判据：①part 到 2356110300 → mv → sha256 → 删艾尔原件；②ZCode 流到 2356110300 → 它自行校验 → 我验收。
