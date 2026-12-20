@@ -66,15 +66,30 @@ def main() -> int:
         by_mkt = {json.loads(l)["market"]: json.loads(l) for l in lines}
         assert by_mkt["|Neutral|cn"]["items"]["3"]["med"] == 100
         assert by_mkt["|Alliance|cn"]["items"]["1"]["med"] == 15
+        # v2 质量分级：scan1 有 listingCount → GOOD；scan2 无元数据 → LEGACY
+        assert by_mkt["|Alliance|cn"]["quality"] == "GOOD", by_mkt["|Alliance|cn"]
+        assert by_mkt["|Neutral|cn"]["quality"] == "LEGACY", by_mkt["|Neutral|cn"]
+        assert by_mkt["|Alliance|cn"]["listing_count"] == 5
+        assert by_mkt["|Alliance|cn"]["full"] is None
 
-        # 4) 摘要
+        # 4) 摘要（fresh out：全量未导入态）
+        out2 = Path(td) / "hist2.jsonl"
         with contextlib.redirect_stdout(io.StringIO()) as so:
-            a.main(["--src", str(src), "--out", str(out), "--json"])
+            a.main(["--src", str(src), "--out", str(out2), "--json"])
         j = None
         for ln in so.getvalue().splitlines():
             if ln.startswith("{"):
                 j = json.loads(ln)
-        assert j["scans"] == 2 and j["items_covered"] == 3 and j["latest_ts"] == 2000, j
+        assert j["scans_seen"] == 2 and j["candidates"] == 2, j
+        assert j["items_covered"] == 3 and j["latest_ts"] == 2000 and j["written"] == 2, j
+        # 幂等态（out 已全部导入）：零写入
+        with contextlib.redirect_stdout(io.StringIO()) as so:
+            a.main(["--src", str(src), "--out", str(out), "--json"])
+        j2 = None
+        for ln in so.getvalue().splitlines():
+            if ln.startswith("{"):
+                j2 = json.loads(ln)
+        assert j2["written"] == 0 and j2["candidates"] == 0, j2
 
         # 5) 边界：空 scan / 坏数据
         bad = Path(td) / "bad.lua"
