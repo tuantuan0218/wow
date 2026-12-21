@@ -130,6 +130,19 @@ def _dep(name: str) -> tuple[bool, str]:
         return False, f"{type(e).__name__}: {e}"
 
 
+def find_macros_cache():
+    """账号目录可能被换装流程改名（155878451#2 → CSSUNSEN008 等），
+    自动发现 Account/*/macros-cache.txt 取 mtime 最新；找不到返回 None。"""
+    import ahd_reader
+    acct = ahd_reader.GAME / "WTF" / "Account"
+    if not acct.is_dir():
+        return None
+    cands = list(acct.glob("*/macros-cache.txt"))
+    if not cands:
+        return None
+    return max(cands, key=lambda p: p.stat().st_mtime)
+
+
 def dry_run(key: str = "F") -> int:
     """零游戏依赖：逐步打印本次 --once 将做什么 + 依赖是否满足。全过 rc=0。"""
     import ahd_reader  # 仅为拿 GAME 路径常量（纯读，不碰进程）
@@ -148,14 +161,19 @@ def dry_run(key: str = "F") -> int:
                    "Wow 不在前台（真跑时此处安全退出）", "warn"))
 
     # 2 开窗：宏位侦察（只读 macros-cache，不改宏——改宏要 /reload，归用户裁决）
-    macros = ahd_reader.GAME / "WTF/Account/155878451#2/macros-cache.txt"
+    macros = find_macros_cache()
     ah_macro = False
-    if macros.exists():
+    if macros is None:
+        checks.append(("开窗① 动作条宏侦察", False,
+                       f"{ahd_reader.GAME / 'WTF/Account'}/ 下找不到任何 macros-cache.txt", "fail"))
+    elif macros.exists():
         body = macros.read_text(encoding="utf-8", errors="replace")
         ah_macro = "InteractUnit" in body or "拍卖" in body
         checks.append(("开窗① 动作条宏（/focus+InteractUnit）是否已部署（只读侦察）",
-                       ah_macro, "已部署" if ah_macro else
-                       "未部署——真跑会投键但无效果，需用户新增宏+/reload 后才可实弹", "warn"))
+                       ah_macro, f"已侦察 {macros.name}（{'已部署' if ah_macro else '未部署'}）"
+                       if ah_macro else
+                       f"未部署——真跑会投键但无效果，需用户新增宏+/reload 后才可实弹（{macros.parent.name}）",
+                       "warn"))
     else:
         checks.append(("开窗① 动作条宏侦察", False, f"找不到 {macros}", "fail"))
     key_ok, key_why = False, "键名不可解析"

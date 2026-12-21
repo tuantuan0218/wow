@@ -55,9 +55,10 @@
    约束：bot 跑时用户别碰键盘（单键盘互斥，打字顶掉 bot 按键）。
 2. 用户可选（不阻塞）：RTX 40 系 16GB+（Lumine2 server 本机部署，清单见 vault）。
 3. 挂起待窗口：战斗差分 / UIERR 归因 / keeper 心火豁免 / 帧哈希校验器。
-   AH 线单开（owner 裁「先工程后买卖」）：v0.4.0 实测已过；工程收口=价格史归档器
-   +公平价引擎+AH 会话编排器（角色常驻拍卖行已授权）+GuGuAssistant（便携版就绪，
-   登录等 owner；GUGU 饿死=与 AHDriver 共享 15min CD，修复二选一待定）。
+   AH 线（12-21 Codex 咨询+P0 批次落地，详见 progress 12-21 条）：AHDriver v0.5.0
+   （observer 角色/研究模式/WATCH_META 熔断）已同步 parked 位；恢复三步=①解除
+   parked+/reload ②ah_session --once 实弹拿新扫描 ③fairprice --watch 重算→owner
+   拍板 apply。P1 欠账=状态条/SQLite/成交账本。咨询全文 docs/codex_ah_arch_review-20261220.md。
 
 ## 已结案（勿再投入）：网关 400；venv 拦截（Low IL 实锤）；M5-B2/FreeRDP；
    OpenSkydive 选型；黑帧守卫+VDD 兜底；71542 四假说（出生竞速定案）。
