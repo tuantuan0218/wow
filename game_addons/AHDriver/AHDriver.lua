@@ -1,4 +1,4 @@
--- AHDriver.lua v0.4.0 — 拍卖行套利驱动器（扫描/复筛定价/双通道买入/成交事件确认/自动取信/逐笔卖出）
+-- AHDriver.lua v0.5.0 — 拍卖行套利驱动器（扫描/复筛定价/双通道买入/成交事件确认/自动取信/逐笔卖出）
 --
 -- 用法（游戏内）：
 --   /ahd scan     全量扫订单薄 → 评估差价 → 报告写 AHDriverDB + 聊天摘要
@@ -21,10 +21,24 @@
 --   保持单帧同步（行为与旧版一致）。PLAYER_LOGOUT 兜底加解析上限，
 --   超限直接跳过（登出卡死比丢一份报告严重得多）。
 --   另：db.events 加 200 条上限（原版无界增长）。
+--
+-- ★ v0.5.0（2026-12-20，Codex 架构咨询 P0 批次落地）：
+--   ① SCAN_ROLE=observer（默认）：GUGU 独占 ReplicateItems 全量 CD，本插件只旁观
+--     消费事件/缓存——修复两插件互抢 15 分钟 CD 致 GUGU 饿死 19 天（11-30 起
+--     request_expired=2001）。/ahd role owner|observer|disabled 切换并持久化。
+--   ② snapshotSeq/evaluationSeq 分离：只有新数据（own_request/observed）递增快照
+--     代数；open_with_cache/manual_eval/logout 重评不再刷新 snapshotAt（防旧缓存
+--     每次开窗都装成新扫描，污染新鲜度判断）。
+--   ③ BUY.ENABLED 默认 false（研究模式：owner 裁「先工程后买卖」；买入需 owner
+--     确认新 WATCH 有效后显式改回并 /reload）。
+--   ④ WATCH_META 时效熔断：ahd_watch_sync.py 写入的 WATCH_META.expires_at 过期后，
+--     WATCH 不再参与候选/卖出定价（数据断供期防旧价误导交易）。
 
 local ADDON, NS = ...
 
 local CFG = {
+    SCAN_ROLE = "observer",  -- v0.5.0：owner=可发起全量扫描 / observer=只消费 GUGU 扫描 / disabled
+    TRADE_MODE = "research", -- v0.5.0：research=WATCH 候选通道关闭 / live=恢复
     ROI_MIN = 0.35,          -- 最低单价 ≤ 中位*(1-ROI) 才算候选
     MIN_UNIT_VALUE_G = 1,    -- 单价低于 1G 的物品不评（噪声/一铜挂）
     MIN_BOOK_LOTS = 8,       -- 在售挂单少于 8 条不评（样本不足）
@@ -50,8 +64,19 @@ local function dbg()
     return AHDriverDB
 end
 
+-- v0.5.0 扫描角色：db.scanRole（/ahd role 持久化）优先于 CFG.SCAN_ROLE。
+-- 观察者模式 = GUGU 独占 ReplicateItems 全量 CD，本插件只靠事件/缓存消费（防 CD 互抢）。
+local function effective_scan_role()
+    local db = dbg()
+    return (db and db.scanRole) or CFG.SCAN_ROLE or "observer"
+end
+
 local function begin_scan()
     if not C_AuctionHouse then return nil, "C_AuctionHouse 缺失" end
+    if effective_scan_role() ~= "owner" then
+        return nil, ("被动观察模式（role=%s）：全量扫描 CD 归 GUGU，本插件只消费")
+            :format(tostring(effective_scan_role()))
+    end
     local ok = pcall(C_AuctionHouse.ReplicateItems)
     if not ok then return nil, "ReplicateItems 调用失败" end
     return { t0 = GetTime(), requestedAt = time() }, nil
@@ -227,15 +252,24 @@ local function do_evaluate_parsed(byItem, n, lots_ok, reason)
             msg(("警告：n=%d 条挂单 0 条解析成功（字段位次自检失败，见 errors）"):format(n))
             return nil
         end
-        -- seq = 扫描数据代数：open_with_cache 是对同一份缓存的重新评估，
-        -- 沿用上一代；只有新请求/流式推送/登出兜底/手动 eval 才递增。
-        -- 探针 latch 绑 seq —— 否则反复开关拍卖行会把探针一次次重开。
-        db.scanSeq = db.scanSeq or 0
-        if reason ~= "open_with_cache" then db.scanSeq = db.scanSeq + 1 end
+        -- v0.5.0 快照代数/评估代数分离：只有「新数据」（own_request/observed）递增
+        -- 快照代数；open_with_cache/manual_eval/logout 都是对既有缓存的重新评估，
+        -- 绝不刷新 snapshotAt（防旧缓存每次开窗都装成新扫描污染新鲜度判断）。
+        -- 探针 latch 仍绑 seq（=快照代数）——重评不重开探针，新数据才重开。
+        local SNAP_REASONS = { own_request = true, observed = true }
+        db.snapshotSeq = db.snapshotSeq or 0
+        db.evaluationSeq = db.evaluationSeq or 0
+        db.evaluationSeq = db.evaluationSeq + 1
+        if SNAP_REASONS[reason] then db.snapshotSeq = db.snapshotSeq + 1 end
+        local prevScan = db.lastScan
         db.lastScan = {
-            at = time(), seq = db.scanSeq, reason = reason, market = market_key(),
+            at = time(), evaluatedAt = time(),
+            snapshotAt = SNAP_REASONS[reason] and time()
+                or (prevScan and prevScan.snapshotAt or time()),
+            seq = db.snapshotSeq, evaluationSeq = db.evaluationSeq,
+            reason = reason, market = market_key(),
             replicateCount = n, parsedCount = lots_ok, dealCount = #rows, deals = rows,
-            version = "0.4.1",
+            version = "0.5.0",
         }
         msg(("扫描完成[%s]：%d 条挂单（解析 %d）→ %d 个候选"):format(reason, n, lots_ok, #rows))
         for i = 1, math.min(6, #rows) do
@@ -347,8 +381,9 @@ f:SetScript("OnEvent", function(_, event)
             start_parse("open_with_cache")
             return
         end
-        -- 缓存空：按 CD 自动请求
-        local db = dbg()
+        -- 缓存空：observer 绝不自动请求（全量 CD 归 GUGU，静默旁观流式数据）；
+        -- owner 按 CD 自动请求。
+        if effective_scan_role() ~= "owner" then return end
         local now = time()
         lastRequestAt = lastRequestAt or (db.lastRequestAt or 0)
         if now - lastRequestAt < COOLDOWN_S then
@@ -399,6 +434,13 @@ SlashCmdList["AHDRIVER"] = function(arg)
     local db = dbg()
     if arg == "scan" then
         if scan then msg("扫描进行中，等待 REPLICATE_ITEM_LIST_UPDATE") return end
+        local now = time()
+        lastRequestAt = lastRequestAt or (db.lastRequestAt or 0)
+        if effective_scan_role() == "owner" and now - lastRequestAt < COOLDOWN_S then
+            msg(("距上次请求仅 %d 分钟（CD %d 分钟），/ahd scan 拒绝")
+                :format(math.floor((now - lastRequestAt) / 60), COOLDOWN_S / 60))
+            return
+        end
         local s, err = begin_scan()
         if not s then
             db.errors = db.errors or {}
@@ -417,6 +459,22 @@ SlashCmdList["AHDRIVER"] = function(arg)
         if not ls then msg("尚无扫描结果；打开拍卖行即自动扫描") return end
         msg(("上次[%s] @%s：%d 挂单，%d 候选")
             :format(ls.reason or "?", date("%H:%M:%S", ls.at), ls.replicateCount or 0, ls.dealCount or 0))
+        local bp = NS._private and NS._private.buy
+        local wp = NS._private and NS._private.watch
+        msg(("角色=%s 买入闸=%s WATCH=%s snapshotSeq=%d"):format(
+            tostring(effective_scan_role()),
+            (bp and bp.BUY) and tostring(bp.BUY.ENABLED) or "?",
+            (wp and wp.expiry_note) and wp.expiry_note() or "?",
+            db.snapshotSeq or 0))
+    elseif arg == "role" or arg:match("^role%s+%S+") then
+        local v = arg:match("^role%s+(%S+)$")
+        if v == "owner" or v == "observer" or v == "disabled" then
+            db.scanRole = v
+            msg(("扫描角色 → %s（持久化，/reload 保留）"):format(v))
+        else
+            msg(("当前扫描角色 = %s（用法：/ahd role owner|observer|disabled；"
+                .. "observer=GUGU 独占全量 CD）"):format(tostring(effective_scan_role())))
+        end
     elseif arg == "probe" then
         -- 清本代 latch 重开探针（免 /reload）
         if db.buyProbe then db.buyProbe.done = false; db.buyProbe.doneSeq = nil end
@@ -426,7 +484,7 @@ SlashCmdList["AHDRIVER"] = function(arg)
         AHDriverDB = nil
         msg("已清空")
     else
-        msg("用法：/ahd scan | eval | status | probe | reset（正常无需手动）")
+        msg("用法：/ahd scan | eval | status | role [owner|observer|disabled] | probe | reset")
     end
 end
 
@@ -456,7 +514,9 @@ NS._private = { parse_replicate = parse_replicate, evaluate = evaluate, CFG = CF
 --   · 全程 pcall + 分步落盘 AHDriverDB.buyProbe.steps，失败也留证据
 
 local BUY = {
-    ENABLED = true,         -- 用户 2026-11-30 明确指令「直接上自动执行」
+    ENABLED = false,        -- ★v0.5.0 研究模式（owner 裁「先工程后买卖」+Codex P0-1：
+                            -- 数据断供期禁止自动买入）。恢复买入：owner 确认新 WATCH
+                            -- （expires_at 未过期）后改回 true 并 /reload。
     PROBE_CAP_G = 20,       -- 单笔花费上限（G）
     ROI_MIN_BUY = 0.5,      -- 商品通道的买入 ROI 门槛（装备通道走 WATCH 表）
     ITEM_MAX_RATIO = 0.4,   -- 装备通道：买价 ≤ 公平价 × 40% 才出手
@@ -500,6 +560,31 @@ local BUY = {
     },
     -- WATCH:END
 }
+
+-- ── v0.5.0 WATCH 时效熔断（WATCH_META 由 tools/ahd_watch_sync.py 写入边界内）──
+-- 无 WATCH_META = 旧格式（不熔断，保持旧行为）；有 META 且 expires_at 过期 →
+-- WATCH 不参与候选/卖出定价（数据断供期防旧价误导）。
+local watchMetaWarned = false
+local function watch_expired()
+    local m = BUY.WATCH_META
+    if not (m and m.expires_at and m.expires_at > 0) then return false end
+    if time() > m.expires_at then
+        if not watchMetaWarned then
+            msg(("WATCH 已过期（expires_at=%s，model=%s）——候选/卖出定价停用，"
+                .. "等新扫描 + ahd_watch_sync --apply"):format(
+                    date("%Y-%m-%d %H:%M", m.expires_at), tostring(m.model_version)))
+            watchMetaWarned = true
+        end
+        return true
+    end
+    return false
+end
+local function watch_expiry_note()
+    local m = BUY.WATCH_META
+    if not (m and m.expires_at and m.expires_at > 0) then return "无META(旧)" end
+    return (time() > m.expires_at) and "EXPIRED"
+        or ("OK→" .. date("%m-%d %H:%M", m.expires_at))
+end
 
 local buyState = nil   -- nil=idle; {phase=..., itemID=..., ...}
 local buysDone = 0
@@ -806,8 +891,16 @@ end
 -- ── 调度 ────────────────────────────────────────────────────────────────
 local function candidate_targets(rows)
     local list = {}
+    -- v0.5.0：研究模式或 WATCH 过期 → 装备（WATCH）通道整体关闭。
+    -- BUY.ENABLED=false 时 onScanPersisted 本就不启动，这里是双保险。
+    local watch_dead = watch_expired() or (CFG.TRADE_MODE ~= "live")
+    if watch_dead then
+        blog("watch_gate", { detail = ("WATCH 通道关闭（expired=%s, trade_mode=%s）")
+            :format(tostring(watch_expired()), tostring(CFG.TRADE_MODE)) })
+    end
     -- 装备监视表优先（今晚真候选），再商品白名单
     for _, d in ipairs(rows or {}) do
+        if watch_dead then break end
         local w = BUY.WATCH[d.itemID]
         if w and d.lowest <= w.fair * BUY.ITEM_MAX_RATIO
             and d.lowest <= BUY.PROBE_CAP_G * 10000 then
@@ -1091,7 +1184,7 @@ end
 local function sell_price_for(itemID, channel, boughtUnit)
     -- 公平价：装备优先 WATCH（GUGU 旧会话中位）；商品退本会话 deal 中位
     local fair, src
-    local w = BUY.WATCH[itemID]
+    local w = (not watch_expired()) and BUY.WATCH[itemID] or nil   -- v0.5.0 过期停用
     if w and w.fair then
         fair, src = w.fair, "WATCH"
     else
@@ -1291,5 +1384,11 @@ NS._private.buy = {
     SELL = SELL,
     BUY = BUY,
     state = function() return buyState end,
+}
+
+NS._private.watch = {
+    watch_meta = function() return BUY.WATCH_META end,
+    watch_expired = watch_expired,
+    expiry_note = watch_expiry_note,
 }
 
