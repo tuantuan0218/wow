@@ -4955,3 +4955,8 @@
 - ZCode 会话退了但留下全自动双进程：chunked_push_v2(28879, 5h57m)+push_monitor(30290)。
 - 方案=256M×9 块，monitor 每 10min 巡检+死拉起+sha256 一致才 rm 原件（守铁律）。
 - J:/AirBackup/超长12分轨.tar.gz 5.8M 持续增长中。Ralph 转 2h 心跳。
+
+## 2026-12-21 10:3x Ralph 第15拍：守护僵死重启
+- 旧守护双僵（monitor 3.5h 无日志+pusher 死，主文件停 5.8M）→ SSH 发令重启。
+- 新守护双进程起（30998 推送+31457 监控），主文件重置后重新增长（4KB/s）。
+- 自愈闭环完整：monitor 会再自动拉起。Ralph 2h 心跳。
