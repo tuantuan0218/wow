@@ -3,7 +3,7 @@
 # 用法: uu_resume_pull.sh <air绝对路径> <本地输出文件>
 # 原理: tail -c +$(已收+1) 续传到 .part，完成校验尺寸
 set -u
-SSH="ssh -T -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 zhaozicheng@127.0.0.1"
+SSH="ssh -T -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=no air"
 SRC="$1"; OUT="$2"
 [ -z "$SRC" ] || [ -z "$OUT" ] && { echo "用法: $0 <air路径> <本地输出>"; exit 1; }
 RB=$($SSH "stat -f %z '$SRC'" 2>/dev/null) || { echo "[resume] 取远端尺寸失败"; exit 1; }

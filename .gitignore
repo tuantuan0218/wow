@@ -140,3 +140,6 @@ _prod_logs/pin_autowatch.err
 .longtask/gist_chan_state.txt
 .longtask/zico_win_endpoint.txt
 .longtask/zk_task.txt
+
+# 含硬编码口令的本地探针，禁止入库（安全审查 2026-12-22）
+tools/vnc_auth_probe.py

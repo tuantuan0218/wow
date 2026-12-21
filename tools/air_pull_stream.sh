@@ -2,7 +2,7 @@
 # air_pull_stream.sh — 单文件单流慢速拉取（针对艾尔 2.4G WiFi 低带宽优化）
 # 用法: air_pull_stream.sh <air相对路径> <J盘输出目录> [--delete-remote]
 set -u
-SSH_BIN="ssh"; SSH_HOST="air-uu"
+SSH_BIN="ssh"; SSH_HOST="air"
 SRC="$1"; OUT_DIR="$2"; DEL=0
 [ "${3:-}" = "--delete-remote" ] && DEL=1
 [ -z "$SRC" ] && { echo "用法: $0 <air路径> <输出目录> [--delete-remote]"; exit 1; }
