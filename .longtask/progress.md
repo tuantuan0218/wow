@@ -5150,3 +5150,11 @@
 
 ## 2026-12-22 12:0x Ralph 第54拍：批次1流v8重启
 - 新连接 81KB/s（54倍）→ 重启（b61aubw7r）。v8 13M 起步。
+
+## 2026-12-22 21:2x ★重大转折：内网断→UU 通道激活+ZCode 乱局盘点
+- **内网已断**（LAN SSH 超时/50%丢包），UU 远程端口映射 2222→艾尔22 已激活
+  （GUI 激活+UU_TUNNEL_OK 实锤，MacBookAir 实锤）。air_pull_stream.sh 已切 air-uu。
+- **ZCode 乱局盘点（xfer_chain.log）**：批次2(3.07G)显示 DONE size-match 但 J 盘无收货目录；
+  批次1 tar.gz 已消失（staging 只剩 260626.tar.gz 8.57G）。批次2 收货去向待查。
+- 艾尔磁盘剩 49G。源 logicx 目录都在（树林2/敕勒歌/break off 完好）。
+- 下一拍：重打包批次1（源目录还在）→ UU 通道传输；查批次2收货去向。
