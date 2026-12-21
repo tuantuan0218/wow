@@ -5158,3 +5158,12 @@
   批次1 tar.gz 已消失（staging 只剩 260626.tar.gz 8.57G）。批次2 收货去向待查。
 - 艾尔磁盘剩 49G。源 logicx 目录都在（树林2/敕勒歌/break off 完好）。
 - 下一拍：重打包批次1（源目录还在）→ UU 通道传输；查批次2收货去向。
+
+## 2026-12-22 22:1x ★★★批次1+2 实为已传完（在 J:/AirBackup）+ UU 通道续传 260626
+- 发现 ZCode sftp 目标=本机 J:/AirBackup（不是 J:/Apple Mac Air 的备份）：
+  - 再见金黄色的树林2.tar.gz 1,769,010,037B ✓落地 sha=91648d0c...
+  - 批次2_敕勒歌_breakoff_沙丘_执念_温州面馆.tar.gz 3,068,914,123B ✓落地 sha=f8b1f3f6 与台账基线一致！
+- 艾尔 staging 只剩 260626.tar.gz（8.57G，ZCode 18:47 重打包，基线 6a26d344 已入档 air_260626_sha.txt）
+- **UU 通道实测 ~2.6-4.3MB/s**（LAN 死谷的几百倍）→ 260626 续传启动（J:/AirBackup 已有 ZCode 传的 3.8G 作基座），
+  剩余 4.77G 预计 ~18min。
+- 待办：260626 完成校验后→J:/AirBackup 三个包移入正式目录+manifest→删艾尔原件。
