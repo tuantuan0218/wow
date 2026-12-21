@@ -261,3 +261,14 @@ md5 已留（艾尔 /tmp/air_deleted_12y18_manifest.txt 同内容）：
 落盘：J:/Apple Mac Air 的备份/zip残留/（.stream + .sha256）
 
 | 超长12.zip | 1,782,820,636 | 20d07afe21fe41882515b827c5be7597eb456d93f63eb511a681a974cfb506ae | ✅ 备份→校验→已删（05:46 闭环） |
+
+---
+
+# 超长12 分轨归档完成闭环（2026-12-21 22:0x，Ralph Loop 监督全程）
+| 项 | 值 |
+|---|---|
+| J 盘落袋 | 超长12分轨.tar.gz.stream 2,356,110,300B（J:/Apple Mac Air 的备份/分轨/） |
+| sha256 | 5956237a8f63fd5d2865117c8bbd3d6c27171cf4769958985f210a9b830eaf97（与本地基线一致） |
+| 已删艾尔原件 | ①staging/超长12分轨.tar.gz ②staging/超长12_目录.tar.gz ③Desktop/超长12（11G 源目录） |
+| df 落账 | 156Gi 已用 / 48Gi 可用（77%） |
+| 用时 | 传输约 20 小时（含多次断线重启+链路脉冲） |
