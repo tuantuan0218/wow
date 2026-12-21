@@ -4960,3 +4960,8 @@
 - 旧守护双僵（monitor 3.5h 无日志+pusher 死，主文件停 5.8M）→ SSH 发令重启。
 - 新守护双进程起（30998 推送+31457 监控），主文件重置后重新增长（4KB/s）。
 - 自愈闭环完整：monitor 会再自动拉起。Ralph 2h 心跳。
+
+## 2026-12-21 10:4x Ralph 第16拍：ZCode自主系统反复僵死→Ralph直接接管
+- ZCode 守护双进程再次全僵（monitor 无日志 3.5h+、pusher 死、J 盘文件被清）。
+- **Ralph 直接接管传输**：air_pull_stream.sh 单流拉取（此前 3 个 zip 完整闭环的成熟路径），bt2x32yn7 后台跑。
+- J 盘 part 已在增长。ZCode 只留作对话/协作通道，不再依赖它传输。
