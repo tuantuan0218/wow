@@ -5167,3 +5167,9 @@
 - **UU 通道实测 ~2.6-4.3MB/s**（LAN 死谷的几百倍）→ 260626 续传启动（J:/AirBackup 已有 ZCode 传的 3.8G 作基座），
   剩余 4.77G 预计 ~18min。
 - 待办：260626 完成校验后→J:/AirBackup 三个包移入正式目录+manifest→删艾尔原件。
+
+## 2026-12-21 用户问询：无限服 Mac 占用 + Errors/Cache 清理（会话副产品）
+- 实测体积：Data(共享 CASC) 48.9GB + _forever_ 本体 1.12GB ≈ 50GB；Mac 客户端共用同套 Data 归档，装机预留 55-60GB（艾尔 M1 Air 待上线后 df -h / 实测，本次 2222 拒连=离线）。
+- 清理 _forever_\Errors：105 个 .dmp(2.99GB) 直接删；105 个 .txt(61.9MB) 备份至 tools/_bak/errors_txt_20261221/（gitignore 已覆盖）；Cache 2.15GB 直接删（可再生）。_forever_ 6.32→1.12GB，共释放 ~5.2GB。
+- 判定条件=Wow/WowClassic 不在跑（Battle.net 启动器常驻不锁这些文件，无需等它退）。
+- 教训存档：.dmp 勿整目录拷进 tools/_bak（3GB 未跟踪垃圾进 git 仓库目录的风险）——只留小 .txt。
