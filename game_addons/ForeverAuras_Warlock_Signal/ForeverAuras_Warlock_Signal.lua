@@ -1,0 +1,568 @@
+local ADDON_NAME = ...
+
+-- ============================================================================
+-- ForeverAuras Warlock Signal (FAWS) v0.4.0  --  Forever build 16001
+--
+-- Pure-read color-block signal strip for the AutoHotkey rotation engine.
+-- Renders 11 solid color blocks at fixed screen positions. No spell casts,
+-- no macro edits, no SavedVariables writes other than its own position DB.
+--
+-- Blocks (left to right):
+--   1 TARGET   green=hostile living target / black=none
+--   2 CURSE    green=Elements on target (>5s) / yellow=(<=5s) / black=missing
+--   3 CORR     green=Corruption (>3s) / yellow=(<=3s) / black=missing
+--   4 BANE     green=Bane of Agony (>3s) / yellow=(<=3s) / black=missing
+--   5 SIPHON   green=Siphon Life (>3s) / yellow=(<=3s) / black=missing
+--   6 NFALL    blue=Nightfall proc active / black=none
+--   7 TORMENT  cyan=channeling Torment / black=idle
+--   8 MANA     blue=mp<30% / cyan=mp<50% / black=ok
+--   9 HP       red=hp<35% / orange=hp<45% / black=ok
+--  10 MULTI    magenta=2+ hostile nameplates / black=single
+--  11 PET      red=pet dead or hp<30% / black=ok
+--
+-- DoT tracking mirrors ForeverAuras_Warlock_Dots: out of combat a real aura
+-- scan (C_UnitAuras) resyncs; in combat your own successful casts are booked
+-- with known rank durations. Forever may secret-protect combat auras; every
+-- aura read is pcall+issecretvalue guarded and degrades to last known state.
+--
+-- Commands: /wsr unlock | lock | test | coords | status | clear
+-- ============================================================================
+
+local _, PLAYER_CLASS = UnitClass("player")
+if PLAYER_CLASS ~= "WARLOCK" then
+    return
+end
+
+local FAWS = CreateFrame("Frame")
+
+-- ---------------------------------------------------------------- knobs ----
+local BLOCK_SIZE   = 40
+local BLOCK_GAP    = 6
+local UPDATE_RATE  = 0.10
+local DOT_WARNING  = 3.0    -- corruption / bane / siphon
+local CURSE_WARNING = 5.0   -- elements
+local TARGET_TTL   = 15 * 60
+
+local COLOR = {
+    GREEN   = {0.00, 1.00, 0.00},
+    YELLOW  = {1.00, 1.00, 0.00},
+    BLACK   = {0.02, 0.02, 0.02},
+    BLUE    = {0.15, 0.35, 1.00},
+    CYAN    = {0.00, 0.90, 0.90},
+    RED     = {1.00, 0.05, 0.05},
+    ORANGE  = {1.00, 0.50, 0.00},
+    MAGENTA = {1.00, 0.00, 1.00},
+}
+
+-- -------------------------------------------------------------- spells -----
+local SPELLS = {
+    CORRUPTION = {
+        name = "Corruption",
+        ranks = { [172]=18, [6222]=18, [6223]=18, [7648]=18, [11671]=18, [11672]=18 },
+    },
+    BANE_AGONY = {
+        name = "Bane of Agony",
+        ranks = { [980]=24, [1014]=24, [6217]=24, [11711]=24, [11712]=24, [11713]=24 },
+    },
+    SIPHON = {
+        name = "Siphon Life",
+        ranks = { [18265]=30, [18879]=30, [18880]=30, [18881]=30 },
+    },
+    ELEMENTS = {
+        name = "Curse of the Elements",
+        ranks = { [1490]=300, [11721]=300, [11722]=300, [1311680]=300, [1311676]=300, [1311677]=300 },
+        memory = 330,
+    },
+    TORMENT = {
+        name = "Torment",
+        ranks = { [1316697]=6 },
+    },
+    NIGHTFALL = {
+        name = "Shadow Trance",
+        ranks = { [17941]=10 },
+    },
+}
+
+local SPELL_BY_ID = {}
+for key, info in pairs(SPELLS) do
+    for spellID, duration in pairs(info.ranks) do
+        SPELL_BY_ID[spellID] = { key = key, duration = duration, info = info }
+    end
+end
+
+local SLOT_ORDER = { "target","curse","corr","bane","siphon","nfall","torment","mana","hp","multi","pet" }
+
+local state = {
+    channelTorment = false,
+    hostilePlates  = 0,
+    targets        = {},       -- key -> per-target dot book
+    plateByUnit    = {},
+    pendingKey     = nil,
+    nightfall      = false,
+    nfReadLimited  = false,
+}
+
+local function NewTargetState()
+    return {
+        touched   = GetTime(),
+        curse     = { expiration = nil, armedUntil = nil },
+        corr      = { expiration = nil },
+        bane      = { expiration = nil },
+        siphon    = { expiration = nil },
+    }
+end
+
+local function IsSecret(v)
+    return issecretvalue and issecretvalue(v)
+end
+
+local function GetUnitKey(unit, fallback)
+    local guid = UnitGUID(unit)
+    if guid and not IsSecret(guid) then
+        return guid
+    end
+    if C_NamePlate and C_NamePlate.GetNamePlateForUnit then
+        local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
+        if ok and plate then
+            return plate
+        end
+    end
+    return fallback
+end
+
+local function HostileTarget()
+    return UnitExists("target")
+        and UnitCanAttack("player", "target")
+        and not UnitIsDeadOrGhost("target")
+end
+
+local function StateFor(key, create)
+    if not key then return nil end
+    if IsSecret(key) then return nil end
+    local s = state.targets[key]
+    if not s and create then
+        s = NewTargetState()
+        state.targets[key] = s
+    end
+    if s then s.touched = GetTime() end
+    return s
+end
+
+local function BookAura(state, aura)
+    if not aura or IsSecret(aura.name) then return end
+    local name = aura.name
+    local expiration = aura.expirationTime
+    if IsSecret(expiration) then return end
+
+    if name == SPELLS.CORRUPTION.name then
+        state.corr.expiration = expiration
+    elseif name == SPELLS.BANE_AGONY.name then
+        state.bane.expiration = expiration
+    elseif name == SPELLS.SIPHON.name then
+        state.siphon.expiration = expiration
+    elseif name == SPELLS.ELEMENTS.name or name == "Curse of Elements" then
+        state.curse.expiration = expiration
+        state.curse.armedUntil = expiration + 30
+    end
+end
+
+local function BookCast(spellID, targetKey)
+    if not targetKey or IsSecret(spellID) then return end
+    local rec = SPELL_BY_ID[spellID]
+    if not rec then return end
+
+    local s = StateFor(targetKey, true)
+    if not s then return end
+
+    local expires = GetTime() + rec.duration
+    if rec.key == "CORRUPTION" then
+        s.corr.expiration = expires
+    elseif rec.key == "BANE_AGONY" then
+        s.bane.expiration = expires
+    elseif rec.key == "SIPHON" then
+        s.siphon.expiration = expires
+    elseif rec.key == "ELEMENTS" then
+        s.curse.expiration = expires
+        s.curse.armedUntil = expires + 30
+    end
+end
+
+local function ResyncAuras(unit, targetKey)
+    if not targetKey then return end
+    if InCombatLockdown and InCombatLockdown() then return end
+    if not (C_UnitAuras and C_UnitAuras.GetUnitAuras) then return end
+
+    local s = StateFor(targetKey, true)
+    if not s then return end
+
+    local ok, auras = pcall(C_UnitAuras.GetUnitAuras, unit, "HARMFUL|PLAYER")
+    if not ok or not auras then return end
+
+    s.curse.expiration = nil
+    s.corr.expiration  = nil
+    s.bane.expiration  = nil
+    s.siphon.expiration = nil
+    for _, aura in ipairs(auras) do
+        BookAura(s, aura)
+    end
+end
+
+local function ScanNightfall()
+    state.nightfall = false
+    if not (C_UnitAuras and C_UnitAuras.GetUnitAuras) then
+        state.nfReadLimited = true
+        return
+    end
+    local ok, auras = pcall(C_UnitAuras.GetUnitAuras, "player", "HELPFUL")
+    if not ok or not auras then
+        state.nfReadLimited = true
+        return
+    end
+    state.nfReadLimited = false
+    for _, aura in ipairs(auras) do
+        if not IsSecret(aura.name) then
+            local id = aura.spellId
+            if id == SPELLS.NIGHTFALL.ranks[17941]
+                or aura.name == SPELLS.NIGHTFALL.name
+                or aura.name == "Shadow Trance" then
+                state.nightfall = true
+                return
+            end
+        end
+    end
+end
+
+-- ------------------------------------------------------------------- UI ----
+local holder = CreateFrame("Frame", "FAWSSignalFrame", UIParent)
+holder:SetSize((BLOCK_SIZE + BLOCK_GAP) * #SLOT_ORDER, BLOCK_SIZE)
+holder:SetFrameStrata("HIGH")
+holder:SetMovable(true)
+holder:SetClampedToScreen(true)
+holder:RegisterForDrag("LeftButton")
+
+local moveBG = holder:CreateTexture(nil, "BACKGROUND")
+moveBG:SetPoint("TOPLEFT", -4, 4)
+moveBG:SetPoint("BOTTOMRIGHT", 4, -4)
+moveBG:SetColorTexture(0, 0, 0, 0.5)
+moveBG:Hide()
+
+local moveLabel = holder:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+moveLabel:SetPoint("BOTTOM", holder, "TOP", 0, 6)
+moveLabel:SetText("DRAG: FA WARLOCK SIGNAL")
+moveLabel:SetTextColor(1, 0.82, 0)
+moveLabel:Hide()
+
+local blocks = {}
+local blockKeys = {}
+
+local function MakeBlocks()
+    for i, key in ipairs(SLOT_ORDER) do
+        local b = CreateFrame("Frame", nil, holder)
+        b:SetSize(BLOCK_SIZE, BLOCK_SIZE)
+        if i == 1 then
+            b:SetPoint("LEFT", holder, "LEFT", 0, 0)
+        else
+            b:SetPoint("LEFT", blocks[SLOT_ORDER[i-1]], "RIGHT", BLOCK_GAP, 0)
+        end
+        b.tex = b:CreateTexture(nil, "OVERLAY")
+        b.tex:SetAllPoints()
+        b.tex:SetColorTexture(unpack(COLOR.BLACK))
+        b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        b.label:SetPoint("BOTTOM", b, "TOP", 0, 1)
+        b.label:SetText(key)
+        b.label:SetTextColor(0.7, 0.7, 0.7)
+        blocks[key] = b
+        blockKeys[i] = key
+    end
+end
+MakeBlocks()
+
+local function Paint(key, colorName)
+    local b = blocks[key]
+    local c = COLOR[colorName] or COLOR.BLACK
+    b.tex:SetColorTexture(unpack(c))
+end
+
+local function SlotColor(expiration, warnAt, armed)
+    -- green = comfortably running, yellow = inside warning, black = missing
+    local now = GetTime()
+    if expiration and expiration > now then
+        if (expiration - now) <= warnAt then
+            return "YELLOW"
+        end
+        return "GREEN"
+    end
+    return "BLACK"
+end
+
+local function UpdateBlocks()
+    -- 1 target gate
+    Paint("target", HostileTarget() and "GREEN" or "BLACK")
+
+    local key = nil
+    if HostileTarget() then
+        key = GetUnitKey("target", "__FAWS_T__")
+    end
+    local s = StateFor(key, false)
+
+    -- 2 curse (elements) -- black only counts while a hostile target exists
+    if s then
+        local now = GetTime()
+        if s.curse.armedUntil and s.curse.armedUntil > now then
+            Paint("curse", SlotColor(s.curse.expiration, CURSE_WARNING))
+        else
+            Paint("curse", "BLACK")
+        end
+    else
+        Paint("curse", "BLACK")
+    end
+
+    -- 3/4/5 dots
+    Paint("corr",   s and SlotColor(s.corr.expiration,   DOT_WARNING) or "BLACK")
+    Paint("bane",   s and SlotColor(s.bane.expiration,   DOT_WARNING) or "BLACK")
+    Paint("siphon", s and SlotColor(s.siphon.expiration, DOT_WARNING) or "BLACK")
+
+    -- 6 nightfall
+    ScanNightfall()
+    Paint("nfall", state.nightfall and "BLUE" or "BLACK")
+
+    -- 7 torment channel
+    Paint("torment", state.channelTorment and "CYAN" or "BLACK")
+
+    -- 8 mana
+    local mp = UnitPowerMax("player", 0)
+    local m = mp > 0 and (UnitPower("player", 0) / mp) or 1
+    if m < 0.30 then
+        Paint("mana", "BLUE")
+    elseif m < 0.50 then
+        Paint("mana", "CYAN")
+    else
+        Paint("mana", "BLACK")
+    end
+
+    -- 9 hp
+    local hp = UnitHealthMax("player")
+    local h = hp > 0 and (UnitHealth("player") / hp) or 1
+    if h < 0.35 then
+        Paint("hp", "RED")
+    elseif h < 0.45 then
+        Paint("hp", "ORANGE")
+    else
+        Paint("hp", "BLACK")
+    end
+
+    -- 10 multi
+    Paint("multi", state.hostilePlates >= 2 and "MAGENTA" or "BLACK")
+
+    -- 11 pet
+    local petBad = false
+    if UnitExists("pet") then
+        if UnitIsDead and UnitIsDead("pet") then
+            petBad = true
+        else
+            local php = UnitHealthMax("pet")
+            if php > 0 and (UnitHealth("pet") / php) < 0.30 then
+                petBad = true
+            end
+        end
+    end
+    Paint("pet", petBad and "RED" or "BLACK")
+end
+
+-- --------------------------------------------------------------- events ----
+FAWS:RegisterEvent("ADDON_LOADED")
+FAWS:RegisterEvent("PLAYER_ENTERING_WORLD")
+FAWS:RegisterEvent("PLAYER_TARGET_CHANGED")
+FAWS:RegisterEvent("PLAYER_REGEN_ENABLED")
+FAWS:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+FAWS:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
+FAWS:RegisterUnitEvent("UNIT_SPELLCAST_START", "player")
+FAWS:RegisterUnitEvent("UNIT_SPELLCAST_STOP", "player")
+FAWS:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", "player")
+FAWS:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", "player")
+FAWS:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+FAWS:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
+
+local function NameMatchesUnit(name, unit)
+    if not name or IsSecret(name) or not UnitExists(unit) then return false end
+    local shortName = UnitName(unit)
+    if shortName and not IsSecret(shortName) and name == shortName then return true end
+    if GetUnitName then
+        local full = GetUnitName(unit, true)
+        if full and not IsSecret(full) and name == full then return true end
+    end
+    return false
+end
+
+FAWS:SetScript("OnEvent", function(self, event, ...)
+    if event == "ADDON_LOADED" then
+        local name = ...
+        if name ~= ADDON_NAME then return end
+        ForeverAurasWarlockSignalDB = ForeverAurasWarlockSignalDB or {}
+        local db = ForeverAurasWarlockSignalDB
+        if db.enabled == nil then db.enabled = true end
+        if db.locked == nil then db.locked = true end
+        holder:ClearAllPoints()
+        if db.position then
+            holder:SetPoint(db.position.point or "TOP",
+                UIParent, db.position.relativePoint or "TOP",
+                db.position.x or 0, db.position.y or -120)
+        else
+            holder:SetPoint("TOP", UIParent, "TOP", 0, -120)
+        end
+        local unlocked = not db.locked
+        holder:EnableMouse(unlocked)
+        moveBG:SetShown(unlocked)
+        moveLabel:SetShown(unlocked)
+        DEFAULT_CHAT_FRAME:AddMessage("|cff55ffaaFAWS:|r loaded. /wsr test|coords|unlock|lock|status")
+        return
+    end
+
+    if event == "PLAYER_TARGET_CHANGED" then
+        ResyncAuras("target", GetUnitKey("target", "__FAWS_T__"))
+
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        ResyncAuras("target", GetUnitKey("target", "__FAWS_T__"))
+        local now = GetTime()
+        for k, s in pairs(state.targets) do
+            if now - (s.touched or now) > TARGET_TTL then
+                state.targets[k] = nil
+            end
+        end
+
+    elseif event == "NAME_PLATE_UNIT_ADDED" then
+        local unit = ...
+        if UnitExists(unit) and UnitCanAttack("player", unit)
+            and not UnitIsDeadOrGhost(unit) then
+            state.hostilePlates = state.hostilePlates + 1
+        end
+        if C_NamePlate and C_NamePlate.GetNamePlateForUnit then
+            local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
+            if ok and plate then
+                state.plateByUnit[unit] = plate
+            end
+        end
+
+    elseif event == "NAME_PLATE_UNIT_REMOVED" then
+        local unit = ...
+        if state.plateByUnit[unit] then
+            local plate = state.plateByUnit[unit]
+            state.plateByUnit[unit] = nil
+            -- drop stale plate-keyed book after a short grace handled by TTL
+            state.targets[plate] = nil
+        end
+        if state.hostilePlates > 0 then
+            state.hostilePlates = state.hostilePlates - 1
+        end
+
+    elseif event == "UNIT_SPELLCAST_SENT" then
+        local unit, sentTarget = ...
+        if unit == "player" and sentTarget and not IsSecret(sentTarget) then
+            if NameMatchesUnit(sentTarget, "target") then
+                state.pendingKey = GetUnitKey("target", "__FAWS_T__")
+            else
+                state.pendingKey = nil
+            end
+        end
+
+    elseif event == "UNIT_SPELLCAST_START" then
+        local unit, castGUID, spellID = ...
+        if unit == "player" then
+            if spellID == SPELLS.TORMENT.ranks[1316697] then
+                state.channelTorment = true
+            end
+            if not state.pendingKey then
+                state.pendingKey = GetUnitKey("target", "__FAWS_T__")
+            end
+        end
+
+    elseif event == "UNIT_SPELLCAST_STOP"
+        or event == "UNIT_SPELLCAST_FAILED"
+        or event == "UNIT_SPELLCAST_INTERRUPTED" then
+        local unit = ...
+        if unit == "player" then
+            state.channelTorment = false
+            state.pendingKey = nil
+        end
+
+    elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+        local unit, castGUID, spellID = ...
+        if unit ~= "player" then return end
+        local key = state.pendingKey or GetUnitKey("target", "__FAWS_T__")
+        state.pendingKey = nil
+        if spellID == SPELLS.TORMENT.ranks[1316697] then
+            state.channelTorment = true
+        end
+        BookCast(spellID, key)
+    end
+end)
+
+local elapsed = 0
+local testMode = false
+local testUntil = 0
+FAWS:SetScript("OnUpdate", function(self, dt)
+    if testMode then
+        if GetTime() > testUntil then
+            testMode = false
+            UpdateBlocks()
+        end
+        return
+    end
+    elapsed = elapsed + dt
+    if elapsed < UPDATE_RATE then return end
+    elapsed = 0
+    UpdateBlocks()
+end)
+
+-- -------------------------------------------------------------- commands ---
+SLASH_FAWSSIGNAL1 = "/wsr"
+SlashCmdList.FAWSSIGNAL = function(msg)
+    local db = ForeverAurasWarlockSignalDB
+    msg = (msg or ""):lower():match("^%s*(.-)%s*$")
+
+    if msg == "unlock" then
+        db.locked = false
+        holder:EnableMouse(true)
+        moveBG:Show(); moveLabel:Show()
+        DEFAULT_CHAT_FRAME:AddMessage("|cff55ffaaFAWS:|r unlocked, drag then /wsr lock")
+
+    elseif msg == "lock" then
+        local point, _, rel, x, y = holder:GetPoint(1)
+        db.position = { point=point, relativePoint=rel, x=x, y=y }
+        db.locked = true
+        holder:EnableMouse(false)
+        moveBG:Hide(); moveLabel:Hide()
+        DEFAULT_CHAT_FRAME:AddMessage("|cff55ffaaFAWS:|r locked")
+
+    elseif msg == "test" then
+        Paint("target","GREEN"); Paint("curse","YELLOW"); Paint("corr","BLACK")
+        Paint("bane","GREEN"); Paint("siphon","YELLOW"); Paint("nfall","BLUE")
+        Paint("torment","CYAN"); Paint("mana","BLUE"); Paint("hp","ORANGE")
+        Paint("multi","MAGENTA"); Paint("pet","RED")
+        testMode = true
+        testUntil = GetTime() + 10
+        DEFAULT_CHAT_FRAME:AddMessage("|cff55ffaaFAWS:|r test pattern shown for 10s")
+
+    elseif msg == "coords" then
+        for i, key in ipairs(blockKeys) do
+            local b = blocks[key]
+            local cx, cy = b:GetCenter()
+            local scale = UIParent:GetEffectiveScale()
+            DEFAULT_CHAT_FRAME:AddMessage(string.format(
+                "|cff55ffaaFAWS:|r %d %s %.0f %.0f", i, key, cx*scale, cy*scale))
+        end
+
+    elseif msg == "status" then
+        DEFAULT_CHAT_FRAME:AddMessage(string.format(
+            "|cff55ffaaFAWS:|r enabled=%s nightfallRead=%s hostilePlates=%d targets=%d",
+            tostring(db.enabled), state.nfReadLimited and "LIMITED" or "ok",
+            state.hostilePlates, #state.targets))
+
+    elseif msg == "clear" then
+        state.targets = {}
+        DEFAULT_CHAT_FRAME:AddMessage("|cff55ffaaFAWS:|r target book cleared")
+
+    else
+        DEFAULT_CHAT_FRAME:AddMessage("|cff55ffaaFAWS:|r /wsr test|coords|unlock|lock|status|clear")
+    end
+end

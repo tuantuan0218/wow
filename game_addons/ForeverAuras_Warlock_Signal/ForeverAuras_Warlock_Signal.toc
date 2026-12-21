@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: ForeverAuras Warlock Signal
+## Notes: Pure-read color-block signal strip for AHK rotation (FAWS)
+## Author: wow-collab
+## Version: 0.4.0
+## Dependencies: 
+ForeverAuras_Warlock_Signal.lua
