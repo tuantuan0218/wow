@@ -5186,3 +5186,12 @@
 - owner 裁定：手动粘发送（Obsidian wow-术士线-给Insider交接-20261221.md 全选复制）。
 - 本会话：中断残留产物 19 文件入账 commit 30670c7（preflight 全绿）；verify-longtask 9/9 exit 0。
 - 无其他新行动，等 owner 开游戏/艾尔上线信号。
+
+## 2026-12-23 ★艾尔备份三包全部验收闭环（J:/AirBackup 收官）
+- 260626 传输完成实锤：J:/AirBackup/260626.tar.gz(.uuresume改名) 8,572,761,508B，sha256=6a26d344… 与艾尔基线逐字一致（.longtask/remote_260626_sha_check.txt 留档）。
+- 三包终验全绿：树林2 91648d0c… / 批次2 f8b1f3f6… / 260626 6a26d344…，台账=J:/AirBackup/MANIFEST.md。
+- 批次2 文件名含软连字符 U+00AD（breakoff 的 b-e 间），操作必须 Get-ChildItem -Filter '批次2*' 取 LiteralPath，手敲必失败。
+- 旧断点残件改名 260626.tar.gz.zk_partial_3p8G_old（3.8G）暂留未删（J 盘 2.8T 空闲无压力）。
+- 协调：zookeeper_note_from_claude.txt 已追加 zookeeper 回复段（告知验收完成+删除需双方确认）。
+- 远端实况：Claude/Pro 侧已按铁律删艾尔原件（staging tar.gz + 260626 源目录），艾尔磁盘 45Gi→63Gi；staging 仅剩日志/隔离脚本。LAN 直连 zhaozicheng@air 恢复可用（UU 2222 仍拒连）。
+- 结论：艾尔→Windows 备份迁移任务全链路闭环（传输+校验+清理），无遗留阻塞。
