@@ -5173,3 +5173,10 @@
 - 清理 _forever_\Errors：105 个 .dmp(2.99GB) 直接删；105 个 .txt(61.9MB) 备份至 tools/_bak/errors_txt_20261221/（gitignore 已覆盖）；Cache 2.15GB 直接删（可再生）。_forever_ 6.32→1.12GB，共释放 ~5.2GB。
 - 判定条件=Wow/WowClassic 不在跑（Battle.net 启动器常驻不锁这些文件，无需等它退）。
 - 教训存档：.dmp 勿整目录拷进 tools/_bak（3GB 未跟踪垃圾进 git 仓库目录的风险）——只留小 .txt。
+
+## 2026-12-22 艾尔装战网（LAN 直连路线锤实）
+- UU 隧道 2222 仍拒连，但 **LAN 直连 zhaozicheng@air(192.168.1.12) 可用**（Git ssh，无端口参数），macOS 26.2。
+- 艾尔磁盘：228GB 总 / **仅 47GB 可用** ← 客户端需 ~50-55GB，不够，装前需清或外接盘。
+- 战网安装器：downloader.battle.net getInstallerForGame?os=mac 3.6MB zip → 解出 Battle.net-Setup.app → xattr 去 quarantine → open 启动成功（pid 11880）。
+- 状态：Setup 进程活着但无自身网络连接、无 Application Support/Battle.net 数据 → **GUI 停在等人点按钮**；ssh screencapture 无屏幕录制权限，看不到窗口。下一步=用户到 Mac 前点「安装」（可能要输 Mac 密码）→ 登录 → 装 wowf 看体积。
+- 脚本存档 tools/bnet_install.sh / bnet_launch.sh / bnet_diag.sh。
