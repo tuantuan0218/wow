@@ -5180,3 +5180,9 @@
 - 战网安装器：downloader.battle.net getInstallerForGame?os=mac 3.6MB zip → 解出 Battle.net-Setup.app → xattr 去 quarantine → open 启动成功（pid 11880）。
 - 状态：Setup 进程活着但无自身网络连接、无 Application Support/Battle.net 数据 → **GUI 停在等人点按钮**；ssh screencapture 无屏幕录制权限，看不到窗口。下一步=用户到 Mac 前点「安装」（可能要输 Mac 密码）→ 登录 → 装 wowf 看体积。
 - 脚本存档 tools/bnet_install.sh / bnet_launch.sh / bnet_diag.sh。
+
+## 2026-12-22 新会话恢复收尾
+- 上会话中断点=微信交接文案发「S点S」（自动发送被自绘 UI 卡死，用户 Stop）。
+- owner 裁定：手动粘发送（Obsidian wow-术士线-给Insider交接-20261221.md 全选复制）。
+- 本会话：中断残留产物 19 文件入账 commit 30670c7（preflight 全绿）；verify-longtask 9/9 exit 0。
+- 无其他新行动，等 owner 开游戏/艾尔上线信号。
