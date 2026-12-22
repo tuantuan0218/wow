@@ -18,5 +18,9 @@ while True:
         lines.append(f'  mac: ERR {e}')
     gz=os.path.getsize(r'D:\tdsh\recover_260626.tar.gz') if os.path.exists(r'D:\tdsh\recover_260626.tar.gz') else 0
     lines.append(f'  recover={gz:,}B')
+    try:
+        av=open(r'D:\tdsh\autovet.log').read().strip().split('\n')[-1]
+        lines.append(f'  autovet: {av}')
+    except Exception: pass
     open(r'D:\tdsh\sw_status.txt','a').write('\n'.join(lines)+'\n')
     time.sleep(300)
