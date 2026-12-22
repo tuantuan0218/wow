@@ -11,10 +11,11 @@ def test_tarsm_padding_and_entries():
         out=b''
         for name,sz in ents:
             nb=name.encode().ljust(100,b'\0')
-            hdr=nb+b'\0'*24+b'0000000\x00'+b'0000000\x00'+b'0000000\x00'
-            hdr+=('%011o\0'%sz).encode()+b'\0'*12
-            hdr+=b'\0'*12+b'ustar\00002\0'  # 257 起
-            hdr=bytearray(hdr+b'\0'*12); hdr[257:262]=b'ustar'
+            hdr=bytearray(512)
+            hdr[0:100]=nb
+            hdr[100:108]=b'0000644\0'; hdr[108:116]=b'0000000\0'; hdr[116:124]=b'0000000\0'
+            hdr[124:136]=('%011o\0'%sz).encode()
+            hdr[257:262]=b'ustar'; hdr[262:265]=b'00\0'
             hdr[148:156]=b' '*8
             hdr[148:156]=('%07o\0'%sum(hdr)).encode()
             out+=bytes(hdr)+b'\xaa'*sz+b'\0'*((-sz)%512)
