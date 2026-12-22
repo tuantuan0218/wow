@@ -5234,3 +5234,19 @@
 - **唯一缺口=Mac 锁屏密码**: 用户给密码→VNC 键盘输入解锁→vnc_drive.py 全自动
   点完语言确认+安装; 或用户亲到 Mac 前点安装器(约5屏); 或手机UU远程点。
 - VNC 工具批入册 commit(air_probe/mac_autoclick/mac_wake_watch/vnc_*/win_rect)。
+
+## 2026-12-23 战网安装线翻案：geoip 误诊，真因=UI 等人点（网络全通）
+- 权威 DNS 实锤：geoip.battle.net / locator.battle.net / geoip.blizzard.com 三条
+  在暴雪自家 AWS 权威 DNS 均 NXDOMAIN（Status 3，awsdns-hostmaster SOA）——全球死，
+  任何代理救不了 DNS 死亡。
+- 但 Setup 日志（bna_2/Logs/battle.net-setup-20261222T180855.log）grep geoip/locator
+  = **零命中**；日志流：locale= region=US → STATE_SELECT_LANGUAGE → Analytics 正常发送
+  → Selected language: zhCN → Active screen: language，然后无下文 = **停在语言页等点击**。
+- 结论：12-22「geoip 死=两次卡死根因」为误诊；「经 7897 可达 blz 即可装」理论作废。
+  真因与 12-23 02:1x 结论一致：**只差解锁 Mac + 点完约 5 屏**（密码/VNC 代点/人到）。
+- Clash allow-lan(192.168.1.2:7897) 本轮实测仍活着（google 200 / downloader 404 经代理通），
+  但仍是运行时 PATCH——安装完成前勿重启 Clash。
+- nydus.battle.net（223.252.234.104）DNS 活但本机 TCP 直连/经代理均不可达（timeout/502），
+  暂无关紧要（Setup 未调用）。
+- Mac 实况：uptime 6:32 在线，无 Battle.net 进程；ssh 通但慢（~50s，LAN 劣化），
+  已发 WOL 兜底。
