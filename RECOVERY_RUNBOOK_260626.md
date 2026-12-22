@@ -20,3 +20,9 @@ BASS#01.aif 剩余 418,742,388B + 后续 entry(未知)+ tar EOF。
 ## 战网安装(并行)
 - Mac Setup GUI 已就绪(--region=CN, geoip 已绕过, 代理通道已开):
   **在 Mac 屏幕点一次「安装」即可**; 或给 sshd 授辅助功能+屏幕录制权限后告知短工自动化
+## Mac 侧已排查(17:2x 短工)
+- ~/Music/Logic 工程清单已枚举: 无 260626 工程副本(大切口调整速度/敕勒歌/超长12 等 12 个)
+- Logic SavedState/Containers/ApplicationSupport/iCloud(Mobile Documents)/Desktop/Documents/Music:
+  均无 *260626*、无目标 aif/wav
+- ~/Desktop/单子/*.wav 为另一工程
+- 结论: Mac 本地无任何副本; 唯一来源=录音笔 SD 卡(R_ 命名)或 ZCode 云
