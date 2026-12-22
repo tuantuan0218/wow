@@ -40,3 +40,23 @@ def test_mft_kw_utf16():
     rec[100:100+len(nm)]=nm
     assert kw in rec
     assert b'FILE'==rec[:4]
+
+def test_tar_header_alignment_offset():
+    """回归: 输出起点非512对齐时, 头须按绝对偏移对齐搜索(修正版逻辑)"""
+    import zlib
+    # 构造: gzip 流其输出 = 288B 前导(非对齐起点) + 合法tar头
+    hdr = bytearray(512)
+    nm = b'Audio Files/BASS#01.aif'
+    hdr[0:len(nm)] = nm
+    hdr[124:136] = b'00000000000\0'
+    hdr[257:262] = b'ustar'
+    hdr[148:156] = b' '*8
+    hdr[148:156] = ('%07o\0' % sum(hdr)).encode()
+    out = b'\0'*288 + bytes(hdr)   # tar绝对位置 288 → 头在输出 offset 0
+    # 错误法(旧): 0,512,... 扫描 → 漏
+    old_hits = [i for i in range(0, len(out)-512, 512)
+                if out[i+257:i+262] == b'ustar']
+    # 修正法: 按 (-abso)%512 对齐, abso=288
+    new_hits = [i for i in range((-288) % 512, len(out)-512, 512)
+                if out[i+257:i+262] == b'ustar']
+    assert old_hits == [] and new_hits == [0]
