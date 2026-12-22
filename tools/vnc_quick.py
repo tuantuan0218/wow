@@ -38,8 +38,9 @@ def connect(timeout=120):
         c=s.recv(nlen)
         if not c: raise IOError('closed')
         nm+=c; nlen-=len(c)
-    # SetEncodings: zlib(6)
-    s.sendall(struct.pack('>BxH',2,1)+struct.pack('>i',6))
+    # SetEncodings: zlib(6) 或 raw(0)
+    enc = 0 if globals().get('USE_RAW') else 6
+    s.sendall(struct.pack('>BxH',2,1)+struct.pack('>i',enc))
     return s,w,h
 
 def grab(s,w,h,x=0,y=0,rw=None,rh=None):
@@ -82,12 +83,14 @@ def grab(s,w,h,x=0,y=0,rw=None,rh=None):
         return px,cw,ch
 
 def click(s,x,y,btn=1):
-    s.sendall(struct.pack('>BBHHHBB',5,0,x,y,btn,0,0))
+    # RFB PointerEvent = 6 字节: type+mask+x(U16)+y(U16)
+    s.sendall(struct.pack('>BBHH',5,btn,x,y))
     time.sleep(0.06)
-    s.sendall(struct.pack('>BBHHHBB',5,0,x,y,0,0,0))
+    s.sendall(struct.pack('>BBHH',5,0,x,y))
 
 def key(s,code,down=True):
-    s.sendall(struct.pack('>BB',4,1 if down else 0)+b'\0\0'+struct.pack('>H',code))
+    # RFB KeyEvent = 8 字节: type+down-flag+pad(U16)+keysym(U32)
+    s.sendall(struct.pack('>BBHI',4,1 if down else 0,0,code))
 
 def type_str(s,text):
     M={'k':0x6B,'l':0x6C,';':0x3B,"'":0x27,'return':0xFF0D}
@@ -105,12 +108,14 @@ if __name__=='__main__':
     import argparse
     ap=argparse.ArgumentParser()
     ap.add_argument('--act',default='grab',help='grab|click|type|enter')
+    ap.add_argument('--raw',action='store_true',help='用raw编码避免Apple zlib流状态错位')
     ap.add_argument('--timeout',type=int,default=120)
     ap.add_argument('--out',default=r'D:\tdsh\mac_screen.png')
     ap.add_argument('--x',type=int,default=0); ap.add_argument('--y',type=int,default=0)
     ap.add_argument('--text',default='')
     ap.add_argument('--rw',type=int,default=0); ap.add_argument('--rh',type=int,default=0)
     a=ap.parse_args()
+    globals()['USE_RAW']=a.raw
     s,w,h=connect(a.timeout)
     print(f'屏幕: {w}x{h}')
     if a.act=='grab':
