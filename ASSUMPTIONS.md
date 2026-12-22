@@ -4,3 +4,4 @@
 3. Setup GUI 自动点击被 macOS TCC 拦(辅助功能+屏幕录屏均未授权 sshd)——假设 owner 不会立即授权，改走 bnt002 TACT 归档(index→archive→切片)全自动装机路线。
 4. fls -r 全树太慢，改 icat 抽 $MFT(D:\tdsh\j_mft.bin)+tools/recover_mft_260626.py 解析。
 5. Clash allow-lan 改动为运行时 PATCH，未落盘 verge 配置(重启即还原)。
+6. 战网安装定论：install manifest 共 473 文件 5557MB(含 bdk/framework 真身)，主二进制仅 3KB 启动器；裸 /data/ 拉取对归档存储文件全部 403(=S3 无此 key)。全自动归档路线(index→archive→Range)成本数小时且走 level3 慢通道 —— 放弃。**最短路径 = Mac 屏幕上点一次 Setup「安装」**(GUI 已显示、--region=CN 已传、geoip 已绕过)；自动化点击被 macOS TCC 拦(辅助功能+屏幕录制未授权 sshd)。等 owner 一次性授权或手点。
