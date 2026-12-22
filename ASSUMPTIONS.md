@@ -5,3 +5,7 @@
 4. fls -r 全树太慢，改 icat 抽 $MFT(D:\tdsh\j_mft.bin)+tools/recover_mft_260626.py 解析。
 5. Clash allow-lan 改动为运行时 PATCH，未落盘 verge 配置(重启即还原)。
 6. 战网安装定论：install manifest 共 473 文件 5557MB(含 bdk/framework 真身)，主二进制仅 3KB 启动器；裸 /data/ 拉取对归档存储文件全部 403(=S3 无此 key)。全自动归档路线(index→archive→Range)成本数小时且走 level3 慢通道 —— 放弃。**最短路径 = Mac 屏幕上点一次 Setup「安装」**(GUI 已显示、--region=CN 已传、geoip 已绕过)；自动化点击被 macOS TCC 拦(辅助功能+屏幕录制未授权 sshd)。等 owner 一次性授权或手点。
+7. 尾部盲雕刻定论:Phase1'(3.8G状态)全盘扫 64,308 候选;350M-976M 有界长解码探测
+   480 个"长解码"全为 732.5M 零区假阳性(解出396MB纯零)。711MB AIF 边界前的碎片
+   无结构校验点 → 无明文不可续。等 SD 卡/ZCode/Pro 原始音频 → stitch8 一键重建。
+8. D 盘 95% 满:大资产 j_mft.bin(3.3G)/tar_full_prefix.bin(4.9G) 在恢复闭环后应清理。
