@@ -19,7 +19,7 @@ while True:
     except: s=''
     hits=sorted(set(int(x) for x in re.findall(r'!! .*lcn=(\d+)',s)))
     for P in hits:
-        if P in done: continue
+        if any(abs(P-d)<4096 for d in done): continue
         done.add(P)
         d2=dec.copy(); total=0; fed=0; hdrs=0; tail=b''
         try:
