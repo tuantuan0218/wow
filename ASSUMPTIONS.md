@@ -20,3 +20,6 @@
 11. probe2 密集区深扫收官(16:36 超时退出): 59 存活者集中 224M/252M/267M 三区,
     tail_autovet 全部 reject 中(0 HIT)。战役终局: 两线均等 owner 输入。
     值守进程: shortwork_watch(sw_status.txt) + tail_autovet(autovet.log)。
+12. 复审(16:5x): 发现旧判定扫描对齐基准错(输出起点 4,888,538,400%512=288 非对齐,
+    旧扫描查 0-mod-512 会漏 224-offset 的真头)→ 已按正确绝对对齐全量复验 11 个
+    存活者: 依然 0 合法 tar 头。reject 结论经修正后无懈可击, 盲雕刻终局确认。
