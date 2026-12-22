@@ -5214,3 +5214,8 @@
   裸 /data/ 拉取对归档文件全 403 → 全自动 TACT 路线弃。
   **最短路径=Mac 屏幕点一次「安装」**(或给 sshd 辅助功能授权)。
 - 全程 commit 227f5f2/ebe7a11/后续;preflight 全绿。
+
+## 2026-12-22 18:0x Loop 收口(owner 指令)
+- 短工循环已按 owner 指令停止。值守进程: shortwork_watch(31892) + tail_autovet(3816)
+  仍在后台(只读巡检, 不写 J 盘), 状态看 D:\tdsh\sw_status.txt。
+- 两线恢复入口: RECOVERY_RUNBOOK_260626.md(明文音频→stitch8 / Mac 一次点击)。
