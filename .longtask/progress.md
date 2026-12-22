@@ -5195,3 +5195,22 @@
 - 协调：zookeeper_note_from_claude.txt 已追加 zookeeper 回复段（告知验收完成+删除需双方确认）。
 - 远端实况：Claude/Pro 侧已按铁律删艾尔原件（staging tar.gz + 260626 源目录），艾尔磁盘 45Gi→63Gi；staging 仅剩日志/隔离脚本。LAN 直连 zhaozicheng@air 恢复可用（UU 2222 仍拒连）。
 - 结论：艾尔→Windows 备份迁移任务全链路闭环（传输+校验+清理），无遗留阻塞。
+
+## 2026-12-22 短工会话:260626 误删恢复 + 战网安装诊断
+- 【事故确认】260626.tar.gz(8,572,761,508B) 04:33 被 Claude/Windows Remove-Item 误删
+  (zookeeper_note 有自首)。艾尔原件也已删。USN+MFT 双证:删后 J 盘无任何覆盖写入。
+- 【恢复成果】SleuthKit 4.15(D:\tdsh\sk_tools) 全量 $MFT 提取(D:\tdsh\j_mft.bin 3.3G);
+  被删件=inode 3440604(+$DATA 扩展记录 3441068 已被清零,无 runlist、无 VSS、$LogFile 回卷)。
+  gzip 首簇经魔数+tar 内容验证锁定 LCN 260,373,621,无损接回前 118,489,088B;
+  解出 tar 前缀:14 个完整小文件(D:\tdsh\salvage_260626\files\)+ R_20260626-200258.wav(1,036,515,532B)前 156MB。
+- 【判定】1GB 级 WAV 跨数百碎片且中途无结构校验点,纯雕刻不可续。
+  三活路已写 zookeeper_note:①录音笔 SD 卡原始 WAV(R_ 命名=Zoom 机内文件)
+  ②ZCode 云端缓存 ③MacBook Pro 中转副本。已知明文到位后:
+  tools/carve_stitch8_auto_260626.py 可全自动无损重建(候选 47K+ 验证+明文比对)。
+- 【战网】Setup-CN 两次卡死根因=geoip.blizzard.com 域名已死(NXDOMAIN,全球)。
+  已临时开 Clash allow-lan(运行时 PATCH,重启还原),Mac 经 192.168.1.2:7897 可达 blz。
+  Setup GUI 已在 Mac 屏幕显示(--region=CN);自动点击被 macOS TCC 拦(辅助功能+屏幕录制
+  均未授权 sshd)。install manifest 全量 473 文件 5557MB,主二进制仅 3KB 启动器,
+  裸 /data/ 拉取对归档文件全 403 → 全自动 TACT 路线弃。
+  **最短路径=Mac 屏幕点一次「安装」**(或给 sshd 辅助功能授权)。
+- 全程 commit 227f5f2/ebe7a11/后续;preflight 全绿。
