@@ -5269,3 +5269,4 @@
 - 显示面板 compositor 全黑独立确认: raw编码抓帧(排除zlib流状态误判)仍纯黑, 功耗日志称display on, 但 caffeinate -u(root)/VNC点击/displaysleepnow循环/WindowServer重启/NVRAM -c/4次重启 全灭。gui/501 type=login 与 Dock存活证据并存。
 - kcpassword 路线(Mac侧伙伴 42570e9)已把解锁需求消掉; 剩余卡点=面板需物理点亮, Battle.net-Setup(pid 417, 101%CPU空转)等5屏向导点击。
 - 工具入册: WinRT OCR(_ocr_screen.ps1), RFB修复+raw(vnc_quick.py)。共研分工见 GitHub #12。
+- Ralph-bnet 拍1 07:56 面板黑(caffeinate -u无效); Setup pid417 单实例100%CPU空转36min无窗; /Applications/Battle.net.app=7.5M残壳; caffeinate -dims 已重挂; exit=0
