@@ -1,19 +1,33 @@
-param([int]$Round = 1)
+# =====================================================================
+# scenarios_v4.ps1 — PR #11 复核整改版（2026-12-22，issue #6）
+# 对照 owner review 逐条整改：
+#   #1 引擎换回【入库交付版】（K_TAB="Tab"），key_echo.ahk 补 Tab 热键；
+#      不再引用未入库的「测试版」引擎（旧版 T7 证据断链根因）。
+#   #2 driver.ahk 随本目录入库，夹具/场景/运行产物全部自包含（$PSScriptRoot）。
+#   #5 引擎进程自动注入 FAWS_SEND_GUARD=OFF（默认守卫 ahk_exe Wow.exe 只适用实机）。
+#   T8 无键观察窗挪进 ADD→SUB 区间内（原版在 SUB 之后 3.2s 计数=空断言）。
+# 默认引擎：同仓 tools/ahk/术士全自动循环_v0.4.ahk（-EnginePath 可覆盖）。
+# 前置：本机 AHK 运行时 D:\魔兽\ahk\toolchain\v1\AutoHotkeyU64.exe（不入库）。
+# =====================================================================
+param([int]$Round = 1, [string]$EnginePath = '')
 $W=[string][char]0x9B54+[string][char]0x517D
-$S=[string][char]0x672F+[string][char]0x58EB+[string][char]0x5168+[string][char]0x81EA+[string][char]0x52A8+[string][char]0x5FAA+[string][char]0x73AF+'_v0.4_'+[string][char]0x6D4B+[string][char]0x8BD5+[string][char]0x7248
+$E=[string][char]0x672F+[string][char]0x58EB+[string][char]0x5168+[string][char]0x81EA+[string][char]0x52A8+[string][char]0x5FAA+[string][char]0x73AF+'_v0.4'
 $ahk='D:\' + $W + '\ahk\toolchain\v1\AutoHotkeyU64.exe'
-$fix='D:\' + $W + '\ahk\test\fixture'
-$run='D:\' + $W + '\ahk\test\run'
-$main_ahk='D:\' + $W + '\ahk\test\' + $S + '.ahk'
+$fix=$PSScriptRoot
+$ahkdir=Split-Path $PSScriptRoot -Parent
+$run=Join-Path $ahkdir 'run'
+if(-not (Test-Path $run)){ New-Item -ItemType Directory -Path $run -Force | Out-Null }
+if($EnginePath -ne ''){ $main_ahk=$EnginePath } else { $main_ahk=Join-Path $ahkdir ($E + '.ahk') }
 $states="$fix\states_signal.txt"
 $keys="$run\keys.log"
 $HEX=@{GREEN='00FF00';YELLOW='FFFF00';BLACK='050505';BLUE='2659FF';CYAN='00E5E5';RED='FF0D0D';ORANGE='FF8000';MAGENTA='FF00FF'}
 $SLOTNAMES=@('TARGET','CURSE','CORR','BANE','SIPHON','NFALL','TORMENT','MANA','HP','MULTI','PET')
-$res = [ordered]@{ round=$Round; startedAt=(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); probe=$null; spawn=$null; scenarios=[ordered]@{}; cleanup=$null; overall='PASS' }
+$KEYNAMES=@('0','1','2','3','4','5','6','7','8','9','Tab')
+$res = [ordered]@{ round=$Round; engine=$main_ahk; startedAt=(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); probe=$null; spawn=$null; scenarios=[ordered]@{}; cleanup=$null; overall='PASS' }
 
 function Kill-Test {
     Get-CimInstance Win32_Process -Filter "Name='AutoHotkeyU64.exe'" -ErrorAction SilentlyContinue |
-      Where-Object { $_.CommandLine -match 'ahk\\test' } |
+      Where-Object { $_.CommandLine -match 'fa_fixture' -or $_.CommandLine -match 'ahk\\test' -or $_.CommandLine -like "*$main_ahk*" } |
       ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 }
 function Set-States($h) {
@@ -58,9 +72,9 @@ function Wait-Match($file, $pattern, $timeoutMs) {
 }
 function KeyCounts {
     $c=@{}
-    foreach($k in 0..9){ $c[[string]$k]=0 }
+    foreach($k in $KEYNAMES){ $c[$k]=0 }
     Get-Content $keys -ErrorAction SilentlyContinue | ForEach-Object {
-        if($_ -match '^KEY:(\d)\|'){ $c[$Matches[1]]++ }
+        if($_ -match '^KEY:(\d|Tab)\|'){ $c[$Matches[1]]++ }
     }
     return $c
 }
@@ -70,7 +84,7 @@ function Idle {
 function Fresh {
     @{TARGET='GREEN';CURSE='BLACK';CORR='BLACK';BANE='BLACK';SIPHON='BLACK';NFALL='BLACK';TORMENT='BLACK';MANA='BLACK';HP='BLACK';MULTI='BLACK';PET='BLACK'}
 }
-function Run-Scenario($name, $stateMap, $expectPaint, $waitPattern, $timeoutMs, $assert) {
+function Run-Scenario($name, $stateMap, $expectPaint, $waitPattern, $timeoutMs, $assert, [int]$HoldMs = 400) {
     Start-Process -FilePath $ahk -ArgumentList "`"$fix\driver.ahk`"", 'SUB' -Wait | Out-Null
     Start-Sleep -Milliseconds 400
     Remove-Item $keys -ErrorAction SilentlyContinue
@@ -81,8 +95,8 @@ function Run-Scenario($name, $stateMap, $expectPaint, $waitPattern, $timeoutMs, 
     Start-Sleep -Milliseconds 300
     $hit = $true
     if($waitPattern){ $hit = Wait-Match $keys $waitPattern $timeoutMs }
-    Start-Sleep -Milliseconds 400
-    $c = KeyCounts
+    Start-Sleep -Milliseconds $HoldMs
+    $c = KeyCounts   # 计数永远发生在 SUB 之前：观察窗严格落在 ADD→SUB 区间内
     Start-Process -FilePath $ahk -ArgumentList "`"$fix\driver.ahk`"", 'SUB' -Wait | Out-Null
     Start-Sleep -Milliseconds 300
     $ok = $pOk -and $hit -and (& $assert $c)
@@ -103,10 +117,11 @@ if(-not ($ready -and $paint0)){ $res.overall='FAIL' }
 
 $ec = Start-Process -FilePath $ahk -ArgumentList "`"$fix\key_echo.ahk`"" -PassThru
 Start-Sleep -Milliseconds 900
+$env:FAWS_SEND_GUARD='OFF'   # 夹具前台是 KEY_ECHO 窗口，非 Wow：守卫必须临时关闭（引擎 env 覆盖通道）
 $mn = Start-Process -FilePath $ahk -ArgumentList "`"$main_ahk`"" -PassThru
 Start-Sleep -Milliseconds 1200
 $spawnOk = $true
-$res.spawn = [ordered]@{ note='v0.4 single process, started paused; scenarios toggle via ADD/SUB'; mainAlive=(-not $mn.HasExited) }
+$res.spawn = [ordered]@{ note='delivered engine (K_TAB=Tab) + FAWS_SEND_GUARD=OFF env; scenarios toggle via ADD/SUB'; mainAlive=(-not $mn.HasExited) }
 if($mn.HasExited -or $ec.HasExited -or $fx.HasExited){ $spawnOk=$false; $res.overall='FAIL' }
 
 # T1 fresh target: curse->corr->bane->siphon, no torment
@@ -125,19 +140,12 @@ Run-Scenario 'T5' $s5 $s5 '^KEY:7\|' 8000 { param($c) ($c['7'] -ge 1) }
 # T6 hp red -> stone, no tap
 $s6 = Idle; $s6['HP']='RED'
 Run-Scenario 'T6' $s6 $s6 '^KEY:9\|' 10000 { param($c) ($c['9'] -ge 1) -and ($c['7'] -eq 0) }
-# T7 multi -> tab cycle, no torment
+# T7 multi -> Tab cycle (real Tab key now echoed), no torment
 $s7 = Idle; $s7['MULTI']='MAGENTA'
-Run-Scenario 'T7' $s7 $s7 '^KEY:0\|' 6000 { param($c) ($c['0'] -ge 1) -and ($c['5'] -eq 0) }
-# T8 no target: total silence
+Run-Scenario 'T7' $s7 $s7 '^KEY:Tab\|' 6000 { param($c) ($c['Tab'] -ge 1) -and ($c['5'] -eq 0) }
+# T8 no target: total silence — observed INSIDE the ADD->SUB window (3.2s hold)
 $s8 = Idle; $s8['TARGET']='BLACK'
-Run-Scenario 'T8' $s8 $s8 $null 4000 { param($c) $true }
-Start-Sleep -Milliseconds 3200
-$c8 = KeyCounts
-$t8ok = $true
-foreach($k in 0..9){ if($c8[[string]$k] -gt 0){ $t8ok=$false } }
-$res.scenarios['T8'].keys = $c8
-$res.scenarios['T8'].pass = $p3ok_t8 = $t8ok
-if(-not $t8ok){ $res.overall='FAIL' }
+Run-Scenario 'T8' $s8 $s8 $null 4000 { param($c) $silent=$true; foreach($k in $KEYNAMES){ if($c[$k] -gt 0){ $silent=$false } }; $silent } 3200
 # T9 bane yellow only: no bane key, torment proceeds
 $s9 = Idle; $s9['BANE']='YELLOW'
 Run-Scenario 'T9' $s9 $s9 '^KEY:5\|' 8000 { param($c) ($c['3'] -eq 0) -and ($c['5'] -ge 1) }
@@ -145,10 +153,11 @@ Run-Scenario 'T9' $s9 $s9 '^KEY:5\|' 8000 { param($c) ($c['3'] -eq 0) -and ($c['
 Start-Process -FilePath $ahk -ArgumentList "`"$fix\driver.ahk`"", 'SUB' -Wait | Out-Null
 Start-Sleep -Milliseconds 1500
 Kill-Test
+Remove-Item Env:\FAWS_SEND_GUARD -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 500
-$left = @(Get-CimInstance Win32_Process -Filter "Name='AutoHotkeyU64.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match 'ahk\\test' })
+$left = @(Get-CimInstance Win32_Process -Filter "Name='AutoHotkeyU64.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match 'fa_fixture' -or $_.CommandLine -like "*$main_ahk*" })
 $res.cleanup = [ordered]@{ leftover=$left.Count }
 $res.finishedAt = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
 $json = $res | ConvertTo-Json -Depth 6
-[System.IO.File]::WriteAllText("$run\v4_result_r$Round.json", $json, (New-Object System.Text.UTF8Encoding($true)))
+[System.IO.File]::WriteAllText((Join-Path $run ("v4_result_r{0}.json" -f $Round)), $json, (New-Object System.Text.UTF8Encoding($true)))
 $json
