@@ -52,7 +52,7 @@ def test_tar_header_alignment_offset():
     hdr[257:262] = b'ustar'
     hdr[148:156] = b' '*8
     hdr[148:156] = ('%07o\0' % sum(hdr)).encode()
-    out = b'\0'*288 + bytes(hdr) + b'\0'*1024   # tar绝对位置288起, 窗口足够长
+    out = b'\0'*224 + bytes(hdr) + b'\0'*1024   # 头在输出offset224(绝对4,888,538,624)
     # 错误法(旧): 0,512,... 扫描 → 漏
     old_hits = [i for i in range(0, len(out)-512, 512)
                 if out[i+257:i+262] == b'ustar']
