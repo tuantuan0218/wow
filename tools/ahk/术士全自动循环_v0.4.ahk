@@ -48,7 +48,7 @@ GCD_MS:=420         ; 全局发键最小间隔
 AoE_CYCLE:=2500     ; 多怪轮挂切目标间隔
 TORMENT_CD:=1500    ; 折磨重发冷却（引导中由青色块自锁）
 MAINT_CD:=1500      ; DoT 补挂冷却
-SEND_GUARD:=""      ; 前台守卫：正式使用填 "ahk_exe Wow.exe"；空=不守卫
+SEND_GUARD:="ahk_exe Wow.exe"  ; 前台守卫：只对 Wow 前台发键（owner review #5）；验收场景用 FAWS_SEND_GUARD=OFF 覆盖
 LOG_MODE:=0         ; 1=决策日志
 LOG_FILE:="warlock_v4.log"
 
@@ -61,6 +61,14 @@ C_CYAN:=0x00E5E5
 C_RED:=0xFF0D0D
 C_ORANGE:=0xFF8000
 C_MAGENTA:=0xFF00FF
+
+;═══ 环境变量覆盖（验收夹具专用，日常不用）═══
+; FAWS_SEND_GUARD=OFF → 关闭前台守卫；其他非空值 → 覆盖守卫串
+EnvGet, _fawsGuardOv, FAWS_SEND_GUARD
+if (_fawsGuardOv = "OFF")
+    SEND_GUARD := ""
+else if (_fawsGuardOv != "")
+    SEND_GUARD := _fawsGuardOv
 
 ;----------- 以下引擎代码，非必要别动 ---------------------------
 Label=%1%
