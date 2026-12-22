@@ -12,9 +12,8 @@ def test_deflate_continuity_discrimination():
     d2 = dec.copy()
     rest = d2.decompress(full[cut:])
     assert zlib.decompress(full, 31) == payload
-    assert dec.copy().decompress(full[cut:]) + zlib.decompress(full)[:0] is not None
     # 状态机一致性: copy 后续解 == 一次性解
-    assert d2.decompress(b'') is not None
+    assert d2.decompress(b'') == b''
     # 错位 1 字节: 大概率报错或输出不同(验证判据可分辨)
     shifted = full[cut+1:]
     rejected = False
