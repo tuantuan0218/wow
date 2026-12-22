@@ -1,7 +1,9 @@
 local ADDON_NAME = ...
 
 -- ============================================================================
--- ForeverAuras Warlock Signal (FAWS) v0.4.0  --  Forever build 16001
+-- ForeverAuras Warlock Signal (FAWS) v0.4.3  --  Forever build 16001
+--   v0.4.3 [2026-12-22] REMOVED 侧按敌对标记递减防名牌计数漂移（owner review #6）；
+--   同步部署版 v0.4.2 全量修复：ScanNightfall id==17941 直比+zhCN 双名、mana/hp 机密除法 pcall 隔离、channel 事件记账（owner review #4）
 --
 -- Pure-read color-block signal strip for the AutoHotkey rotation engine.
 -- Renders 11 solid color blocks at fixed screen positions. No spell casts,
@@ -70,7 +72,7 @@ local SPELLS = {
     },
     ELEMENTS = {
         name = "Curse of the Elements",
-        ranks = { [1490]=300, [11721]=300, [11722]=300, [1311680]=300, [1311676]=300, [1311677]=300 },
+        ranks = { [440892]=300, [1490]=300, [11721]=300, [11722]=300, [1311680]=300, [1311676]=300, [1311677]=300 },
         memory = 330,
     },
     TORMENT = {
@@ -95,6 +97,7 @@ local SLOT_ORDER = { "target","curse","corr","bane","siphon","nfall","torment","
 local state = {
     channelTorment = false,
     hostilePlates  = 0,
+    hostileUnits   = {},       -- unit token -> was hostile at ADDED
     targets        = {},       -- key -> per-target dot book
     plateByUnit    = {},
     pendingKey     = nil,
@@ -118,7 +121,7 @@ end
 
 local function GetUnitKey(unit, fallback)
     local guid = UnitGUID(unit)
-    if guid and not IsSecret(guid) then
+    if not IsSecret(guid) and guid then
         return guid
     end
     if C_NamePlate and C_NamePlate.GetNamePlateForUnit then
@@ -152,15 +155,15 @@ local function BookAura(state, aura)
     if not aura or IsSecret(aura.name) then return end
     local name = aura.name
     local expiration = aura.expirationTime
-    if IsSecret(expiration) then return end
+    if IsSecret(expiration) or type(expiration) ~= "number" then return end
 
-    if name == SPELLS.CORRUPTION.name then
+    if name == SPELLS.CORRUPTION.name or name == "腐蚀术" then
         state.corr.expiration = expiration
-    elseif name == SPELLS.BANE_AGONY.name then
+    elseif name == SPELLS.BANE_AGONY.name or name == "痛苦灾祸" then
         state.bane.expiration = expiration
-    elseif name == SPELLS.SIPHON.name then
+    elseif name == SPELLS.SIPHON.name or name == "生命虹吸" then
         state.siphon.expiration = expiration
-    elseif name == SPELLS.ELEMENTS.name or name == "Curse of Elements" then
+    elseif name == SPELLS.ELEMENTS.name or name == "Curse of Elements" or name == "元素诅咒" then
         state.curse.expiration = expiration
         state.curse.armedUntil = expiration + 30
     end
@@ -222,7 +225,7 @@ local function ScanNightfall()
     for _, aura in ipairs(auras) do
         if not IsSecret(aura.name) then
             local id = aura.spellId
-            if id == SPELLS.NIGHTFALL.ranks[17941]
+            if (not IsSecret(id) and id == 17941) or aura.name == "暗影冥思"
                 or aura.name == SPELLS.NIGHTFALL.name
                 or aura.name == "Shadow Trance" then
                 state.nightfall = true
@@ -295,9 +298,28 @@ local function SlotColor(expiration, warnAt, armed)
     return "BLACK"
 end
 
+-- Only public, player-owned names. Never infer absence from a failed scan.
+local dotNames = {
+    ["元素诅咒"]="curse", ["Curse of the Elements"]="curse", ["Curse of Elements"]="curse",
+    ["腐蚀术"]="corr", ["Corruption"]="corr", ["痛苦灾祸"]="bane",
+    ["Bane of Agony"]="bane", ["生命虹吸"]="siphon", ["Siphon Life"]="siphon"
+}
+local function visibleDots()
+    local seen = {}
+    if not C_UnitAuras then return seen end
+    local scan = C_UnitAuras.GetAuraDataByIndex
+    local list = not scan and C_UnitAuras.GetUnitAuras and C_UnitAuras.GetUnitAuras("target", "HARMFUL|PLAYER")
+    for i=1,40 do
+        local a
+        if scan then a=scan("target",i,"HARMFUL|PLAYER") elseif list then a=list[i] end
+        if not a then break end
+        if not IsSecret(a.name) and dotNames[a.name] then seen[dotNames[a.name]]=true end
+    end
+    return seen
+end
 local function UpdateBlocks()
     -- 1 target gate
-    Paint("target", HostileTarget() and "GREEN" or "BLACK")
+    Paint("target", "BLACK")
 
     local key = nil
     if HostileTarget() then
@@ -305,33 +327,40 @@ local function UpdateBlocks()
     end
     local s = StateFor(key, false)
 
-    -- 2 curse (elements) -- black only counts while a hostile target exists
-    if s then
-        local now = GetTime()
-        if s.curse.armedUntil and s.curse.armedUntil > now then
-            Paint("curse", SlotColor(s.curse.expiration, CURSE_WARNING))
-        else
-            Paint("curse", "BLACK")
-        end
-    else
-        Paint("curse", "BLACK")
+    local ok, seen = false, nil
+    if key then ok, seen = pcall(visibleDots) end
+    for i=2,5 do
+        local slot = SLOT_ORDER[i]
+        local exp = s and s[slot].expiration
+        local color = SlotColor(exp, slot=="curse" and CURSE_WARNING or DOT_WARNING)
+        -- Presence without a usable timer prevents reapplication; no duration invented.
+        if color=="BLACK" and ok and seen[slot] then color="GREEN" end
+        Paint(slot,color)
     end
-
-    -- 3/4/5 dots
-    Paint("corr",   s and SlotColor(s.corr.expiration,   DOT_WARNING) or "BLACK")
-    Paint("bane",   s and SlotColor(s.bane.expiration,   DOT_WARNING) or "BLACK")
-    Paint("siphon", s and SlotColor(s.siphon.expiration, DOT_WARNING) or "BLACK")
 
     -- 6 nightfall
     ScanNightfall()
     Paint("nfall", state.nightfall and "BLUE" or "BLACK")
 
     -- 7 torment channel
+    if UnitChannelInfo then
+        local valid, name = pcall(UnitChannelInfo, "player")
+        if valid and not IsSecret(name) then state.channelTorment = name ~= nil end
+    end
     Paint("torment", state.channelTorment and "CYAN" or "BLACK")
 
     -- 8 mana
+    -- [2026-12-21 修复] UnitPower 本服返回机密数值，直接除法触发受限运算
+    -- （General.log 12/21 20:04 实证 605 次/分钟）。改为 pcall 隔离：
+    -- 机密/缺失 → m=1 → BLACK 档（安全降级，不绕过保护）。
     local mp = UnitPowerMax("player", 0)
-    local m = mp > 0 and (UnitPower("player", 0) / mp) or 1
+    local m = 1
+    local okM, mv = pcall(function()
+        local v = UnitPower("player", 0)
+        if IsSecret(v) or IsSecret(mp) or type(v) ~= "number" or type(mp) ~= "number" or mp <= 0 then return nil end
+        return v / mp
+    end)
+    if okM and type(mv) == "number" then m = mv end
     if m < 0.30 then
         Paint("mana", "BLUE")
     elseif m < 0.50 then
@@ -341,8 +370,15 @@ local function UpdateBlocks()
     end
 
     -- 9 hp
+    -- [2026-12-21 修复] 与 mana 同款机密算术（UnitHealth 除法），同款 pcall 隔离。
     local hp = UnitHealthMax("player")
-    local h = hp > 0 and (UnitHealth("player") / hp) or 1
+    local h = 1
+    local okH, hv = pcall(function()
+        local v = UnitHealth("player")
+        if IsSecret(v) or IsSecret(hp) or type(v) ~= "number" or type(hp) ~= "number" or hp <= 0 then return nil end
+        return v / hp
+    end)
+    if okH and type(hv) == "number" then h = hv end
     if h < 0.35 then
         Paint("hp", "RED")
     elseif h < 0.45 then
@@ -361,12 +397,16 @@ local function UpdateBlocks()
             petBad = true
         else
             local php = UnitHealthMax("pet")
-            if php > 0 and (UnitHealth("pet") / php) < 0.30 then
+            local readable, low = pcall(function() return php > 0 and (UnitHealth("pet") / php) < 0.30 end)
+            if readable and low then
                 petBad = true
             end
         end
     end
     Paint("pet", petBad and "RED" or "BLACK")
+    local editing = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+    local menu = GameMenuFrame and GameMenuFrame:IsShown()
+    Paint("target", (key and GetTime() >= (state.pauseUntil or 0) and not editing and not menu) and "GREEN" or "BLACK")
 end
 
 -- --------------------------------------------------------------- events ----
@@ -377,6 +417,8 @@ FAWS:RegisterEvent("PLAYER_REGEN_ENABLED")
 FAWS:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 FAWS:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
 FAWS:RegisterUnitEvent("UNIT_SPELLCAST_START", "player")
+FAWS:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
+FAWS:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
 FAWS:RegisterUnitEvent("UNIT_SPELLCAST_STOP", "player")
 FAWS:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", "player")
 FAWS:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", "player")
@@ -384,12 +426,12 @@ FAWS:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 FAWS:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
 
 local function NameMatchesUnit(name, unit)
-    if not name or IsSecret(name) or not UnitExists(unit) then return false end
+    if IsSecret(name) or not name or not UnitExists(unit) then return false end
     local shortName = UnitName(unit)
-    if shortName and not IsSecret(shortName) and name == shortName then return true end
+    if not IsSecret(shortName) and shortName and name == shortName then return true end
     if GetUnitName then
         local full = GetUnitName(unit, true)
-        if full and not IsSecret(full) and name == full then return true end
+        if not IsSecret(full) and full and name == full then return true end
     end
     return false
 end
@@ -419,6 +461,9 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
     end
 
     if event == "PLAYER_TARGET_CHANGED" then
+        state.pauseUntil = GetTime() + 0.40
+        Paint("target", "BLACK")
+        state.targets["__FAWS_T__"] = nil
         ResyncAuras("target", GetUnitKey("target", "__FAWS_T__"))
 
     elseif event == "PLAYER_REGEN_ENABLED" then
@@ -435,6 +480,7 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
         if UnitExists(unit) and UnitCanAttack("player", unit)
             and not UnitIsDeadOrGhost(unit) then
             state.hostilePlates = state.hostilePlates + 1
+            state.hostileUnits[unit] = true
         end
         if C_NamePlate and C_NamePlate.GetNamePlateForUnit then
             local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
@@ -451,13 +497,16 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
             -- drop stale plate-keyed book after a short grace handled by TTL
             state.targets[plate] = nil
         end
-        if state.hostilePlates > 0 then
-            state.hostilePlates = state.hostilePlates - 1
+        if state.hostileUnits[unit] then
+            state.hostileUnits[unit] = nil
+            if state.hostilePlates > 0 then
+                state.hostilePlates = state.hostilePlates - 1
+            end
         end
 
     elseif event == "UNIT_SPELLCAST_SENT" then
         local unit, sentTarget = ...
-        if unit == "player" and sentTarget and not IsSecret(sentTarget) then
+        if unit == "player" and not IsSecret(sentTarget) and sentTarget then
             if NameMatchesUnit(sentTarget, "target") then
                 state.pendingKey = GetUnitKey("target", "__FAWS_T__")
             else
@@ -465,10 +514,17 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
             end
         end
 
+    elseif event == "UNIT_SPELLCAST_CHANNEL_START" then
+        local unit, _, spellID = ...
+        if unit == "player" then
+            state.channelTorment = true
+        end
+    elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" then
+        state.channelTorment = false
     elseif event == "UNIT_SPELLCAST_START" then
         local unit, castGUID, spellID = ...
         if unit == "player" then
-            if spellID == SPELLS.TORMENT.ranks[1316697] then
+            if not IsSecret(spellID) and spellID == 1316697 then
                 state.channelTorment = true
             end
             if not state.pendingKey then
@@ -490,9 +546,6 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
         if unit ~= "player" then return end
         local key = state.pendingKey or GetUnitKey("target", "__FAWS_T__")
         state.pendingKey = nil
-        if spellID == SPELLS.TORMENT.ranks[1316697] then
-            state.channelTorment = true
-        end
         BookCast(spellID, key)
     end
 end)
