@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+# air_ssh.py — paramiko 直连艾尔 (绕开 msys ssh 共享段崩溃)
+# 用法: python air_ssh.py '远程命令'  ; 退出码=远端退出码
+import sys
+sys.path.insert(0, r'D:\tdsh\pymods')
+import paramiko
+
+HOST = '192.168.1.12'
+PORT = 22
+USER = 'zhaozicheng'
+KEY = r'C:\Users\Administrator\.ssh\id_ed25519'
+PW = "kl;'"
+
+
+def connect():
+    cli = paramiko.SSHClient()
+    cli.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    kw = dict(username=USER, timeout=45, banner_timeout=45, auth_timeout=45,
+              look_for_keys=False, allow_agent=False)
+    try:
+        cli.connect(HOST, port=PORT, key_filename=KEY, **kw)
+    except Exception as e:
+        print(f'[key auth failed: {e}; try password]', file=sys.stderr)
+        cli.connect(HOST, port=PORT, password=PW, **kw)
+    return cli
+
+
+def run(cmd, timeout=180):
+    cli = connect()
+    try:
+        _, o, e = cli.exec_command(cmd, timeout=timeout)
+        out = o.read().decode('utf-8', 'replace')
+        err = e.read().decode('utf-8', 'replace')
+        rc = o.channel.recv_exit_status()
+        return rc, out, err
+    finally:
+        cli.close()
+
+
+if __name__ == '__main__':
+    cmd = sys.argv[1] if len(sys.argv) > 1 else 'uptime'
+    if len(sys.argv) > 2:
+        hp = sys.argv[2]
+        if ':' in hp:
+            HOST, pt = hp.rsplit(':', 1)
+            PORT = int(pt)
+        else:
+            HOST = hp
+    rc, out, err = run(cmd)
+    sys.stdout.write(out)
+    if err.strip():
+        sys.stderr.write('[stderr] ' + err)
+    sys.exit(rc)
