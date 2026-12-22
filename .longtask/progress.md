@@ -5261,3 +5261,11 @@
 - 现状：Battle.net-Setup pid 1679（Mac 侧伙伴拉的）在跑；caffeinate pid 1996 持久挂；
   GitHub #12 两条评论已发（战报+分工交接），请 Mac 侧有屏伙伴点向导。
 - 待办：伙伴点完向导 → 验收 /Applications/Battle.net.app → 装完关回自动登录。
+
+
+## 2026-12-23 06:1x-07:2x 战网Mac线(Windows侧Qwen会话): 密码实证+VNC输入修复+面板黑屏死路确认
+- 密码 sudo 实证 OK；VNC 客户端两处协议修复(KeyEvent 6字节→8字节U32 keysym, PointerEvent 10→6字节)+暖机配方(每连接前~10键事件被吞, 每键后发1x1 FBU冲刷)→锁屏密码圆点可落地。
+- 但锁屏态输入落地率不稳定, 与Mac侧实锤的 screensharingd "agent not found on console" 服务端死路吻合。
+- 显示面板 compositor 全黑独立确认: raw编码抓帧(排除zlib流状态误判)仍纯黑, 功耗日志称display on, 但 caffeinate -u(root)/VNC点击/displaysleepnow循环/WindowServer重启/NVRAM -c/4次重启 全灭。gui/501 type=login 与 Dock存活证据并存。
+- kcpassword 路线(Mac侧伙伴 42570e9)已把解锁需求消掉; 剩余卡点=面板需物理点亮, Battle.net-Setup(pid 417, 101%CPU空转)等5屏向导点击。
+- 工具入册: WinRT OCR(_ocr_screen.ps1), RFB修复+raw(vnc_quick.py)。共研分工见 GitHub #12。
