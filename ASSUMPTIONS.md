@@ -17,3 +17,6 @@
     3.8G态 62K+2,331+2 候选),12 个存活者经 tail_autovet 全部 reject(无合法 tar 头)。
     无明文条件下尾部重建不可行,结论终局。管线:明文入 D:\tdsh\plaintext_wav →
     stitch8 → sha256 验收。战网:等 Mac 一次点击。
+11. probe2 密集区深扫收官(16:36 超时退出): 59 存活者集中 224M/252M/267M 三区,
+    tail_autovet 全部 reject 中(0 HIT)。战役终局: 两线均等 owner 输入。
+    值守进程: shortwork_watch(sw_status.txt) + tail_autovet(autovet.log)。
