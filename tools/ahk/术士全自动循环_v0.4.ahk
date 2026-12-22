@@ -69,6 +69,10 @@ if (_fawsGuardOv = "OFF")
     SEND_GUARD := ""
 else if (_fawsGuardOv != "")
     SEND_GUARD := _fawsGuardOv
+; FAWS_LOG_MODE=1 → 决策日志开启（验收对账用）
+EnvGet, _fawsLogOv, FAWS_LOG_MODE
+if (_fawsLogOv != "")
+    LOG_MODE := _fawsLogOv + 0
 
 ;----------- 以下引擎代码，非必要别动 ---------------------------
 Label=%1%

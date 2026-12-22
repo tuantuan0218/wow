@@ -118,6 +118,8 @@ if(-not ($ready -and $paint0)){ $res.overall='FAIL' }
 $ec = Start-Process -FilePath $ahk -ArgumentList "`"$fix\key_echo.ahk`"" -PassThru
 Start-Sleep -Milliseconds 900
 $env:FAWS_SEND_GUARD='OFF'   # 夹具前台是 KEY_ECHO 窗口，非 Wow：守卫必须临时关闭（引擎 env 覆盖通道）
+$env:FAWS_LOG_MODE='1'       # 决策日志开：decisions_v4.log 与 keys.log 双向对账
+Set-Location $run            # 引擎 LOG_FILE 相对 CWD，落进 run 目录
 $mn = Start-Process -FilePath $ahk -ArgumentList "`"$main_ahk`"" -PassThru
 Start-Sleep -Milliseconds 1200
 $spawnOk = $true
