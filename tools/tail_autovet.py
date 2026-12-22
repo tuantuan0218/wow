@@ -29,7 +29,8 @@ while True:
                 o=d2.decompress(buf); fed+=len(buf)
                 if not o: continue
                 total+=len(o); tail=(tail+o)[-1<<22:]
-                for i in range((-len(tail))%512,len(tail)-512,512):
+                abso=4888538400+total-len(tail)
+                for i in range((-abso)%512,len(tail)-512,512):
                     h=tail[i:i+512]
                     if h[257:262] in (b'ustar',b'ustar '):
                         try: chk=int(h[148:156].split(b'\0')[0].strip() or b'0',8)
