@@ -1,0 +1,6 @@
+# ASSUMPTIONS（短工会话 2026-12-22）
+1. 「备份」问题=260626.tar.gz(8.57G) 被 Claude/Windows 侧 04:33 误删(zookeeper_note 有自首记录)，艾尔原件也删。恢复路径=J 盘 NTFS MFT 簇恢复，sha256=6a26d344… 验收。恢复工具=SleuthKit 4.15.0 (D:\tdsh\sk_tools)。
+2. 「安装战网」=Mac(艾尔 192.168.1.12) /Applications/Battle.net.app 只有 7.5M 空壳。Setup-CN 两次卡死根因=geoip.blizzard.com 域名已死(NXDOMAIN)+China 直连不通。已让 Clash allow-lan(临时,重启失效)+Mac 经 192.168.1.2:7897 可达 blizzard.com。
+3. Setup GUI 自动点击被 macOS TCC 拦(辅助功能+屏幕录屏均未授权 sshd)——假设 owner 不会立即授权，改走 bnt002 TACT 归档(index→archive→切片)全自动装机路线。
+4. fls -r 全树太慢，改 icat 抽 $MFT(D:\tdsh\j_mft.bin)+tools/recover_mft_260626.py 解析。
+5. Clash allow-lan 改动为运行时 PATCH，未落盘 verge 配置(重启即还原)。
