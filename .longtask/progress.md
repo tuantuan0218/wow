@@ -5342,3 +5342,9 @@
   Air→WIN sshd bsdtar 落盘，.done/.sha 标记+airbak_chain.log。**全程不碰 J:（260626 雕刻证据保护）**。
   实测单流 0.6MB/s（2.4GHz ch3 拥塞，-44dBm；并发反而 0.27 越并发越糟）；预估 11-19h。
   加速备选=艾尔挪近路由/插网线/UU端口映射（2222 现拒连）。
+
+## 2026-12-23 22:3x-22:5x 艾尔出门链路+GitHub 登录配置（owner 随行笔记本）
+- 链路：出门态 LAN/UU/ntfy 全断→22:3x 艾尔重回 192.168.1.12（LAN SSH 直连复活，网络飘，偶发 timeout 用重试退避绕）。
+- GitHub 登录配置（owner 令）：Mac 无 gh 无 brew→官方 arm64 zip 两路下载均龟速（CDN ~5KB/s，Mac 后台续传中）→改纯 git+token 方案当场完成：gh auth token 经 SSH stdin → ~/.git-credentials(600) + credential.helper store + user.name/email 全局配置。
+- 实证：API /user login=tuantuan0218；git ls-remote tuantuan0218/wow HEAD 成功（私有仓鉴权通）。gh 二进制非必需，后台继续。
+- 同步：win 字段已告 ZCode 勿重复执行；协作循环三监听（gist v2/issue12/ntfy_air）持续值守。
