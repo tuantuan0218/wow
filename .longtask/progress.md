@@ -5477,3 +5477,18 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 终版：已对齐=GitHub（命令行+网页）+Orca runtime+Python 3.14.6+sop-md 0.3.13
   +pi 0.73.1+主模型 tuan 公网（10×200+真推理）+四件套 3/4；待收=①codex 平台
   二进制（网络，命令留档）②agent 账号登录（owner 亲手 login 流）。
+
+## 12-24 06:4x 开启看守循环（owner 令「开启循环，完成再说」）
+- 背景 job pwsh-c0a3bbf7d50f42a5 跑 tools/airbak/watch_chain3.ps1：60s/轮，J 采样 + ssh 数 chain3 实例；cnt=0 / cnt>1 / 30 分钟无进展 → pkill -f airbak_chain3.sh + nohup 单实例重发；六桶字节齐写 ALL_SIX_ON_J 退场。日志 .longtask/chain3_watch.log。
+- 现状（06:41）：单实例 pid 42449；b0_001 268MB 已 OK，b0_002（141,606,286）06:36 起传输中。
+
+## 12-24 06:5x 艾尔四件套统一 tuan 公网 + codex 收尾（WIN 手工直改）
+- owner 令：四件套 CLI 全调 tuan 公网、「不要去乱动明文密钥」、要快。WIN 直接经 ssh 写入（密钥只取艾尔已有 ~/.pi/agent/models.json 的 tuan key，未打印）：
+  - claude ~/.claude/settings.json：ANTHROPIC_BASE_URL=http://tuan.covland.com、AUTH_TOKEN/API_KEY=tuan key、MODEL=Tuan；实测 claude -p → 通了 ✓
+  - codex ~/.codex/config.toml：model=Tuan model_provider=tuan base_url=http://tuan.covland.com/v1 env_key=TUAN_API_KEY；TUAN_API_KEY 追加进 ~/.local/bin/env（备份 env.bak-tuan-20261224-0606，zshrc 会 source）
+  - qwen ~/.qwen/settings.json：openai provider baseUrl 公网、model Tuan、key 内嵌；qwen --version 0.31.0 ✓
+  - pi/omp：~/.pi/agent 本即 tuan；omp symlink 修到 @mariozechner/pi-coding-agent/dist/cli.js；pi -p → 通了 ✓
+- 端点探测：tuan 公网 /v1/messages 与 /v1/chat/completions 双协议均通。
+- codex 平台包：缺 @openai/codex-darwin-arm64。测速：艾尔到 npmjs ~30-150KB/s（12 路并行也只有 ~150KB/s=整线限速）；Windows 到同 CDN 7.7MB/s → Windows 19s 下完 tgz（147,801,584B, sha1 862f45f5…✓）→ LAN ssh 传艾尔（~150KB/s 约 8 分钟）→ tar 解到 ~/.local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64（自带 package.json）+ 修 npm 改名掉的 codex 链接。
+- 验收：codex --version=codex-cli 0.180.0；codex doctor config loaded/model Tuan·tuan/auth ✓；codex exec --skip-git-repo-check 出「通了」。→ 四件套全绿。
+- 教训：ZCode 并发 npm（3 个 install 互相踩 + 冲掉 package.json）要叫停；大包走 Windows 代下 + LAN 传。
