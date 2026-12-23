@@ -5431,3 +5431,13 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   config.yml.bak-20261224。
 - 验收：公网 /v1/models 连测 10/10=200（等边缘切换 ~60s 后）；带真 key
   /v1/chat/completions 200 实推理。公网端点=http://tuan.covland.com/v1。
+
+## 12-24 05:4x 艾尔 Orca agent 主模型=tuan（公网）落配置
+- 艾尔 ~/.pi/agent/models.json 写 providers.tuan（baseUrl=http://tuan.covland.com/v1，
+  api=openai-completions，models=[Tuan]，key 经 ssh stdin+临时文件传递，用后即删）；
+  settings.json defaultProvider=tuan/defaultModel=Tuan（原 settings 备份
+  settings.json.bak-20261224）。
+- 回读：baseUrl/keyLen=67/models=[Tuan]/default=tuan,Tuan ✓；艾尔→公网
+  /v1/chat/completions 200（model=glm-5.3，finish=length 属 max_tokens 截断正常）。
+- ZCode 已接令：正在 Test tuan endpoint chat from Mac + 补桌面报告
+  MAC-欧卡对齐-20261224.md + 设 Orca GUI 内模型；四件套 npm 后台继续（0/3）。
