@@ -5358,3 +5358,5 @@
 - GitHub 登录配置（owner 令）：Mac 无 gh 无 brew→官方 arm64 zip 两路下载均龟速（CDN ~5KB/s，Mac 后台续传中）→改纯 git+token 方案当场完成：gh auth token 经 SSH stdin → ~/.git-credentials(600) + credential.helper store + user.name/email 全局配置。
 - 实证：API /user login=tuantuan0218；git ls-remote tuantuan0218/wow HEAD 成功（私有仓鉴权通）。gh 二进制非必需，后台继续。
 - 同步：win 字段已告 ZCode 勿重复执行；协作循环三监听（gist v2/issue12/ntfy_air）持续值守。
+
+- 【owner 令 23:3x】蜂群开工：艾尔 gh 登录由 WIN 侧代劳（token 铺设，owner 零输入）。air_recovery_watch.ps1 后台守望（ping+WOL 5min 轮 → 回网自动 gh login+git config+链重发+gist 回帖，状态=.longtask/air_recovery_status.txt）；双哨兵 subagent air-gh-watch / air-backup-watch 盯结果与 J: 收包。艾尔仍离线（23:26 起 ping 全丢，WOL 已发）。
