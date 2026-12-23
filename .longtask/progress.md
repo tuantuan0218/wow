@@ -5342,6 +5342,16 @@
   Air→WIN sshd bsdtar 落盘，.done/.sha 标记+airbak_chain.log。**全程不碰 J:（260626 雕刻证据保护）**。
   实测单流 0.6MB/s（2.4GHz ch3 拥塞，-44dBm；并发反而 0.27 越并发越糟）；预估 11-19h。
   加速备选=艾尔挪近路由/插网线/UU端口映射（2222 现拒连）。
+- 【owner 定案 23:0x】① D:/I: 禁写（D 快满、I=数据库盘）——我看 20G/37G 余量就塞，判断错误；
+  已全清（D 腾 6.7G，I 目录已删）；② 260626 口谕「不要了」→ 放弃重建，J: 解锁
+  （MANIFEST 已改放弃，SD 卡追讨作废）。
+- 【chain2 23:0x】全落 J:/AirBackup/b20261223（ASCII 路径防 cmd 乱码）：b1 复用已压缩件
+  7.1G（9.8G raw=1.38:1，22:53 完成）→ 推送中，实测 0.77MB/s；b5/b0/b2/b3/b4 顺序 czf→push。
+  新坑：低完整性会话 msys ssh 开始连崩（NtCreateDirectoryObject 0xC0000022 ×2）→ 应急换
+  Windows 自带 OpenSSH（免疫）；推流占满链路时验证 ssh 挂 45s+ → 改用 J: 文件采样监控。
+  ETA 明天下午-夜里（压缩后 45-50G ÷ 0.7MB/s ≈ 18-20h）。
+- 【D: 待删清单】260626 取证残骸 ≈8.6G（j_mft.bin 3.3G / j_bitmap 0.12G / salvage_260626
+  5.2G / recover_260626.tar.gz 0.12G）——owner 一声「删」即清（不可逆，故待令）。
 
 ## 2026-12-23 22:3x-22:5x 艾尔出门链路+GitHub 登录配置（owner 随行笔记本）
 - 链路：出门态 LAN/UU/ntfy 全断→22:3x 艾尔重回 192.168.1.12（LAN SSH 直连复活，网络飘，偶发 timeout 用重试退避绕）。
