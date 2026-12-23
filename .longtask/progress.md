@@ -5368,3 +5368,5 @@
 - GitHub 登录态复验（当场）：API login=tuantuan0218 ✓。ls-remote 公网链路下慢速（CDN ~50KB/s），鉴权本身已双实证。
 - 半成品克隆演示清场：/tmp/wowtest 删除（克隆中断≠鉴权失败，误证风险清零）。
 - 蜂群：task 实例接管「Mac 端写权限实测+ZCode 对接」；值守=三监听后台服务常驻。
+
+- 【艾尔 gh 登录完成 00:2x】owner 令对卡+实装：实测艾尔 gh/brew 双缺（他会话「自装中」未落地，gh.zip 下载件损坏）→ WIN 官方源重下（zipfile 校验 OK 245 条目）→ scp 直装 /usr/local/bin/gh（2.108.0）→ token stdin 登录 LOGIN_OK tuantuan0218 → gh auth setup-git + git 身份。坑：ssh -n 会掐死 stdin 管道（token 喂不进），登录类命令禁用 -n；首跑脚本结尾 rm token 导致二轮无料，脚本顺序应先登录后清理。信箱 win 字段已更新对卡。备份链保持 owner 令暂停。
