@@ -5370,3 +5370,5 @@
 - 蜂群：task 实例接管「Mac 端写权限实测+ZCode 对接」；值守=三监听后台服务常驻。
 
 - 【艾尔 gh 登录完成 00:2x】owner 令对卡+实装：实测艾尔 gh/brew 双缺（他会话「自装中」未落地，gh.zip 下载件损坏）→ WIN 官方源重下（zipfile 校验 OK 245 条目）→ scp 直装 /usr/local/bin/gh（2.108.0）→ token stdin 登录 LOGIN_OK tuantuan0218 → gh auth setup-git + git 身份。坑：ssh -n 会掐死 stdin 管道（token 喂不进），登录类命令禁用 -n；首跑脚本结尾 rm token 导致二轮无料，脚本顺序应先登录后清理。信箱 win 字段已更新对卡。备份链保持 owner 令暂停。
+
+- 【owner 令 00:4x】备份复工：chain2 重发（pid 25614/caffeinate 25616），串行 b1→b5→b0→b2→b3→b4，损坏 b1 已隔离改名（新包落 J 后旧名不冲突）；跑完全量后回验 = verify_buckets.py 六桶三重验收 + 老六项哈希复扫。纪律：一次一包、不并发、D:/I: 禁写、每包落盘即验。
