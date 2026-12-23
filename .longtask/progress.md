@@ -5305,3 +5305,8 @@
 - 验收全绿：Battle.net(13500)+Agent(13512) 稳定常驻；无新崩溃；国服登录配置在位（LastLoginRegion=CN, cn.actual.battlenet.com.cn, zh-CN）；Downloads 无战网残留。
 - owner 现场确认：弹授权已停；「又跳验证」=正常登录安全验证，owner 自行过。
 - 坑留档：pkill -f 尾锚 `$` 匹配不到带参数尾的进程（--detected-region=US），全杀用 pgrep+kill 循环；SSH 无屏幕权限 screencapture 失败，验屏靠 owner 口头确认；uu_air_cmd.sh CRLF bug 待修（本次用 LAN 直连绕过）。
+
+## 2026-12-23 19:4x 收口三件套补齐
+- #12 回帖战报（issuecomment-7989811235）：-60031 根因、用户态 Agent 修复、owner 口谕私服 Mac 线关闭、bnet_recover 循环复查已死。
+- 复查补丁：keepalive 循环确死；Agent 曾自退一次（无 Crash 实锤），用户态 nohup 重拉 13653 稳 45s+；Battle.net(13500) 持续常驻。
+- 第二大脑交接卡：02-Projects/wow-艾尔Mac战网部署-20261223.md（第二大脑仓 97b6355e，独立 commit）。
