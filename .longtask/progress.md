@@ -5445,3 +5445,17 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-24 06:0x 补验
 - tuan.covland.com http/https 双 scheme 艾尔本地 chat 实测均 200+真 choices
   （max_tokens=40），无 301 跳转坑；models.json 保持 http://tuan.covland.com/v1。
+
+## 12-24 06:2x 备份链巡检+复位（owner 问进度）
+- 实况：六桶总 43,407,125,854 B（b0 0.41G / b5 1.88G / b1 7.10G / b2 11.27G / b3 8.28G / b4 14.46G）；已验收=0 桶。
+- 根因：chain3 多实例并发（02:01/03:16/03:26/04:21/04:42 多次重启，两个实例同跑一桶）→ 互删/覆盖块 → hash 不匹配 + certutil 文件锁。b5 06:13:28 VERIFIED_OK 后 06:13:38 被另一实例用 1 块残件覆盖（J:\b5=268MB），已删 b5.done 复位。b0 卡在块 1 hash 不符 3 试 GIVEUP；b1 起跑即被搅停。
+- 处置：杀 Mac 2 个 chain3 实例+2 个 tar 子；清 Windows 侧挂起 ssh；06:27:59 重发单个 chain3（pid 42449，b0 块 1 写入中）。收线 watcher 05:06 起已死，不重启（其踢线重启=并发根因）。
+- 待办：六桶跑完 → verify_buckets.py + 老六项哈希复扫 → 才可喊 owner 清艾尔。
+
+## 12-24 06:5x 四件套终态 3/4（止损）
+- claude 2.1.357 / qwen 0.31.0 / omp 0.73.1（=WIN pi 同版）全绿，PATH 已补
+  ~/.local/bin（zshrc 追加一行）。
+- codex ❌：主包 0.180.0 在，缺平台二进制 @openai/codex-darwin-arm64；3 次安装
+  全超时（艾尔→npm registry 慢，与 gh/CDN 同源）。已通知 ZCode 停止重试。
+  解法留档：网络好时 `cd ~/.local/lib/node_modules/@openai/codex && npm install
+  --no-save @openai/codex-darwin-arm64@npm:@openai/codex@0.180.0-darwin-arm64`。
