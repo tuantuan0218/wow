@@ -5270,3 +5270,10 @@
 - kcpassword 路线(Mac侧伙伴 42570e9)已把解锁需求消掉; 剩余卡点=面板需物理点亮, Battle.net-Setup(pid 417, 101%CPU空转)等5屏向导点击。
 - 工具入册: WinRT OCR(_ocr_screen.ps1), RFB修复+raw(vnc_quick.py)。共研分工见 GitHub #12。
 - Ralph-bnet 拍1 07:56 面板黑(caffeinate -u无效); Setup pid417 单实例100%CPU空转36min无窗; /Applications/Battle.net.app=7.5M残壳; caffeinate -dims 已重挂; exit=0
+
+
+## 2026-12-23 15:2x-16:1x Ralph拍3+ 战网Mac线：HTTP重放链路破解+安装触发成功
+- 伙伴(#12)的免屏安装思路(抓包重放Agent本地API)在Windows侧复现成功：认证=pid头(活着的Blizzard进程)+Authorization(GET /agent响应的authorization字段)，端口=Agent.dat动态值(每次启动随机)。
+- 完整链条跑通：GET /agent→POST /register→POST /install(bootstrap)→POST /install/battle.net(拿form)→form置finalized:true回传→200，Agent开始下载安装(/var/root/.../Versions/.battle.net已11M在涨)。
+- 关键坑：Agent.dat端口动态；Agent 10秒无客户端自杀；/tmp脚本随重启丢失；新Setup(bna)可无显示存活但卡UI不连Agent；旧Setup(Downloads/bns)EXC_BAD_INSTRUCTION必崩。
+- 复现脚本入册：tools/bnet/ff16.py(全链条)+run_all.sh(拉起组合)。#12已发战报(评论7984975559)，Ralph循环继续盯进度至/Applications/Battle.net.app>500MB验收。
