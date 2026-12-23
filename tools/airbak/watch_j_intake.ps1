@@ -30,6 +30,21 @@ while ((Get-Date) -lt $deadline) {
       exit 0
     }
   } else { $stableCount = 0 }
+  # ---- 自动踢线：在途块 10 分钟零增长 → 踢僵尸推送（链的 retry 自动接管） ----
+  $chunk = Get-ChildItem "$dest\chunks" -Recurse -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if ($chunk) {
+    if ($prevChunk -and $prevChunk.Name -eq $chunk.Name -and $prevChunk.Size -eq $chunk.Length) {
+      $stall++
+      W "在途块 $($chunk.Name) 零增长第 $stall 次"
+      if ($stall -ge 2 -and $chunk.Length -lt 268435456) {
+        W "踢线：僵尸推送 10 分钟零增长"
+        & 'C:\Windows\System32\OpenSSH\ssh.exe' -n -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 zhaozicheng@192.168.1.12 'pkill -f "^ssh .*administrator@192"; echo KICKED' 2>&1 | Out-Null
+        W "踢线命令已发"
+        $stall = 0
+      }
+    } else { $stall = 0 }
+    $prevChunk = @{ Name = $chunk.Name; Size = $chunk.Length }
+  }
   Start-Sleep 300
 }
 W "DEADLINE 20h 未收齐，watcher 退出（链可能仍在跑，人工接管）"

@@ -5400,3 +5400,5 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
      `document.execCommand('insertText',...)` 无效（状态树无视）；
      必须 CDP `Input.insertText`（先 focus()）→ 再 dispatch keydown Enter
 5) 提交后 ZCode 立即 "工作中" 并自行去 #12 认领任务。
+
+- 【sshd 拒连破案 03:1x】根因=本机 42 个孤儿 ssh.exe（job_kill 杀 pwsh 外壳不杀 ssh 子进程，每个挂起会话留一个）吊着 42 条到艾尔:22 的 ESTABLISHED 连接 → 艾尔 sshd 会话槽耗尽 → 协议层拒新连。处置：全杀（剩 0）→ ssh 立即恢复（SSH_BACK_OK）→ chain3 重发（pid 29609）。防复发：每轮巡检顺带清孤儿 ssh.exe（10 分钟龄以上）；长命令一律带 ServerAlive 探活。
