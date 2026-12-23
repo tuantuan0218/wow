@@ -5277,3 +5277,11 @@
 - 完整链条跑通：GET /agent→POST /register→POST /install(bootstrap)→POST /install/battle.net(拿form)→form置finalized:true回传→200，Agent开始下载安装(/var/root/.../Versions/.battle.net已11M在涨)。
 - 关键坑：Agent.dat端口动态；Agent 10秒无客户端自杀；/tmp脚本随重启丢失；新Setup(bna)可无显示存活但卡UI不连Agent；旧Setup(Downloads/bns)EXC_BAD_INSTRUCTION必崩。
 - 复现脚本入册：tools/bnet/ff16.py(全链条)+run_all.sh(拉起组合)。#12已发战报(评论7984975559)，Ralph循环继续盯进度至/Applications/Battle.net.app>500MB验收。
+
+
+## 2026-12-23 16:3x Ralph拍3续 战网Mac线：部署功能完成
+- 安装落地：Agent(root) TACT下载450M → /var/root/.../Versions/Battle.net.18141(含battle.net-core.framework)。
+- 死循环根因+修复：Agent以root跑→装进root库；App以zhaozicheng跑→只看用户库→循环找framework。cp -R Versions→用户库+chown后 App 立即 "Found dynamic library folder: 18141"。
+- 实锤运行：Battle.net主进程×6 + CEF Helper×4 稳定(30s无崩溃)，CEF加载用户库framework(zh-CN)，App配置LOAD COMPLETE，Agent判定installed=True/playable=True/version=18141。
+- 架构澄清：/Applications/Battle.net.app=薄启动器8.9M(正常)，真身450M在用户库Versions/——Mac版Battle.net正常形态。
+- 未决：登录窗视觉确认需解锁(锁屏VNC输入死路,密码对但登录窗不认)或伙伴/UU远程瞄一眼；自动登录暂留(wow阶段用)。#12已发完成战报(评论7985886737)。
