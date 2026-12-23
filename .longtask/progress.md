@@ -5374,3 +5374,5 @@
 - 【owner 令 00:4x】备份复工：chain2 重发（pid 25614/caffeinate 25616），串行 b1→b5→b0→b2→b3→b4，损坏 b1 已隔离改名（新包落 J 后旧名不冲突）；跑完全量后回验 = verify_buckets.py 六桶三重验收 + 老六项哈希复扫。纪律：一次一包、不并发、D:/I: 禁写、每包落盘即验。
 
 - 【收线自动化 00:5x】watch_j_intake.ps1 本地守望器上线（每 5 分钟只读采样 J:，六包全落稳自动跑 verify_buckets.py 总回验，20h 上限）；verify_legacy_six.py 固化老六项哈希复扫。轮巡改读守望日志不再逐分钟探针。
+
+- 【链路爬行破案 01:1x】低谷根因=艾尔 WiFi 掉线重连循环（01:07 networksetup 报 not associated，01:11 自动重联回 CMCC，-44dBm 恢复）→ 重关联重置了卡死的速率协商，吞吐回 1.0MB/s。5GHz 切换实验因钥匙串无 WiFi 密码（security -D AirPort 查询失败）未执行——后续若再爬行：踢线 pkill push ssh + 等 macOS 自动重连即可（已实证有效）。b1 推送恢复 1.0MB/s（699MB/7.1G）。
