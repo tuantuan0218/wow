@@ -147,3 +147,5 @@ tools/vnc_auth_probe.py
 .longtask/agent_installed.json
 .longtask/dsh_acp.err.txt
 .longtask/dsh_acp.out.txt
+
+.longtask/gh_*.zip
