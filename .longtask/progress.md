@@ -5376,3 +5376,9 @@
 - 【收线自动化 00:5x】watch_j_intake.ps1 本地守望器上线（每 5 分钟只读采样 J:，六包全落稳自动跑 verify_buckets.py 总回验，20h 上限）；verify_legacy_six.py 固化老六项哈希复扫。轮巡改读守望日志不再逐分钟探针。
 
 - 【链路爬行破案 01:1x】低谷根因=艾尔 WiFi 掉线重连循环（01:07 networksetup 报 not associated，01:11 自动重联回 CMCC，-44dBm 恢复）→ 重关联重置了卡死的速率协商，吞吐回 1.0MB/s。5GHz 切换实验因钥匙串无 WiFi 密码（security -D AirPort 查询失败）未执行——后续若再爬行：踢线 pkill push ssh + 等 macOS 自动重连即可（已实证有效）。b1 推送恢复 1.0MB/s（699MB/7.1G）。
+
+## 2026-12-24 01:4x 艾尔 GitHub 网页登录闭环（LOGIN_OK）
+- 2FA 破局：owner 指出桌面备份文件（GitHub双重验证-恢复码.txt，含 TOTP 密钥+恢复码）→ 选 TOTP 方案不耗恢复码。
+- 实现：表单字段 app_otp（POST /sessions/two-factor）；Windows 端 python 算 TOTP（HMAC-SHA1）→ Mac 端 POST。
+- 验收：/tmp/gh_cookies.txt 7 条 cookie，GET github.com/tuantuan0218 → user-login meta = tuantuan0218 ✓（cookie 已落盘）。
+- 闭环：命令行 git ✓ + 网页 session ✓。凭据/密钥不入库（临时脚本已删）。
