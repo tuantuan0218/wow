@@ -5421,3 +5421,13 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   ④账号用各 CLI login 流，凭据不落聊天。
 - 通道升级：CDP 客户端脚本 /tmp/zcdp.mjs（node22 fetch+WebSocket）直连艾尔本机
   9222，免 ssh -L 隧道（隧道每回合被杀不可靠）。tail/check/send 三模式实证。
+
+## 12-24 05:2x Orca 主模型 tuan 公网端点（owner 令）
+- 根因链：WIN models.json tuan=内网 http://192.168.1.3:8090/v1（网关在 MBP）；
+  MBP cloudflared 同隧道 a39b45f4 被 workbench 看门狗进程(55876)与 tuan ingress
+  互抢 → 404/200 摇摆；.top 域名绑的 token 隧道 faf8ce4f 已 1033。
+- 解法：新建独立隧道 tuan-public（05ea78e4）只挂 tuan.covland.com→8090，
+  route dns --overwrite-dns 接管域名；audit 线(55876)不碰；配置备份
+  config.yml.bak-20261224。
+- 验收：公网 /v1/models 连测 10/10=200（等边缘切换 ~60s 后）；带真 key
+  /v1/chat/completions 200 实推理。公网端点=http://tuan.covland.com/v1。
