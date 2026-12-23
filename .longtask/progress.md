@@ -5388,3 +5388,15 @@
 ## 2026-12-24 02:4x 艾尔 Safari 屏幕登录态达成（owner 要的「看得见」）
 - 路径：Safari AppleScript-JavaScript 通道复活（AllowJavaScriptFromAppleEvents）→ 远程 JS 操作登录页 → 用已落盘 session cookie 经 document.cookie 写入 Safari → 导航 github.com/ → meta user-login=tuantuan0218 ✓。
 - 旁证：S_EXIT=0；cookie logged_in 在位。凭据临时文件已清。艾尔 Safari 停在 github.com 主页已登录。
+
+## 12-24 ZCode GUI 唤醒配方（实证✅）
+ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = CDP 调试口：
+1) ssh 艾尔：`killall ZCode; open -a ZCode --args "--remote-debugging-port=9222"`（会话在 db.sqlite，重启不丢）
+2) `curl http://127.0.0.1:9222/json/list` 拿 webSocketDebuggerUrl（主窗 page id = 含 "ZCode" title 那条）
+3) Windows 侧：`ssh -L 19222:127.0.0.1:9222 zhaozicheng@192.168.1.12 -N` 开隧道
+4) Bun WebSocket 连 ws://127.0.0.1:19222/devtools/page/<id> 发 JSON-RPC：
+   - `Runtime.evaluate` 看 DOM
+   - **Lexical 编辑器（data-lexical-editor=true, data-testid=v4-composer-input）**：
+     `document.execCommand('insertText',...)` 无效（状态树无视）；
+     必须 CDP `Input.insertText`（先 focus()）→ 再 dispatch keydown Enter
+5) 提交后 ZCode 立即 "工作中" 并自行去 #12 认领任务。
