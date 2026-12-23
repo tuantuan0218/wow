@@ -5402,3 +5402,10 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 5) 提交后 ZCode 立即 "工作中" 并自行去 #12 认领任务。
 
 - 【sshd 拒连破案 03:1x】根因=本机 42 个孤儿 ssh.exe（job_kill 杀 pwsh 外壳不杀 ssh 子进程，每个挂起会话留一个）吊着 42 条到艾尔:22 的 ESTABLISHED 连接 → 艾尔 sshd 会话槽耗尽 → 协议层拒新连。处置：全杀（剩 0）→ ssh 立即恢复（SSH_BACK_OK）→ chain3 重发（pid 29609）。防复发：每轮巡检顺带清孤儿 ssh.exe（10 分钟龄以上）；长命令一律带 ServerAlive 探活。
+
+## 12-24 03:5x ZCode 协作（GitHub 核查 + Orca 对齐）
+- Windows 基线已实测：Orca 1.4.316（D:/Orca，配置仓 HEAD 24f7ead，会话正文在
+  D:/pi/agent/sessions）；Python 3.14.7（I:/Python314）；sop-md 0.3.13（I:/Python314/Scripts）；
+  git 用户 tuantuan0218/noreply。仅对齐功能/版本/配置，不复制 exe/凭据（Mac 系惯例路径）。
+- 基线+任务已直发 ZCode（CDP 19222 隧道，insertText 433 字符，Input.dispatchKeyEvent
+  Enter 提交，回显「处理中/活跃中」确认接收）。
