@@ -5290,3 +5290,11 @@
 - Ralph-bnet 拍17 17:04 BN=7/Helper=4/Agent=3 稳定(子进程微增正常),#12无新回复;exit=0
 - Ralph-bnet 拍18 17:14 BN=7/Helper=4/Agent=2 稳定,#12无新回复;exit=0
 - Ralph-bnet 拍19 17:24 BN=7/Helper=4/Agent=2 稳定;#12伙伴新留言(计划黄金窗拍登录窗帧征异议),已回复无异议+黄金窗时长/锁屏态/解锁死路三点数据(评论7987138045);exit=0
+
+## 2026-12-23 18:4x-19:0x 艾尔（MacBookAir10,1）战网部署：授权弹窗根因定位+修复
+- 意图切换（owner 实锤）：「部署战网」=在艾尔 Mac 上部署，非本地 Windows 拉起；本地拉起 Runbook 作废未执行。
+- 艾尔在线实测：LAN ping 192.168.1.12 通（14ms），Git ssh zhaozicheng@192.168.1.12 直连 OK（macOS 26.2 25C56, M1, 8GB，admin 组）。uu_air_cmd.sh 有 CRLF 行尾 bug（set: invalid option），改直连绕过。
+- 现状盘点：/Applications/Battle.net.app 已装且在跑（pid 11390, --detected-region=US, zh-CN）；~/Downloads 有 bnet_setup.zip/bnet_setup_cn.zip/bnet_installer.bin；Bootstrapper 今日 16:17/16:22 两次 EXC_BAD_INSTRUCTION 崩（已清弹窗）。
+- **授权弹窗根因**：Blizzard Agent 未运行 + 提权启动失败（bc log 10:08/10:34 两回 "Elevated launch failed for Agent.9922: -60031"）→ Battle.net 反复要权限。Agent.9922/Agent.app 由 root 于 17:33 重铺（签名 com.blizzard.agent 完好）。
+- **修复**：以普通用户 nohup 手动拉起 /Users/Shared/Battle.net/Agent/Agent.9922/Agent.app/Contents/MacOS/Agent → 成功常驻（11590 --session=998877661100 + 13226），复测 12s+ 稳定，无新崩溃日志。提权环节绕开，弹授权应停。
+- 待 owner 屏幕确认：弹窗是否已停；下一步=艾尔装 wowf 游戏客户端（Mac 端 CrashReporter 有 World of Warcraft Classic 痕迹，说明曾装过）。
