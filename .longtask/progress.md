@@ -5468,3 +5468,12 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   git ssh 若强制需 owner 网页加 key（现 token 无 admin:public_key scope）。
 - MCP/plugins/automations/skills/projects 清单已给（sop-md,mytools 等），Mac 侧
   orca account/MCP 对齐为 ZCode 后续卡（等 owner 逐项拍板账号归属）。
+
+## 12-24 07:2x 终版口径（全会话收口）
+- codex 定案补一枪：npm view 0.180.0-darwin-arm64 元数据秒回=包在 registry 真实
+  存在，纯下载超时非 404；止损维持，网络好时按留档命令补。
+- ZCode 已把桌面报告 8-15 行过期「等键」全部改成已答状态（+12/-13），gist 同步；
+  下会话不会再复读旧问题。
+- 终版：已对齐=GitHub（命令行+网页）+Orca runtime+Python 3.14.6+sop-md 0.3.13
+  +pi 0.73.1+主模型 tuan 公网（10×200+真推理）+四件套 3/4；待收=①codex 平台
+  二进制（网络，命令留档）②agent 账号登录（owner 亲手 login 流）。
