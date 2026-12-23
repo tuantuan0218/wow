@@ -5459,3 +5459,12 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   全超时（艾尔→npm registry 慢，与 gh/CDN 同源）。已通知 ZCode 停止重试。
   解法留档：网络好时 `cd ~/.local/lib/node_modules/@openai/codex && npm install
   --no-save @openai/codex-darwin-arm64@npm:@openai/codex@0.180.0-darwin-arm64`。
+
+## 12-24 07:0x 艾尔对齐收口（终版）
+- 四件套 3/4（claude 2.1.357/qwen 0.31.0/omp=pi 0.73.1 全绿，Orca 终端直接可用；
+  codex 平台二进制卡 registry 停手，补法已留档）。
+- ZCode 已收口：桌面报告 MAC-欧卡对齐-20261224.md ③c 段 + gist mac 字段回写。
+- 剩余 owner 现场项：agent 账号 login（claude/codex 需各自 login 流，凭据 owner 手持）；
+  git ssh 若强制需 owner 网页加 key（现 token 无 admin:public_key scope）。
+- MCP/plugins/automations/skills/projects 清单已给（sop-md,mytools 等），Mac 侧
+  orca account/MCP 对齐为 ZCode 后续卡（等 owner 逐项拍板账号归属）。
