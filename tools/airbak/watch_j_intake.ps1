@@ -10,7 +10,10 @@ $prev = @{}
 $stableCount = 0
 while ((Get-Date) -lt $deadline) {
   $files = Get-ChildItem $dest -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'CORRUPT' -and $_.Name -ne 'VERIFY_REPORT.md' }
-  $line = (Get-ChildItem $dest -File -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name.Substring(0,[Math]::Min(2,$_.Name.Length)))=$([math]::Round($_.Length/1MB,0))MB" }) -join ' '
+  $line = (Get-ChildItem $dest -File -ErrorAction SilentlyContinue | ForEach-Object {
+    if ($_.Name -match 'CORRUPT') { "[隔离坏件]$($_.Name)=$([math]::Round($_.Length/1MB,0))MB" }
+    else { "在途:$($_.Name)=$([math]::Round($_.Length/1MB,0))MB" }
+  }) -join ' '
   $grown = $false
   foreach ($f in $files) {
     if ($prev.ContainsKey($f.Name) -and $prev[$f.Name] -ne $f.Length) { $grown = $true }

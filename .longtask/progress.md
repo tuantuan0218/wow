@@ -5382,3 +5382,5 @@
 - 实现：表单字段 app_otp（POST /sessions/two-factor）；Windows 端 python 算 TOTP（HMAC-SHA1）→ Mac 端 POST。
 - 验收：/tmp/gh_cookies.txt 7 条 cookie，GET github.com/tuantuan0218 → user-login meta = tuantuan0218 ✓（cookie 已落盘）。
 - 闭环：命令行 git ✓ + 网页 session ✓。凭据/密钥不入库（临时脚本已删）。
+
+- 【架构升级 chain3 00:5x-01:2x】整流式传输在劣链路下必产坏件（b1/b5 双双 SHA 终裁损坏：bsdtar -xf 不截断旧文件+链路中断=旧尾残留；且我方速率采样多为 NTFS 刷盘假象）。换分块架构 airbak_chain3.sh：256MB/块 → tar 包块推送 → Windows 侧 certutil 逐块校验 → 坏块单补（3 试）→ 全块 OK 后 copy /b 合并 → 终验对 .sha 基线 → done 标记。断链损失上限=一块。坑：ssh -n 掐 stdin（登录类禁用）；cmd 内建用反斜杠路径、bsdtar 用正斜杠。
