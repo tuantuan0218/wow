@@ -5298,3 +5298,10 @@
 - **授权弹窗根因**：Blizzard Agent 未运行 + 提权启动失败（bc log 10:08/10:34 两回 "Elevated launch failed for Agent.9922: -60031"）→ Battle.net 反复要权限。Agent.9922/Agent.app 由 root 于 17:33 重铺（签名 com.blizzard.agent 完好）。
 - **修复**：以普通用户 nohup 手动拉起 /Users/Shared/Battle.net/Agent/Agent.9922/Agent.app/Contents/MacOS/Agent → 成功常驻（11590 --session=998877661100 + 13226），复测 12s+ 稳定，无新崩溃日志。提权环节绕开，弹授权应停。
 - 待 owner 屏幕确认：弹窗是否已停；下一步=艾尔装 wowf 游戏客户端（Mac 端 CrashReporter 有 World of Warcraft Classic 痕迹，说明曾装过）。
+
+## 2026-12-23 19:1x 艾尔国服 Mac 版战网部署完成（owner 意图收口：不装私服，只装国服战网）
+- owner 定案：艾尔只装国服 Mac 版战网本体；私服客户端不在艾尔装。
+- 处置：①Downloads 战网垃圾清进 ~/.Trash（bnet_installer.bin 0B/bnet_setup*.zip/bns 旧 Setup.app+Errors）；②Blizzard Agent 以普通用户手动拉起绕开提权失败(-60031)授权死循环；③全家 kill 后 open -a 干净重启。
+- 验收全绿：Battle.net(13500)+Agent(13512) 稳定常驻；无新崩溃；国服登录配置在位（LastLoginRegion=CN, cn.actual.battlenet.com.cn, zh-CN）；Downloads 无战网残留。
+- owner 现场确认：弹授权已停；「又跳验证」=正常登录安全验证，owner 自行过。
+- 坑留档：pkill -f 尾锚 `$` 匹配不到带参数尾的进程（--detected-region=US），全杀用 pgrep+kill 循环；SSH 无屏幕权限 screencapture 失败，验屏靠 owner 口头确认；uu_air_cmd.sh CRLF bug 待修（本次用 LAN 直连绕过）。
