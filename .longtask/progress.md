@@ -5360,3 +5360,11 @@
 - 同步：win 字段已告 ZCode 勿重复执行；协作循环三监听（gist v2/issue12/ntfy_air）持续值守。
 
 - 【owner 令 23:3x】蜂群开工：艾尔 gh 登录由 WIN 侧代劳（token 铺设，owner 零输入）。air_recovery_watch.ps1 后台守望（ping+WOL 5min 轮 → 回网自动 gh login+git config+链重发+gist 回帖，状态=.longtask/air_recovery_status.txt）；双哨兵 subagent air-gh-watch / air-backup-watch 盯结果与 J: 收包。艾尔仍离线（23:26 起 ping 全丢，WOL 已发）。
+
+## 2026-12-23 23:2x-23:4x 艾尔 keeper 拉起+公网端点复活（owner 令「蜂群开起来」）
+- keeper 脚本定位：~/tools/mac_tunnel_keeper.sh（先前误判 ~ 根目录）→ nohup 拉起，三进程活（23894/23901/23902），KEEPER_UP。
+- 23:34:04 新公网端点播报成功：ssh=sdasx-111-15-99-249.run.pinggy-free.link:41779（ntfy 回执 6Ja9CXv2sia5，tunnel.log 落账）。
+- 公网端点实弹验证：ssh -p 41779 hostname=192.168.1.12 ✓（出门场景 WIN↔艾尔 双向通）。
+- GitHub 登录态复验（当场）：API login=tuantuan0218 ✓。ls-remote 公网链路下慢速（CDN ~50KB/s），鉴权本身已双实证。
+- 半成品克隆演示清场：/tmp/wowtest 删除（克隆中断≠鉴权失败，误证风险清零）。
+- 蜂群：task 实例接管「Mac 端写权限实测+ZCode 对接」；值守=三监听后台服务常驻。
