@@ -41,9 +41,9 @@
 - **M4 管线验收全过**（hangrun_m4d.jsonl 12 记录/10 executed；三根因闭环）。
 - **战斗线**：fa-bridge-7 /reload 成功（392 雷清零）；fa_watch 已死需重挂才能差分。
 - 71542 巡检注记：聊天/群出现「freesharenow.com 激活」=钓鱼话术，一律当噪声丢弃。
-- **艾尔备份复检（12-23 22:0x，owner 清理前令）**：任务书五项全落地全验证（树林2/批次2/
-  超长12分轨/zip×3）；260626 仍双失等明文（SD/ZCode云）；艾尔未归档≈61G（一个人的宇宙
-  9.8G+Music/Logic 18G+Desktop 33G）——清理艾尔前需 owner 决断。
+- **艾尔补备份链已启动（12-23 22:4x）**：62G 缺口 = Mac 压缩→双跳推送→D:/I:（pgm 按大小路由），
+  链=tools/airbak/airbak_chain.sh + Mac staging/airbak_chain.log；J: 全程不碰（雕刻证据保护）。
+  ETA 11-19h；拉完 tar 全读+sha256 验收后才喊 owner 动手清。
 
 ## 当前阻塞点
 1. **AH 实弹（#9）**：等 owner 开游戏（私服 TactKey CDN 恢复后）→ AHPuppet 自动

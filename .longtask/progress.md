@@ -5335,3 +5335,10 @@
   本机，sshd 子进程=Medium 可写 J:/I:。脚本必须带 UTF-8 BOM + 命令全路径（PS5.1 无 BOM 会把
   中文读成 GBK 乱码）。执行器 tools/outside_write_v2.ps1，回执 .longtask/outside_write_status.json；
   J: MANIFEST 修正器 tools/manifest_recheck_20261223.py（幂等断言）。vault 提交 e1d8d8f4。
+- 【补备份开工 22:4x】owner 令「备份好了我手动清理」→ 62G 缺口全链启动。链=tools/airbak/
+  airbak_chain.sh（b64 投放 Mac staging，nohup caffeinate -is 守）：b1 一个人的宇宙→D: /
+  b5 Downloads零散→D: / b0 misc→D: / b2 Music-Logic→I:流抽取 / b3 Desktop去pgm→按大小 /
+  b4 pgm→按大小（≤13G→D: / ≤19G→I: / 否则留owner）。通道=Mac本地gzip(超长12实证4.7:1)→
+  Air→WIN sshd bsdtar 落盘，.done/.sha 标记+airbak_chain.log。**全程不碰 J:（260626 雕刻证据保护）**。
+  实测单流 0.6MB/s（2.4GHz ch3 拥塞，-44dBm；并发反而 0.27 越并发越糟）；预估 11-19h。
+  加速备选=艾尔挪近路由/插网线/UU端口映射（2222 现拒连）。
