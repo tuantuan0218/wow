@@ -5441,3 +5441,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   /v1/chat/completions 200（model=glm-5.3，finish=length 属 max_tokens 截断正常）。
 - ZCode 已接令：正在 Test tuan endpoint chat from Mac + 补桌面报告
   MAC-欧卡对齐-20261224.md + 设 Orca GUI 内模型；四件套 npm 后台继续（0/3）。
+
+## 12-24 06:0x 补验
+- tuan.covland.com http/https 双 scheme 艾尔本地 chat 实测均 200+真 choices
+  （max_tokens=40），无 301 跳转坑；models.json 保持 http://tuan.covland.com/v1。
