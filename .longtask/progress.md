@@ -5409,3 +5409,15 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   git 用户 tuantuan0218/noreply。仅对齐功能/版本/配置，不复制 exe/凭据（Mac 系惯例路径）。
 - 基线+任务已直发 ZCode（CDP 19222 隧道，insertText 433 字符，Input.dispatchKeyEvent
   Enter 提交，回显「处理中/活跃中」确认接收）。
+
+## 12-24 05:0x 艾尔 Orca 对齐核对（ZCode 干，WIN 验收）
+- ZCode 已自主对齐：Orca app 1.4.319+CLI 1.4.316（symlink 修好路径不一致）、
+  Python 3.14.6（uv+npmmirror 逃生门②）、sop-md 0.3.13（venv 挂 PATH）、
+  pi coding agent 0.73.1（~/.pi/agent/sessions 已生成）、git 用户对齐；
+  Orca runtime 6768=200、终端里 agent CLI 四件套（claude/codex/qwen/omp）安装中。
+- ZCode 卡的 4 键已由 WIN 答复（CDP send composer_len=1 确认提交 + gist win PATCH_OK）：
+  ①D:/Orca .git 无 remote（本地仓 24f7ead），Mac 不 clone；②WIN 非敏感清单
+  （MCP=bash,mytools）providers/bots/hooks/skills/loops 已贴；③git 不强制 ssh；
+  ④账号用各 CLI login 流，凭据不落聊天。
+- 通道升级：CDP 客户端脚本 /tmp/zcdp.mjs（node22 fetch+WebSocket）直连艾尔本机
+  9222，免 ssh -L 隧道（隧道每回合被杀不可靠）。tail/check/send 三模式实证。
