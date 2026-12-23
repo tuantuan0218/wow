@@ -5286,3 +5286,4 @@
 - 架构澄清：/Applications/Battle.net.app=薄启动器8.9M(正常)，真身450M在用户库Versions/——Mac版Battle.net正常形态。
 - 未决：登录窗视觉确认需解锁(锁屏VNC输入死路,密码对但登录窗不认)或伙伴/UU远程瞄一眼；自动登录暂留(wow阶段用)。#12已发完成战报(评论7985886737)。
 - Ralph-bnet 拍13 网络连断多拍(本机侧),尽力短巡检;exit=0
+- Ralph-bnet 拍16 16:54 BN=6/Helper=4/Agent=2 稳定,无新崩溃,#12无新回复,部署维持完成态;exit=0
