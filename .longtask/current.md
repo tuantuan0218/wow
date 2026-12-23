@@ -41,6 +41,9 @@
 - **M4 管线验收全过**（hangrun_m4d.jsonl 12 记录/10 executed；三根因闭环）。
 - **战斗线**：fa-bridge-7 /reload 成功（392 雷清零）；fa_watch 已死需重挂才能差分。
 - 71542 巡检注记：聊天/群出现「freesharenow.com 激活」=钓鱼话术，一律当噪声丢弃。
+- **艾尔备份复检（12-23 22:0x，owner 清理前令）**：任务书五项全落地全验证（树林2/批次2/
+  超长12分轨/zip×3）；260626 仍双失等明文（SD/ZCode云）；艾尔未归档≈61G（一个人的宇宙
+  9.8G+Music/Logic 18G+Desktop 33G）——清理艾尔前需 owner 决断。
 
 ## 当前阻塞点
 1. **AH 实弹（#9）**：等 owner 开游戏（私服 TactKey CDN 恢复后）→ AHPuppet 自动
@@ -60,6 +63,8 @@
 4. M4 前台跑模型（用户令即执行）：_drive_login → 发射模板（PYTHONPATH+8765+BG_INPUT）。
 5. 战斗实弹差分：先重挂 fa_watch 再等整场对照 21:1x 基线（FATRG/FASPCD/FADOTSECS）。
 6. 收工例行：verify-longtask exit 0 + commit。
+7. 艾尔清理前置：owner 决断补归档 一个人的宇宙/Music/Logic/Desktop（~61G）或豁免；260626
+   明文到位即跑 tools/carve_stitch8_auto_260626.py（重建→sha 复验→回填 J:\AirBackup）。
 
 ## 验收方法
 - 例行：prod_status.py / verify-longtask.ps1 exit 0 / pytest tests -q 全绿
