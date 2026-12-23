@@ -5492,3 +5492,9 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - codex 平台包：缺 @openai/codex-darwin-arm64。测速：艾尔到 npmjs ~30-150KB/s（12 路并行也只有 ~150KB/s=整线限速）；Windows 到同 CDN 7.7MB/s → Windows 19s 下完 tgz（147,801,584B, sha1 862f45f5…✓）→ LAN ssh 传艾尔（~150KB/s 约 8 分钟）→ tar 解到 ~/.local/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64（自带 package.json）+ 修 npm 改名掉的 codex 链接。
 - 验收：codex --version=codex-cli 0.180.0；codex doctor config loaded/model Tuan·tuan/auth ✓；codex exec --skip-git-repo-check 出「通了」。→ 四件套全绿。
 - 教训：ZCode 并发 npm（3 个 install 互相踩 + 冲掉 package.json）要叫停；大包走 Windows 代下 + LAN 传。
+
+## 12-24 07:4x 恢复交接：owner 说得「继续穿呀」→ chain3 看守复位
+- 现场：chain3 pid 46274 在跑（air_ssh.py 实测 COUNT=1 DONE=1=b0.prong? b0.done）；
+  J:\b5 块 001-006 全 268,435,456 已锤 OK，正在推 007（265,037,820 末块）。
+- 上会后台看守 job 随会话死掉 → 已重新后台发 pwsh-54848689fd7c4007（watch_chain3.ps1，60s/轮）。
+- current.md 刷到 v15（≤120 行；含 tuan 公网/四件套全绿/sssh-mesh 现状）；原快照备份 .longtask\backups\current.md.20261224-074040。

@@ -31,7 +31,7 @@ bucket(){ # $1=桶标记 $2=staging文件名
   SZ=$(stat -f%z $S/$F)
   NCH=$(( (SZ + 1048576*CH - 1) / (1048576*CH) ))
   log "$B START $F $SZ B → $NCH 块"
-  $WIN "cmd /c del /f $DROOTW\\chunks\\$B\\* 2>nul & cmd /c mkdir $DROOTW\\chunks\\$B 2>nul & cmd /c del /f $DROOTW\\$F 2>nul & echo PRECLEAN_OK" >> $S/airbak_chain3.log 2>&1
+  $WIN "cmd /c del /f /q $DROOTW\\chunks\\$B\\* 2>nul & cmd /c mkdir $DROOTW\\chunks\\$B 2>nul & cmd /c del /f /q $DROOTW\\$F 2>nul & echo PRECLEAN_OK" >> $S/airbak_chain3.log 2>&1
   i=0; fail=0
   while [ $i -lt $NCH ]; do
     i=$((i+1))
