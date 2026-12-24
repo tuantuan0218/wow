@@ -1,21 +1,21 @@
 # 当前长程任务：三机对齐收口 + 艾尔补备份 chain3（六桶落 J:）+ WoW 产线
 
-> 快照 v20（2026-12-24 11:17）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
+> 快照 v21（2026-12-24 14:07）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
 
 ## 最终目标
 ① 艾尔（MacBookAir10,1）JM 外补备份六桶完整落 J:\AirBackup\b20261223 并 sha256 验收 → 之后才可喊 owner 清艾尔；
 ② 三机（WIN / 艾尔 / MBP）互信 + Orca/四件套主模型统一走 tuan 公网（已绿，收尾）；
 ③ WoW 产线自动循环 + Route A 大模型玩魔兽（挂起等 owner 开游戏，私服 CDN 恢复后）。
 
-## 当前状态（2026-12-24 11:1x）
+## 当前状态（2026-12-24 14:0x）
 - **sssh-mesh 三机 6 向互信全通**（commit 8a5558b）：WIN/Air/MBP Mac 互信公钥互灌，WIN sshd 在位；
   直连艾尔走 `python tools\air_ssh.py '<cmd>'`（LAN 192.168.1.12:22，paramiko+KEY 登录，实测通）。
 - **四件套全绿**（commit d9bcf7c）：claude 2.1.357 / qwen 0.31.0 / omp(pi) 0.73.1 / codex-cli 0.180.0，
   主模型统一 tuan 公网 http://tuan.covland.com/v1（实测真推理）。codex 平台包走 Windows 代下 + LAN 传。
 - **chain3 备份**（J:\AirBackup\b20261223）：单实例 pid 53590（08:46:49 起）；DONE=2 —— b0.done + **b5.done**
   （b5_downloads_rest.tar.gz 1,875,650,556 ✓，11:08:37 VERIFIED_OK；七块 b5_001..007 全 OK）。
-  b1 于 11:08:38 起推（27 块，首块 b1_001），接着 b2→b3→b4；余 ~33.1GB。
-  速度实录：b5_003..006 一度 1.3MB/s（3.3 分/块），b5_007 后段回落到 40-60KB/s（ssh 流不稳定，非 J 盘满）。
+  b1 已完 16/27 块（b1_015 OK 14:00:18；b1_016 在推 14:04:53 已 52MB），接着 b2→b3→b4；余 ~29.5GB。
+  速度实录：双态波动 45KB/s ↔ 1.3MB/s（快态 ~3.3 分/块），b5 全程 10:22-11:08。
   桶序 b0→b5→b1→b2→b3→b4，256+ 块/桶，逐块 sha256+合并终验；J: 余 2.87TB。
 - **限速归因（09:3x 实测，详见 progress）**：艾尔→WIN sshd 落盘路径 ~100-140KB/s 全局上限（tar 写 D:、tar 写 J:、scp 同速；
   并行 2 路总速不变）→ 无优化空间，只能单实例轮询。余 ~41GB ≈ 4 天量级。
