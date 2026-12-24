@@ -12,10 +12,15 @@
   直连艾尔走 `python tools\air_ssh.py '<cmd>'`（LAN 192.168.1.12:22，paramiko+KEY 登录，实测通）。
 - **四件套全绿**（commit d9bcf7c）：claude 2.1.357 / qwen 0.31.0 / omp(pi) 0.73.1 / codex-cli 0.180.0，
   主模型统一 tuan 公网 http://tuan.covland.com/v1（实测真推理）。codex 平台包走 Windows 代下 + LAN 传。
-- **chain3 备份**（J:\AirBackup\b20261223）：单实例 pid 46274 在跑；
-  b0.done（410,041,742 ✓）、b5 块 001-006 已 OK（各 268,435,456），正在推 b5_007（265,037,820，末块）。
-  桶序 b0→b5→b1→b2→b3→b4，每桶 256 块分块+逐块 sha256+合并终验。
-- **看守循环**：pwsh 后台 job pwsh-54848689fd7c4007 跑 tools/airbak/watch_chain3.ps1（60s/轮）。
+- **chain3 备份**（J:\AirBackup\b20261223）：单实例 pid 53590（08:46:49 起，艾尔侧 53588 持 ssh 会话）；
+  b0.done 已有（b0_misc.tar.gz 410,041,742 ✓）。b5 重跑中：b5_001 try2（09:26 起流 ~60MB/268,435,456），
+  之后 002-007 → 合并终验 → b1→b2→b3→b4。桶序 b0→b5→b1→b2→b3→b4，256 块/桶，逐块 sha256+合并终验；J: 余 2.87TB。
+- **看守**：08:23/08:41 因"三个 powershell 看守叠跑(07:40/07:53/08:27) + $( ) 子壳同 cmdline 误判 cnt=2"
+  误杀 chain3 两次（b5 白重推）。已 taskkill 三看守；修 tools\airbak\watch_chain3.ps1（SSH-COUNT 加滤；
+  触发只留 cnt=0 或 stall>=30）。教训：job_kill 只是请求，powershell 实进程可能还活 → 发前先按
+  CIM 查 watch_chain3 的 powershell 清干净（保持单看守）。
+- 现象：新 ssh 流建立后约 5-7 分钟才出数据（0→突然 60MB），此后 ~150KB/s 或突发；
+  停滞 >5 分钟可 kill 该块 ssh → wpush 单块 try1 FAIL 后自动 try2 重推（最多 3 试）。
 - **Orca 主模型 tuan 公网**（12-24 05:2x-06:0x）：独立隧道 tuan-public 只挂 tuan.covland.com→8090，
   公网 /v1/models 10/10=200 + 真 chat 200。
 - WoW 线：71542 视觉销账挂起；AH 实弹等 owner 开游戏；战斗差分待重挂 fa_watch。
@@ -26,8 +31,9 @@
 3. WoW：私服 TactKey CDN 服务端未恢复 → 进游戏不可；等 owner 窗口。
 
 ## 下一条具体行动
-1. 盯 chain3：`python tools\air_ssh.py "sh ~/.air_backup_staging/chain3_keeper.sh check"`；
-   b5 完了看 b1/b2/b3/b4 自动接着跑；后台 job 若随会话死掉 → 重发 watch_chain3.ps1。
+1. 盯 chain3：`python tools\air_ssh.py 'sh ~/.air_backup_staging/chain3_keeper.sh check'`；
+   输出编码坏时把远端输出过 `tr -cd "a-zA-Z0-9:/. _-|\n"`。b5 完了 b1/b2/b3/b4 自动接着跑；
+   先确认单实例（COUNT=1），再看要不要发修好的 watch_chain3.ps1。
 2. 六桶齐 → 跑 verify_buckets.py + 老六项 sha256 复扫 → 报告 owner 可清艾尔。
 3. 收工例行：`pwsh -File tools\verify-longtask.ps1` exit 0（先 commit 使 git 净）+ pytest。
 4. 艾尔例行：上线自动发现；任务卡 zk_task.txt / gist 信箱。

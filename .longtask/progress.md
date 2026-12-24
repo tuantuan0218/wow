@@ -5517,3 +5517,10 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   2) 艾尔侧 kill 残留 tar/ssh，keeper check COUNT=0，再 keeper start 单实例（pid 53590，08:46:49 起）；
   3) 修 tools\airbak\watch_chain3.ps1（备份 .longtask\backups\watch_chain3.ps1.20261224-0848）：SSH-COUNT 加滤，触发条件去掉 -gt 1，只 cnt=0 或 stall>=30 才重发。
 - 08:54 状态：b5_001 在 J 上 68→76MB 增长（≈160KB/s），单实例 53590；DONE=1(b0)。
+
+## 12-24 09:2x chain3 b5 重跑中（try2 起流）
+- 08:53 清完看守/ssh 客户端后，b5_001 try1 从 60MB→207MB（~150KB/s），09:11 又停，09:18 突发到满 268MB；我 09:18:3x kill 了 ssh 促重试 → 当次判 FAIL try1（日志 wincertutil:... 输出截断）→ wpush 09:19 起 try2 重推。
+- try2：09:19 连接建立，0 字节约 7 分钟，09:26:16 开始出数据 59.9MB（同前现象：新流 ~5-7 分钟才起流）。
+- 09:26 状态：chain3 单实例 53590 活；b0.done=1；J: chunks\b5 只有 b5_001.bin=59.9MB；无 powershell 看守（09:18 我 taskkill 24520 防 stall 误杀，09:26 已重发修好的单看守）。
+- 注：job_kill 不杀 powershell 实进程（跨会话存活）→ 以后先 CIM 查 watch_chain3 的 powershell。
+- 注：air_ssh.py 输出含非 utf8 字节会 gbk 编码错误 → 远端管道加 tr -cd "a-zA-Z0-9:/. _-|\n"。
