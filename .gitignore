@@ -152,5 +152,8 @@ tools/vnc_auth_probe.py
 
 .longtask/wc3_out.txt
 .longtask/wc3_err.txt
+# 看守 v3.2 随机tag探测残留（SSH-TO 异常终止时遗留，2026-12-25）
+.longtask/wc3_*.out
+.longtask/wc3_*.err
 .longtask/chain3_watch.log
 .longtask/salvage_merge.log

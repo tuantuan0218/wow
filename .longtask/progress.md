@@ -5630,3 +5630,10 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   Get-Process ssh 清理 + 随机临时文件名，根治冻结（收尾后做）。
 - 教训：断网期 abort 率飙升，长 sleep 一律不发；真值获取优先于本地推断；mtime 在适配器重置后不可信，以内容末行为准。
 - salvage_merge.ps1 已就位并干跑绿（BOM/整行锚定/CRLF 三坑修复，本机侧零反向 ssh）。
+
+## 12-25 04:2x 新会话恢复巡检（gitignore 补豁免 + 链路实测绿 + 并发对账）
+- verify 唯一红点 = `?? .longtask/wc3_03b9ed14.out`：看守 v3.2 随机 tag 临时件未被 gitignore 覆盖（旧规则只有定名 wc3_out/err.txt）→ 补 `.longtask/wc3_*.out|err` 豁免 + 删残留。
+- 艾尔实测：keeper COUNT=1 PIDS=1973（lstart 03:51:31），DONE=2；b1_014 SKIP(verified)、b1_015 OK(04:10)、b1_016 OK(04:14:58)（断网期自愈实录）→ b1 16/71。air_ssh 秒连 = 04:05-04:15 断网已恢复。
+- 看守换血链（CIM 逐次实测）：57356(冻)→24332(04:15:23)→46132(04:18:17)→15456(04:22:14)；日志 04:21:07 ok cnt=1 绿。换血频度 ~3-4min/次偏高，且 current.md v25 记 31864 与 CIM 观测不一致 → 疑似上会仍在活动期换血/或 SSH-TO taskkill PID 复用误伤，待上会静默后定性。cnt=-1 均为断网期探测失败。
+- pytest tests 234 passed (4.37s)；J: 六件核对 b0(410,041,742)/b5(1,875,650,556) 字节数=期望 ✓（另有 01:4x 二分实验残留 tperf.bin 30MB 待清）。
+- 并发对账：本会话首轮读到的还是 v24；随后上会（Orca pane）续跑并追加 commit 3b1efbe（watcher v3.2）+ 7217957（current.md v25，双实例事故外科处理）。owner 插话已送达上会：选「1」= 艾尔 Battle.net 国服 WoW 纯视觉安装 + 「全部跑通」。Battle.net 大下载会与 chain3 抢艾尔 Wi-Fi 带宽 → 按 current.md 顺序，六桶验收完成前不启动 WoW 下载。
