@@ -1,6 +1,6 @@
 # 当前长程任务：三机对齐收口 + 艾尔补备份 chain3（六桶落 J:）+ WoW 产线
 
-> 快照 v23（2026-12-25 00:1x）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
+> 快照 v24（2026-12-25 00:4x）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
 
 ## 最终目标
 ① 艾尔（MacBookAir10,1）JM 外补备份六桶完整落 J:\AirBackup\b20261223 并 sha256 验收 → 之后才可喊 owner 清艾尔；
@@ -14,7 +14,9 @@
 - **对策已落地（v3，commit 4b3e269）**：CH 256→96MB、ServerAlive 15s×8=2min、wpush 预检远端哈希
   →SKIP(verified) 断点续传、PRECLEAN 不清 chunks、5试/块；watcher 死线 120h。
 - **chain3 v3 现状**：单实例 pid 91606（00:0x 起），b1 96MB 块推进中；DONE=2（b0+b5）；余 ~41GB（b1 71块/b2 113/b3 83/b4 144）。
-- **看守**：watch_chain3.ps1 v3 单活 pid 30760（00:09 起，cnt=1 绿）。注意 watch.log 是 UTF-16，读要 -Encoding Unicode。
+- **看守 v3.1**：pid 28160（00:36 起，cnt=1 绿）；SSH 探测 20s 硬超时（Start-Process+WaitForExit+Kill）+ssh -n+keepalive
+  （旧版建连后挂起会永久冻循环，当晚两次实锤）；temp 落 D 盘（铁律不写 C）；restart 命令已修 `&;`→`&`。
+  实锤：b1_001 OK(try1) 00:29:52，96MB≈84KB/s，中途停摆被 2min 容忍扛过（旧 30s 早死了）——v3 有效。
 - **四件套全绿**（commit d9bcf7c）：claude 2.1.357 / qwen 0.31.0 / omp(pi) 0.73.1 / codex-cli 0.180.0，
   主模型统一 tuan 公网 http://tuan.covland.com/v1（实测真推理）。codex 平台包走 Windows 代下 + LAN 传。
 - **限速归因（09:3x 实测，详见 progress）**：艾尔→WIN sshd 落盘路径 ~100-140KB/s 全局上限（tar 写 D:、tar 写 J:、scp 同速；
