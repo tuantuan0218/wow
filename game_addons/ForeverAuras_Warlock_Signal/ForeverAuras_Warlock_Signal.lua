@@ -1,7 +1,15 @@
 local ADDON_NAME = ...
 
 -- ============================================================================
--- ForeverAuras Warlock Signal (FAWS) v0.4.3  --  Forever build 16001
+-- ForeverAuras Warlock Signal (FAWS) v0.4.4  --  Forever build 16001
+--   v0.4.4 [2026-12-24] PR#11 复审 36 条整改：
+--     C3 夜幕 id==17941 直比独立于名字可读性（机密名+可读 id 也能亮）；
+--     C1 补 OnDragStart/OnDragStop（/wsr unlock 后真可拖）；
+--     C2 /wsr coords 输出 y 轴翻转为 AHK 顶左原点系；
+--     C9 CHANNEL_START/UnitChannelInfo 只认折磨，任何其他引导不再误亮青块；
+--     吸收 v0.4.1 增量②：全局 pcall 错误包裹 + 内存 errlog(≤20去重) + /wsr errlog；
+--     登录界面 UnitClass nil 放行（否则 /wsr 永不注册）；pet 血量判定机密加固；
+--     status 的 targets 计数改真实遍历；PLAYER_ENTERING_WORLD 落地为重同步。
 --   v0.4.3 [2026-12-22] REMOVED 侧按敌对标记递减防名牌计数漂移（owner review #6）；
 --   同步部署版 v0.4.2 全量修复：ScanNightfall id==17941 直比+zhCN 双名、mana/hp 机密除法 pcall 隔离、channel 事件记账（owner review #4）
 --
@@ -31,7 +39,8 @@ local ADDON_NAME = ...
 -- ============================================================================
 
 local _, PLAYER_CLASS = UnitClass("player")
-if PLAYER_CLASS ~= "WARLOCK" then
+-- 登录界面 UnitClass("player") 为 nil，必须放行初始化（否则 /wsr 永不注册）
+if PLAYER_CLASS ~= nil and PLAYER_CLASS ~= "WARLOCK" then
     return
 end
 
@@ -117,6 +126,31 @@ end
 
 local function IsSecret(v)
     return issecretvalue and issecretvalue(v)
+end
+
+-- ------------------------------------------------- error containment ----
+-- 吸收 v0.4.1 增量②（owner 方向认可）：任何事件/刷新/命令体错误不再弹 Blizzard
+-- 报错框，内部去重记录（≤20 条），/wsr errlog 一条命令取回。
+local errlog = {}
+local errSeen = {}
+local function RecordError(where, err)
+    err = tostring(err)
+    if errSeen[err] then return end
+    errSeen[err] = true
+    errlog[#errlog + 1] = where .. ": " .. err
+    if #errlog > 20 then
+        table.remove(errlog, 1)
+    end
+    if DEFAULT_CHAT_FRAME then
+        DEFAULT_CHAT_FRAME:AddMessage("|cffff5555FAWS error (" .. #errlog .. ", /wsr errlog):|r " .. where .. ": " .. err)
+    end
+end
+
+local function SafeRun(where, fn)
+    local ok, err = pcall(fn)
+    if not ok then
+        RecordError(where, err)
+    end
 end
 
 local function GetUnitKey(unit, fallback)
@@ -223,14 +257,16 @@ local function ScanNightfall()
     end
     state.nfReadLimited = false
     for _, aura in ipairs(auras) do
-        if not IsSecret(aura.name) then
-            local id = aura.spellId
-            if (not IsSecret(id) and id == 17941) or aura.name == "暗影冥思"
-                or aura.name == SPELLS.NIGHTFALL.name
-                or aura.name == "Shadow Trance" then
-                state.nightfall = true
-                return
-            end
+        -- C3 整改：id 快速通道独立于名字可读性——Forever 战斗中常把名字机密化，
+        -- 而 spellId 通常可读；id 判定不得被 IsSecret(name) 关死。
+        local id = aura.spellId
+        local idHit = (not IsSecret(id) and id == 17941)
+        local nameOk = not IsSecret(aura.name)
+        if idHit or (nameOk and (aura.name == "暗影冥思"
+            or aura.name == SPELLS.NIGHTFALL.name
+            or aura.name == "Shadow Trance")) then
+            state.nightfall = true
+            return
         end
     end
 end
@@ -242,6 +278,9 @@ holder:SetFrameStrata("HIGH")
 holder:SetMovable(true)
 holder:SetClampedToScreen(true)
 holder:RegisterForDrag("LeftButton")
+-- C1 整改：v0.4.3 只 RegisterForDrag 没挂 OnDragStart——/wsr unlock 后拖不动，校准管道前半段死路
+holder:SetScript("OnDragStart", function() holder:StartMoving() end)
+holder:SetScript("OnDragStop", function() holder:StopMovingOrSizing() end)
 
 local moveBG = holder:CreateTexture(nil, "BACKGROUND")
 moveBG:SetPoint("TOPLEFT", -4, 4)
@@ -343,9 +382,12 @@ local function UpdateBlocks()
     Paint("nfall", state.nightfall and "BLUE" or "BLACK")
 
     -- 7 torment channel
+    -- C9 整改：只认折磨本尊，任何其他引导（吸取生命等）不再误亮青块
     if UnitChannelInfo then
         local valid, name = pcall(UnitChannelInfo, "player")
-        if valid and not IsSecret(name) then state.channelTorment = name ~= nil end
+        if valid and not IsSecret(name) then
+            state.channelTorment = (name == "Torment" or name == "折磨")
+        end
     end
     Paint("torment", state.channelTorment and "CYAN" or "BLACK")
 
@@ -397,7 +439,13 @@ local function UpdateBlocks()
             petBad = true
         else
             local php = UnitHealthMax("pet")
-            local readable, low = pcall(function() return php > 0 and (UnitHealth("pet") / php) < 0.30 end)
+            -- C4 加固：php/UnitHealth 任一为机密时安全降级为"不亮红"，不做受限算术
+            local readable, low = pcall(function()
+                if IsSecret(php) or type(php) ~= "number" or php <= 0 then return false end
+                local v = UnitHealth("pet")
+                if IsSecret(v) or type(v) ~= "number" then return false end
+                return (v / php) < 0.30
+            end)
             if readable and low then
                 petBad = true
             end
@@ -437,6 +485,7 @@ local function NameMatchesUnit(name, unit)
 end
 
 FAWS:SetScript("OnEvent", function(self, event, ...)
+    SafeRun("evt:" .. event, function()
     if event == "ADDON_LOADED" then
         local name = ...
         if name ~= ADDON_NAME then return end
@@ -460,7 +509,11 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
         return
     end
 
-    if event == "PLAYER_TARGET_CHANGED" then
+    if event == "PLAYER_ENTERING_WORLD" then
+        -- C11 整改：注册了却无处理分支的死事件落地为加载屏后重同步
+        ResyncAuras("target", GetUnitKey("target", "__FAWS_T__"))
+
+    elseif event == "PLAYER_TARGET_CHANGED" then
         state.pauseUntil = GetTime() + 0.40
         Paint("target", "BLACK")
         state.targets["__FAWS_T__"] = nil
@@ -516,7 +569,8 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
 
     elseif event == "UNIT_SPELLCAST_CHANNEL_START" then
         local unit, _, spellID = ...
-        if unit == "player" then
+        -- C9 整改：只认折磨(1316697)，任何其他引导不再误亮青块
+        if unit == "player" and not IsSecret(spellID) and spellID == 1316697 then
             state.channelTorment = true
         end
     elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" then
@@ -548,6 +602,7 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
         state.pendingKey = nil
         BookCast(spellID, key)
     end
+    end)
 end)
 
 local elapsed = 0
@@ -557,19 +612,20 @@ FAWS:SetScript("OnUpdate", function(self, dt)
     if testMode then
         if GetTime() > testUntil then
             testMode = false
-            UpdateBlocks()
+            SafeRun("update:post-test", UpdateBlocks)
         end
         return
     end
     elapsed = elapsed + dt
     if elapsed < UPDATE_RATE then return end
     elapsed = 0
-    UpdateBlocks()
+    SafeRun("update", UpdateBlocks)
 end)
 
 -- -------------------------------------------------------------- commands ---
 SLASH_FAWSSIGNAL1 = "/wsr"
 SlashCmdList.FAWSSIGNAL = function(msg)
+    SafeRun("cmd", function()
     local db = ForeverAurasWarlockSignalDB
     msg = (msg or ""):lower():match("^%s*(.-)%s*$")
 
@@ -594,28 +650,50 @@ SlashCmdList.FAWSSIGNAL = function(msg)
         Paint("multi","MAGENTA"); Paint("pet","RED")
         testMode = true
         testUntil = GetTime() + 10
-        DEFAULT_CHAT_FRAME:AddMessage("|cff55ffaaFAWS:|r test pattern shown for 10s")
+        -- C8 加固提示：test 会铺真色块，循环引擎若在跑会照块发真键
+        DEFAULT_CHAT_FRAME:AddMessage("|cff55ffaaFAWS:|r test pattern shown for 10s（注意：循环引擎运行中会真发键，先停引擎再 test）")
 
     elseif msg == "coords" then
+        -- C2 整改：Lua 屏幕坐标 y=0 在底，AHK PixelGetColor y=0 在顶——输出前翻转，
+        -- 并注明窗口化模式仍可能有窗口偏移，需 AHK 侧 F10 取色复核。
+        local scale = UIParent:GetEffectiveScale()
+        local sh
+        if GetPhysicalScreenSize then
+            local _, h = GetPhysicalScreenSize()
+            sh = h
+        end
+        if not sh then sh = (UIParent:GetTop() or 768) * scale end
         for i, key in ipairs(blockKeys) do
             local b = blocks[key]
             local cx, cy = b:GetCenter()
-            local scale = UIParent:GetEffectiveScale()
             DEFAULT_CHAT_FRAME:AddMessage(string.format(
-                "|cff55ffaaFAWS:|r %d %s %.0f %.0f", i, key, cx*scale, cy*scale))
+                "|cff55ffaaFAWS:|r %d %s %.0f %.0f  (AHK top-left, y-flipped)", i, key, cx*scale, sh - cy*scale))
         end
 
     elseif msg == "status" then
+        -- C11 整改：# 对字典恒为 0，改真实遍历计数
+        local n = 0
+        for _ in pairs(state.targets) do n = n + 1 end
         DEFAULT_CHAT_FRAME:AddMessage(string.format(
-            "|cff55ffaaFAWS:|r enabled=%s nightfallRead=%s hostilePlates=%d targets=%d",
+            "|cff55ffaaFAWS:|r enabled=%s nightfallRead=%s hostilePlates=%d targets=%d errors=%d",
             tostring(db.enabled), state.nfReadLimited and "LIMITED" or "ok",
-            state.hostilePlates, #state.targets))
+            state.hostilePlates, n, #errlog))
+
+    elseif msg == "errlog" then
+        if #errlog == 0 then
+            DEFAULT_CHAT_FRAME:AddMessage("|cff55ffaaFAWS:|r errlog empty (no captured errors)")
+        else
+            for i, e in ipairs(errlog) do
+                DEFAULT_CHAT_FRAME:AddMessage("|cffff5555FAWS err" .. i .. ":|r " .. e)
+            end
+        end
 
     elseif msg == "clear" then
         state.targets = {}
         DEFAULT_CHAT_FRAME:AddMessage("|cff55ffaaFAWS:|r target book cleared")
 
     else
-        DEFAULT_CHAT_FRAME:AddMessage("|cff55ffaaFAWS:|r /wsr test|coords|unlock|lock|status|clear")
+        DEFAULT_CHAT_FRAME:AddMessage("|cff55ffaaFAWS:|r /wsr test|coords|errlog|unlock|lock|status|clear")
     end
+    end)
 end

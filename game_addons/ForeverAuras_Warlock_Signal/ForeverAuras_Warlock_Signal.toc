@@ -2,6 +2,7 @@
 ## Title: ForeverAuras Warlock Signal
 ## Notes: Pure-read color-block signal strip for AHK rotation (FAWS)
 ## Author: wow-collab
-## Version: 0.4.0
-## Dependencies: 
+## Version: 0.4.4
+## Dependencies:
+## SavedVariables: ForeverAurasWarlockSignalDB
 ForeverAuras_Warlock_Signal.lua
