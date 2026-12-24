@@ -9,20 +9,29 @@ $deadline = (Get-Date).AddHours(120)  # v3: 41GB≈38h(300KB/s均速)~10天(最�
 
 function W($m) { "$(Get-Date -Format 'MM-dd HH:mm:ss') $m" | Tee-Object -FilePath $log -Append }
 
+function SSH-TO($remote) { # v3.1: 探测硬超时 20s——BatchMode/ConnectTimeout 只管建连，建连后挂起会永久冻循环（当晚两次实锤）
+  $out = 'D:\tdsh\wow\.longtask\wc3_out.txt'; $err = 'D:\tdsh\wow\.longtask\wc3_err.txt'  # 铁律：不写 C 盘，连临时文件也不行
+  $p = Start-Process -FilePath 'C:\Windows\System32\OpenSSH\ssh.exe' -ArgumentList $remote -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+  if (-not $p.WaitForExit(20000)) { try { $p.Kill() } catch {}; return $null }
+  return (Get-Content $out -Raw -ErrorAction SilentlyContinue)
+}
+$SSHBASE = '-n -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=2 -o StrictHostKeyChecking=accept-new -i C:\Users\Administrator\.ssh\id_ed25519'
+
 function SSH-COUNT {
-  $o = cmd /c "C:\Windows\System32\OpenSSH\ssh.exe -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -i C:\Users\Administrator\.ssh\id_ed25519 zhaozicheng@192.168.1.12 ""ps ax | grep airbak_chain3.sh | grep -v grep | grep -v caffeinate | grep -v 'ps ax' | grep -v 'zsh -c' | grep -v sshd-session | wc -l"" < D:\Git\dev_null 2>&1"
+  $o = SSH-TO "$SSHBASE zhaozicheng@192.168.1.12 ""ps ax | grep airbak_chain3.sh | grep -v grep | grep -v caffeinate | grep -v 'ps ax' | grep -v 'zsh -c' | grep -v sshd-session | wc -l"""
+  if ($null -eq $o) { return -1 }
   $s = ($o -join '').Trim()
   if ($s -match '^[0-9]+$') { return [int]$s }
   return -1
 }
 
 function SSH-RESTART {
-  $o = cmd /c "C:\Windows\System32\OpenSSH\ssh.exe -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -i C:\Users\Administrator\.ssh\id_ed25519 zhaozicheng@192.168.1.12 ""pkill -f airbak_chain3.sh; sleep 2; cd /Users/zhaozicheng/.air_backup_staging; nohup sh /Users/zhaozicheng/.air_backup_staging/airbak_chain3.sh > /Users/zhaozicheng/.air_backup_staging/airbak_chain3.nohup 2>&1; sleep 2; ps ax | grep airbak_chain3.sh | grep -v grep | grep -v caffeinate | wc -l"" < D:\Git\dev_null 2>&1"
+  $o = SSH-TO "$SSHBASE zhaozicheng@192.168.1.12 ""pkill -f airbak_chain3.sh; sleep 2; cd /Users/zhaozicheng/.air_backup_staging; nohup sh /Users/zhaozicheng/.air_backup_staging/airbak_chain3.sh > /Users/zhaozicheng/.air_backup_staging/airbak_chain3.nohup 2>&1 & sleep 2; ps ax | grep airbak_chain3.sh | grep -v grep | grep -v caffeinate | wc -l"""
   return ($o -join ' ')
 }
 
 function SSH-UNSTICK {
-  $o = cmd /c "C:\Windows\System32\OpenSSH\ssh.exe -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -i C:\Users\Administrator\.ssh\id_ed25519 zhaozicheng@192.168.1.12 ""pkill -f 'tar -xf - -C'; echo UNSTICK_RC=$?"" < D:\Git\dev_null 2>&1"
+  $o = SSH-TO "$SSHBASE zhaozicheng@192.168.1.12 ""pkill -f 'tar -xf - -C'; echo UNSTICK_RC=$?"""
   return ($o -join ' ')
 }
 
