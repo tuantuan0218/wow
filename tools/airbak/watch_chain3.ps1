@@ -29,7 +29,7 @@ function SSH-TO($remote) { # v3.2: 探测硬超时 20s + 子进程清扫 + 随�
 $SSHBASE = '-n -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=2 -o StrictHostKeyChecking=accept-new -i C:\Users\Administrator\.ssh\id_ed25519'
 
 function SSH-COUNT {
-  $o = SSH-TO "$SSHBASE zhaozicheng@192.168.1.12 ""pgrep -f '[a]irbak_chain3\\.sh' | wc -l"""
+  $o = SSH-TO "$SSHBASE zhaozicheng@192.168.1.12 ""ps ax -o ppid=,command | grep -c '^ *1 .*airbak_chain3'"""
   if ($null -eq $o) { return -1 }
   $s = ($o -join '').Trim()
   if ($s -match '^[0-9]+$') { return [int]$s }
