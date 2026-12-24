@@ -4,7 +4,7 @@
 set -u
 BK="/Volumes/J/backup/air-authdb-20261225"
 mkdir -p "$BK" 2>/dev/null
-sudo -n -v 2>/dev/null || { echo "需要 sudo 免密（NOPASSWD）或先 sudo -v 缓存凭证"; exit 1; }
+sudo -n true 2>/dev/null || { echo "需要 sudo 免密（NOPASSWD）或先 sudo -v 缓存凭证"; exit 1; }
 
 TMPD=$(mktemp -d "${TMPDIR:-/tmp}/air-authdb-XXXXXX") || exit 1
 trap 'rm -rf "$TMPD"' EXIT
