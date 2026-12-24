@@ -5582,3 +5582,21 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 任务卡 1-4 项（大切口/科幻后摇/超长12 zip + 分轨 tar.gz）已在 J:\Apple Mac Air 的备份\ 验收完毕（复检文档全绿）；
   260626.tar.gz 双失待明文音频重建（卡 owner 供件，与本链无关）。
 - 读 Air 中文文件的标准姿势：python tools\air_ssh.py 'base64 < 路径' 落盘后本地 UTF8 解码，勿用 tr 滤。
+
+## 12-25 00:0x 根因告破：夜间 Wi-Fi 劣化 + bsdtar 预分配 = "满尺寸错哈希"假象
+- 判定实验链：J: 本地写读 3 次哈希一致（盘✓）；艾尔源首 256MB 复算=ec742bd 三连稳（读盘✓，SMART Verified）；
+  1MB tar|ssh 传输干净（小件✓）；ping -i 2 到 WIN：4% 丢包、峰值 948ms（网络✗）。
+- 决定性证据：J:\chunks\b1\b1_001.bin 满尺寸 268,435,456B 但 16-32MB 边界后**全零**——
+  传输 ~20MB 后断流（ServerAlive 30s 判死），Windows bsdtar 按 tar 头预分配全尺寸 → 零壳伪装完整文件。
+  每次试断流位置不同 → 每次哈希不同。try3 certutil 空=文件被还在写的 tar 锁住。
+- 此前两种 FAIL 模式统一解释：win=空（certutil 够不着/被锁）+ win=错哈希（零壳）。
+- **v3 脚本**（tools/airbak/airbak_chain3.sh → 已部署艾尔，备份 .b256.bak + tools/_bak/）：
+  ① CH 256→96MB（单块暴露窗 1/3，copy /b 命令行 b4 146块≈6.6KB<8191 安全）；
+  ② ServerAlive 15s×8=2min 停摆容忍（瞬断直接扛过）；
+  ③ wpush 预检远端哈希→SKIP(verified) 断点续传（夜间重启不再清已验块）；
+  ④ PRECLEAN 不再删 chunks 目录（旧 256MB 残块靠哈希不匹配自然淘汰）；
+  ⑤ 3试→5试/块。
+- watch_chain3.ps1 v3：死线 32h→120h（41GB≈38h@300KB/s，最坏10天@45KB/s）。
+- 22:45 起的重启事故 + 本次根因合并：chain3 v3 于 00:0x 单实例重启（pid 91606 起，b1 96MB 块推进中），
+  看守 30760 单活（00:09 起跑 cnt=1）。
+- **坑**：chain3_watch.log 是 Tee-Object 写的 UTF-16，工具捕获显示空白≠看守死；本地读要 -Encoding Unicode。

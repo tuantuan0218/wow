@@ -1,18 +1,22 @@
 #!/bin/sh
-# chain3.sh — 分块传输 + 逐块 SHA 校验 + 坏块单补 + 合并终验（链路不稳专用）v2
+# chain3.sh — 分块传输 + 逐块 SHA 校验 + 坏块单补 + 合并终验（链路不稳专用）v3
+# v3(12-25): CH=96（夜间 Wi-Fi 劣化，缩短单块暴露窗）；ServerAlive 15×8=2min 停摆容忍；
+#            wpush 预检远端哈希→断点续传；PRECLEAN 不再清 chunks；5 试/块
 # 桶序: b0(烟测) → b5 → b1(重推) → b2 → b3 → b4；全部落 J:/AirBackup/b20261223/
 S=/Users/zhaozicheng/.air_backup_staging
 DROOT=J:/AirBackup/b20261223
 DROOTW='J:\AirBackup\b20261223'
-WIN="ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=no administrator@192.168.1.2"
-CH=256
+WIN="ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o StrictHostKeyChecking=no administrator@192.168.1.2"  # 15s×8=2min 停摆容忍，小于2min的瞬断直接扛过
+CH=96  # 12-25: 256→96MB，夜间 Wi-Fi 劣化(4%丢包/948ms)下 45min/块撙不过30s级停摆，且保住 copy /b 8191 命令行上限(b4 146块×45B≈6.6KB)
 log(){ echo "[$(date '+%m%d %H:%M:%S')] $*" >> $S/airbak_chain3.log; }
 
-wpush(){ # $1=chunk文件名 $2=桶子目录
+wpush(){ # $1=chunk文件名 $2=桶子目录; v3: 先验远端现存块，哈希相符直接 SKIP（断点续传，夜间重启不清已验块）
   CF=$1; SUB=$2
   CSHA=$(shasum -a 256 $S/$CF | cut -d' ' -f1)
+  WSHA=$($WIN "certutil -hashfile $DROOTW\\chunks\\$SUB\\$CF SHA256" 2>/dev/null | sed -n 2p | tr -d ' \r' | tr 'A-Z' 'a-z')
+  if [ "$WSHA" = "$CSHA" ]; then log "chunk $CF SKIP(verified)"; return 0; fi
   n=0
-  while [ $n -lt 3 ]; do
+  while [ $n -lt 5 ]; do
     n=$((n+1))
     $WIN "cmd /c del /f $DROOTW\\chunks\\$SUB\\$CF 2>nul" >> /dev/null 2>&1
     tar cf - -C $S $CF | $WIN "tar -xf - -C $DROOT/chunks/$SUB"
@@ -31,7 +35,7 @@ bucket(){ # $1=桶标记 $2=staging文件名
   SZ=$(stat -f%z $S/$F)
   NCH=$(( (SZ + 1048576*CH - 1) / (1048576*CH) ))
   log "$B START $F $SZ B → $NCH 块"
-  $WIN "cmd /c del /f /q $DROOTW\\chunks\\$B\\* 2>nul & cmd /c mkdir $DROOTW\\chunks\\$B 2>nul & cmd /c del /f /q $DROOTW\\$F 2>nul & echo PRECLEAN_OK" >> $S/airbak_chain3.log 2>&1
+  $WIN "cmd /c mkdir $DROOTW\\chunks\\$B 2>nul & cmd /c del /f /q $DROOTW\\$F 2>nul & echo PRECLEAN_OK" >> $S/airbak_chain3.log 2>&1  # v3: 不再删 chunks\\$B，已验块靠 wpush 预检续传
   i=0; fail=0
   while [ $i -lt $NCH ]; do
     i=$((i+1))
