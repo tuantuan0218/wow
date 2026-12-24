@@ -36,11 +36,13 @@
 3. WoW：私服 TactKey CDN 服务端未恢复 → 进游戏不可；等 owner 窗口。
 
 ## 下一条具体行动
-1. 轮询 chain3（python tools\air_ssh.py 'tail airbak_chain3.log'，输出过 tr 消毒）直到六桶 DONE=6。
+1. 每会话恢复先看 `.longtask\chain3_watch.log` 尾部：见 WATCHER_END/未齐或无新增行 → CIM 查 watch_chain3 的
+   powershell，无则重发（v3 死线 120h：`Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','D:\tdsh\wow\tools\airbak\watch_chain3.ps1'`）。
+2. 轮询 chain3（python tools\air_ssh.py 'tail airbak_chain3.log'，输出过 tr 消毒）直到六桶 DONE=6。
    若某桶 FINAL_MISMATCH：手动 WIN 侧 `copy /b chunks\B\B_001.bin+...+B_NNN.bin B\F.tar.gz` + certutil 对 bN.sha，
    过了在艾尔 touch bN.done（勿在线改运行中的 sh 脚本）。
-2. 六桶齐（DONE=6 + J 六文件字节数=期望）→ 跑 tools\airbak\verify_buckets.py + 老六项 sha256 复扫 → 报 owner 可清艾尔。
-3. 收工例行：pwsh -File tools\verify-longtask.ps1 exit 0（先 commit 使 git 净）+ pytest。
+3. 六桶齐（DONE=6 + J 六文件字节数=期望）→ 跑 tools\airbak\verify_buckets.py + 老六项 sha256 复扫 → 报 owner 可清艾尔。
+4. 收工例行：pwsh -File tools\verify-longtask.ps1 exit 0（先 commit 使 git 净）+ pytest。
 
 ## 验收方法
 - 例行：verify-longtask.ps1 exit 0 / pytest tests -q 全绿 / git 净

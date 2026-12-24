@@ -5571,3 +5571,14 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 22:45:43 新链单实例 pid 88153（b0/b5 SKIP，b1 START 重传 b1_001）。22:48:59 重发 watch_chain3.ps1 v2 单活 pid 22668。
 - 快照 v22：current.md 补事故时间线 + 手动合并补救预案（FINAL_MISMATCH 时 WIN 侧 copy /b + certutil 对 bN.sha + touch done）。
 - 待办提醒：keeper start/restart 以后尾加 `&`。
+
+## 12-25 00:0x 任务卡/交接对账（owner 提醒后复核）
+- 读齐三份：艾尔 ~/air_backup_task.md（2026-12-21 任务卡，base64 绕开 tr 滤中文）、
+  第二大脑 wow-艾尔备份复检-20261223.md、本地大模型工作站-交接-20261224.md（无关，是 zcode 机器线）。
+- 结论：chain3 六桶正是复检文档"清理艾尔前的缺口"的补位——b0=Documents/Pictures/Movies(~600M)、
+  b5=Downloads 杂项、b1=Downloads/一个人的宇宙 9.8G（大切口+国风日出东方录音工程）、
+  b2=Music/Logic 18G(~20个.logicx)、b3=Desktop 除 pgm 外全部（繁星/张瀚/2026_副本/单子）、b4=Desktop/pgm 20G。
+  方向正确：六桶落 J: + sha256 验收 → 才可喊 owner 清艾尔（先备份后删除铁律）。
+- 任务卡 1-4 项（大切口/科幻后摇/超长12 zip + 分轨 tar.gz）已在 J:\Apple Mac Air 的备份\ 验收完毕（复检文档全绿）；
+  260626.tar.gz 双失待明文音频重建（卡 owner 供件，与本链无关）。
+- 读 Air 中文文件的标准姿势：python tools\air_ssh.py 'base64 < 路径' 落盘后本地 UTF8 解码，勿用 tr 滤。
