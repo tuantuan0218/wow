@@ -149,3 +149,8 @@ tools/vnc_auth_probe.py
 .longtask/dsh_acp.out.txt
 
 .longtask/gh_*.zip
+
+.longtask/wc3_out.txt
+.longtask/wc3_err.txt
+.longtask/chain3_watch.log
+.longtask/salvage_merge.log
