@@ -5558,3 +5558,16 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - b1_016 在推（14:04:53 已 51,969,536 B）。速度双态依旧：45KB/s ↔ 1.3MB/s（快态约 3.3 分/块）。
 - 单实例单看守全程未动过手：Air keeper COUNT1 PIDS53590 DONE2；watcher powershell 18612 单活（日志 ok cnt=1 循环）。
 - 快照 v21（66 行）；commit 见下条；verify-longtask PASS 后交棒。
+
+## 12-24 22:4x 事故复盘：WIN 17:54 重启 → b1 白传 7.1GB → 链退出后重启
+- 时间线（实锤）：b1 27/27 块全传到 J:（17:47:28 b1_027 完成）但验收未过 → **WIN BootTime=17:54:34 重启**
+  （System 日志：17:53:40 sshd 意外停止；看守 powershell 同死，chain3_watch.log 停在 17:53:09 cnt=-1）→
+  b2 传 4/43（17:50-18:50）后又断 → 19:40 b3 起 sshd 不通，每块 3 试秒败零写入 →
+  20:14 b3 CHUNKS_FAILED → 20:14 b4 START 同样 54 块全 GIVEUP → 21:10:18 b4 CHUNKS_FAILED / CHAIN3_END。共 403 条 FAIL。
+- 22:42 检查：Air keeper COUNT0；WIN 侧 ssh+certutil 实测已恢复通（WINOK + b1_001 hash 正常）。
+- **失误**：22:45 直接 keeper start（前台 nohup 无 &，90s 超时但其实已生效）→ 新实例 b1 PRECLEAN 把 J: 上
+  27 块（7.1GB≈6.5h 传输量）清掉重传。正确顺序应是：先手动 copy /b 合并 27 块 + certutil 对 b1.sha →
+  过了 touch b1.done → 再 start（b1 会 SKIP）。教训入账：**链死重启前先盘点 J: 现存块，能手动验收的先验收**。
+- 22:45:43 新链单实例 pid 88153（b0/b5 SKIP，b1 START 重传 b1_001）。22:48:59 重发 watch_chain3.ps1 v2 单活 pid 22668。
+- 快照 v22：current.md 补事故时间线 + 手动合并补救预案（FINAL_MISMATCH 时 WIN 侧 copy /b + certutil 对 bN.sha + touch done）。
+- 待办提醒：keeper start/restart 以后尾加 `&`。

@@ -1,15 +1,22 @@
 # 当前长程任务：三机对齐收口 + 艾尔补备份 chain3（六桶落 J:）+ WoW 产线
 
-> 快照 v21（2026-12-24 14:07）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
+> 快照 v22（2026-12-24 22:5x）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
 
 ## 最终目标
 ① 艾尔（MacBookAir10,1）JM 外补备份六桶完整落 J:\AirBackup\b20261223 并 sha256 验收 → 之后才可喊 owner 清艾尔；
 ② 三机（WIN / 艾尔 / MBP）互信 + Orca/四件套主模型统一走 tuan 公网（已绿，收尾）；
 ③ WoW 产线自动循环 + Route A 大模型玩魔兽（挂起等 owner 开游戏，私服 CDN 恢复后）。
 
-## 当前状态（2026-12-24 14:0x）
-- **sssh-mesh 三机 6 向互信全通**（commit 8a5558b）：WIN/Air/MBP Mac 互信公钥互灌，WIN sshd 在位；
-  直连艾尔走 `python tools\air_ssh.py '<cmd>'`（LAN 192.168.1.12:22，paramiko+KEY 登录，实测通）。
+## 当前状态（2026-12-24 22:5x）
+- **⚠️ 重大事故与时间线（12-24）**：b1 曾 27/27 块 100% 传到 J:（17:47）但未及验收 →
+  **WIN 机 17:54:34 重启**（sshd 17:53:40 意停，BootTime 实锤；看守 powershell 同死）→
+  b2 只传 4/43 → b3/b4 零块秒败 → 21:10:18 `b4 CHUNKS_FAILED / CHAIN3_END` 链退出。
+  22:45 我误判重启链过晚（应先手动合并 b1）→ 新实例 PRECLEAN 把 b1 27 块清掉（7.1GB≈6.5h 白传，损失已落地）。
+- **chain3 现状（22:4x）**：单实例 pid 88153 重推 b1（b1_001 起步）；DONE=2（b0+b5）。
+  J:\AirBackup\b20261223 根目录现有 b0_misc.tar.gz 410,041,742 ✓ + b5_downloads_rest.tar.gz 1,875,650,556 ✓。
+  余量：b1 7.10G + b2 11.27G + b3 8.28G + b4 14.46G ≈ 41GB；速度双态 45KB/s ↔ 1.3MB/s。
+- **看守**：watch_chain3.ps1 v2 已重发单活（pid 22668，22:48:59 起，32h 死线，cnt=0 自动重启、stall>=30 unstick）。
+  教训补充：keeper start 是前台 nohup（无 &）→ 会话超时曾误以为失败；之后 start/restart 命令尾加 `&` 或容忍超时。
 - **四件套全绿**（commit d9bcf7c）：claude 2.1.357 / qwen 0.31.0 / omp(pi) 0.73.1 / codex-cli 0.180.0，
   主模型统一 tuan 公网 http://tuan.covland.com/v1（实测真推理）。codex 平台包走 Windows 代下 + LAN 传。
 - **chain3 备份**（J:\AirBackup\b20261223）：单实例 pid 53590（08:46:49 起）；DONE=2 —— b0.done + **b5.done**
@@ -36,13 +43,11 @@
 3. WoW：私服 TactKey CDN 服务端未恢复 → 进游戏不可；等 owner 窗口。
 
 ## 下一条具体行动
-1. 盯 chain3：`python tools\air_ssh.py 'sh ~/.air_backup_staging/chain3_keeper.sh check'`；
-   输出编码坏时把远端输出过 `tr -cd "a-zA-Z0-9:/. _-|\n"`。b5 完了 b1/b2/b3/b4 自动接着跑；
-   先确认单实例（COUNT=1），再看要不要发修好的 watch_chain3.ps1。
-2. 六桶齐 → 跑 verify_buckets.py + 老六项 sha256 复扫 → 报告 owner 可清艾尔。
-3. 收工例行：`pwsh -File tools\verify-longtask.ps1` exit 0（先 commit 使 git 净）+ pytest。
-4. 艾尔例行：上线自动发现；任务卡 zk_task.txt / gist 信箱。
-5. WoW 等 owner：开游戏 → AHPuppet 自动加载 → owner 按 ALT-1 → 拍卖行开窗 → 全自动交易。
+1. 轮询 chain3（python tools\air_ssh.py 'tail airbak_chain3.log'，输出过 tr 消毒）直到六桶 DONE=6。
+   若某桶 FINAL_MISMATCH：手动 WIN 侧 `copy /b chunks\B\B_001.bin+...+B_NNN.bin B\F.tar.gz` + certutil 对 bN.sha，
+   过了在艾尔 touch bN.done（勿在线改运行中的 sh 脚本）。
+2. 六桶齐（DONE=6 + J 六文件字节数=期望）→ 跑 tools\airbak\verify_buckets.py + 老六项 sha256 复扫 → 报 owner 可清艾尔。
+3. 收工例行：pwsh -File tools\verify-longtask.ps1 exit 0（先 commit 使 git 净）+ pytest。
 
 ## 验收方法
 - 例行：verify-longtask.ps1 exit 0 / pytest tests -q 全绿 / git 净
