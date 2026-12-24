@@ -1,0 +1,8 @@
+echo "===== ????: ???????? ====="
+echo "[1] ??(??) -> [2] ?? -> [3] ??(caffeinate ??) -> [4] autounlock ????"
+sudo -n pmset displaysleepnow
+sleep 3
+echo "-- ????(????????,??? caffeinate ??) --"
+caffeinate -u -t 3 2>/dev/null
+sleep 5
+sudo -n log show --last 30s --style compact --predicate "process == \"loginwindow\"" 2>/dev/null | grep -E "shieldWindowShowing|No shield|handleUnlockResult|unlock failed" | tail -4

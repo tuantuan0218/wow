@@ -5613,3 +5613,11 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   链之前 90KB/s 是夜间时段波动（时间相变），不是架构问题 → 两段式 D:→Move 作废（D: 仅余 14G 也不够）。
 - 行动：链+看守停了 ~20min 做实验后已拉回（keeper start &；watcher pid 22372）。观察新节奏：
   若稳定 1MB/s → 96MB 块 ~100s，408 块 ≈ 11h 全完。
+
+## 12-25 01:5x 提速实锤 + 巡检口径
+- b1_007 实测 01:38:39→01:42:40 = 4min/96MB ≈ 400KB/s（凌晨谷底 90KB/s 已过，链路在恢复）。
+  按此速率剩余 404 块 ≈ 27h 全完；若白天回 1MB/s+（tperf 01:36 实测）则 ≈ 11h。
+- 艾尔 01:45 左右一次瞬时断连：ping 0% 丢 + 22 端口通（Test-NetConnection True）= 只是抖动窗口内
+  paramiko 建连失败直接抛错。教训：air_ssh 报 NoValidConnectionsError 先 ping/nc 复核再定性，勿当事故。
+- 续传实战验证：01:38 重启后 b1_001-006 三秒 SKIP(verified)，零重传。
+- tools/_probe*.sh 等散件已随手 commit（后续清理）。
