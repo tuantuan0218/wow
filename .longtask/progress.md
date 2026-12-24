@@ -5621,3 +5621,12 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   paramiko 建连失败直接抛错。教训：air_ssh 报 NoValidConnectionsError 先 ping/nc 复核再定性，勿当事故。
 - 续传实战验证：01:38 重启后 b1_001-006 三秒 SKIP(verified)，零重传。
 - tools/_probe*.sh 等散件已随手 commit（后续清理）。
+
+## 12-25 04:1x 断网事件 + watcher 冻结定性
+- 04:05-04:15 艾尔 Wi-Fi 彻底掉线（ping 100% 丢，watcher 连续 cnt=-1，air_ssh 全超时）。
+  链 1973 在艾尔侧独立自愈：断网期间 b1_015 OK(04:10)、b1_016 OK(04:14:58)——重试机制扛住了，单实例无恙。16/71。
+- watcher 57356 在探测里第三次冻结（SSH-TO 20s 硬超时兜不住：Start-Process+Kill 只杀 ssh.exe 本体，
+  高延迟下 certutil/远端命令链可能拖过 20s→Kill 后管道状态不明）。换血 24332。**待办**：SSH-TO 后加
+  Get-Process ssh 清理 + 随机临时文件名，根治冻结（收尾后做）。
+- 教训：断网期 abort 率飙升，长 sleep 一律不发；真值获取优先于本地推断；mtime 在适配器重置后不可信，以内容末行为准。
+- salvage_merge.ps1 已就位并干跑绿（BOM/整行锚定/CRLF 三坑修复，本机侧零反向 ssh）。
