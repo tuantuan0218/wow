@@ -1,5 +1,6 @@
-# watch_chain3.ps1 — chain3 看守循环 v1
-# 60s 循环：J 采样 → ssh 数 chain3 实例 → 0/多/停滞 30min 则清重启 → 六桶字节齐写 ALL_SIX_ON_J 退场
+# watch_chain3.ps1 — chain3 看守循环 v2
+# 60s 循环：J 采样 → ssh 数 chain3 实例 → cnt=0 才整重启；stall>=30 只外科 unstick
+# （pkill 艾尔侧 tar -xf 的 ssh 客户端 → wpush 当块自动 try2 重推，绝不 wipe 已完成块）
 $ErrorActionPreference = 'Continue'
 $dest = 'J:\AirBackup\b20261223'
 $log  = 'D:\tdsh\wow\.longtask\chain3_watch.log'
@@ -20,6 +21,11 @@ function SSH-RESTART {
   return ($o -join ' ')
 }
 
+function SSH-UNSTICK {
+  $o = cmd /c "C:\Windows\System32\OpenSSH\ssh.exe -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -i C:\Users\Administrator\.ssh\id_ed25519 zhaozicheng@192.168.1.12 ""pkill -f 'tar -xf - -C'; echo UNSTICK_RC=$?"" < D:\Git\dev_null 2>&1"
+  return ($o -join ' ')
+}
+
 W '=== watch_chain3 start ==='
 $prev = ''
 $stall = 0
@@ -32,11 +38,16 @@ while ((Get-Date) -lt $deadline) {
   if ($snap -ne $prev) { $prev = $snap; $stall = 0 } else { $stall++ }
 
   $cnt = SSH-COUNT
-  if ($cnt -eq 0 -or $stall -ge 30) {
+  if ($cnt -eq 0) {
     W "RESTART cnt=$cnt stall=$stall"
     $r = SSH-RESTART
     W "restart -> $r"
     $stall = 0
+  } elseif ($stall -ge 30) {
+    W "STICK cnt=$cnt stall=$stall -> unstick"
+    $r = SSH-UNSTICK
+    W "unstick -> $r"
+    $stall = 15
   } else {
     W "ok cnt=$cnt stall=$stall"
   }
