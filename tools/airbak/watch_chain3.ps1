@@ -9,11 +9,19 @@ $deadline = (Get-Date).AddHours(120)  # v3: 41GB≈38h(300KB/s均速)~10天(最�
 
 function W($m) { "$(Get-Date -Format 'MM-dd HH:mm:ss') $m" | Tee-Object -FilePath $log -Append }
 
-function SSH-TO($remote) { # v3.1: 探测硬超时 20s——BatchMode/ConnectTimeout 只管建连，建连后挂起会永久冻循环（当晚两次实锤）
-  $out = 'D:\tdsh\wow\.longtask\wc3_out.txt'; $err = 'D:\tdsh\wow\.longtask\wc3_err.txt'  # 铁律：不写 C 盘，连临时文件也不行
+function SSH-TO($remote) { # v3.2: 探测硬超时 20s + 子进程清扫 + 随机临时文件（共享临时文件被残留句柄锁死是冻结根因）
+  $tag = [guid]::NewGuid().ToString('N').Substring(0,8)
+  $out = "D:\tdsh\wow\.longtask\wc3_$tag.out"; $err = "D:\tdsh\wow\.longtask\wc3_$tag.err"
   $p = Start-Process -FilePath 'C:\Windows\System32\OpenSSH\ssh.exe' -ArgumentList $remote -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
-  if (-not $p.WaitForExit(20000)) { try { $p.Kill() } catch {}; return $null }
-  return (Get-Content $out -Raw -ErrorAction SilentlyContinue)
+  if (-not $p.WaitForExit(20000)) {
+    cmd /c "taskkill /PID $($p.Id) /T /F" 2>$null | Out-Null
+    Start-Sleep -Milliseconds 500
+    Get-Process ssh -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $p.Id -and $_.StartTime -lt (Get-Date).AddMinutes(-1) } | Stop-Process -Force -ErrorAction SilentlyContinue
+  }
+  $txt = $null
+  try { $txt = Get-Content $out -Raw -ErrorAction SilentlyContinue } catch {}
+  Remove-Item $out, $err -Force -ErrorAction SilentlyContinue
+  return $txt
 }
 $SSHBASE = '-n -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=2 -o StrictHostKeyChecking=accept-new -i C:\Users\Administrator\.ssh\id_ed25519'
 
