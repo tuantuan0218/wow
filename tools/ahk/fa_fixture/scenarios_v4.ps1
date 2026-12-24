@@ -1,4 +1,4 @@
-# =====================================================================
+﻿# =====================================================================
 # scenarios_v4.ps1 — PR #11 复核整改版（2026-12-22，issue #6）
 # 对照 owner review 逐条整改：
 #   #1 引擎换回【入库交付版】（K_TAB="Tab"），key_echo.ahk 补 Tab 热键；
@@ -97,6 +97,7 @@ function Run-Scenario($name, $stateMap, $expectPaint, $waitPattern, $timeoutMs, 
     if($waitPattern){ $hit = Wait-Match $keys $waitPattern $timeoutMs }
     Start-Sleep -Milliseconds $HoldMs
     $c = KeyCounts   # 计数永远发生在 SUB 之前：观察窗严格落在 ADD→SUB 区间内
+    if(Test-Path $keys){ Copy-Item $keys (Join-Path $run ("keys_T{0}.log" -f $name)) -Force }  # 按场景快照（keys.log 每场景被清，终态只含末场景）
     Start-Process -FilePath $ahk -ArgumentList "`"$fix\driver.ahk`"", 'SUB' -Wait | Out-Null
     Start-Sleep -Milliseconds 300
     $ok = $pOk -and $hit -and (& $assert $c)
@@ -106,6 +107,7 @@ function Run-Scenario($name, $stateMap, $expectPaint, $waitPattern, $timeoutMs, 
 
 Kill-Test
 Remove-Item "$fix\fixture_ready.txt","$keys","$run\decisions_v4.log" -ErrorAction SilentlyContinue
+Remove-Item "$run\keys_T*.log" -ErrorAction SilentlyContinue
 
 Set-States (Idle)
 $fx = Start-Process -FilePath $ahk -ArgumentList "`"$fix\fixture_signal.ahk`"" -PassThru
@@ -119,7 +121,10 @@ $ec = Start-Process -FilePath $ahk -ArgumentList "`"$fix\key_echo.ahk`"" -PassTh
 Start-Sleep -Milliseconds 900
 $env:FAWS_SEND_GUARD='OFF'   # 夹具前台是 KEY_ECHO 窗口，非 Wow：守卫必须临时关闭（引擎 env 覆盖通道）
 $env:FAWS_LOG_MODE='1'       # 决策日志开：decisions_v4.log 与 keys.log 双向对账
-Set-Location $run            # 引擎 LOG_FILE 相对 CWD，落进 run 目录
+# 复审 A1/A5 根因修复：Set-Location 不改变子进程 CWD，相对 LOG_FILE 会静默写失败——
+# 必须给引擎传绝对路径（FAWS_LOG_FILE 覆盖通道）
+$env:FAWS_LOG_FILE = Join-Path $run 'decisions_v4.log'
+Set-Location $run
 $mn = Start-Process -FilePath $ahk -ArgumentList "`"$main_ahk`"" -PassThru
 Start-Sleep -Milliseconds 1200
 $spawnOk = $true
@@ -156,10 +161,86 @@ Start-Process -FilePath $ahk -ArgumentList "`"$fix\driver.ahk`"", 'SUB' -Wait | 
 Start-Sleep -Milliseconds 1500
 Kill-Test
 Remove-Item Env:\FAWS_SEND_GUARD -ErrorAction SilentlyContinue
+Remove-Item Env:\FAWS_LOG_MODE -ErrorAction SilentlyContinue
+Remove-Item Env:\FAWS_LOG_FILE -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 500
 $left = @(Get-CimInstance Win32_Process -Filter "Name='AutoHotkeyU64.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match 'fa_fixture' -or $_.CommandLine -like "*$main_ahk*" })
 $res.cleanup = [ordered]@{ leftover=$left.Count }
 $res.finishedAt = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
+
+# =====================================================================
+# 证据封存 + 三方对账（PR#11 复审 A1/A2/A5 整改，2026-12-24）
+#   原始运行产物（keys.log / decisions_v4.log / probe_out.txt / fixture.log）
+#   逐文件 SHA256 + 行数落 fa_验收\evidence_r<N>\，键→槽映射与决策/夹具日志对账。
+# =====================================================================
+$accName = [string][char]0x9A8C + [string][char]0x6536   # 验收（功能性中文一律 [char] 拼接：powershell.exe 5.1 按 GBK 读无 BOM 脚本，字面中文会乱码）
+$accDir = Join-Path $ahkdir ('fa_' + $accName)
+$evDir = Join-Path $accDir ("evidence_r{0}" -f $Round)
+New-Item -ItemType Directory -Path $evDir -Force | Out-Null
+$gitHead = 'unknown'
+try { $gitHead = (& git -C (Split-Path $ahkdir -Parent) rev-parse HEAD 2>$null) } catch { }
+$engineSha = $null; try { $engineSha = (Get-FileHash $main_ahk -Algorithm SHA256).Hash } catch { }
+$evidence = [ordered]@{
+    gitHead = $gitHead
+    engine = $main_ahk
+    engineSha256 = $engineSha
+    probeSha256 = (Get-FileHash (Join-Path $fix 'probe_v3.ahk') -Algorithm SHA256).Hash
+    fixtureSha256 = (Get-FileHash (Join-Path $fix 'fixture_signal.ahk') -Algorithm SHA256).Hash
+    scenariosSha256 = (Get-FileHash $PSCommandPath -Algorithm SHA256).Hash
+    runtimePaths = [ordered]@{ ahk=$ahk; fix=$fix; run=$run; cwd=(Get-Location).Path }
+    files = [ordered]@{}
+    reconcile = [ordered]@{}
+}
+$evFiles = @(
+    @{ name='keys.log';         path=(Join-Path $run 'keys.log') },
+    @{ name='decisions_v4.log'; path=(Join-Path $run 'decisions_v4.log') },
+    @{ name='probe_out.txt';    path=(Join-Path $fix 'probe_out.txt') },
+    @{ name='fixture.log';      path=(Join-Path $fix 'fixture.log') }
+)
+foreach($ev in $evFiles){
+    if(Test-Path $ev.path){
+        $dst = Join-Path $evDir $ev.name
+        Copy-Item $ev.path $dst -Force
+        $evidence.files[$ev.name] = [ordered]@{
+            sha256 = (Get-FileHash $dst -Algorithm SHA256).Hash.ToLower()
+            lines = @(Get-Content $dst -ErrorAction SilentlyContinue).Count
+        }
+    } else {
+        $evidence.files[$ev.name] = [ordered]@{ missing = $true }
+    }
+}
+# 键→槽映射对账：keys_T*.log 按场景累计实发 / decisions_v4.log sent / fixture.log react
+$key2slot = @{ '1'='CURSE';'2'='CORR';'3'='BANE';'4'='SIPHON';'5'='TORMENT';'6'='SB';'7'='TAP';'8'='DRAIN';'9'='STONE';'Tab'='TAB' }
+$keyFire = @{}; $decSent = @{}; $fxReact = @{}
+$perScenarioKeys = @(Get-ChildItem "$run\keys_T*.log" -ErrorAction SilentlyContinue)
+foreach($kf in $perScenarioKeys){
+    Copy-Item $kf.FullName (Join-Path $evDir $kf.Name) -Force
+    Get-Content $kf.FullName | ForEach-Object { if($_ -match '^KEY:(\d|Tab)\|'){ $k=$Matches[1]; $keyFire[$k] = 1 + [int]$keyFire[$k] } }
+}
+if(Test-Path "$run\decisions_v4.log"){ Get-Content "$run\decisions_v4.log" | ForEach-Object { if($_ -match '^[0-9]+\|([A-Za-z_]+)\|[^|]*\|sent'){ $s=$Matches[1]; $decSent[$s] = 1 + [int]$decSent[$s] } } }
+if(Test-Path (Join-Path $evDir 'fixture.log')){ Get-Content (Join-Path $evDir 'fixture.log') | ForEach-Object { if($_ -match '^react KEY:(\d|Tab)'){ $k=$Matches[1]; $fxReact[$k] = 1 + [int]$fxReact[$k] } } }
+$allEchoed = $true
+foreach($k in $keyFire.Keys){
+    $slot = $key2slot[$k]
+    $sent = [int]$decSent[$slot]; $fired = [int]$keyFire[$k]
+    if($sent -lt $fired){ $allEchoed = $false }
+    $evidence.reconcile[$k] = [ordered]@{ slot=$slot; keysFired=$fired; decisionsSent=$sent; fixtureReact=[int]$fxReact[$k] }
+}
+$evidence.reconcile['allKeysEchoedInDecisions'] = $allEchoed
+$evidence.reconcile['decisionsSentTotal'] = ($decSent.Values | ForEach-Object { [int]$_ } | Measure-Object -Sum).Sum
+if(-not $allEchoed){ $res.overall = 'FAIL' }
+$res.evidence = $evidence
+# SHA256SUMS 落证据目录
+[System.IO.File]::WriteAllText((Join-Path $evDir 'result_snapshot.json'), ($res | ConvertTo-Json -Depth 6), (New-Object System.Text.UTF8Encoding($false)))
+$sums = @()
+foreach($ev in $evFiles){ if(Test-Path (Join-Path $evDir $ev.name)){ $sums += ((Get-FileHash (Join-Path $evDir $ev.name) -Algorithm SHA256).Hash.ToLower() + '  ' + $ev.name) } }
+foreach($kf in $perScenarioKeys){ $sums += ((Get-FileHash (Join-Path $evDir $kf.Name) -Algorithm SHA256).Hash.ToLower() + '  ' + $kf.Name) }
+$sums += ((Get-FileHash (Join-Path $evDir 'result_snapshot.json') -Algorithm SHA256).Hash.ToLower() + '  result_snapshot.json')
+[System.IO.File]::WriteAllText((Join-Path $evDir 'SHA256SUMS.txt'), (($sums -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+
+$res.finishedAt = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
 $json = $res | ConvertTo-Json -Depth 6
 [System.IO.File]::WriteAllText((Join-Path $run ("v4_result_r{0}.json" -f $Round)), $json, (New-Object System.Text.UTF8Encoding($true)))
+# 结果 JSON 同步落 fa_验收（run\ 入 gitignore，验收件以 fa_验收 为准——owner review #2）
+Copy-Item (Join-Path $run ("v4_result_r{0}.json" -f $Round)) (Join-Path $accDir ("v4_result_r{0}.json" -f $Round)) -Force
 $json
