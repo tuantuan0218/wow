@@ -5543,3 +5543,12 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 轮询用 pwsh 前台循环（Start-Sleep 60/90，timeout 600s 封顶后转后台 job 正常收尾）。
 - 下：b5_002→007（末块 265,037,820）→ copy /b 合并 + certutil 终验 → b5.done（DONE=2）→ b1→b2→b3→b4。
 - **补充（10:18:40）**：b5_002 try1 一次过（268,435,456 B，OK(try 1)）；b5_003 已起推（10:19 已 24.8MB）。keeper COUNT1 PIDS53590，watcher 18612 单活。
+
+## 12-24 10:19-11:09 Ralph r4 巡检（b5 全桶完成 VERIFIED_OK！b1 起推）
+- 现场起：watcher powershell 18612 单活；Air keeper COUNT1 PIDS53590 DONE1。
+- **b5 快进实录**：b5_003 OK 10:22:15（try1）、b5_004 OK 10:25:47、b5_005 OK 10:29:02、b5_006 OK 10:34:22（四块各约 3.3 分钟，≈1.3MB/s 突发窗口，且均 try1 一次过）。
+  b5_007（末块 265,037,820）10:34:41 起：10:37 40MB → 10:47 118MB → 10:56 168MB → 11:06 199.7MB → 11:08:24 到满。后段回落到 40-60KB/s 波动。
+- **b5 合并+终验通过**：11:08:37 日志 b5 VERIFIED_OK；Air `b5.done` 已落（DONE=2）；J:\AirBackup\b20261223\b5_downloads_rest.tar.gz = 1,875,650,556 B（=期望 ✓）；chunks\b5 已清。
+- 11:08:38 起 b1 START（b1_universe.tar.gz 7,100,964,957 B，27 块=26×268,435,456+末块 121,643,101）；11:15:52 chunks\b1\b1_001.bin=0（新 ssh 流 5-7 分钟起流的老现象），watcher 日志 11:15:52 ok cnt=1 stall=6。
+- 记账：current.md 刷 v20（≤120 行），progress 追加本节；commit 见下条。
+- 余量：b1 7.10G + b2 11.27G + b3 8.28G + b4 14.46G ≈ 33.1GB；按 150KB/s ≈ 2.5 天，按突发 1.3MB/s 更快 → 跨轮继续轮询。
