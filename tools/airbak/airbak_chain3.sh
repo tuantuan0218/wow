@@ -7,7 +7,7 @@ S=/Users/zhaozicheng/.air_backup_staging
 DROOT=J:/AirBackup/b20261223
 DROOTW='J:\AirBackup\b20261223'
 WIN="ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o StrictHostKeyChecking=no administrator@192.168.1.2"  # 15s×8=2min 停摆容忍，小于2min的瞬断直接扛过
-CH=96  # 12-25: 256→96MB，夜间 Wi-Fi 劣化(4%丢包/948ms)下 45min/块撙不过30s级停摆，且保住 copy /b 8191 命令行上限(b4 146块×45B≈6.6KB)
+CH=96  # 12-25: 256→96MB，夜间 Wi-Fi 劣化(4%丢包/948ms)下 45min/块撙不过30s级停摆，且保住 copy /b 8191 命令行上限(b4 144块×45B≈6.5KB)
 log(){ echo "[$(date '+%m%d %H:%M:%S')] $*" >> $S/airbak_chain3.log; }
 
 wpush(){ # $1=chunk文件名 $2=桶子目录; v3: 先验远端现存块，哈希相符直接 SKIP（断点续传，夜间重启不清已验块）

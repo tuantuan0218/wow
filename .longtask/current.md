@@ -13,7 +13,7 @@
   已用四重实验排除：J: 本地写读✓、艾尔读盘+SMART✓、1MB 小件✓、ping 佐证✗网络。
 - **对策已落地（v3，commit 4b3e269）**：CH 256→96MB、ServerAlive 15s×8=2min、wpush 预检远端哈希
   →SKIP(verified) 断点续传、PRECLEAN 不清 chunks、5试/块；watcher 死线 120h。
-- **chain3 v3 现状**：单实例 pid 91606（00:0x 起），b1 96MB 块推进中；DONE=2（b0+b5）；余 ~41GB（b1 72块/b2 114/b3 84/b4 146）。
+- **chain3 v3 现状**：单实例 pid 91606（00:0x 起），b1 96MB 块推进中；DONE=2（b0+b5）；余 ~41GB（b1 71块/b2 113/b3 83/b4 144）。
 - **看守**：watch_chain3.ps1 v3 单活 pid 30760（00:09 起，cnt=1 绿）。注意 watch.log 是 UTF-16，读要 -Encoding Unicode。
 - **四件套全绿**（commit d9bcf7c）：claude 2.1.357 / qwen 0.31.0 / omp(pi) 0.73.1 / codex-cli 0.180.0，
   主模型统一 tuan 公网 http://tuan.covland.com/v1（实测真推理）。codex 平台包走 Windows 代下 + LAN 传。
