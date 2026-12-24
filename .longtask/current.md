@@ -1,22 +1,20 @@
 # 当前长程任务：三机对齐收口 + 艾尔补备份 chain3（六桶落 J:）+ WoW 产线
 
-> 快照 v22（2026-12-24 22:5x）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
+> 快照 v23（2026-12-25 00:1x）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
 
 ## 最终目标
 ① 艾尔（MacBookAir10,1）JM 外补备份六桶完整落 J:\AirBackup\b20261223 并 sha256 验收 → 之后才可喊 owner 清艾尔；
 ② 三机（WIN / 艾尔 / MBP）互信 + Orca/四件套主模型统一走 tuan 公网（已绿，收尾）；
 ③ WoW 产线自动循环 + Route A 大模型玩魔兽（挂起等 owner 开游戏，私服 CDN 恢复后）。
 
-## 当前状态（2026-12-24 22:5x）
-- **⚠️ 重大事故与时间线（12-24）**：b1 曾 27/27 块 100% 传到 J:（17:47）但未及验收 →
-  **WIN 机 17:54:34 重启**（sshd 17:53:40 意停，BootTime 实锤；看守 powershell 同死）→
-  b2 只传 4/43 → b3/b4 零块秒败 → 21:10:18 `b4 CHUNKS_FAILED / CHAIN3_END` 链退出。
-  22:45 我误判重启链过晚（应先手动合并 b1）→ 新实例 PRECLEAN 把 b1 27 块清掉（7.1GB≈6.5h 白传，损失已落地）。
-- **chain3 现状（22:4x）**：单实例 pid 88153 重推 b1（b1_001 起步）；DONE=2（b0+b5）。
-  J:\AirBackup\b20261223 根目录现有 b0_misc.tar.gz 410,041,742 ✓ + b5_downloads_rest.tar.gz 1,875,650,556 ✓。
-  余量：b1 7.10G + b2 11.27G + b3 8.28G + b4 14.46G ≈ 41GB；速度双态 45KB/s ↔ 1.3MB/s。
-- **看守**：watch_chain3.ps1 v2 已重发单活（pid 22668，22:48:59 起，32h 死线，cnt=0 自动重启、stall>=30 unstick）。
-  教训补充：keeper start 是前台 nohup（无 &）→ 会话超时曾误以为失败；之后 start/restart 命令尾加 `&` 或容忍超时。
+## 当前状态（2026-12-25 00:1x）
+- **根因告破（00:0x）**：17:47 起“错哈希”不是数据损坏——夜间 Wi-Fi 劣化（4%丢包/948ms）→ 传输 ~20MB 后
+  30s 级断流 → ssh 客户端判死 → **Windows bsdtar 按 tar 头预分配全尺寸零壳**伪装完整文件 → certutil 哈希错。
+  已用四重实验排除：J: 本地写读✓、艾尔读盘+SMART✓、1MB 小件✓、ping 佐证✗网络。
+- **对策已落地（v3，commit 4b3e269）**：CH 256→96MB、ServerAlive 15s×8=2min、wpush 预检远端哈希
+  →SKIP(verified) 断点续传、PRECLEAN 不清 chunks、5试/块；watcher 死线 120h。
+- **chain3 v3 现状**：单实例 pid 91606（00:0x 起），b1 96MB 块推进中；DONE=2（b0+b5）；余 ~41GB（b1 72块/b2 114/b3 84/b4 146）。
+- **看守**：watch_chain3.ps1 v3 单活 pid 30760（00:09 起，cnt=1 绿）。注意 watch.log 是 UTF-16，读要 -Encoding Unicode。
 - **四件套全绿**（commit d9bcf7c）：claude 2.1.357 / qwen 0.31.0 / omp(pi) 0.73.1 / codex-cli 0.180.0，
   主模型统一 tuan 公网 http://tuan.covland.com/v1（实测真推理）。codex 平台包走 Windows 代下 + LAN 传。
 - **限速归因（09:3x 实测，详见 progress）**：艾尔→WIN sshd 落盘路径 ~100-140KB/s 全局上限（tar 写 D:、tar 写 J:、scp 同速；
