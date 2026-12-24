@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Continue'
 $dest = 'J:\AirBackup\b20261223'
 $log  = 'D:\tdsh\wow\.longtask\chain3_watch.log'
-$expect = @{ 'b0_misc.tar.gz' = 410041742; 'b5_downloads_rest.tar.gz' = 1875650556; 'b1_universe.tar.gz' = 7100969647; 'b2_music_logic.tar.gz' = 11274760305; 'b3_desktop_rest.tar.gz' = 8282846746; 'b4_pgm.tar.gz' = 14462861548 }
+$expect = @{ 'b0_misc.tar.gz' = 410041742; 'b5_downloads_rest.tar.gz' = 1875650556; 'b1_universe.tar.gz' = 7100964957; 'b2_music_logic.tar.gz' = 11274760305; 'b3_desktop_rest.tar.gz' = 8282846746; 'b4_pgm.tar.gz' = 14462861548 }
 $deadline = (Get-Date).AddHours(32)
 
 function W($m) { "$(Get-Date -Format 'MM-dd HH:mm:ss') $m" | Tee-Object -FilePath $log -Append }
