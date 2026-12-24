@@ -1,0 +1,2 @@
+echo "=== pmset ??????(? lock) ==="
+pmset -h 2>&1 | head -40
