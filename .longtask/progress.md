@@ -5498,3 +5498,12 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   J:\b5 块 001-006 全 268,435,456 已锤 OK，正在推 007（265,037,820 末块）。
 - 上会后台看守 job 随会话死掉 → 已重新后台发 pwsh-54848689fd7c4007（watch_chain3.ps1，60s/轮）。
 - current.md 刷到 v15（≤120 行；含 tuan 公网/四件套全绿/sssh-mesh 现状）；原快照备份 .longtask\backups\current.md.20261224-074040。
+
+## 12-24 08:0x Ralph r1 巡检（chain3 单实例在跑，b5_007 慢速波动）
+- 现场：chain3 pid 46274（35:52 起）；艾尔 staging 仅 b0.done=1；J:\AirBackup\b20261223 有 b0_misc.tar.gz 410,041,742 + chunks\{b1,b5}；
+  b5_001..006 各 268,435,456 已 OK，b5_007(265,037,820) 07:40:36 起写入中。
+- 速度波动大：07:49 87MB(≈25KB/s) → 07:57 115MB(≈100KB/s) → 07:59:54 158.9MB(≈0.8MB/s 回升)。J: 余 2.87TB/4TB（非空间问题）；艾尔 en0 出 ~200KB/s，tar/ssh 进程 47149/47150 在。
+  J: 写入本身正常（本地 copy 测不了：文件被占用属正常）。
+- 看守：本轮开始 job_list 空（上会话后台 job 随会话死）→ 已重发 pwsh-adc52ef63bcb4599 跑 tools\airbak\watch_chain3.ps1（日志 ok cnt=1 stall=0 循环中）。
+- 纠偏：verify_buckets.py 在 tools\airbak\（不在 tools\ 根）；另有 tools\airbak\verify_legacy_six.py。
+- 下一：继续轮询 b5_007 → 合并终验 b5(.done) → b1→b2→b3→b4；六桶齐后跑 verify_buckets.py。
