@@ -5600,3 +5600,9 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 22:45 起的重启事故 + 本次根因合并：chain3 v3 于 00:0x 单实例重启（pid 91606 起，b1 96MB 块推进中），
   看守 30760 单活（00:09 起跑 cnt=1）。
 - **坑**：chain3_watch.log 是 Tee-Object 写的 UTF-16，工具捕获显示空白≠看守死；本地读要 -Encoding Unicode。
+
+## 12-25 00:5x v3 节奏实测 + ETA
+- 夜间实测：96MB 块 ≈ 18.7min/块（~90KB/s），b1_001/b1_002 双双 OK(try1)，中途停摆被 ServerAlive 15×8 扛住。
+- 剩余 411 块：夜间节奏全走完 ≈ 128h≈5.3 天；白天若回 300KB/s（5.4min/块）≈ 1.5 天。watcher 死线 120h，白天提速可覆盖。
+- 看守 v3.1 单活（00:36 起 28160）：探测 20s 硬超时 + ssh -n + keepalive；restart `&;` 笔误已修（sh 语法错会让自动重启静默失效，教训：给看守改远程命令必须本地复核该行）。
+- 巡检 grep 口诀：airbak_chain3.log 行首带 [方括号]，用 grep "\[1225" 或 grep -E "chunk b1_[0-9]+\.bin (OK|try)"，勿用 ^1225 锚。
