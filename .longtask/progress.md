@@ -5524,3 +5524,14 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 09:26 状态：chain3 单实例 53590 活；b0.done=1；J: chunks\b5 只有 b5_001.bin=59.9MB；无 powershell 看守（09:18 我 taskkill 24520 防 stall 误杀，09:26 已重发修好的单看守）。
 - 注：job_kill 不杀 powershell 实进程（跨会话存活）→ 以后先 CIM 查 watch_chain3 的 powershell。
 - 注：air_ssh.py 输出含非 utf8 字节会 gbk 编码错误 → 远端管道加 tr -cd "a-zA-Z0-9:/. _-|\n"。
+
+## 12-24 09:3x 传输限速归因实测（不改方案，继续轮询）
+- 现场：chain3 单实例 pid 53590（艾尔）在推 b5_001 try2；J: 09:37:15 b5_001.bin=123,043,328（09:26:34 61.5MB → 约 105KB/s）；watcher 单 powershell 18612 活；job_list 空（进程独立存活）。
+- 限速归因四测（艾尔 → Windows sshd）：
+  1) dd 16MB | ssh "cmd /c find /v x > NUL" = 3.0s(~5.6MB/s)（不落盘，仅证管道可用）；
+  2) tar cf - 4MB | ssh "tar -xf - -C D:/temp" = 35s(~117KB/s)；tar -tf - 只列 = 37s → 非 J: 盘慢，也非 tar 写；
+  3) scp 4MB 到 D:\temp = 40s(~100KB/s)；tar 到 J: 4MB = 35s；三路同速 → 限速在 OpenSSH sshd 的落盘路径（~100-140KB/s）；
+  4) 并行 2 路 scp 各 4MB 总 67s（合计仍 ~120KB/s）→ 全局上限，不是每会话；并行多路不提速。
+- 结论：无优化空间，保持单实例 chain3 + 单 watcher 轮询。按 ~110KB/s，余量（b5 剩 ~145MB + b1 7.1G + b2 11.27G + b3 8.28G + b4 14.46G ≈ 41GB）≈ 4 天量级，要跨多轮/多会话推进。
+- 测速残留（D:\temp\a/b/spd4.bin、J:\...\chunks\spdtest.bin、/tmp/spd*.bin）已清（CLN_OK/AIRCLN_OK）。
+- 注：pwsh 本地写 J:\AirBackup 被 Access denied（J 侧清理走 ssh）；pwsh 无 Diagnostics.Stoppwatch 类型，计时用 [datetime]::Now。
