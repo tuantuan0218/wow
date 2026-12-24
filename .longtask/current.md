@@ -1,6 +1,6 @@
 # 当前长程任务：三机对齐收口 + 艾尔补备份 chain3（六桶落 J:）+ WoW 产线
 
-> 快照 v17（2026-12-24 09:37）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
+> 快照 v18（2026-12-24 10:06）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
 
 ## 最终目标
 ① 艾尔（MacBookAir10,1）JM 外补备份六桶完整落 J:\AirBackup\b20261223 并 sha256 验收 → 之后才可喊 owner 清艾尔；
@@ -13,8 +13,9 @@
 - **四件套全绿**（commit d9bcf7c）：claude 2.1.357 / qwen 0.31.0 / omp(pi) 0.73.1 / codex-cli 0.180.0，
   主模型统一 tuan 公网 http://tuan.covland.com/v1（实测真推理）。codex 平台包走 Windows 代下 + LAN 传。
 - **chain3 备份**（J:\AirBackup\b20261223）：单实例 pid 53590（08:46:49 起，艾尔侧 53588 持 ssh 会话）；
-  b0.done 已有（b0_misc.tar.gz 410,041,742 ✓）。b5 重跑中：b5_001 try2（09:26 起流；09:37:15=123,043,328/268,435,456，~105KB/s），
-  之后 002-007 → 合并终验 → b1→b2→b3→b4。桶序 b0→b5→b1→b2→b3→b4，256 块/桶，逐块 sha256+合并终验；J: 余 2.87TB。
+  b0.done 已有（b0_misc.tar.gz 410,041,742 ✓）。b5_001 try2 已于 09:53:33 OK（268,435,456 B 哈希相符）；
+  b5_002 在推（10:06:20=118,226,432/268,435,456，~150KB/s），之后 003-007（末块 265,037,820）→ 合并终验 → b1→b2→b3→b4。
+  桶序 b0→b5→b1→b2→b3→b4，256 块/桶，逐块 sha256+合并终验；J: 余 2.87TB。
 - **限速归因（09:3x 实测，详见 progress）**：艾尔→WIN sshd 落盘路径 ~100-140KB/s 全局上限（tar 写 D:、tar 写 J:、scp 同速；
   并行 2 路总速不变）→ 无优化空间，只能单实例轮询。余 ~41GB ≈ 4 天量级。
 - **看守**：watcher 是独立 powershell 进程 18612（单实例；job_list 空=已脱会话存活）。

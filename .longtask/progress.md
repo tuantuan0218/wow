@@ -5535,3 +5535,10 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 结论：无优化空间，保持单实例 chain3 + 单 watcher 轮询。按 ~110KB/s，余量（b5 剩 ~145MB + b1 7.1G + b2 11.27G + b3 8.28G + b4 14.46G ≈ 41GB）≈ 4 天量级，要跨多轮/多会话推进。
 - 测速残留（D:\temp\a/b/spd4.bin、J:\...\chunks\spdtest.bin、/tmp/spd*.bin）已清（CLN_OK/AIRCLN_OK）。
 - 注：pwsh 本地写 J:\AirBackup 被 Access denied（J 侧清理走 ssh）；pwsh 无 Diagnostics.Stoppwatch 类型，计时用 [datetime]::Now。
+
+## 12-24 09:45-10:06 Ralph r3 巡检（b5_001 OK，b5_002 过半）
+- 现场：Air keeper COUNT1 PIDS53590；watcher powershell 18612 单活（日志 10:05:35 ok cnt=1 stall=0）；job_list 空（脱会话存活）。
+- **b5_001 try2 于 09:53:33 完成并过校验**：chunk b5_001.bin OK(try 2)（268,435,456 B；mac sha 与 Windows certutil 相符），
+  09:53:56 起推 b5_002（09:54:15 7.7MB → 09:57:15 38.8MB → 10:00:15 68.7MB → 10:03:15 89.3MB → 10:06:20 118.2MB，~145-160KB/s）。
+- 轮询用 pwsh 前台循环（Start-Sleep 60/90，timeout 600s 封顶后转后台 job 正常收尾）。
+- 下：b5_002→007（末块 265,037,820）→ copy /b 合并 + certutil 终验 → b5.done（DONE=2）→ b1→b2→b3→b4。
