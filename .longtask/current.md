@@ -19,18 +19,11 @@
   教训补充：keeper start 是前台 nohup（无 &）→ 会话超时曾误以为失败；之后 start/restart 命令尾加 `&` 或容忍超时。
 - **四件套全绿**（commit d9bcf7c）：claude 2.1.357 / qwen 0.31.0 / omp(pi) 0.73.1 / codex-cli 0.180.0，
   主模型统一 tuan 公网 http://tuan.covland.com/v1（实测真推理）。codex 平台包走 Windows 代下 + LAN 传。
-- **chain3 备份**（J:\AirBackup\b20261223）：单实例 pid 53590（08:46:49 起）；DONE=2 —— b0.done + **b5.done**
-  （b5_downloads_rest.tar.gz 1,875,650,556 ✓，11:08:37 VERIFIED_OK；七块 b5_001..007 全 OK）。
-  b1 已完 16/27 块（b1_015 OK 14:00:18；b1_016 在推 14:04:53 已 52MB），接着 b2→b3→b4；余 ~29.5GB。
-  速度实录：双态波动 45KB/s ↔ 1.3MB/s（快态 ~3.3 分/块），b5 全程 10:22-11:08。
-  桶序 b0→b5→b1→b2→b3→b4，256+ 块/桶，逐块 sha256+合并终验；J: 余 2.87TB。
 - **限速归因（09:3x 实测，详见 progress）**：艾尔→WIN sshd 落盘路径 ~100-140KB/s 全局上限（tar 写 D:、tar 写 J:、scp 同速；
-  并行 2 路总速不变）→ 无优化空间，只能单实例轮询。余 ~41GB ≈ 4 天量级。
-- **看守**：watcher 是独立 powershell 进程 18612（单实例；job_list 空=已脱会话存活）。
-- **看守**：08:23/08:41 因"三个 powershell 看守叠跑(07:40/07:53/08:27) + $( ) 子壳同 cmdline 误判 cnt=2"
-  误杀 chain3 两次（b5 白重推）。已 taskkill 三看守；修 tools\airbak\watch_chain3.ps1（SSH-COUNT 加滤；
-  触发只留 cnt=0 或 stall>=30）。教训：job_kill 只是请求，powershell 实进程可能还活 → 发前先按
-  CIM 查 watch_chain3 的 powershell 清干净（保持单看守）。
+  并行 2 路总速不变）→ 无优化空间，只能单实例轮询。
+- **看守历史教训（保留防复发）**：08:23/08:41 因"三看守叠跑 + $( ) 子壳同 cmdline 误判 cnt=2"误杀 chain3 两次（b5 白重推）；
+  修好的 watch_chain3.ps1 v2：SSH-COUNT 加滤、触发只留 cnt=0 或 stall>=30。job_kill 只是请求，powershell 实进程可能还活 →
+  发前先按 CIM 查 watch_chain3 的 powershell 清干净（保持单看守）。
 - 现象：新 ssh 流建立后约 5-7 分钟才出数据（0→突然 60MB），此后 ~150KB/s 或突发；
   停滞 >5 分钟可 kill 该块 ssh → wpush 单块 try1 FAIL 后自动 try2 重推（最多 3 试）。
 - **Orca 主模型 tuan 公网**（12-24 05:2x-06:0x）：独立隧道 tuan-public 只挂 tuan.covland.com→8090，
