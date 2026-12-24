@@ -9,7 +9,7 @@ $deadline = (Get-Date).AddHours(32)
 function W($m) { "$(Get-Date -Format 'MM-dd HH:mm:ss') $m" | Tee-Object -FilePath $log -Append }
 
 function SSH-COUNT {
-  $o = cmd /c "C:\Windows\System32\OpenSSH\ssh.exe -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -i C:\Users\Administrator\.ssh\id_ed25519 zhaozicheng@192.168.1.12 ""ps ax | grep airbak_chain3.sh | grep -v grep | grep -v caffeinate | wc -l"" < D:\Git\dev_null 2>&1"
+  $o = cmd /c "C:\Windows\System32\OpenSSH\ssh.exe -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new -i C:\Users\Administrator\.ssh\id_ed25519 zhaozicheng@192.168.1.12 ""ps ax | grep airbak_chain3.sh | grep -v grep | grep -v caffeinate | grep -v 'ps ax' | grep -v 'zsh -c' | grep -v sshd-session | wc -l"" < D:\Git\dev_null 2>&1"
   $s = ($o -join '').Trim()
   if ($s -match '^[0-9]+$') { return [int]$s }
   return -1
@@ -32,7 +32,7 @@ while ((Get-Date) -lt $deadline) {
   if ($snap -ne $prev) { $prev = $snap; $stall = 0 } else { $stall++ }
 
   $cnt = SSH-COUNT
-  if ($cnt -eq 0 -or $cnt -gt 1 -or $stall -ge 30) {
+  if ($cnt -eq 0 -or $stall -ge 30) {
     W "RESTART cnt=$cnt stall=$stall"
     $r = SSH-RESTART
     W "restart -> $r"

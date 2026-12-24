@@ -5507,3 +5507,13 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 看守：本轮开始 job_list 空（上会话后台 job 随会话死）→ 已重发 pwsh-adc52ef63bcb4599 跑 tools\airbak\watch_chain3.ps1（日志 ok cnt=1 stall=0 循环中）。
 - 纠偏：verify_buckets.py 在 tools\airbak\（不在 tools\ 根）；另有 tools\airbak\verify_legacy_six.py。
 - 下一：继续轮询 b5_007 → 合并终验 b5(.done) → b1→b2→b3→b4；六桶齐后跑 verify_buckets.py。
+
+## 12-24 08:5x 重大事件：三个看守叠跑误杀 chain3 三次 → 全部清理 + 脚本修好
+- 根因1：pwsh 后台 job 的 job_kill 只是"请求取消"，powershell 实进程不死 → 07:40/07:53/08:27 三个看守同时活着。
+- 根因2：看守的 SSH-COUNT 用 ps ax | grep airbak_chain3.sh 计数；chain3 里  子壳与主 sh 同 cmdline → 偶发 cnt=2 → 误判"并发"→ SSH-RESTART。
+- 后果：08:23:25 与 08:41:19 各被 RESTART 一次（b5 从头重推，chunks\b5 清掉；b5_005/006/007 白传）；之后旧 ssh/tar 残留与新链双流并发，b5_001 卡 0 字节 7 分钟（Air sshd 被挂起的计数 ssh 堵住）。
+- 处置：
+  1) taskkill 三个 powershell 看守 16432/41500/33844 + 父 pwsh；taskkill Windows 侧残留 ssh.exe 客户端（41244 等）；
+  2) 艾尔侧 kill 残留 tar/ssh，keeper check COUNT=0，再 keeper start 单实例（pid 53590，08:46:49 起）；
+  3) 修 tools\airbak\watch_chain3.ps1（备份 .longtask\backups\watch_chain3.ps1.20261224-0848）：SSH-COUNT 加滤，触发条件去掉 -gt 1，只 cnt=0 或 stall>=30 才重发。
+- 08:54 状态：b5_001 在 J 上 68→76MB 增长（≈160KB/s），单实例 53590；DONE=1(b0)。
