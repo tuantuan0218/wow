@@ -4575,3 +4575,13 @@
   ahk/toolchain（第三方全套可重取）、dist/*.log、Logs/、backup/、魔兽双人协作.zip
 - 工作区修复：D:\魔兽\wow 原为 partial clone(blob:none)+sparse(仅 3 路径)，已 sparse-checkout disable 全量检出
 - 待办：verify 绿 → commit → push origin main；q253477676-rgb 接受协作者邀请后即可 push/PR
+
+## 2026-12-24 09:0x-09:2x 术士线 PR#11 复审整改（36 条闭环 + E2E 两轮全绿）
+- 坐标三方矛盾修复：引擎/探针取色点对齐夹具块中心 120+46(i-1)
+- A1 根因链闭环：决策日志名统一 decisions_v4.log + FAWS_LOG_FILE 绝对路径覆盖（相对路径跟随进程 CWD 曾致静默写失败）
+- 引擎 B1/B2 穿透防饿死（多怪模式保留停拍边界）+ B3 DRAIN_HOLD_MS + B5/B7/B12；exit SYNTAXCHECK=0
+- FAWS v0.4.4：C1 拖动/SavedVariables、C2 coords y 翻转、C3 夜幕 id 独立通道、C9 引导只认折磨、全局 pcall+errlog、PEW 落地、pet/status 加固
+- scenarios 证据封存+三方对账硬闸（allKeysEchoedInDecisions）+ keys_T* 按场景快照 + UTF-8 BOM（powershell 5.1 GBK 解码坑）
+- E2E：R1/R2 overall=PASS 9/9，allKeysEchoedInDecisions=True（14 sent 全回声），leftover=0，证据落 fa_验收\evidence_r{1,2}
+- 工程坑留档：powershell 5.1 无 BOM UTF-8 按 GBK 读 → 功能性中文必须 [char] 拼接或加 BOM；fa_楠屾敹 乱码目录已删
+- 报告：tools/ahk/fa_验收/复审整改报告_v044.md；验收 JSON：fa_验收/v4_result_r{1,2}.json
