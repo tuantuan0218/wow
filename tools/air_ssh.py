@@ -47,7 +47,15 @@ if __name__ == '__main__':
         else:
             HOST = hp
     rc, out, err = run(cmd)
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')  # iter149: GBK 控制台打不出 U+FFFD 会整条丢输出
+    except Exception:
+        pass
     sys.stdout.write(out)
     if err.strip():
+        try:
+            sys.stderr.reconfigure(encoding='utf-8', errors='replace')  # iter149: 同 stdout
+        except Exception:
+            pass
         sys.stderr.write('[stderr] ' + err)
     sys.exit(rc)
