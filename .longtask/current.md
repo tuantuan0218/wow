@@ -65,13 +65,14 @@
 3. WoW（艾尔）：显示墙仍在 → 等 owner 开盖 5 秒（客户端/链路/cliclick 全就位，凭据 owner 手持）。
    WIN 私服线若复活：先起 mihomo(7897) 再谈 TactKey（产线③ owner 窗口）。
 
-## 下一条具体行动
-1. 每会话恢复先看 `pwsh -File tools\airbak\bucket_status.ps1`（本地零 ssh 六桶看板+看守体检），
-   再看 `.longtask\chain3_watch.log` 尾部：见 WATCHER_END/未齐或无新增行 → CIM 查 watch_chain3 的
-   powershell，无则重发（v3 死线 120h：`Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','D:\tdsh\wow\tools\airbak\watch_chain3.ps1'`）。
-2. 轮询 chain3（python tools\air_ssh.py 'tail airbak_chain3.log'，输出过 tr 消毒）直到六桶 DONE=6。
-   若某桶 FINAL_MISMATCH：手动 WIN 侧 `copy /b chunks\B\B_001.bin+...+B_NNN.bin B\F.tar.gz` + certutil 对 bN.sha，
-   过了在艾尔 touch bN.done（勿在线改运行中的 sh 脚本）。
+## 下一条具体行动（iter243 起：一条命令版，详见 tools/airbak/INCIDENT_PLAYBOOK.md）
+1. 每轮值守：`pwsh -File tools\airbak\chain_health.ps1` —— 看板+看守+僵尸+在飞直测+实测速率+结论建议
+   +**跃迁自动记账**（内部跑 auto_journal，无跃迁静默）。结论行 OK → 只测不写，不必做别的。
+   结论行给了 → 就直接办那件事（ZOMBIE-FOUND → zombie_check -Kill；stale>16min → 短探针 ssh；看守冻结 → 重挂）。
+2. 硬事实：块计数唯一正解=艾尔 `sh chain3_keeper.sh check`（ps|grep 会自匹配）；
+   `COUNT=2 且一稳一漂` = 1 真链+1 子壳，按 -1 校准，**禁据此杀链**。
+3. 六桶整文件齐（acceptance_run.ps1 闸门通过）→ `pwsh -File tools\airbak\acceptance_run.ps1 -Full`
+   （内部：eta_report → preverify_local（sha+tar+基线对拍）→ verify_buckets.py 四重校验）。
 3. 六桶齐（DONE=6 + J 六文件字节数=期望）→ 照 tools\airbak\RUNBOOK_verify.md 跑 verify_buckets.py
    + 老六项 sha256 复扫 → 报 owner 可清艾尔。
 4. 收工例行：pwsh -File tools\verify-longtask.ps1 exit 0（先 commit 使 git 净）+ pytest。
