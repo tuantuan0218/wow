@@ -7,7 +7,11 @@ $now = Get-Date
 $advice = @()
 
 "### 1) 看板"
-pwsh -File "$PSScriptRoot\bucket_status.ps1" | Where-Object { $_ -match 'b2|watcher|⚠' }
+$board = pwsh -File "$PSScriptRoot\bucket_status.ps1"
+$board | Where-Object { $_ -match 'b2|watcher|⚠' }
+if ($board -match 'WATCHER-LAG') {
+  $advice += '看守冻结(lag>5min) -> 精确匹配查活进程: Get-CimInstance Win32_Process | ? { $_.CommandLine -match "watch_chain3\.ps1" -and $_.CommandLine -match "-File" -and $_.CommandLine -notmatch "-Command" }；无则单挂: Start-Process pwsh -WindowStyle Hidden -ArgumentList "-NoProfile","-ExecutionPolicy","Bypass","-File","D:\tdsh\wow\tools\airbak\watch_chain3.ps1"'
+}
 
 "### 2) 僵尸接收端"
 $z = pwsh -File "$PSScriptRoot\zombie_check.ps1" 2>&1
