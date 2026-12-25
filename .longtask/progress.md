@@ -6281,3 +6281,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 
 
 - [12-26 03:24] auto_journal: b2 块落地: 84 -> 85（满块数）
+
+## 12-26 03:2x iter31 守候账（弱相）
+- b2 76.1% (86/113 块)，b2_086 在飞弱相缓流 ~17KB/s；b1/b0/b5 整文件在位，b3/b4 排队。
+- 看守 ok cnt=1 无冻结；chain_health 结论行连续 OK → 只测不写纪律保持。
+- WoW 线：艾尔弹窗全清（UNC×2+模态框+TCC警告），pid33830 全屏运行 gx.log Metal init OK（commit 211d1d8）。
+- 可复用通道：ZCode CDP 注入任务法已入册 tools/cdp_eval.py + cdp_type.py + cdp_shot.py + deploy_mcp.zsh。
