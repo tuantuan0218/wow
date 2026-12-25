@@ -5767,3 +5767,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 08:5x Lumine2 线巡检（移交 omp 前基线）
 - current.md 停在 12-16（9天未更）；git 有未提交改动（M tools_stub/tuan_adapter_log.jsonl、?? tools/、?? _bak_windows_desktop.prebgcap.py），尾 commit 23dbac6（帧哈希144bit+--fh-selftest）。
 - 提醒 omp：接手先处理未提交改动（先 commit 存档再动），恢复顺序照 lumine2\.longtask\current.md。
+
+## 12-25 08:5x 盲操作实验1：零反应（第1次）
+- codex 实测：Esc+空格+回车+点击 → WTF/Logs 零变化、CPU 0.0%。假设=锁屏截输入（loginwindow 前台）。
+- 已派只读验证三连（console 属主/loginwindow 状态/gui session 挂载）；第2变体+验证输出一起回。
+- 若实锤锁屏且无密码 → M3 真 BLOCKED（需 owner 解锁）。
