@@ -6,4 +6,5 @@
 - [x] b1 合并预演 → 升级为 tools/airbak/bucket_status.ps1 本地零ssh六桶看板（chunks/字节/覆盖率/停滞告警/READY-TO-MERGE 判定），实测输出正确（b1 86.5% TRANSFERRING）
 - [ ] 观察 b1 停滞：061 后 ~18min 无新满块（b1_062 0B 占位中），π-A 看守 stall 5 临界；若 stall≥30 触发自愈则不用管，>40min 无新块再 orchestration 提醒 π-A
 - [x] 验收 Runbook 落盘 tools/airbak/RUNBOOK_verify.md（四重判定+FINAL_MISMATCH决策树+收尾清单），71/71 信号到达即照本执行
-- [ ] codex 回信后把不开盖子线进展记 progress.md（.longtask/progress.md）
+- [x] codex/omp 分工回执均已记录 progress.md（codex=msg_508ac252 盲操作实验中；omp=msg_a8da2dca 接产线+Lumine2+tests）
+- [ ] 等 codex 盲操作实验结论（RFB 输入注入定生死）→ 回填 M3 状态到 current.md/progress.md
