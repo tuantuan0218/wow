@@ -5841,3 +5841,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 09:1x 064 自愈落满（未及 unstick）
 - b1_064 0B 占位 10.5min 后自行落满（突发节奏实锤：占位期长≠卡死，落满在一瞬间）→ b1 64/71=90.7%，065 占位已开。
 - 教训强化：占位块只要 <stall30 且无 FINAL_MISMATCH，一律等；J: 静态时长与"卡死"无必然关系。
+
+## 12-25 09:1x wow 仓推送（积压清零）
+- git push origin buff-keeper-truth-relayer 成功（24dfffd..2a98977，140+ 积压 commit 全部上 GitHub）。
