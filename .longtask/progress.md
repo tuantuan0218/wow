@@ -6146,3 +6146,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 艾尔客户端定性：根 .build.info=branch cn、CDN=blzdist-wow.necdn.leihuo.netease.com（网易雷火官方）、build key 2544a6cb… 与 WIN wowf 同源；Mac 无 loader 重定向→走官方链路，**TactKey 墙对艾尔不适用**；两次拉起都死在显示层、从未到网络层。
 - **定谳：艾尔此刻不能玩魔兽。解锁唯一路=owner 开盖 5 秒**（GUI 会话/cliclick/官方链路全就位，凭据 owner 手持；owner 22:28 在家开炉石=物理距离一步）。WIN 私服线复活前置=先起 mihomo(7897)。全文见 wow_game_check_20261225.md 新增节；current.md 阻塞点3 已改写。
 - 留档：pythonw×3 卡 7897 SYN_SENT 未处置（代理死连带症状，起 mihomo 后应自解）；b2 好相提速 ~3min/块，ETA 显著好于 52h 弱相口径。
+
+## 12-25 23:1x iter165：chain_restart.ps1 一键外科工具落地+实弹验证
+- 新工具 tools/airbak/chain_restart.ps1（b9a4021）：kill→验 0→单拉→独立连接复核，判读口诀内嵌（COUNT=2 一稳一漂=1真链+子壳）。
+- 实弹验证：AFTER_KILL=0→RELAUNCHED→复核 COUNT=2(1469+漂移1858/2053)→两连确认 1469 稳=1 真链+子壳，-1 校准规则第三次实证。健康链重启成本=SKIP 重验+054 半块重推（弱相可承受）。
+- 至此今晚全部教训已工具化：zombie_check（锁僵尸）、eta_report（实测 ETA）、chain_restart（外科）、air_ssh（编码加固）、bucket_status（Log 默认开+verdict 守卫）。
