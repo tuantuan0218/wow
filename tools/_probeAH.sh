@@ -1,4 +1,0 @@
-echo "=== ????????(????1??) ==="
-sudo -n log show --last 1m --style compact --predicate "process == \"loginwindow\"" 2>/dev/null | grep -E "shield|lock|Lock|Unlock" | tail -6
-echo "=== ????: ??????? ==="
-ps aux | grep -cE "[F]inder|[D]ock"

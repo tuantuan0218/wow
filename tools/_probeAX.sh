@@ -1,6 +1,0 @@
-echo "===== ?? pgrep ????? ====="
-echo "lidwatch: $(pgrep -f lidwatch.sh | tr "\n" " ")"
-echo "autounlock: $(pgrep -f autounlock.sh | tr "\n" " ")"
-echo "===== ????: ====="
-sudo -n log show --last 1m --style compact --predicate "process == \"loginwindow\"" 2>/dev/null | grep -cE "shieldWindowShowing:1"
-echo "(0=???)"
