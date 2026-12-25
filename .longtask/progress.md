@@ -5682,3 +5682,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 
 ## 12-25 08:4x codex 回执: 盲操作实验进行中
 - msg_508ac252cf17：codex 确认分工+下载约束；正按 A6 跑 RFB 无害输入注入实验，结果回 orchestration。
+
+## 12-25 08:4x 第四活体 omp 加入
+- owner 又安排一个 omp pane（fc4a5d97.../term_5c2e24de）。分工邮件 msg_db4809a44bf3：给 omp = WoW产线(③线挂起项)+Lumine2并行线+tests维护；禁碰 chain3/艾尔/J:\AirBackup。
+- bucket_status ParseExact 修复 commit eb9112b（watcher lag=0.1min 绿）。
+- 当前四活体：π-A盯链 / codex盲操作实验 / π-B验收协调 / omp产线+Lumine2+tests。
