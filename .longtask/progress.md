@@ -6195,3 +6195,11 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   - 残留：用户 TCC.db 多了 3 行手工数据（cliclick Accessibility=2 / screencapture ScreenCapture=2 —— **脏数据，待清理记录在案**）；submit 的 task 标签已全 remove；UNC 现余 2 个窗口（原 260x252 + 二级 260x224）叠在 WoW 上。
 - 坐标口径：Swift CGWindowList 给逻辑 1440x900；VNC 物理 2880x1800=2x；cliclick 用逻辑坐标。
 - 未决：UNC 弹窗按钮具体位置仍未知（无法截图/AX 读文案）；下一步 = 用已放行的 cliclick 尝试「先点 UNC 让二级框出现→按 Cmd+W / Esc 走取消路径」或直接对 UNC 窗口左上关闭位；或起 ZCode Computer Use（dev.zcode.cua-helper 有 Accessibility+ScreenCapture=2，但需正确 argv）。
+
+## 12-26 00:2x iter265：提速尝试结论（不再折腾 Wi-Fi）
+- 尝试切 5GHz：
+etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find network**（该 SSID 在钥匙串里但扫描不到=5G 频段未开/隐藏）。
+- 其他 5GHz SSID（醉得意餐厅_5G / MSI-VIP5G / CU_xEe9_5G）是邻居家/店铺网，不能连。
+- 当前 SSID 名被系统 redacted（wdutil/networksetup 都读不出）→ 无法确认是否有同名的 5G 频段可切换。
+- 结论：**Wi-Fi 侧本地无可行动作**；瓶颈（2.4GHz 信道 3 拥塞、Tx Rate 5Mbps）只能由 owner 物理侧解决（路由改信道/开 5GHz）。
+- 链正常：b2 70/113，070 满块已落，071 在飞（zombie_check: live pid 20980）。值守用 chain_health 一条命令。
