@@ -22,6 +22,10 @@ def connect():
     except Exception as e:
         print(f'[key auth failed: {e}; try password]', file=sys.stderr)
         cli.connect(HOST, port=PORT, password=PW, **kw)
+    try:
+        cli.get_transport().set_keepalive(15)  # 半死连接快速失败，不吊满 exec timeout
+    except Exception:
+        pass
     return cli
 
 
