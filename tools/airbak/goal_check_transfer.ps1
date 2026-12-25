@@ -1,6 +1,6 @@
 # goal_check_transfer.ps1 — loop --check 专用（零 ssh，只读 J: 本地）
-# exit 0 = 六桶整文件全部在且字节数全对（=传输完成，可进 verify_buckets 正式验收）
-# exit 2 = 还没传完（打印缺口与进度 SCORE）
+# exit 0 = VERIFY_REPORT.md 含 ALL_PASS（=六桶 sha 四重验收已过，--until-done 才会停）
+# exit 2 = 未完成：六桶没齐 → 引导看板；六桶齐但没验收 → 引导跑 verify_buckets.py
 # 判据照抄 acceptance_run.ps1 的 map/exp（勿改字节期望值）
 $ErrorActionPreference = 'Continue'
 $dest = 'J:\AirBackup\b20261223'
