@@ -5659,3 +5659,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - GOAL.md/IMPROVEMENTS.md 建立（loop endless 载体）；M3 断点修正：卡点=vnc_grab.py(vncdotool) connected 后挂，非黑屏问题；裸 RFB(vnc_probe.py)已验真像素 45696B；合盖不休眠已解勿重做。
 - 情报邮件 msg_eda2b246cda1 → codex（含 vnc_rfb2.py 03:18 存在提示）。
 - 链况：watcher 绿，b1 61/71（061 OK 08:25:29）。
+
+## 12-25 08:5x loop iter2: verify_buckets.py 三重校验
+- 加 EXPECTED 静态字节数（current.md 验收值）为第三重校验，防远端 .sha/.stat 基线失真；verdict 需 ok_size+ok_sha+ok_tar+ok_static 全过。py_compile exit=0。远端基线仍为主校验（比静态更严）。

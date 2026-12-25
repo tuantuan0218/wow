@@ -19,6 +19,10 @@ BUCKETS = {
     'b4': 'b4_pgm.tar.gz',
 }
 
+# current.md 静态期望字节数（第三重校验，防远端基线失真）
+EXPECTED = {'b0': 410041742, 'b5': 1875650556, 'b1': 7100969647,
+            'b2': 11274760305, 'b3': 8282846746, 'b4': 14462861548}
+
 def ssh_out(cmd, timeout=90):
     p = subprocess.run([SSH, '-n', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new',
                         '-o', 'ConnectTimeout=15', HOST, cmd], capture_output=True, timeout=timeout)
@@ -58,11 +62,12 @@ for b, f in BUCKETS.items():
     vt = subprocess.run(['tar', '-tzf', p], capture_output=True)
     n = len(vt.stdout.splitlines()) if vt.returncode == 0 else -1
     ok_size = (b in base_size and size == base_size[b])
+    ok_static = (EXPECTED.get(b) == size)
     ok_sha = (b in base_sha and h == base_sha[b])
     ok_tar = vt.returncode == 0
-    verdict = 'PASS' if (ok_size and ok_sha and ok_tar) else 'FAIL'
+    verdict = 'PASS' if (ok_size and ok_sha and ok_tar and ok_static) else 'FAIL'
     if verdict == 'FAIL': all_ok = False
-    rows.append((b, f, verdict, f'{size}/{base_size.get(b, "?")}', f'sha{"✓" if ok_sha else "✗"}', f'tar✓{n}条' if ok_tar else f'tar✗'))
+    rows.append((b, f, verdict, f'{size}/{base_size.get(b, "?")}', f'sha{"✓" if ok_sha else "✗"}静{"✓" if ok_static else "✗"}', f'tar✓{n}条' if ok_tar else f'tar✗'))
 
 print(f"===== 验收 {datetime.datetime.now():%m-%d %H:%M} =====")
 print(f"{'桶':<4}{'文件':<28}{'判定':<6}{'字节(本/远)':<22}{'哈希':<8}{'tar全读'}")
