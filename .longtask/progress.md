@@ -5863,3 +5863,5 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - wow ef17260（omp 提交）：两仓 git 零噪声收口。三线无待办，挂起等 owner（M5-B2 切窗/TactKey CDN）。
 
 - push 备注：iter77 后两次 push 均 net 失败（Empty reply / 443 connect timeout）——GitHub 直连抖动，本地 commit e916308 已安全，下次会话例行 push 即可，不反复重试网络（vault 铁律）。
+
+- push 备注2：09:16 第3次尝试仍 443 超时——GitHub 直连当前不可达（本机出口问题），本地 e916308/c97b7c0 安全。停止尝试，转下次会话例行 push；若持续不可达可走 Windows 代下/代理通道（历史先例）。
