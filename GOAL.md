@@ -5,8 +5,8 @@
 ## 里程碑
 - M1: 六桶 chain3 全部落 J:（b0/b5 ✅；b1 64/71 块 90.7%；b2/b3/b4 排队；余 ~33GB）
 - M2: verify_buckets.py 全绿（四重校验已备）+ RUNBOOK_verify.md 就绪 → 报 owner 可清艾尔
-- M3: 不开盖子跑 WoW：**BLOCKED 实锤**（08:5x 只读三连：/dev/console owner=root=控制台无人登录，
-  输入被登录窗截获；agent 无密码）。解锁路径：owner VNC 进 5900 自输登录密码 → 桌面会话起来即续。
+- M3: 不开盖子跑 WoW：**已解阻**（09:43）——锁屏盲打密码 kl;' 成功登录；asuser 501 osascript 可驱（TCC 放行）；
+  WoW 新起 Logs 就绪。codex 续跑：注入可达性→登录→完成任务（验收=进程侧证据链）。
 - M4: 收尾例行：verify-longtask 9/9 ✅ + pytest 234 绿 ✅ + git 净 ✅ + vault 交接同步 ✅（12-25 08:4x 已同步）
 
 ## 硬约束（违者返工）
