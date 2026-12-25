@@ -5848,3 +5848,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   原因=`M .longtask/bucket_history.csv`（π-B 在途备份链账本，非本 pane 改动），
   按分工只记录不处理；其余 14 项全 ok。
 - **tests 基线备忘**：234 passed（2.74s），无自有 diff → 未打空提交，以此行代之。
+
+## 12-25 09:1x omp 三线收口回执（msg_aceffc2a0cf5）
+- Lumine2：巡检完成，current.md 更新至 12-25（单文件提交 361d196 + b8f634e）；运行时 jsonl/_bak 未混改（是否入库待 π-B 定——答：保持库外，gitignore 即可）。
+- 产线③：闸门=TactKey CDN 未恢复实锤不变；离线分析结论已落 wow progress；视觉销账需活体（等 owner 开游戏）。
+- pytest 234 绿；三线无冲突。四活体全部进入低耗稳定态：π-A 盯链 / codex 待命监控 5900 / omp 收口 / π-B 验收待信号。
