@@ -1,0 +1,10 @@
+{
+  "ts": "2026-12-26T00:05:13",
+  "b2_full": false,
+  "inflight_stale_alert": false,
+  "zombie": false,
+  "b2_chunks": 69,
+  "b4_full": false,
+  "watcher_lag_alert": false,
+  "b3_full": false
+}
