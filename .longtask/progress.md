@@ -6252,3 +6252,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 真实瞬时落盘用 15min 块计数差直算（本次：+24.9MB/218s ≈ 114KB/s）。
 
 - [12-26 02:19] auto_journal: b2 块落地: 84 -> 85（满块数）
+
+## 12-26 02:3x iter310：单位错误更正（advisory 采纳，两项）
+- iter290「3min 588KB/s 好相回归」是**单位错误**：+1760KB ÷ 3min = 587KB/**min** ≈ 9.8KB/s，真实瞬时速率低 60 倍；随后 12 轮实况（40.7→55.3MB/~12min ≈ 20KB/s 持续）证实。「好相回归」假信号作废。
+- ETA 口径最终定稿：**区间制**（弱相 ~110KB/s→60h+ | 好相 ~400KB/s→18h），滑动窗点估计（如 11.9h）不再引用；owner 页刷新时同样用区间。
+- 轮询纪律：085 类半块字节数不再 1-2min 一测（flush 噪声），**Start-Sleep 300 起步**。
