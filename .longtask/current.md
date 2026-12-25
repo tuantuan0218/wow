@@ -1,6 +1,6 @@
 # 当前长程任务：三机对齐收口 + 艾尔补备份 chain3（六桶落 J:）+ WoW 产线
 
-> 快照 v25（2026-12-25 04:2x）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
+> 快照 v26（2026-12-25 08:3x）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
 
 ## 最终目标
 ① 艾尔（MacBookAir10,1）JM 外补备份六桶完整落 J:\AirBackup\b20261223 并 sha256 验收 → 之后才可喊 owner 清艾尔；
@@ -33,6 +33,13 @@
 - **Orca 主模型 tuan 公网**（12-24 05:2x-06:0x）：独立隧道 tuan-public 只挂 tuan.covland.com→8090，
   公网 /v1/models 10/10=200 + 真 chat 200。
 - WoW 线：71542 视觉销账挂起；AH 实弹等 owner 开游戏；战斗差分待重挂 fa_watch。
+
+## 三 pane 协作分工（08:2x 起，Orca 邮件已送达）
+- π-A（term_c6f7b056）：独占 chain3 盯守（air_ssh 轮询只它发，避免双探测抢艾尔 Wi-Fi）。
+- Codex（term_1ea23079）：独占「不开盖子让艾尔跑 WoW」线（VNC 黑屏+pmset 骗盖检测）；
+  硬约束：六桶验收前不在艾尔启动任何 Battle.net/WoW 下载（抢带宽）。
+- π-B（本 pane）：verify_buckets.py 验收预备 + FINAL_MISMATCH 补救（salvage_merge）+ 跨 pane 协调。
+- 互通：orca orchestration send/reply；收到 b1 71/71 或 FINAL_MISMATCH 通知后由 π-B 跑验收。
 
 ## 当前阻塞点
 1. 备份链：等六桶全部传完 + `verify_buckets.py` 验收通过 → 才能喊 owner 清艾尔。
