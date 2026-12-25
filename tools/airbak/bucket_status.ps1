@@ -1,7 +1,7 @@
 param([switch]$NoLog)
 $Log = -not $NoLog  # iter146 默认开采样（写 D:\ .longtask\，不碰 J:；iter29 事故只禁写 J:）
 # bucket_status.ps1 - 本地只读六桶就绪度看板（零 ssh，只看 J: 落盘）
-# usage: pwsh -File tools\airbak\bucket_status.ps1 [-Log]   # -Log 追加趋势采样到 J:\AirBackup\b20261223\bucket_history.csv
+# usage: pwsh -File tools\airbak\bucket_status.ps1 [-NoLog]   # 默认追加趋势采样到 .longtask\bucket_history.csv（写 D: 不碰 J:；iter29 事故只禁写 J:；-NoLog 关闭）
 $ErrorActionPreference = 'Continue'
 $dest = 'J:\AirBackup\b20261223'
 $fnameMap = @{ b0='b0_misc.tar.gz'; b1='b1_universe.tar.gz'; b2='b2_music_logic.tar.gz'; b3='b3_desktop_rest.tar.gz'; b4='b4_pgm.tar.gz'; b5='b5_downloads_rest.tar.gz' }
