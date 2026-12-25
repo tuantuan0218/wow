@@ -5772,3 +5772,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - codex 实测：Esc+空格+回车+点击 → WTF/Logs 零变化、CPU 0.0%。假设=锁屏截输入（loginwindow 前台）。
 - 已派只读验证三连（console 属主/loginwindow 状态/gui session 挂载）；第2变体+验证输出一起回。
 - 若实锤锁屏且无密码 → M3 真 BLOCKED（需 owner 解锁）。
+
+## 12-25 09:1x 盲操作 abort 实录（codex 实验#2）
+- 方向键+Tab+F+双击+拖拽 → WTF/ 仍空、CPU 0.0% 不变。连续 2 次无反应 → abort 线触发停手。
+- 新假设：合盖+无外屏 → WindowServer 无 display → WoW 卡 Metal/GL 初始化前（非注入问题）。
+- 已派最后只读鉴别（ps/lsof Metal 句柄/log show）。若实锤 → M3 定性"无 display 无法运行"等 owner。
