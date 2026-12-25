@@ -159,3 +159,5 @@ tools/vnc_auth_probe.py
 .longtask/salvage_merge.log
 
 .pi-loop-log.jsonl*
+
+_prod_logs/cd_channel.log.1
