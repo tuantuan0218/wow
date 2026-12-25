@@ -40,6 +40,14 @@ remote_shas, rc = ssh_out('cat ' + ' '.join(f'/Users/zhaozicheng/.air_backup_sta
 remote_stat, _ = ssh_out('stat -f%z ' + ' '.join(f'/Users/zhaozicheng/.air_backup_staging/{f}' for f in BUCKETS.values()) + ' 2>/dev/null')
 chain_tail, _ = ssh_out('tail -12 /Users/zhaozicheng/.air_backup_staging/airbak_chain.log')
 
+# 前置：远端基线不可达时直接报错退出，不产生误导性 FAIL 报告
+if not remote_stat.strip():
+    print('REMOTE_UNREACHABLE: 拿不到 staging 基线（艾尔 ssh 不通/带宽满）。勿在链高峰期跑验收。')
+    raise SystemExit(2)
+if len([x for x in remote_shas.splitlines() if len(x.split()) == 2]) < 6:
+    print('REMOTE_BASELINE_INCOMPLETE: .sha 基线不全（<6 行），退出。')
+    raise SystemExit(2)
+
 # 解析基线
 base_sha, base_size = {}, {}
 for line in remote_shas.splitlines():
