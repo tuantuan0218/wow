@@ -52,8 +52,9 @@ $stall = 0
 $k = 0
 while ((Get-Date) -lt $deadline) {
   $k++
-  $fs = @(Get-ChildItem $dest -File -ErrorAction SilentlyContinue)
-  $ck = @(Get-ChildItem "$dest\chunks" -Recurse -File -ErrorAction SilentlyContinue)
+  # 只采样数据件（*.bin/*.tar.gz），防杂件（csv/log/临时件）把 stall 喂活（iter29 事故教训）
+  $fs = @(Get-ChildItem $dest -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '\.(tar\.gz|bin)$' })
+  $ck = @(Get-ChildItem "$dest\chunks" -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '\.(tar\.gz|bin)$' })
   $snap = (($fs + $ck) | ForEach-Object { "$($_.Name)=$($_.Length)" }) -join '|'
   if ($snap -ne $prev) { $prev = $snap; $stall = 0 } else { $stall++ }
 
