@@ -5942,3 +5942,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   π-B 的 CSV 采样曾污染 watcher stall 快照，已移至 .longtask。
 - 期间处理：双 watcher×2 次（文件锁根治）、SSH-COUNT 误计（ps 自匹配→pgrep→grep -c "^ *1 "）、
   b1_062/064/066 卡 0 壳（stall unstick 或自愈）、04:05/07:51 两次断网均自愈。
+
+## 12-25 11:2x b1 双重验证过 + 链转 b2（π-A msg_029519efe6b1）
+- π-A 实证：b1 VERIFIED_OK @11:16:48（链自合并+sha终验过，b1.done 已 touch，chunks\b1 已清）→ 链自动进 b2（113块）。
+- π-B preverify_local b1 LOCAL-PASS（尺寸✓/sha=413b5a73✓/tar 2245条✓）——与链验一致，双通道互证。
+- J: 现有 3/6 桶（b0/b5/b1 全过验），b2/b3/b4 余 ~34G，π-A 预计今晚全齐后通知跑全量验收。

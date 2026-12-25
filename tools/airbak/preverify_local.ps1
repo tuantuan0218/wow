@@ -4,7 +4,7 @@ param([string]$Bucket = '')
 $ErrorActionPreference = 'Continue'
 $dest = 'J:\AirBackup\b20261223'
 $fnameMap = @{ b0='b0_misc.tar.gz'; b1='b1_universe.tar.gz'; b2='b2_music_logic.tar.gz'; b3='b3_desktop_rest.tar.gz'; b4='b4_pgm.tar.gz'; b5='b5_downloads_rest.tar.gz' }
-$expMap = @{ b0=410041742; b1=7100969647; b2=11274760305; b3=8282846746; b4=14462861548; b5=1875650556 }
+$expMap = @{ b0=410041742; b1=7100964957; b2=11274760305; b3=8282846746; b4=14462861548; b5=1875650556 }  # b1 12-25重压缩后基线
 $targets = if ($Bucket) { @($Bucket) } else { @($fnameMap.Keys | Where-Object { Test-Path (Join-Path $dest $fnameMap[$_]) }) }
 $allOk = $true
 foreach ($b in ($targets | Sort-Object)) {
