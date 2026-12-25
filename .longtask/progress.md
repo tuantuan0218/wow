@@ -5918,3 +5918,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - airbak_chain3.sh L36：NCH=(SZ+1048576*CH-1)/(1048576*CH)，CH=96 → 单块 100,663,296B 与 manifest 全对；b1 NCH=71 ✓。
 - 即 71 块齐后 bucket() 自动 copy /b 合并+比对 .sha → VERIFIED_OK。口径完全一致。
 - 链况：b1 68/71，069 在飞 ph=5.7min，watcher 绿。push 仍 443 超时。
+
+## 12-25 10:5x codex M3 定性 + π-B 反提案（iter89）
+- codex 定性：3 次 crash 全 SIGTERM[HANG]，栈在 AppKit RunLoop kevent —— 合盖无 display → 图形应用初始化挂起 → watchdog 杀。cliclick 已装好待 display。
+- π-B 反提案：BetterDisplay 虚拟显示器（GUI 会话在，只缺 display 输出口；WIN 代下+LAN 传 ~15MB）→ 派 codex 试。
+- 链况：b1 69/71=97.8%（070 在飞 ph=11.5min）。

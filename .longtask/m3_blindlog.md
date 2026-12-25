@@ -16,3 +16,12 @@
 - 根因推测：WoW 进程 26489 可能未创建可用窗口/未进入事件循环（缺登录服务器连接），
   或 macOS 对 RFB 注入到非前台/无窗口应用不转发事件
 - 状态：BLOCKED，汇报等新指令
+
+
+## 2026-12-25 10:4x M3 最终定性：合盖=无 display=AppKit 挂起被 kill
+- 三次 crash（10:04/10:10/10:42）全为 SIGTERM[HANG]，栈一致：AppKit/HIToolbox RunLoop kevent wait
+- 游戏每次跑 20-30s（CPU 99-100%+ Logs 初始化写 Connection initialized + BleepTokenManager）后主线程挂起被杀
+- 根因：盖子合着 = 无 WindowServer display 输出 = 图形应用无法完成初始化
+- 排除项：非锁屏（已解）、非 TCC 注入权限（cliclick 已装 /usr/local/bin/cliclick，待有 display 场景用）、非网络（CN 服 ping 通 776ms）
+- 软件路穷尽，BLOCKED 等 owner 开盖/外接屏
+- 遗产：cliclick 传输链路打通（sftp 文本通道 + base64 -D 解码 + md5 校验），可供后续复用
