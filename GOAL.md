@@ -3,7 +3,7 @@
 最终目标 = .longtask/current.md ①②③。本 loop 逐轮推进，每轮一小批。
 
 ## 里程碑
-- M1: 六桶 chain3 全部落 J:（b0/b5 ✅；b1 64/71 块 90.7%；b2/b3/b4 排队；余 ~33GB）
+- M1: 六桶 chain3 全落 J:（**b0/b5/b1 ✅双验过**；b2 传输中 5.7%；b3/b4 排队；余 ~26GB）
 - M2: verify_buckets.py 全绿（四重校验已备）+ RUNBOOK_verify.md 就绪 → 报 owner 可清艾尔
 - M3: 不开盖子跑 WoW：**已解阻**（09:43）——锁屏盲打密码 kl;' 成功登录；asuser 501 osascript 可驱（TCC 放行）；
   WoW 新起 Logs 就绪。codex 续跑：注入可达性→登录→完成任务（验收=进程侧证据链）。
