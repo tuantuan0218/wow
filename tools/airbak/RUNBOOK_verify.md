@@ -1,6 +1,7 @@
 # 验收 Runbook（六桶 chain3 完成后执行，owner 可清艾尔依据）
 
 > b1 期望清单：tools/airbak/b1_manifest.txt（70×100663296B + 末块 b1_071.bin=54538927B，共 71 块）。
+> b2/b3/b4 期望清单：tools/airbak/b2b3b4_manifest.txt（b2=112满+471153B/113块；b3=82满+28456474B/83块；b4=143满+68010220B/144块）。
 > READY-TO-MERGE 前先 diff 实际块列表（pwsh -File tools\airbak\bucket_status.ps1 看 b1 行 + Get-ChildItem chunks\B1）。
 
 > 触发条件：π-A 通知「71/71 + VERIFIED_OK」或「FINAL_MISMATCH」。
