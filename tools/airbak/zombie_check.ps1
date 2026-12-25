@@ -4,7 +4,7 @@
 # 用法: pwsh -File tools\airbak\zombie_check.ps1 [-Kill]   # -Kill 只杀被标记为 ZOMBIE 的
 param([switch]$Kill)
 $Now = Get-Date
-$tars = Get-CimInstance Win32_Process -Filter "Name='tar.exe'" -ErrorAction SilentlyContinue
+$tars = Get-CimInstance Win32_Process -Filter "Name='tar.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match '\s-xf\s+-\s' }  # iter207: 只认流式接收端（-xf - 从 stdin），排掉 -xzf 类解包
 if (-not $tars) { 'NO-TAR-RECEIVERS'; exit 0 }
 $byTarget = @{}
 foreach ($t in $tars) { if ($t.CommandLine -match '-C\s+(\S+)') { $k = $Matches[1].ToLower(); if (-not $byTarget[$k]) { $byTarget[$k] = @() }; $byTarget[$k] += $t } }
