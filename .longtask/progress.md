@@ -5923,3 +5923,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - codex 定性：3 次 crash 全 SIGTERM[HANG]，栈在 AppKit RunLoop kevent —— 合盖无 display → 图形应用初始化挂起 → watchdog 杀。cliclick 已装好待 display。
 - π-B 反提案：BetterDisplay 虚拟显示器（GUI 会话在，只缺 display 输出口；WIN 代下+LAN 传 ~15MB）→ 派 codex 试。
 - 链况：b1 69/71=97.8%（070 在飞 ph=11.5min）。
+
+## 12-25 10:5x codex BetterDisplay 计划启动（msg_11d55fd30c5c）
+- codex 确认虚拟屏思路并开工（WIN代下→LAN→hdiutil→asuser open→CLI建屏→重拉WoW→cliclick）。
+- GitHub api.github.com 对本出口 IP 限流（45.135.228.68），codex 侧注意。
