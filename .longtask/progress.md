@@ -6225,3 +6225,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - [12-26 00:52] auto_journal: b2 块落地: 72 -> 73（满块数）
 
 - [12-26 01:17] auto_journal: b2 块落地: 73 -> 75（满块数）
+
+## 12-26 02:0x iter270：看守空窗处置 + loop 暂停期追平
+- loop 暂停 ~1h 期间链自跑到 b2 80/113；恢复后看守已死（无 -File 进程）→ 02:03 重挂（pid 19808），心跳恢复 ok cnt=1。
+- 看守空窗日志形态确认：01:50 后完全无新行=(a) 进程死（非 (b) 探测失败），处置=重挂正确。cnt=-1=SSH-COUNT 那跳失败（watch_chain3.ps1 只对 cnt=0 动手）。
+- b2 81/113=72.3%，实测回升 699KB/s（好相回归），ETA 1.2h 到 b2 合并。
+- 工作区杂件（.longtask/_ax2.swift、_evpost.swift 等 co-worker 临时件）已 ignore + commit。
