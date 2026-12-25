@@ -6022,3 +6022,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   b3=028ef7e436a26fcdbeeeff509e5aa41e702a3629c039f4a957bd45af2f7e9e07
   b4=332609320032a2f8604dec28070a3d612e6aa5b8a26435502d2337e8b231290c
 - 链：b2 20/113，π-A 预计今晚 20-21 时 b2 合并。verify_buckets EXPECTED 无需改，终验就绪。
+
+## 12-25 15:1x iter106(重试轮) 恢复核验
+- iter106 已落(1b2d2b5)；b2 推进 22块/19.6%；watcher 绿。
