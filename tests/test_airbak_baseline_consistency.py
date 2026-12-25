@@ -41,6 +41,23 @@ def test_bucket_status_meta():
         f"bucket_status meta 漂移: {got}"
 
 
+def test_eta_report_expected():
+    # iter193: eta_report.ps1 为第四处副本（iter16 新增时未入测）
+    src = read('eta_report.ps1')
+    got = dict(re.findall(r"n='(b\d)';\s*f='[^']+';\s*exp=(\d+)", src))
+    assert got == {k: str(v) for k, v in AUTHORITATIVE.items()}, \
+        f"eta_report exp 漂移: {got}"
+
+
+def test_preverify_baseline_map():
+    # iter174: preverify 自动对拍 isinstance 基线（π-A 14:5x 预录）；防手改错字
+    src = read('preverify_local.ps1')
+    m = re.search(r"\$baseMap = @\{(.*?)\}", src, re.S)
+    got = dict(re.findall(r"(b\d)='([0-9a-f]{64})'", m.group(1)))
+    assert set(got) == {'b2', 'b3', 'b4'}, f"基线表桶不全: {list(got)}"
+    assert all(len(v) == 64 for v in got.values())
+
+
 def test_b1_manifest_sums_to_expected():
     lines = [l.split() for l in read('b1_manifest.txt').splitlines() if l.strip() and not l.startswith('#')]
     sizes = [int(s) for _, s in lines]
