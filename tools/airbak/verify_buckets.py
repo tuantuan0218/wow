@@ -5,7 +5,10 @@
 3. 输出验收表 + 写 J:/AirBackup/b20261223/VERIFY_REPORT.md
 用法: python verify_buckets.py
 """
-import subprocess, os, hashlib, datetime
+import datetime
+import hashlib
+import os
+import subprocess
 
 SSH = r'C:\Windows\System32\OpenSSH\ssh.exe'
 HOST = 'zhaozicheng@192.168.1.12'
@@ -25,7 +28,7 @@ EXPECTED = {'b0': 410041742, 'b5': 1875650556, 'b1': 7100964957,   # b1: 12-25 �
 
 def ssh_out(cmd, timeout=90):
     p = subprocess.run([SSH, '-n', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new',
-                        '-o', 'ConnectTimeout=15', HOST, cmd], capture_output=True, timeout=timeout)
+                        '-o', 'ConnectTimeout=15', HOST, cmd], capture_output=True, timeout=timeout, check=False)
     return p.stdout.decode('utf-8', 'replace'), p.returncode
 
 def sha256(path):
@@ -67,7 +70,7 @@ for b, f in BUCKETS.items():
         rows.append((b, f, '缺失', '-', '-', '-')); all_ok = False; continue
     size = os.path.getsize(p)
     h = sha256(p)
-    vt = subprocess.run(['tar', '-tzf', p], capture_output=True)
+    vt = subprocess.run(['tar', '-tzf', p], capture_output=True, check=False)
     n = len(vt.stdout.splitlines()) if vt.returncode == 0 else -1
     ok_size = (b in base_size and size == base_size[b])
     ok_static = (EXPECTED.get(b) == size)
@@ -75,10 +78,10 @@ for b, f in BUCKETS.items():
     ok_tar = vt.returncode == 0
     verdict = 'PASS' if (ok_size and ok_sha and ok_tar and ok_static) else 'FAIL'
     if verdict == 'FAIL': all_ok = False
-    rows.append((b, f, verdict, f'{size}/{base_size.get(b, "?")}', f'sha{"✓" if ok_sha else "✗"}静{"✓" if ok_static else "✗"}', f'tar✓{n}条' if ok_tar else f'tar✗'))
+    rows.append((b, f, verdict, f'{size}/{base_size.get(b, "?")}', f'sha{"✓" if ok_sha else "✗"}静{"✓" if ok_static else "✗"}', f'tar✓{n}条' if ok_tar else 'tar✗'))
 
 print(f"===== 验收 {datetime.datetime.now():%m-%d %H:%M} =====")
-print(f"{'桶':<4}{'文件':<28}{'判定':<6}{'字节(本/远)':<22}{'哈希':<8}{'tar全读'}")
+print('{:<4}{:<28}{:<6}{:<22}{:<8}{}'.format('桶', '文件', '判定', '字节(本/远)', '哈希', 'tar全读'))
 for r in rows:
     print(f"{r[0]:<4}{r[1]:<28}{r[2]:<6}{r[3]:<22}{r[4]:<8}{r[5]}")
 print(f"\n总判定: {'ALL_PASS ✅ 可以清艾尔' if all_ok else 'HAS_FAIL ❌ 见上'}")
