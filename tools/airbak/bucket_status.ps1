@@ -48,7 +48,8 @@ if (Test-Path $wl) {
   } else { "watcher: 尾行不可解析: $tail" }
 } else { 'watcher: 日志缺失' }
 if ($Log -and $samples.Count) {
-  $csv = Join-Path $dest 'bucket_history.csv'
+  # 勿写 J: ！watcher stall 快照含 J: 全目录，写盘会把 stall 喂活（iter29 事故）
+  $csv = '.longtask\bucket_history.csv'
   if (-not (Test-Path $csv)) { 'ts,bucket,blocks,sum,expect,ph_age,ph_cnt,verdict' | Set-Content $csv -Encoding ascii }
   $samples | Export-Csv $csv -Append -NoTypeInformation -Encoding ascii
 }
