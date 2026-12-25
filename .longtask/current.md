@@ -13,9 +13,11 @@
   已用四重实验排除：J: 本地写读✓、艾尔读盘+SMART✓、1MB 小件✓、ping 佐证✗网络。
 - **对策已落地（v3，commit 4b3e269）**：CH 256→96MB、ServerAlive 15s×8=2min、wpush 预检远端哈希
   →SKIP(verified) 断点续传、PRECLEAN 不清 chunks、5试/块；watcher 死线 120h。
-- **chain3 v3 现状**（21:3x）：b0/b1/b5 ✅双验；b2 48/113=42.9%（048 五试后落地）；b3/b4 排队。
-  21:30 双链事故已外科（kill 二拉一，keeper check COUNT=1 PID 59082，看守 21:31:48 ok cnt=1）。
-  计数一律用 keeper check，禁直接 ps|grep（自匹配误判 cnt=2 陷阱再踩一次）。
+- **chain3 v3 现状**（23:5x，iter100）：b0/b1/b5 ✅双验；**b2 63/113=56.2%**（夜间好相 0.3-3MB/s 波动；均速实测 338KB/s）；
+  b3/b4 排队（各 83/144 块）。TOTAL 36.2%，实测 ETA ~22h（好相 18.8h/弱相 83h）。
+  今晚事故均闭环：048 僵尸 tar 握锁（zombie_check 定稿）、062 try1 截断自愈、看守日志编码根治、
+  double-chain 外科×2（keeper check 自匹配陷阱定谳=COUNT 按-1校准）。
+  新工具：eta_report / zombie_check / chain_restart / acceptance_run / INCIDENT_PLAYBOOK.md。
 - **看守 v3.2**：pid 31864（04:18 起）。SSH-TO 已根治冻结：随机临时文件 + taskkill /T /F（实测 cmd 可用）
   + 陈旧 ssh 清扫（v3.1 的 Kill 只杀本体+共享临时文件被锁是三连冻结根因）。
 - **补救脚本就位**：tools\airbak\salvage_merge.ps1（本机侧合并+sha256+touch done，零反向 ssh），
