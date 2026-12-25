@@ -3,11 +3,10 @@
 最终目标 = .longtask/current.md ①②③。本 loop 逐轮推进，每轮一小批。
 
 ## 里程碑
-- M1: 六桶 chain3 全部落 J:（DONE=6，b0-b5 字节数=期望）
-- M2: verify_buckets.py 全绿 + 老六项 sha256 复扫 → 报 owner 可清艾尔
-- M3: 不开盖子跑 WoW（codex pane 线）：VNC 5900 通、裸 RFB 已验真像素（vnc_probe.py 45696B）；
-  卡点=vnc_grab.py(vncdotool) connected 后挂；备选裸 RFB 自绘 / vnc_rfb2.py。验收=游戏里完成任意一任务。
-- M4: 收尾例行：verify-longtask 9/9 + pytest + git 净 + vault 交接同步
+- M1: 六桶 chain3 全部落 J:（b0/b5 ✅FILE-PRESENT；b1 61/71 块 86.5%；b2/b3/b4 排队；余 ~40GB）
+- M2: verify_buckets.py 全绿（四重校验已备）+ RUNBOOK_verify.md 就绪 → 报 owner 可清艾尔
+- M3: 不开盖子跑 WoW（codex pane 线）：VNC 5900 通、裸 RFB 已验真像素；盲操作定生死实验进行中
+- M4: 收尾例行：verify-longtask 9/9 ✅ + pytest 234 绿 ✅ + git 净 ✅ + vault 交接同步 ✅（12-25 08:4x 已同步）
 
 ## 硬约束（违者返工）
 - 艾尔 Wi-Fi 瓶颈：air_ssh 探测只 π-A 发；本 loop 不直连艾尔，只看 J: 落盘 + 邮件。
