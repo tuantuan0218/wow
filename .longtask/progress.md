@@ -6304,3 +6304,18 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 
 - [12-26 04:32] auto_journal: b2 块落地: 87 -> 89（满块数） | 在飞恢复（b2_090.bin stale<=16min）
 - v4 收尾核验（05:1x advisory后）：实测证伪'四处停留中间版'——HEAD(e0b5824) 与 Mac staging md5 均为终版 1fffe3ed（EQ-ge2/3x300s 在位）；仅 playbook:69 措辞遗留'两查10min'，已改为'连续3查相等=15min+ERR跳过+杀ssh客户端'。progress: 52c2316(e0b5824) 各条如实记录演进史，append-only 不改旧账
+
+- [12-26 05:00] auto_journal: b2 块落地: 89 -> 90（满块数） | 看守 lag=12.3min（>5 冻结线）→ 精确匹配查活/重挂
+
+## 2026-12-26 05:0x 深度体检（operator 令）+ 三处修复
+- 体检结论：pytest 243 全绿(2.66s, I:\Python314)；b2=90/113 块(80.4%)，实测 58.2KB/s 弱相，TOTAL 17.18/40.43GB=42.5%；
+  WoW 产线进程未跑（符合挂起等 owner），mihomo 7897 未监听（与账本一致）。
+- 事故1：看守死亡（日志停在 04:48:10 restart->1，lag 12.3min；04:3x operator 叫停 loop 后 pwsh job 随会话死）。
+  处置：按 chain_health 结论行精确匹配重挂，单实例 pwsh pid 26904 @05:01:01，心跳恢复。
+- 定谳1：b1 尺寸疑云=**current.md 笔误**。manifest 71 块合计 7100964957 与盘上分毫不差；current.md 验收方法行
+  误写 7100969647（数字错位）。主链 6 工具期望值本就正确（verify_buckets.py 注明旧值已废）。
+- 修复1：salvage_merge.ps1:47 b1 旧值 7100969647L→7100964957L（备份 tools/_bak/salvage_merge.ps1.bak-b1fix-*；
+  PS 语法 OK）。该值非致命（静态不符仍走哈希判定），但注释自称与 verify_buckets 同源已失实，必纠。
+- 修复2：current.md:82 b1 数字改正；.gitignore 增 .claude/ 与 tools/.claude/（ralph-loop/lock/本地设置运行时产物）。
+- 收编：tools/cdp_min.py（ZCode CDP 最小化窗口工具，03:2x 可复用通道一部分）入库。
+- verify-longtask.ps1 修复前 FAIL(git 不净) → 修复后复跑待验。

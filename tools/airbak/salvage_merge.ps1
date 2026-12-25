@@ -44,7 +44,7 @@ $len = (Get-Item $target).Length
 W "merged len=$len chunks_sum=$sum"
 if ($len -ne $sum) { W "LEN_MISMATCH abort"; exit 2 }
 # 静态期望字节校验（与 verify_buckets.py EXPECTED 同源）
-$EXPECTED = @{ b0=410041742L; b1=7100969647L; b2=11274760305L; b3=8282846746L; b4=14462861548L; b5=1875650556L }
+$EXPECTED = @{ b0=410041742L; b1=7100964957L; b2=11274760305L; b3=8282846746L; b4=14462861548L; b5=1875650556L }  # b1 12-25 重压缩后基线（旧值 7100969647 已废，与 verify_buckets.py 对齐）
 if ($EXPECTED[$Bucket] -and $len -ne $EXPECTED[$Bucket]) { W "STATIC_SIZE_MISMATCH len=$len expect=$($EXPECTED[$Bucket]) (继续哈希判定)" }
 
 $WSHA = (Get-FileHash $target -Algorithm SHA256).Hash.ToLower()

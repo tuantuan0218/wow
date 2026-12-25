@@ -175,3 +175,7 @@ _prod_logs/cd_channel.log.1
 
 .longtask/_ax2.swift
 .longtask/_evpost.swift
+
+# Claude Code / ralph loop 运行时产物（lock、本地设置），不入库
+.claude/
+tools/.claude/
