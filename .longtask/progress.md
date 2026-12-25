@@ -6113,3 +6113,4 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - iter140（实测先行）：048 停 81,559,040 frozen=1.6min。守候。
 - iter141（实测先行）：048 停 81,559,040 frozen=2.2min。守候。
 - iter142（实测先行）：048 停 81,559,040 frozen=2.9min。守候。
+- iter143（22:0x）：例行验收实测 verify-longtask PASS(9/9) exit=0；pytest 见上轮输出。048 静默超 8min 但 <L1 线，看守兜底在位。
