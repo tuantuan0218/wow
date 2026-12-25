@@ -1,0 +1,32 @@
+# chain3 事故处置手册（INCIDENT_PLAYBOOK，2026-12-25 夜间实战固化）
+
+> 铁律：**先测量后记账**（测量与记账分两条命令；账文只引用已见输出）。
+> 计数唯一正解 = `sh chain3_keeper.sh check`（ps|grep 会自匹配执行壳自身）。
+
+## 确诊流程（按顺序，勿跳级）
+1. `pwsh -File tools\airbak\bucket_status.ps1` — 六桶看板 + watcher 行（lag>5min=看守冻结）
+2. `pwsh -File tools\airbak\zombie_check.ps1` — Win 侧接收端：ZOMBIE = 同目录双 tar 或 stale>20min
+3. 直测在飞半块：`Get-Item J:\...\chunks\b2\b2_0NN.bin | len/mtime`（板面 sum 有 ~1min 滞后）
+4. 需看链日志才发 ssh：`python tools\air_ssh.py 'tail -4 .../airbak_chain3.log'`
+
+## 判读表（今晚实证）
+| 现象 | 真因 | 处置 |
+|---|---|---|
+| certutil「另一个程序正在使用此文件」FAIL | Win 侧僵尸 tar 握锁（Mac ssh=0 不代表 Win 接收器死） | `zombie_check.ps1 -Kill` 杀最老僵尸；不需要动链 |
+| Mac ps 无 ssh + 链日志停 >16min（L1 线） | 重试间隙 or 真死挂 | 先 zombie_check，再短探针日志；确死才 chain_restart |
+| keeper check COUNT=2，两 PID 一稳一漂 | 1 真链 + 1 子壳（常态） | **按 -1 校准解读，禁止据此杀链** |
+| win=[] FAIL | 截断（弱相） | 自动重推，不干预（看板块数短暂回落=空窗） |
+| win≠mac 且 mac 恒定 | 传输劣化非源坏 | 不干预，等 try4/5 或 SKIP 补推 |
+| 完成块 mtime 显老 | bsdtar 回写源时间 | 完成判据=len==期望值；frozen 只对 len<96MB 半块有意义 |
+| 0 字节占位 | 链在飞（ramp 5-7min 首字节） | 不干预；>8min 才看板告警，>16min 才探 |
+| 看板 watchdog「尾行不可解析」 | 日志混 UTF-8/UTF-16 | 已修（W() 钉 UTF-8）；重建法见 iter118 |
+
+## 分层响应阈值
+- L0 等自动：ServerAlive 2min 判死 → wpush try 重推（5 试）
+- L1 探针：在飞半块 stale >16-20min → 短 ssh 看日志尾
+- L2 外科：stall>=30（看守自动）或确死 → `pwsh -File tools\airbak\chain_restart.ps1`
+- 重启窗口：先确认无看守（精确匹配 `-File` 且无 `-Command`），防看守见 cnt=0 双拉
+
+## 工具清单
+bucket_status（看板）· eta_report（进度+ETA）· zombie_check（锁僵尸）· chain_restart（外科重启）·
+preverify_local（sha+基线对拍）· acceptance_run（六桶齐后一键验收）· air_ssh（utf-8 加固）
