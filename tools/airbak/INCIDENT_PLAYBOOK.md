@@ -39,3 +39,13 @@ preverify_local（sha+基线对拍）· acceptance_run（六桶齐后一键验�
    - LOCAL-FAIL(尺寸/tar) → 查链日志该桶是否有 GIVEUP 块；报 π-A 重推该桶。
 3. 六桶全齐 → pwsh -File tools\airbak\acceptance_run.ps1 -Full（含 ssh 拉基线，先确认 π-A 停探测窗口）。
 4. 全过后：progress 记 + current ①线标完成 + 通知 owner 艾尔可清 + vault 同步 + commit。
+
+## 值守标准动作（iter216 起：一条命令代替手工拼 4 条）
+pwsh -File tools\airbak\chain_health.ps1 → 输出结论行：
+- → OK：一切正常，保持守候（只测不写） = 稳态，不写账（状态变迁驱动）
+- → ZOMBIE-FOUND ... = 跑 zombie_check.ps1 -Kill
+- → 半块 stale>16min ... = L1 短探针（python tools\air_ssh.py 'tail -4 .../airbak_chain3.log'）
+- → 0字节占位 stale>16min ... = 同上
+- 块落地 / 跨阈值 / 事故 → 才写 progress + commit
+
+工具清单补充：**chain_health（体检+建议，首选）** · bucket_status · eta_report · zombie_check · chain_restart · preverify_local · acceptance_run · air_ssh
