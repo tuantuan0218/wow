@@ -6269,3 +6269,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - zombie_check: NO-TAR-RECEIVERS（块间空窗，符合 SKIP 阶段）；keeper check COUNT=2(1239 稳 + 11345 漂)=1 真链+子壳（-1 校准）。
 - 板面 STALLED?（age 31min）是假象：085 为满块且无 0 字节占位 → 按 PLAYBOOK「完成块 mtime 显老，判据=len==期望，frozen 只对半块有意义」。不介入，等 086。
 - iter331（02:5x 实测先行）：SKIP 重验吞吐 = 7 块/6.7min ≈ **1 块/分**（b2_033@02:46:11 → b2_040@02:52:55）；086 前余 46 块 → **预计 03:40 前后** 086 占位出现。看守 stall=28（>=30 会 fire SSH-UNSTICK，SKIP 期无 tar -xf 进程=空操作，PLAYBOOK 已记，不介入）。
+
+## 12-26 02:5x iter332（重大）：b2_085 满尺寸但**哈希是坏的**（零壳实锤）
+- 对拍：Mac 源 dd 取 085 块 sha256=286a8298...（与 02:18 FAIL 日志 mac= 一致）；
+  J:\...\chunks\b2\b2_085.bin 实测 sha=f837077d... → **MISMATCH**（尺寸 100663296 正常，内容坏）。
+- 结论：**满尺寸 ≠ 好块**。bucket_status 的落地块数只按长度计数不验哈希 → 85 块里 1 个坏块（真幅 84 好 + 085 坏）。
+- 自愈：链在 SKIP 重验窗口（02:53 到 040，~1 块/分）→ 走到 085 时 wpush 预检 WSHA≠CSHA → del+重推（5 试）。约 03:40 前后自愈，**不需人工介入**。
+- 教训：进度数字只是尺寸口径；真绿以 verify_buckets/preverify 哈希对拍为准；怀疑坏块用 Mac dd shasum ↔ 本地 Get-FileHash 对拍。

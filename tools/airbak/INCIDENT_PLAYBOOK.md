@@ -49,3 +49,10 @@ pwsh -File tools\airbak\chain_health.ps1 → 输出结论行：
 - 块落地 / 跨阈值 / 事故 → 才写 progress + commit
 
 工具清单补充：**chain_health（体检+建议，首选）** · bucket_status · eta_report · zombie_check · chain_restart · preverify_local · acceptance_run · air_ssh
+
+## 附：满尺寸 ≠ 好块（iter332 实锤，2026-12-26）
+- 现象：J: 上 chunk 长度=100663296 但内容坏（bsdtar 满长写+流中断）；02:18 链日志曾有 try1 FAIL win=[] mac=[286a..]。
+- 校验模板：Mac dd if=/Users/zhaozicheng/.air_backup_staging/<桶>.tar.gz bs=1048576 skip=<(块号-1)*96> count=96 | shasum -a 256
+  对比 Win (Get-FileHash J:\AirBackup\b20261223\chunks\<桶>\<桶>_<NNN>.bin -Algorithm SHA256).Hash.ToLower()。
+- 处置：等链 SKIP 重验（wpush 预检不符即 del+重推）；勿手工删块。
+- 口径：bucket_status 块数=长度口径 ≠ 哈希通过；真绿以 verify_buckets.py / preverify_local.ps1 为准。
