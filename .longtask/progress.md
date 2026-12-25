@@ -5812,3 +5812,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 09:0x CSV 首个速率实锤
 - b1 62→63 块落满间隔 0.7min（8:58-8:59 窗口）→ 当前时段 ~1.4MB/s 直传峰值。
 - 若维持，b1 余 8 块 ≈ 6min 内齐；但历史长尾（p75=26min）随时可能出现，口径仍按 4-6块/h 保守。
+
+## 12-25 09:0x 链自合并行为复核（RUNBOOK 对齐）
+- airbak_chain3.sh L54-61：每桶 71 块齐后链自己 copy /b 合并 + 对 .sha 比对 → VERIFIED_OK(touch done) / FINAL_MISMATCH(块重试)。
+- 即 π-A 的 "71/71+VERIFIED_OK" 信号 = J: 上已有合并好的 b1_universe.tar.gz；我只需跑 verify_buckets 终验。口径一致，无误工。
