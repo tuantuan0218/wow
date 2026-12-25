@@ -37,7 +37,23 @@ if (Test-Path $hist) {
     if ($span -ge 300) {
       $s0 = ($ts[0].Group | Measure-Object {[long]$_.sum} -Sum).Sum; $s1 = ($ts[-1].Group | Measure-Object {[long]$_.sum} -Sum).Sum
       $kbps = [math]::Round((($s1-$s0)/1KB)/$span,1)
-      if ($kbps -gt 0) { $etaM = [math]::Round($remMB/($kbps/1024)/3600,1); "实测: ${kbps}KB/s（近$([math]::Round($span/60,0))min 采样）-> ETA ${etaM}h" } else { '实测: 近30min 零净增（弱相/停摆）' }
+      # 拆流动/停摆：只取相邻采样有净增的区间算流动速率，零增区间累计停摆时长
+      $flowSec = 0.0; $flowBytes = 0.0; $stallSec = 0.0
+      for ($i=1; $i -lt $ts.Count; $i++) {
+        $dt = ([datetime]$ts[$i].Name - [datetime]$ts[$i-1].Name).TotalSeconds
+        $db = ($ts[$i].Group | Measure-Object {[long]$_.sum} -Sum).Sum - ($ts[$i-1].Group | Measure-Object {[long]$_.sum} -Sum).Sum
+        if ($db -gt 0) { $flowSec += $dt; $flowBytes += $db } else { $stallSec += $dt }
+      }
+      $stallPct = [math]::Round(100*$stallSec/$span,0)
+      if ($kbps -gt 0) {
+        $etaM = [math]::Round($remMB/($kbps/1024)/3600,1)
+        "实测: ${kbps}KB/s（近$([math]::Round($span/60,0))min 采样）-> ETA ${etaM}h"
+        if ($flowSec -gt 0) {
+          $fkbps = [math]::Round(($flowBytes/1KB)/$flowSec,1)
+          $etaF = [math]::Round($remMB/($fkbps/1024)/3600,1)
+          "流动: ${fkbps}KB/s（净增窗口 $([math]::Round($flowSec/60,0))min，停摆 $([math]::Round($stallSec/60,0))min=${stallPct}%）-> 纯流动 ETA ${etaF}h（另加停摆开销）"
+        }
+      } else { '实测: 近30min 零净增（弱相/停摆）' }
     } else { "实测: 采样跨度不足($([math]::Round($span/60,1))min<5min)" }
   } else { '实测: 历史采样不足（跑 bucket_status -Log 积累）' }
 }
