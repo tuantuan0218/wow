@@ -5902,3 +5902,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 10:04 run: 98% CPU + logs 开写；10:10 run(杀Blizzard弹窗后): 100% CPU 20s+ logs 初始化，~2min 后 SIGTERM 退；10:19 run: 2 procs 活但 logs 全0B 未起。
 - 交棒 codex：从此艾尔 WoW 线归 codex（防互相 pkill/open 对打）；本 pane 回 M1/M2 验收+协调。
 - chain3: b1 68/71=96.4%（069 在飞），watcher 绿。rules 记住：本 pane 不直连艾尔。
+
+## 12-25 10:2x b1 回退一档：068 重试（iter85）
+- b1 68→67 块（6.845→6.744GB）：b1_068 块被 wpush 重试重置（ph=1.1min 新占位）→ 证据链自动纠错（疑似校验不过重推）。
+- watcher cnt=1 stall=0（快照因占位变化复位）。余 4 块（068 重推+069-071）。
+- git push 再遇 Empty reply（GitHub flaky）——本地安全。
