@@ -5,7 +5,8 @@
 ## 里程碑
 - M1: 六桶 chain3 全部落 J:（b0/b5 ✅FILE-PRESENT；b1 61/71 块 86.5%；b2/b3/b4 排队；余 ~40GB）
 - M2: verify_buckets.py 全绿（四重校验已备）+ RUNBOOK_verify.md 就绪 → 报 owner 可清艾尔
-- M3: 不开盖子跑 WoW：**BLOCKED 于硬件层**（codex 实锤：输入注入通但合盖=内屏 framebuffer 物理关，画面全黑）。等 owner 三选一：开盖 / 外接屏(clamshell) / 接受纯盲操作改验收标准。
+- M3: 不开盖子跑 WoW：owner 授权 π-B 决策 → **选 3 纯盲操作**（msg_92edb7702bad 定案）。验收=进程侧证据链
+  （游戏日志/存档变化任一）。codex 执行：先探明游戏是否收到注入键，再规划任务步骤。
 - M4: 收尾例行：verify-longtask 9/9 ✅ + pytest 234 绿 ✅ + git 净 ✅ + vault 交接同步 ✅（12-25 08:4x 已同步）
 
 ## 硬约束（违者返工）
