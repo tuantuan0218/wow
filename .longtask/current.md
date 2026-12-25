@@ -32,7 +32,15 @@
   停滞 >5 分钟可 kill 该块 ssh → wpush 单块 try1 FAIL 后自动 try2 重推（最多 3 试）。
 - **Orca 主模型 tuan 公网**（12-24 05:2x-06:0x）：独立隧道 tuan-public 只挂 tuan.covland.com→8090，
   公网 /v1/models 10/10=200 + 真 chat 200。
-- WoW 线：71542 视觉销账挂起；AH 实弹等 owner 开游戏；战斗差分待重挂 fa_watch。
+- WoW 线（12-25 11:4x）：**锁屏已破**（密码 kl;' hint 全角误导过考古，dscl 实证；VNC 盲打解锁 09:43）；
+  WoW 能起（asuser open -a + 杀 Blizzard 弹窗→100% CPU+Logs 开写）但 1-2min 后 SIGTERM[HANG]：
+  合盖无 display → AppKit 初始化挂起。BetterDisplay 虚拟屏被带宽挡（chain3 占满，SSH 30+重置）。
+  **M3 挂起等 owner 三选一**：等 chain3 完成 / 开盖 / 暂停。cliclick 已装好待 display。
+- **艾尔磁盘 99% 满（剩 165MB）**：chain3 临时块刚好挤得下；验收后 owner 必须清理。
+
+## 里程碑（12-25 12:1x）
+- **b0/b5/b1 三桶双验过**（链 VERIFIED_OK + π-B preverify LOCAL-PASS，b1 sha=413b5a73..与基线一致）。
+  b2 传输中（113块）；b3/b4 排队；余 ~26GB。π-A 预计今晚全齐后通知跑全量验收。
 
 ## 三 pane 协作分工（08:2x 起，Orca 邮件已送达）
 - π-A（term_c6f7b056）：独占 chain3 盯守（air_ssh 轮询只它发，避免双探测抢艾尔 Wi-Fi）。
