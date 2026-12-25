@@ -10,7 +10,8 @@ $log  = 'D:\tdsh\wow\.longtask\chain3_watch.log'
 $expect = @{ 'b0_misc.tar.gz' = 410041742; 'b5_downloads_rest.tar.gz' = 1875650556; 'b1_universe.tar.gz' = 7100964957; 'b2_music_logic.tar.gz' = 11274760305; 'b3_desktop_rest.tar.gz' = 8282846746; 'b4_pgm.tar.gz' = 14462861548 }
 $deadline = (Get-Date).AddHours(120)  # v3: 41GB≈38h(300KB/s均速)~10天(最坏45KB/s)，32h 死线不够用
 
-function W($m) { "$(Get-Date -Format 'MM-dd HH:mm:ss') $m" | Tee-Object -FilePath $log -Append }
+function W($m) { # v3.4: 钉 UTF-8（5.1 的 Tee-Object -Append 是 UTF-16，pwsh 是 UTF-8，混写会爆 bucket_status 解码）
+  $s = "$(Get-Date -Format 'MM-dd HH:mm:ss') $m"; Add-Content -LiteralPath $log -Value $s -Encoding UTF8; $s }
 
 function SSH-TO($remote) { # v3.2: 探测硬超时 20s + 子进程清扫 + 随机临时文件（共享临时文件被残留句柄锁死是冻结根因）
   $tag = [guid]::NewGuid().ToString('N').Substring(0,8)

@@ -6065,3 +6065,9 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 教训强化：ps ax|grep airbak_chain3.sh 会匹配到执行壳自身（08:2x 同款陷阱），计数唯一正解=chain3_keeper.sh check（其 cmdline 不含链名）。
 - 看守 churn（17112→20336→14900→18848）实为 π-A 循环补挂 + 我方宽匹配误杀其他 pane 的 -Command 壳；精确匹配=cmdline 含 watch_chain3.ps1 且含 -File 且不含 -Command。已停抢，看守归 π-A 循环管。
 - bucket_status 看守行 mojibake（UTF-16 错位解析）为纯显示 bug，不影响功能，待修。
+
+## 12-25 21:4x iter118：看守日志编码混写根治 + b2 048 重推确认
+- 根因：W() 用 Tee-Object -Append——5.1 追加 UTF-16、pwsh 追加 UTF-8；π-A 用 powershell(5.1) 补挂 → LOCKED_EXIT 行 UTF-16 混入 → bucket_status 写死 -Encoding Unicode 读爆。
+- 修复三件：watch_chain3.ps1 W() 钉 Add-Content -Encoding UTF8（v3.4，对运行中实例不生效，下次重挂生效）；bucket_status.ps1 尾行读改自适应（先 UTF-8 后 Unicode，字节级读尾 8KB）；存量日志去混洗重建 1702 行（备份 .longtask/backups/chain3_watch.log.bak-20261225-213x）。
+- 验证：bucket_status 看守行干净解析 21:35:33 ok cnt=1 stall=1 -> watcher-ok lag=0.8min；单看守 PID 15816[pwsh] 持 watch_chain3.lock。
+- b2 48→47 非丢块：新链实例预检拒 048（弱 Wi-Fi 坏块）del+重推中（v3 SKIP 机制），ph=3.3min 在飞。

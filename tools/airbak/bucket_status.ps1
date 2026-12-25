@@ -40,10 +40,15 @@ foreach ($m in $meta) {
   if (-not $hasFull) { $samples += [pscustomobject]@{ts=(Get-Date -Format s); bucket=$b; blocks=$chunks.Count; sum=$sum; expect=$exp; ph_age=$phAge; ph_cnt=$zero.Count; verdict=$verdict} }
 }
 "$(Get-Date -Format 'MM-dd HH:mm:ss') (本地只读，零 ssh)"
-# 看守健康：chain3_watch.log 尾行新鲜度（UTF-16，>5min 无新行=看守可能冻结）
+# 看守健康：chain3_watch.log 尾行新鲜度（v3.4 前混 UTF-8/UTF-16，自适应解码，>5min 无新行=看守可能冻结）
 $wl = '.longtask\chain3_watch.log'
 if (Test-Path $wl) {
-  $tail = Get-Content $wl -Tail 1 -Encoding Unicode
+  $fs = [IO.File]::Open((Resolve-Path $wl), 'Open', 'Read', 'ReadWrite')
+  $len = [Math]::Min(8192, $fs.Length); [void]$fs.Seek(-$len, 'End')
+  $buf = New-Object byte[] $len; [void]$fs.Read($buf, 0, $len); $fs.Close()
+  $tail = ([Text.Encoding]::UTF8.GetString($buf) -split "`n" | Where-Object { $_ -match '^\d{2}-\d{2} \d{2}:\d{2}:\d{2}' } | Select-Object -Last 1)
+  if (-not $tail) { $tail = ([Text.Encoding]::Unicode.GetString($buf) -split "`n" | Where-Object { $_ -match '^\d{2}-\d{2} \d{2}:\d{2}:\d{2}' } | Select-Object -Last 1) }
+  $tail = ($tail -replace "`r", '').Trim()
   if ($tail -match '^(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})') {
     $last = [datetime]::ParseExact("2026-$($matches[1])-$($matches[2]) $($matches[3]):$($matches[4]):$($matches[5])", 'yyyy-MM-dd HH:mm:ss', [System.Globalization.CultureInfo]::InvariantCulture)
     $lag = [math]::Round(((Get-Date) - $last).TotalMinutes, 1)
