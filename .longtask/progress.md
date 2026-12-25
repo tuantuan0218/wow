@@ -5996,3 +5996,12 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - b2 14块/12.5% ph=8.1min；watcher 绿。
 
 ## 12-25 14:2x iter101 守候
+
+## 12-25 14:3x 老六项 sha256 复扫全过（iter102，M2 前置完成）
+1. 再见金黄色的树林2 = 91648d0c106136cc ✓（12-23 vault 基线一致）
+2. 批次2_敕勒歌等 = f8b1f3f6daeb582e ✓（MANIFEST 修正后基线一致；软连字符 U+00AD 坑已踩过=Get-ChildItem -Filter 取路径）
+3. 超长12分轨 = 5956237a8f63fd5d ✓（边车+vault 双一致）
+4. 超长12.zip = 20d07afe21fe4188 ✓（边车一致）
+5. 大切口.zip = 1260bce4c0b9e25c ✓（边车一致）
+6. 科幻后摇.zip = 722cc638a7b99dc1 ✓（边车一致）
+工具：tools/airbak/old_six_rescan.ps1。M2 只剩六桶 verify_buckets 全绿（等 b2/b3/b4 落齐）。
