@@ -30,3 +30,14 @@ foreach ($m in $meta) {
   "{0,-6}  {1,-9}  {2,-6}  {3,11:N0}  {4,13:N0}  {5,5}  {6,9}  {7}" -f $b, $done, $chunks.Count, $sum, $exp, $cov, $age, $verdict
 }
 "$(Get-Date -Format 'MM-dd HH:mm:ss') (本地只读，零 ssh)"
+# 看守健康：chain3_watch.log 尾行新鲜度（UTF-16，>5min 无新行=看守可能冻结）
+$wl = '.longtask\chain3_watch.log'
+if (Test-Path $wl) {
+  $tail = Get-Content $wl -Tail 1 -Encoding Unicode
+  if ($tail -match '^(\d{2}-\d{2} \d{2}:\d{2}:\d{2})') {
+    $last = Get-Date $matches[1]
+    $lag = [math]::Round(((Get-Date) - $last).TotalMinutes, 1)
+    $verdict = if ($lag -gt 5) {"WATCHER-LAG ${lag}min (疑冻结/探测挂)"} else {"watcher-ok lag=${lag}min"}
+    "watcher: $tail -> $verdict"
+  } else { "watcher: 尾行不可解析: $tail" }
+} else { 'watcher: 日志缺失' }
