@@ -5853,3 +5853,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - Lumine2：巡检完成，current.md 更新至 12-25（单文件提交 361d196 + b8f634e）；运行时 jsonl/_bak 未混改（是否入库待 π-B 定——答：保持库外，gitignore 即可）。
 - 产线③：闸门=TactKey CDN 未恢复实锤不变；离线分析结论已落 wow progress；视觉销账需活体（等 owner 开游戏）。
 - pytest 234 绿；三线无冲突。四活体全部进入低耗稳定态：π-A 盯链 / codex 待命监控 5900 / omp 收口 / π-B 验收待信号。
+
+## 12-25 09:1x b1 ETA 自动线首次输出
+- CSV 两点速率 422,955B/s（span 4min）→ b1 余 7 块 ETA ≈ 0.43h（~26min，好态口径）。
+- bucket_status -Log 的 ETA 线开始工作；若回落会自动静默。
