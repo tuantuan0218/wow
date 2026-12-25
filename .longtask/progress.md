@@ -6276,3 +6276,6 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 结论：**满尺寸 ≠ 好块**。bucket_status 的落地块数只按长度计数不验哈希 → 85 块里 1 个坏块（真幅 84 好 + 085 坏）。
 - 自愈：链在 SKIP 重验窗口（02:53 到 040，~1 块/分）→ 走到 085 时 wpush 预检 WSHA≠CSHA → del+重推（5 试）。约 03:40 前后自愈，**不需人工介入**。
 - 教训：进度数字只是尺寸口径；真绿以 verify_buckets/preverify 哈希对拍为准；怀疑坏块用 Mac dd shasum ↔ 本地 Get-FileHash 对拍。
+
+- iter333（03:03 实测）：SKIP 重验到 085 → 哈希不符（坏块）→ 链自动 del + 重推：085=9,141,760B @03:03:45，tar 接收端 live（pid 22412），看守 stall 归零。自愈运转正常，无需介入。
+
