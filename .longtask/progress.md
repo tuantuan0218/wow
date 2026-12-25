@@ -6152,3 +6152,4 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 实弹验证：AFTER_KILL=0→RELAUNCHED→复核 COUNT=2(1469+漂移1858/2053)→两连确认 1469 稳=1 真链+子壳，-1 校准规则第三次实证。健康链重启成本=SKIP 重验+054 半块重推（弱相可承受）。
 - 至此今晚全部教训已工具化：zombie_check（锁僵尸）、eta_report（实测 ETA）、chain_restart（外科）、air_ssh（编码加固）、bucket_status（Log 默认开+verdict 守卫）。
 - iter174（23:3x）：preverify_local.ps1 升级——自动对拍 π-A 预录基线（b2/b3/b4），BASELINE-MISMATCH 计入总判定 FAIL；实弹验证 b0/b1/b5 ALL_LOCAL_PASS（b1 sha 413b5a735caf1910 与 12:1x 双验一致），NO-BASELINE 路径正常。b2 合并时刻即可零 ssh 秒判。
+- iter183（23:4x）：新工具 acceptance_run.ps1——六桶齐后一键验收流水线（闸门=六整文件尺寸全对才放行 exit2 否则；随后 eta_report→preverify_local→[-Full]verify_buckets.py→收尾提醒）。干跑验证：NOT-READY b2/b3/b4（正确拦）。六桶齐后凌晨只需 pwsh -File tools\airbak\acceptance_run.ps1 -Full。
