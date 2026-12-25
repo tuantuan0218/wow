@@ -5933,3 +5933,12 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - **sha256=413b5a735caf1910936527045902692861372a44e15370c9934123c843c8c4c7 == 艾尔基线 esha（iter3 干跑提取）** → 等效 VERIFIED_OK。
 - 4,690B 尺寸差（vs 12-23 旧静态值）= 艾尔侧重压缩过 b1；末块 b1_071=54,534,237B（非旧算 54,538,927B）。
 - chunks\B1 目录暂存（链 rmdir 在途或滞后）；六桶进度：b0✅ b5✅ b1✅(hash过) b2/b3/b4 排队。
+
+## 12-25 11:1x b1 VERIFIED_OK —— 第一只大桶收官
+- b1_universe.tar.gz 7,100,964,957B：71/71 块（含 062/068 各 2-3 试重推自愈），copy /b 合并 + certutil 对 b1.sha 通过，
+  11:16:48 VERIFIED_OK，b1.done touch，J:\chunks\b1 rmdir。链自动进 b2（113 块）。
+- J: 现有 3/6：b0(0.41G)+b5(1.88G)+b1(7.10G)=9.39G；余 b2 11.27G + b3 8.28G + b4 14.46G ≈ 34G。
+- 分工协调（orca msg）：π-B 负责验收(verify_buckets.py)+codex 协调；我盯链+FINAL_MISMATCH 补救(salvage_merge.ps1 已就位)。
+  π-B 的 CSV 采样曾污染 watcher stall 快照，已移至 .longtask。
+- 期间处理：双 watcher×2 次（文件锁根治）、SSH-COUNT 误计（ps 自匹配→pgrep→grep -c "^ *1 "）、
+  b1_062/064/066 卡 0 壳（stall unstick 或自愈）、04:05/07:51 两次断网均自愈。

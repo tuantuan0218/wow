@@ -6,7 +6,7 @@ $dest = 'J:\AirBackup\b20261223'
 $fnameMap = @{ b0='b0_misc.tar.gz'; b1='b1_universe.tar.gz'; b2='b2_music_logic.tar.gz'; b3='b3_desktop_rest.tar.gz'; b4='b4_pgm.tar.gz'; b5='b5_downloads_rest.tar.gz' }
 # 桶名 / 期望字节（96MB 块）
 $meta = @(
-  @{b='b1'; exp=7100969647},
+  @{b='b1'; exp=7100964957},
   @{b='b2'; exp=11274760305},
   @{b='b3'; exp=8282846746},
   @{b='b4'; exp=14462861548},
