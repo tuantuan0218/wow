@@ -5,7 +5,7 @@
 ## 里程碑
 - M1: 六桶 chain3 全部落 J:（b0/b5 ✅FILE-PRESENT；b1 61/71 块 86.5%；b2/b3/b4 排队；余 ~40GB）
 - M2: verify_buckets.py 全绿（四重校验已备）+ RUNBOOK_verify.md 就绪 → 报 owner 可清艾尔
-- M3: 不开盖子跑 WoW（codex pane 线）：VNC 5900 通、裸 RFB 已验真像素；盲操作定生死实验进行中
+- M3: 不开盖子跑 WoW：**BLOCKED 于硬件层**（codex 实锤：输入注入通但合盖=内屏 framebuffer 物理关，画面全黑）。等 owner 三选一：开盖 / 外接屏(clamshell) / 接受纯盲操作改验收标准。
 - M4: 收尾例行：verify-longtask 9/9 ✅ + pytest 234 绿 ✅ + git 净 ✅ + vault 交接同步 ✅（12-25 08:4x 已同步）
 
 ## 硬约束（违者返工）
@@ -15,4 +15,4 @@
 - 不写 C 盘；commit 每批；verify-longtask.ps1 exit 0。
 
 ## 分工
-- π-A（term_c6f7b056）：盯链。Codex（term_1ea23079）：不开盖子线。本 pane：验收+补救+协调。
+- π-A（term_c6f7b056）：盯链。Codex（term_1ea23079）：不开盖子线（BLOCKED，待 owner）。本 pane：验收+补救+协调。omp（term_5c2e24de）：产线+Lumine2+tests。

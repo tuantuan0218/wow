@@ -6,3 +6,4 @@
 - A4：verify_buckets.py 远端基线（.sha/.stat）可信度高于本地静态值，故静态值只作第三重交叉校验，不一致时以 FAIL 呈现人工复核。
 - A5：J: 六桶完成后才喊 owner 清艾尔；在此之前艾尔侧任何清理动作都视为违序。
 - A6（08:4x）：不开盖线默认走盲操作路线（VNC 键鼠注入+进程侧证据验收），破解 lid sensor 否决；若输入注入无 UI session 接收则该线 BLOCKED 回退等 owner。已 dispatch codex（msg_8bff04e66b1a）。
+- A6 实验结论（08:5x，msg_030d6c2a）：输入注入通但画面全黑（合盖=内屏 framebuffer 物理关）→ 验收需画面 → BLOCKED 等 owner，A6 假设周期结束。
