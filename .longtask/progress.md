@@ -6216,3 +6216,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 未试：`/tmp/lockchk.swift`（读锁屏态）；把 cua-helper 当 MCP stdio 服务跑（attempt 因 /usr/bin/timeout 不存在失败 2 次，写法已记在 /tmp/cua_probe2.sh）。
 - **下一步（最省事）**：owner 在艾尔上输一次密码解锁（或让 UURemote 连进去解锁）→ 锁屏一去，VNC 键盘立刻恢复（09:43 先例）→ 我立刻用 VNC 点掉 UNC/WoW 弹窗。
 - 00:4x 状态：SecurityAgent 已消失（可能 owner 解锁或锁屏超时）；ssh 因 chain3 占带宽频繁超时（b2 72/113=64.3%）；UNC×2 + WoW 模态仍在。
+
+- [12-26 00:42] auto_journal: b2 块落地: 71 -> 72（满块数）
+
+## 12-26 00:4x loop重启：owner 确认 PI Loop 在跑（日志在 pi-web cwd 下 I: 侧），继续守候
+
