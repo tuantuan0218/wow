@@ -6057,3 +6057,11 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 看守绿（lag 0.2min）；current.md 分工已改 π-B 盯链、GOAL.md M1 进度已刷。
 - 盯守纪律：零 ssh（只看 J: + watch log）；stall>30min 或 watcher WATCHER_END 才介入（重启命令见 current.md 行动1）。
 - iter115 系 17:49 provider 504 连错死亡，非任务故障；loop 待 /loop resume。
+
+## 12-25 21:1x-21:3x iter117：owner 口令「看看能不能进游戏」实测 + 双链事故二次外科
+- WoW 实测（详见 .longtask/wow_game_check_20261225.md）：asuser 配方拉起→进程 0.64s CPU 冻结+日志停写=合盖无显示挂死；两道墙=显示+私服服务端；owner 速解=开盖。
+- 探针纪律：弱 Wi-Fi 期长 ssh（240s/150s）两连断，短探针（<60s）单发；zsh 下 echo '=X' 会被 =cmd 展开咬，引号包住。
+- 双链事故 trail：keeper restart ssh 客户端超时但远端已执行（pkill 生效）→ π-A 看守 21:30:23 见 cnt=0 自动 RESTART → cnt=2 → 单连接 kill 二拉一（AFTER_KILL=0）→ keeper check COUNT=1 PID 59082 → 看守 21:31:48 ok cnt=1。b2_048 五试后落地 48/113=42.9%。
+- 教训强化：ps ax|grep airbak_chain3.sh 会匹配到执行壳自身（08:2x 同款陷阱），计数唯一正解=chain3_keeper.sh check（其 cmdline 不含链名）。
+- 看守 churn（17112→20336→14900→18848）实为 π-A 循环补挂 + 我方宽匹配误杀其他 pane 的 -Command 壳；精确匹配=cmdline 含 watch_chain3.ps1 且含 -File 且不含 -Command。已停抢，看守归 π-A 循环管。
+- bucket_status 看守行 mojibake（UTF-16 错位解析）为纯显示 bug，不影响功能，待修。

@@ -13,9 +13,9 @@
   已用四重实验排除：J: 本地写读✓、艾尔读盘+SMART✓、1MB 小件✓、ping 佐证✗网络。
 - **对策已落地（v3，commit 4b3e269）**：CH 256→96MB、ServerAlive 15s×8=2min、wpush 预检远端哈希
   →SKIP(verified) 断点续传、PRECLEAN 不清 chunks、5试/块；watcher 死线 120h。
-- **chain3 v3 现状**：单实例（03:51 起新实例，双实例事故已外科处理），b1 16/71 块（b1_016 OK 04:14:58）。
-  04:05-04:15 艾尔 Wi-Fi 彻底断线，链独立自愈（断网期间 b1_015/016 照常 OK）。
-  速度时段相变：谷底 90KB/s ↔ 好态 400KB/s-1MB/s；余 ~40GB，ETA 好态 ~11-27h。
+- **chain3 v3 现状**（21:3x）：b0/b1/b5 ✅双验；b2 48/113=42.9%（048 五试后落地）；b3/b4 排队。
+  21:30 双链事故已外科（kill 二拉一，keeper check COUNT=1 PID 59082，看守 21:31:48 ok cnt=1）。
+  计数一律用 keeper check，禁直接 ps|grep（自匹配误判 cnt=2 陷阱再踩一次）。
 - **看守 v3.2**：pid 31864（04:18 起）。SSH-TO 已根治冻结：随机临时文件 + taskkill /T /F（实测 cmd 可用）
   + 陈旧 ssh 清扫（v3.1 的 Kill 只杀本体+共享临时文件被锁是三连冻结根因）。
 - **补救脚本就位**：tools\airbak\salvage_merge.ps1（本机侧合并+sha256+touch done，零反向 ssh），
@@ -35,7 +35,8 @@
 - WoW 线（12-25 11:4x）：**锁屏已破**（密码 kl;' hint 全角误导过考古，dscl 实证；VNC 盲打解锁 09:43）；
   WoW 能起（asuser open -a + 杀 Blizzard 弹窗→100% CPU+Logs 开写）但 1-2min 后 SIGTERM[HANG]：
   合盖无 display → AppKit 初始化挂起。BetterDisplay 虚拟屏被带宽挡（chain3 占满，SSH 30+重置）。
-  **M3 挂起等 owner 三选一**：等 chain3 完成 / 开盖 / 暂停。cliclick 已装好待 display。
+  **M3 实测结论（21:3x，详见 .longtask/wow_game_check_20261225.md）**：进程能拉起但合盖无显示挂死实锤
+  （0.64s CPU 冻结+日志停写）；两道墙=显示+私服服务端；owner 速解=开盖。cliclick 已装好待 display。
 - **艾尔磁盘 99% 满（剩 165MB）**：chain3 临时块刚好挤得下；验收后 owner 必须清理。
 
 ## 里程碑（12-25 12:1x）

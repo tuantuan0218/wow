@@ -163,3 +163,5 @@ tools/vnc_auth_probe.py
 _prod_logs/cd_channel.log.1
 
 .longtask/bucket_history.csv
+
+.longtask/watch_chain3.lock
