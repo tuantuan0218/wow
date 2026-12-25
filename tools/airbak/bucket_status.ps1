@@ -34,8 +34,8 @@ foreach ($m in $meta) {
 $wl = '.longtask\chain3_watch.log'
 if (Test-Path $wl) {
   $tail = Get-Content $wl -Tail 1 -Encoding Unicode
-  if ($tail -match '^(\d{2}-\d{2} \d{2}:\d{2}:\d{2})') {
-    $last = Get-Date $matches[1]
+  if ($tail -match '^(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})') {
+    $last = [datetime]::ParseExact("2026-$($matches[1])-$($matches[2]) $($matches[3]):$($matches[4]):$($matches[5])", 'yyyy-MM-dd HH:mm:ss', [System.Globalization.CultureInfo]::InvariantCulture)
     $lag = [math]::Round(((Get-Date) - $last).TotalMinutes, 1)
     $verdict = if ($lag -gt 5) {"WATCHER-LAG ${lag}min (疑冻结/探测挂)"} else {"watcher-ok lag=${lag}min"}
     "watcher: $tail -> $verdict"
