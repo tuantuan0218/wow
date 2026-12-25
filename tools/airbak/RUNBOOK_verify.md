@@ -22,6 +22,9 @@ python tools\airbak\verify_buckets.py
 - 注意：脚本会 ssh 艾尔拉基线（此刻 π-A 盯守可暂停探测，避免抢带宽——先 orchestration 知会）
 
 ## 2. 若某桶 FAIL（决策树）
+> 链行为注意（airbak_chain3.sh 实读）：某块 5 试全败 → GIVEUP → **该桶带病继续下一桶**
+> （b2 块在 b1 未满 71 时出现 = b1 GIVEUP 信号）；VERIFIED_OK 后链会 **删 J: chunks\B桶目录** 并落整桶文件。
+
 1. `缺失` → 回 π-A 查链日志，该桶重推（勿手动造）
 2. 字节对但 `sha✗` → 桶内零壳/坏块：跑
    `pwsh -File tools\airbak\salvage_merge.ps1 -Bucket <bN> -DryRun` → 看 chunks 数+esha；
