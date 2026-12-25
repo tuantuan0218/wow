@@ -35,3 +35,6 @@ pwsh -File "$PSScriptRoot\eta_report.ps1" | Select-String 'TOTAL|实测|ETA\('
 
 "### 5) 结论"
 if ($advice.Count) { $advice | ForEach-Object { "→ $_" } } else { '→ OK：一切正常，保持守候（只测不写）' }
+
+"### 6) 自动记账（仅跃迁时写账）"
+pwsh -File "$PSScriptRoot\auto_journal.ps1"
