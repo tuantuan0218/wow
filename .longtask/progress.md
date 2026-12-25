@@ -6079,3 +6079,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - watch_chain3.ps1:7 LOCKED_EXIT 也钉 Add-Content -Encoding UTF8（5.1 补挂撞锁不再混 UTF-16），parse-OK。
 - 048 复活实证：0 字节占位 → 60s 实测 t0=18.8MB→+2.2MB（~37KB/s 弱相），非卡死；旧 048 坏因推定=21:30 双链窗口并发写同块（v3 预检抓住自愈）。
 - 升级触发器补盲区：GIVEUP 只覆盖"传输后失败"；"0 字节流入前卡死"不会产 GIVEUP 且 cnt=1 看守不动 → ph>16-20min 且 048 mtime 不刷新时发短 ssh 看 airbak_chain3.log 尾再定。
+
+## 12-25 21:4x iter121：M2 验收就绪实证 + RUNBOOK 吸收
+- 工具存在性实测（不信交接文字）：verify_buckets.py/RUNBOOK_verify.md/salvage_merge.ps1/preverify_local.ps1/双 manifest 全在 tools/airbak/。
+- RUNBOOK 要点固化：触发=DONE=6 且链空闲（最新块<10min）；主路径 verify_buckets.py 四重校验（远端字节/远端sha/静态字节/tar -tzf 全读），会 ssh 艾尔拉基线（验收窗口需 π-A 停探测，orca 已退役→用 current.md 知会）；FAIL 决策树=缺失回链重推 / sha✗走 salvage_merge DryRun→实跑；全过后=progress 记录+通知 owner 可清艾尔+vault 同步。
+- b2 048 已回 48 块在飞（21MB/96MB，~37KB/s 弱相，本块 ETA ~35min）；看守 cnt=-1 三连=SSH-TO 探测弱相失败（非 0 不触发重启，J: 采样 stall 逻辑仍活）。
