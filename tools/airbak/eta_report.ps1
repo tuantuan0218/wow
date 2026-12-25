@@ -27,3 +27,17 @@ $etaWeak = [math]::Round($remMB/($WeakKB/1024)/3600,1); $etaGood = [math]::Round
 "TOTAL: $([math]::Round($doneBytes/1GB,2)) GB / $([math]::Round($totalBytes/1GB,2)) GB = $pct%"
 "ETA(remain $([math]::Round($remMB/1024,2)) GB): 弱相 ${WeakKB}KB/s -> ${etaWeak}h | 好相 ${GoodKB}KB/s -> ${etaGood}h"
 "($(Get-Date -Format 'MM-dd HH:mm:ss')) 本地只读零 ssh"
+# 实测速率段：从 bucket_history.csv 近 30min 采样算真吞吐（iter146，需 bucket_status -Log 采样在跑）
+$hist = '.longtask\bucket_history.csv'
+if (Test-Path $hist) {
+  $rows = Import-Csv $hist | Where-Object { $_.ts -ge (Get-Date).AddMinutes(-30).ToString('yyyy-MM-ddTHH:mm:ss') }
+  $ts = @($rows | Group-Object ts | Sort-Object Name)
+  if ($ts.Count -ge 2) {
+    $t0 = [datetime]$ts[0].Name; $t1 = [datetime]$ts[-1].Name; $span = ($t1 - $t0).TotalSeconds
+    if ($span -ge 300) {
+      $s0 = ($ts[0].Group | Measure-Object {[long]$_.sum} -Sum).Sum; $s1 = ($ts[-1].Group | Measure-Object {[long]$_.sum} -Sum).Sum
+      $kbps = [math]::Round((($s1-$s0)/1KB)/$span,1)
+      if ($kbps -gt 0) { $etaM = [math]::Round($remMB/($kbps/1024)/3600,1); "实测: ${kbps}KB/s（近$([math]::Round($span/60,0))min 采样）-> ETA ${etaM}h" } else { '实测: 近30min 零净增（弱相/停摆）' }
+    } else { "实测: 采样跨度不足($([math]::Round($span/60,1))min<5min)" }
+  } else { '实测: 历史采样不足（跑 bucket_status -Log 积累）' }
+}

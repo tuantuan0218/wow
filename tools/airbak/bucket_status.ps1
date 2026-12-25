@@ -1,4 +1,5 @@
-param([switch]$Log)
+param([switch]$NoLog)
+$Log = -not $NoLog  # iter146 默认开采样（写 D:\ .longtask\，不碰 J:；iter29 事故只禁写 J:）
 # bucket_status.ps1 - 本地只读六桶就绪度看板（零 ssh，只看 J: 落盘）
 # usage: pwsh -File tools\airbak\bucket_status.ps1 [-Log]   # -Log 追加趋势采样到 J:\AirBackup\b20261223\bucket_history.csv
 $ErrorActionPreference = 'Continue'
