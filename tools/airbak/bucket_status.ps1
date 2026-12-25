@@ -52,4 +52,16 @@ if ($Log -and $samples.Count) {
   $csv = '.longtask\bucket_history.csv'
   if (-not (Test-Path $csv)) { 'ts,bucket,blocks,sum,expect,ph_age,ph_cnt,verdict' | Set-Content $csv -Encoding ascii }
   $samples | Export-Csv $csv -Append -NoTypeInformation -Encoding ascii
+  # 活跃桶 ETA：取该桶最近两点算速率（停滞时 rate=0 不输出）
+  foreach ($s in $samples) {
+    $hist = @(Import-Csv $csv | Where-Object bucket -eq $s.bucket)
+    if ($hist.Count -ge 2) {
+      $h0 = $hist[$hist.Count-2]; $h1 = $hist[$hist.Count-1]
+      $dt = ([datetime]$h1.ts) - ([datetime]$h0.ts)
+      if ($dt.TotalSeconds -gt 5) {
+        $rate = ([long]$h1.sum - [long]$h0.sum) / $dt.TotalSeconds
+        if ($rate -gt 1) { $etaH = (([long]$h1.expect - [long]$h1.sum) / $rate / 3600); "{0} ETA: rate={1:N0}B/s 余{2:N1}h" -f $s.bucket, $rate, $etaH }
+      }
+    }
+  }
 }
