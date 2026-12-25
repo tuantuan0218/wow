@@ -5880,3 +5880,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - /Applications/World of Warcraft/_forever_/Logs/ 四文件全 0B → 疑似卡启动早期/等对话框。
 - 建议 codex 先 osascript 关弹窗→激活 WoW→看 Logs；已发 msg。
 - chain3: b1 67/71=95%（065-067 连落），余 4 块。
+
+## 12-25 09:5x osascript 术语摊雷（iter81）
+- ✅ count processes=52；❌ set frontmost of app process→-10006；⚠ set frontmost of application→挂死(>40s)勿用；
+- ❌ keystroke " "→1002；❌ deley→-2740。读类可用，写类术语待找。SSH 断续（b1 95%抢带宽）。
