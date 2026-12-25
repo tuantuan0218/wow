@@ -5,5 +5,5 @@
 - [ ] tperf.bin 清理后确认 verify-longtask 仍 9/9（tools/verify-longtask.ps1；exit=0）
 - [x] b1 合并预演 → 升级为 tools/airbak/bucket_status.ps1 本地零ssh六桶看板（chunks/字节/覆盖率/停滞告警/READY-TO-MERGE 判定），实测输出正确（b1 86.5% TRANSFERRING）
 - [ ] 观察 b1 停滞：061 后 ~18min 无新满块（b1_062 0B 占位中），π-A 看守 stall 5 临界；若 stall≥30 触发自愈则不用管，>40min 无新块再 orchestration 提醒 π-A
-- [ ] 收到 π-A 71/71 或 FINAL_MISMATCH 信号 → 跑 verify_buckets.py（验收=VERIFY_REPORT.md 生成）
+- [x] 验收 Runbook 落盘 tools/airbak/RUNBOOK_verify.md（四重判定+FINAL_MISMATCH决策树+收尾清单），71/71 信号到达即照本执行
 - [ ] codex 回信后把不开盖子线进展记 progress.md（.longtask/progress.md）
