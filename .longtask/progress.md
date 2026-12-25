@@ -6135,3 +6135,4 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 守 049 接力；b2 应 49/113。
 - iter153 补实锤：链日志 048 = try1/2 certutil 锁 FAIL → try3 传输坏（win≠mac）→ **try4 OK 22:34:17**（win=mac=77ff853a）；049 已开（22:34:22）。僵尸锁事件完全闭环。疑点记录：048 mtime=22:16:13 早于重建时间（wpush touch 或文件系统怪象），链哈希门为权威，不追。
 - b2 实际 49/113=43.4%。
+- iter154 观测入册：**完成块 mtime 被 bsdtar -xf 回写为 Mac 源时间**（写入期才是真实时间）→ frozen_min 只对 len<96MB 的在飞半块有意义；L1 触发加前提 len<96MB。看板 verdict 加守卫：0 字节占位存在=TRANSFERRING（防 newest_age 假老误报 STALLED?）。

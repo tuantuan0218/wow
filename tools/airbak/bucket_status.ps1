@@ -32,7 +32,7 @@ foreach ($m in $meta) {
   if ($zero.Count) { $phAge = [math]::Round(((Get-Date) - ($zero | Sort-Object LastWriteTime)[0].LastWriteTime).TotalMinutes, 1) }
   $fullF = Join-Path $dest $fnameMap[$b]
   $hasFull = Test-Path $fullF
-  $verdict = if ($hasFull) {'FILE-PRESENT'} elseif ($cov -ge 99.9) {'READY-TO-MERGE'} elseif ($chunks.Count -gt 0 -and $age -gt 30 -and $age -le 120) {'STALLED?'} elseif ($chunks.Count -gt 0 -and $age -gt 120) {'LEGACY-RESIDUAL'} else {'TRANSFERRING'}
+  $verdict = if ($hasFull) {'FILE-PRESENT'} elseif ($cov -ge 99.9) {'READY-TO-MERGE'} elseif ($zero.Count -gt 0) {'TRANSFERRING'} elseif ($chunks.Count -gt 0 -and $age -gt 30 -and $age -le 120) {'STALLED?'} elseif ($chunks.Count -gt 0 -and $age -gt 120) {'LEGACY-RESIDUAL'} else {'TRANSFERRING'}  # iter154: 0字节占位存在=链在飞（完成块 mtime 被 tar 回写为源时间，age 会假老）
   "{0,-6}  {1,-9}  {2,-6}  {3,11:N0}  {4,13:N0}  {5,5}  {6,9}  {7,-14} ph={8}min/{9}" -f $b, $(if($hasFull){'Y'}else{'-'}), $chunks.Count, $sum, $exp, $cov, $age, $verdict, $phAge, $zero.Count
   # 尺寸预检：已落块应全为 96MB（末块除外，期望见 *_manifest.txt）
   $full = [int][math]::Floor($exp / 100663296)
