@@ -1,6 +1,7 @@
 ﻿param(
   [Parameter(Mandatory=$true)][string]$Bucket,
-  [switch]$DryRun
+  [switch]$DryRun,
+  [switch]$Force
 )
 # salvage_merge.ps1 - FINAL_MISMATCH recovery, runs on WIN (J: host), zero reverse-ssh for merge/hash
 # usage: powershell -File salvage_merge.ps1 -Bucket b1 [-DryRun]
@@ -18,6 +19,9 @@ $target = Join-Path $dest $F
 
 $chunks = @(Get-ChildItem $chunkDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match ('^' + $Bucket + '_\d{3}\.bin$') } | Sort-Object Name)
 if ($chunks.Count -lt 2) { W "NO_CHUNKS abort count=$($chunks.Count)"; exit 2 }
+# 防呆：链还在写本桶时禁合并（最新块 <10min 视为在写），除非 -Force
+$newest = ($chunks | Sort-Object LastWriteTime)[-1]
+if (-not $Force -and ((Get-Date) - $newest.LastWriteTime).TotalMinutes -lt 10) { W "CHAIN_ACTIVE abort newest=$($newest.Name) $($newest.LastWriteTime) (use -Force to override)"; exit 3 }
 W "plan: F=$F chunks=$($chunks.Count) first=$($chunks[0].Name)"
 
 $pyOut = & python "$staging\tools\air_ssh.py" "cat ~/.air_backup_staging/$Bucket.sha" 2>&1
@@ -39,6 +43,9 @@ $sum = ($chunks | Measure-Object Length -Sum).Sum
 $len = (Get-Item $target).Length
 W "merged len=$len chunks_sum=$sum"
 if ($len -ne $sum) { W "LEN_MISMATCH abort"; exit 2 }
+# 静态期望字节校验（与 verify_buckets.py EXPECTED 同源）
+$EXPECTED = @{ b0=410041742L; b1=7100969647L; b2=11274760305L; b3=8282846746L; b4=14462861548L; b5=1875650556L }
+if ($EXPECTED[$Bucket] -and $len -ne $EXPECTED[$Bucket]) { W "STATIC_SIZE_MISMATCH len=$len expect=$($EXPECTED[$Bucket]) (继续哈希判定)" }
 
 $WSHA = (Get-FileHash $target -Algorithm SHA256).Hash.ToLower()
 if (-not $WSHA) { W "HASH_FAIL abort"; exit 2 }
