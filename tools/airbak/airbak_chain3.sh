@@ -19,7 +19,7 @@ wpush(){ # $1=chunk文件名 $2=桶子目录; v3: 先验远端现存块，哈希
   while [ $n -lt 5 ]; do
     n=$((n+1))
     $WIN "cmd /c del /f $DROOTW\\chunks\\$SUB\\$CF 2>nul" >> /dev/null 2>&1
-    tar cf - -C $S $CF | $WIN "tar -xf - -C $DROOT/chunks/$SUB"
+    tar cf - -C $S $CF | $WIN "tar -xf - -C $DROOT/chunks/$SUB"   # v3
     WSHA=$($WIN "certutil -hashfile $DROOTW\\chunks\\$SUB\\$CF SHA256" 2>/dev/null | sed -n 2p | tr -d ' \r' | tr 'A-Z' 'a-z')
     if [ "$WSHA" = "$CSHA" ]; then log "chunk $CF OK(try $n)"; return 0; fi
     log "chunk $CF try $n FAIL win=[$WSHA] mac=[$CSHA]"

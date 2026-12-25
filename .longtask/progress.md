@@ -6287,3 +6287,14 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 看守 ok cnt=1 无冻结；chain_health 结论行连续 OK → 只测不写纪律保持。
 - WoW 线：艾尔弹窗全清（UNC×2+模态框+TCC警告），pid33830 全屏运行 gx.log Metal init OK（commit 211d1d8）。
 - 可复用通道：ZCode CDP 注入任务法已入册 tools/cdp_eval.py + cdp_type.py + cdp_shot.py + deploy_mcp.zsh。
+
+- [12-26 03:38] auto_journal: b2 块落地: 85 -> 86（满块数）
+
+- [12-26 04:12] auto_journal: b2 块落地: 86 -> 87（满块数） | 在飞 b2_088.bin stale=17min（>16 L1 线）→ 短探针 ssh 看链日志
+
+## 2026-12-26 04:2x chain3 attempt1 挂死闭环（值守轮4）
+- 现象: b2_088 在飞0字节 stale=17min，日志无 try FAIL = wpush 卡 attempt1 tar|ssh 管道（无超时，不自愈）
+- 实测: 04:14:04 b2_088 OK(try1) 自行解卡（看守陈旧ssh清扫等效kill）→ 链活，b2 89块切dd中，未人工干预
+- 根治: airbak_chain3_v4.sh（wpipe 20min软超时 后台+wait+kill, POSIX sh），sh -n 本地+Mac 双过;
+  已 base64 经 air_ssh 部署 Mac staging=airbak_chain3_v4.sh（运行中链未动，sh逐行读禁热改）；下次拉链启用
+- playbook 补「wpush attempt1 挂死」判读+kill Mac侧ssh 处置；commit 1c02f5d(d5ee9ff/c6921da) 后本次新 commit

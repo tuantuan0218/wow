@@ -56,3 +56,15 @@ pwsh -File tools\airbak\chain_health.ps1 → 输出结论行：
   对比 Win (Get-FileHash J:\AirBackup\b20261223\chunks\<桶>\<桶>_<NNN>.bin -Algorithm SHA256).Hash.ToLower()。
 - 处置：等链 SKIP 重验（wpush 预检不符即 del+重推）；勿手工删块。
 - 口径：bucket_status 块数=长度口径 ≠ 哈希通过；真绿以 verify_buckets.py / preverify_local.ps1 为准。
+
+## 附：wpush attempt1 挂死（04:1x 实锤，2026-12-26）
+- 现象：b2_088 在飞 0 字节 stale=17min，链日志停在 `b2_087 OK(try1)` 后无任何 try FAIL 行
+  = wpush 卡在 attempt1 的 `tar cf - | ssh` 管道内部（该行无超时；ServerAlive 只防 2min 无应答，
+  小包通/数据面零流动时连接不死 → 重试循环永不启动，**不会自愈**）。
+- 处置（按序）：
+  1. `python tools\air_ssh.py "ps aux | grep 192.168.1.2 | grep -v grep"` 找卡死 ssh；
+  2. `kill <PID>`（Mac 侧杀客户端即可）→ tar 管道返回 → wpush 哈希对拍 FAIL → 自动 5 试新连接续跑；
+     无需 chain_restart、不丢已验块（04:14 实证：看守陈旧 ssh 清扫等效kill后 04:14:04 b2_088 OK(try1)）。
+  3. kill 后新 attempt 仍 0 字节 → 才是 Win 侧 J: 写挂起，走 chain_restart。
+- 根治：v4 脚本给管道包 20min 软超时（后台+wait+kill，POSIX sh 兼容）；
+  运行中链不可热改脚本（sh 逐行读），v4 已部署 Mac staging 为 airbak_chain3_v4.sh，下次拉链时启用。
