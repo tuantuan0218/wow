@@ -6121,3 +6121,9 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 重启后两连 COUNT=2 → 独立 ps 定身份：76484=sh airbak_chain3.sh（PPID=1，稳定），漂移 PID(76539→76862)=链自身短命子壳 → **单真链**，keeper check 的 COUNT=2=「1 真链+1 活子壳」新常态，今后按 -1 校准解读，禁据此杀链。
 - 分层响应补丁（advisory 采纳）：L2 unstick 在零 ssh 存在时是空操作；「unstick 后仍无 ssh+无日志=重试循环死挂信号」→ 直接外科，不再等。
 - 20 次裸跑 board 未传 -Log 致 CSV 4.5h 断流已修（默认开，iter146）。
+
+## 12-25 22:3x iter150：048 FAIL 真因定谳 = Windows 侧僵尸 tar 握锁（非 Wi-Fi）
+- 链日志解码：22:18/22:19 两次 try FAIL win=[certutil:另一个程序正在使用此文件]——certutil 无法读 048 哈希。
+- 查获双 tar：19652（21:33:04 生=死流接收端僵尸，握 048 句柄）+ 21956（22:20:18 生=当前链 try2 接收端，活的）。taskkill 19652 /T /F 成功，21956 存活。
+- 新教训入册：**Mac 侧 ssh=0 ≠ Windows 侧接收器已死**（sshd/tar 残留握锁，certutil 报占用）；今后 L1 探针加查 Windows 侧 tar.exe 清单。锁释放后当前重试循环下一发应过，无需再动链。
+- air_ssh.py GBK 编码炸弹已修（stdout/stderr reconfigure utf-8，commit a5a5b8b，preflight 5/5 绿）。
