@@ -5717,3 +5717,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 
 ## 12-25 08:4x unstick 机制源码复核
 - SSH-UNSTICK = 经 ssh 在艾尔 pkill -f "tar -xf - -C"（外科杀卡死的 tar 管道）→ wpush 单块 try 自动重推；stall 重置 15（不连环触发）。RESTART 仅 cnt=0 整链重启。与 b1_060 卡死自愈实录吻合。
+
+## 12-25 08:4x J: 盘 b0/b5 本地 sha256 预扫（终验前基线）
+- b0_misc.tar.gz: sha256 前16=fb54ab4aae081ea9 (7.1s)
+- b5_downloads_rest.tar.gz: sha256 前16=fd848b7c11806f2f (13.3s)
+- 终验时 verify_buckets 结果应与此一致（盘上未腐变佐证）；完整值以 verify_buckets 对 Air 基线为准。
