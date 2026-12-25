@@ -5731,3 +5731,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 教训：往被监视目录写任何文件前，先看看守的快照口径。
 
 - 补记：08:46:37 的第二次 stall=0 是删除 J: 上 csv 本身造成的最后一次复位（删文件也改快照）。此后 J: 纯净，stall 从 08:46:37 起真实计数，unstick 预计 ≈09:22。本轮起 -Log 只写 .longtask，不再碰 J:。
+
+## 12-25 08:5x codex 盲操作定生死结论（msg_030d6c2a30dc）：不开盖线 BLOCKED
+- RFB 输入注入全通（2880x1800，FramebufferUpdate 正常收），但全屏三采样区像素全 0 → 实锤合盖=物理关闭内屏 framebuffer（M1 硬件层）。
+- 验收需画面确认 → 不开盖线 BLOCKED，回退等 owner 三选一：开盖 / 外接屏(clamshell) / 接受纯盲操作（改验收标准）。
+- chain3 照旧无人值守。M3 状态由"实验中"改"BLOCKED 等 owner"。
