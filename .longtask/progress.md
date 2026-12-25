@@ -5970,3 +5970,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 12:5x iter95
 - push 持续不可达（Empty reply 数小时，出口问题）；本地 commit 全部安全（7453c6b 为 HEAD）。按铁律不反复重试。
 - pytest 234 绿复验。
+
+## 12-25 13:1x iter95(重试轮) 恢复核验
+- iter95 已落(02f598e)；b2 推进 10块/8.9%；watcher 绿 stall=3。
