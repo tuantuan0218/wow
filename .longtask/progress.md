@@ -6071,3 +6071,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 修复三件：watch_chain3.ps1 W() 钉 Add-Content -Encoding UTF8（v3.4，对运行中实例不生效，下次重挂生效）；bucket_status.ps1 尾行读改自适应（先 UTF-8 后 Unicode，字节级读尾 8KB）；存量日志去混洗重建 1702 行（备份 .longtask/backups/chain3_watch.log.bak-20261225-213x）。
 - 验证：bucket_status 看守行干净解析 21:35:33 ok cnt=1 stall=1 -> watcher-ok lag=0.8min；单看守 PID 15816[pwsh] 持 watch_chain3.lock。
 - b2 48→47 非丢块：新链实例预检拒 048（弱 Wi-Fi 坏块）del+重推中（v3 SKIP 机制），ph=3.3min 在飞。
+
+## 12-25 21:37 iter119 守候+语法保险
+- watch_chain3.ps1 v3.4 parse-OK（防下次重挂踩语法坑）；看守 ok cnt=1 lag=0.8min；b2 048 重推在飞 ph=4.4min（96MB 弱 Wi-Fi 预计 11-16min/块），47 块平台期为 048 空窗 artifact。
