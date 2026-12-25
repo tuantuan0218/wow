@@ -5927,3 +5927,9 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 10:5x codex BetterDisplay 计划启动（msg_11d55fd30c5c）
 - codex 确认虚拟屏思路并开工（WIN代下→LAN→hdiutil→asuser open→CLI建屏→重拉WoW→cliclick）。
 - GitHub api.github.com 对本出口 IP 限流（45.135.228.68），codex 侧注意。
+
+## 12-25 11:1x b1 全桶落地实锤（M1 里程碑）
+- 71/71 块齐 → 链自动 copy /b 合并（11:14-11:16）→ b1_universe.tar.gz = 7,100,964,957B。
+- **sha256=413b5a735caf1910936527045902692861372a44e15370c9934123c843c8c4c7 == 艾尔基线 esha（iter3 干跑提取）** → 等效 VERIFIED_OK。
+- 4,690B 尺寸差（vs 12-23 旧静态值）= 艾尔侧重压缩过 b1；末块 b1_071=54,534,237B（非旧算 54,538,927B）。
+- chunks\B1 目录暂存（链 rmdir 在途或滞后）；六桶进度：b0✅ b5✅ b1✅(hash过) b2/b3/b4 排队。
