@@ -25,3 +25,15 @@
 - 排除项：非锁屏（已解）、非 TCC 注入权限（cliclick 已装 /usr/local/bin/cliclick，待有 display 场景用）、非网络（CN 服 ping 通 776ms）
 - 软件路穷尽，BLOCKED 等 owner 开盖/外接屏
 - 遗产：cliclick 传输链路打通（sftp 文本通道 + base64 -D 解码 + md5 校验），可供后续复用
+
+
+## 2026-12-25 11:5x BetterDisplay 虚拟屏路线失败复盘
+- 尝试：WIN 代下 BetterDisplay-v5.4.2.dmg（39.7MB）→ 传艾尔
+- 三重障碍：
+  1. sftp put 二进制：卡死在 74%（29.5MB/39.7MB），paramiko put 大文件不稳定
+  2. 文本通道续传：磁盘 100% 满（165MB 剩余），cat 追加时 "No space left on device"
+  3. 分块断点续传：chain3 占满 Wi-Fi，SSH 连续 30+ 次 10054/EOF 重置，1MB 块传不完
+- 结论：chain3 未完成前，>10MB 的软件传输不可行
+- 已装成果保留：/usr/local/bin/cliclick（235KB，之前成功传输），等有 display 场景即可用
+- M3 状态：BLOCKED 等 owner 决策（开盖 2 分钟 / 等 chain3 完成后重试 / 暂停）
+- 已 reply π-B（msg_5ccaf4a8ac1a）
