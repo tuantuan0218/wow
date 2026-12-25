@@ -6084,3 +6084,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 工具存在性实测（不信交接文字）：verify_buckets.py/RUNBOOK_verify.md/salvage_merge.ps1/preverify_local.ps1/双 manifest 全在 tools/airbak/。
 - RUNBOOK 要点固化：触发=DONE=6 且链空闲（最新块<10min）；主路径 verify_buckets.py 四重校验（远端字节/远端sha/静态字节/tar -tzf 全读），会 ssh 艾尔拉基线（验收窗口需 π-A 停探测，orca 已退役→用 current.md 知会）；FAIL 决策树=缺失回链重推 / sha✗走 salvage_merge DryRun→实跑；全过后=progress 记录+通知 owner 可清艾尔+vault 同步。
 - b2 048 已回 48 块在飞（21MB/96MB，~37KB/s 弱相，本块 ETA ~35min）；看守 cnt=-1 三连=SSH-TO 探测弱相失败（非 0 不触发重启，J: 采样 stall 逻辑仍活）。
+
+## 12-25 21:4x iter122：048 中途冻结观测（分层响应挂好）
+- 048 于 21:39 实测在涨（+2.2MB/60s）→ 21:43 起 21,003,776B 冻结 4min+。属「流挂死但 cnt=1」类，GIVEUP 不会出现。
+- 分层响应（勿跳级）：L0 等 ServerAlive 2min 判死→wpush try4/5 自动重试；L1 冻结>16-20min → 单发短 ssh 看 airbak_chain3.log 尾；L2 stall>=30 → 看守自动外科 unstick（杀 Mac 侧 tar ssh 触发当块重推）。
+- 看守绿（cnt=1 lag=0.8min）。弱 Wi-Fi 时段（夜间劣化历史模式），预期烧试次数，烧完 5 试 GIVEUP 也没事：049 继续+事后 SKIP 补推。
