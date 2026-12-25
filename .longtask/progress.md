@@ -5670,3 +5670,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 08:5x loop iter4: bucket_status 本地看板
 - 新增 tools/airbak/bucket_status.ps1（零 ssh，只看 J:）：六桶 chunks/字节/覆盖率/停滞/READY-TO-MERGE。实测 b1 86.5%(61块) TRANSFERRING；b2 9.5% 为旧残块勿慌。
 - 观察：b1_061 OK(08:25) 后 b1_062 0B 占位 ~18min，看守 stall=5 临界，链在自愈窗口内，不干预。
+
+## 12-25 08:5x loop iter5: ASSUMPTIONS.md 建立
+- 五条无监督假设落盘（b2误报定性/b1自愈窗口/约束遵守/基线优先级/清艾尔次序）。
+- 巡检：b1 仍 61 块 86.5%（062 占位 18.2min），watcher cnt=1 stall=5，无新邮件。
