@@ -6089,3 +6089,4 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 048 于 21:39 实测在涨（+2.2MB/60s）→ 21:43 起 21,003,776B 冻结 4min+。属「流挂死但 cnt=1」类，GIVEUP 不会出现。
 - 分层响应（勿跳级）：L0 等 ServerAlive 2min 判死→wpush try4/5 自动重试；L1 冻结>16-20min → 单发短 ssh 看 airbak_chain3.log 尾；L2 stall>=30 → 看守自动外科 unstick（杀 Mac 侧 tar ssh 触发当块重推）。
 - 看守绿（cnt=1 lag=0.8min）。弱 Wi-Fi 时段（夜间劣化历史模式），预期烧试次数，烧完 5 试 GIVEUP 也没事：049 继续+事后 SKIP 补推。
+- 更正（21:45 实测）：048 未冻结，len=37,461,504 mtime 刷新中——21:43 板面停涨是慢相（~36KB/s 断续）非挂死。L1/L2 继续挂武装待命，不触发。
