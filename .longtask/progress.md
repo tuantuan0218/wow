@@ -5666,3 +5666,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 08:5x loop iter3: salvage_merge 防呆升级
 - 新增 CHAIN_ACTIVE 守卫（最新块<10min 禁合并，-Force 越过，exit 3）+ STATIC_SIZE_MISMATCH 静态字节校验。
 - 实测：b1 -DryRun 先被 CHAIN_ACTIVE 正确拦截（b1_062 08:25:32 在写）；-Force 干跑绿（62 块+esha 413b5a73...）exit=0。未落盘合并。
+
+## 12-25 08:5x loop iter4: bucket_status 本地看板
+- 新增 tools/airbak/bucket_status.ps1（零 ssh，只看 J:）：六桶 chunks/字节/覆盖率/停滞/READY-TO-MERGE。实测 b1 86.5%(61块) TRANSFERRING；b2 9.5% 为旧残块勿慌。
+- 观察：b1_061 OK(08:25) 后 b1_062 0B 占位 ~18min，看守 stall=5 临界，链在自愈窗口内，不干预。
