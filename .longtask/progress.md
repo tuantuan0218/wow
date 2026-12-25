@@ -5654,3 +5654,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 分工邮件：codex=msg_300ed2f799c9（独占不开盖子线；六桶验收前禁艾尔下载）；π-A=msg_ce80ab67a311（独占 chain3 盯守）。π-B=验收预备+补救+协调。
 - π-B 动作：J:\AirBackup\b20261223\tperf.bin（30MB 二分实验残留）已删；verify_buckets.py / salvage_merge.ps1 在位确认；current.md 升 v26 记分工。
 - 待收：两 pane 的 orchestration reply 确认。
+
+## 12-25 08:4x loop上线 + VNC断点情报转交codex
+- GOAL.md/IMPROVEMENTS.md 建立（loop endless 载体）；M3 断点修正：卡点=vnc_grab.py(vncdotool) connected 后挂，非黑屏问题；裸 RFB(vnc_probe.py)已验真像素 45696B；合盖不休眠已解勿重做。
+- 情报邮件 msg_eda2b246cda1 → codex（含 vnc_rfb2.py 03:18 存在提示）。
+- 链况：watcher 绿，b1 61/71（061 OK 08:25:29）。
