@@ -5679,3 +5679,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - codex 结论：合盖=macOS 物理关 framebuffer，截图必黑（硬件级，非工具问题）。给 owner 4 选项后待答。
 - π-B 假设 A6：否决破解 lid sensor；默认盲操作（RFB 键鼠注入+进程侧证据），先做 1 个输入注入定生死实验；不通则 BLOCKED 回退 owner。dispatch msg_8bff04e66b1a。
 - 链况：b1 仍 61 块（062 推送 ~8min 中，5-7min 冷启动属正常）；watcher cnt=1。
+
+## 12-25 08:4x codex 回执: 盲操作实验进行中
+- msg_508ac252cf17：codex 确认分工+下载约束；正按 A6 跑 RFB 无害输入注入实验，结果回 orchestration。
