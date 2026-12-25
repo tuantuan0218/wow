@@ -5874,3 +5874,9 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - VNC 抓屏仍全黑（合盖 framebuffer 硬件层）→ 验证改走日志/状态/内存侧。
 - 收尾：/etc/kcpassword 已改真密码 kl;'（下次开机自动登录，无人值守韧性；autoLoginUser=zhaozicheng 保留）；plist.bak 已删（未动过原密）；密码未改——原密 kl;' 仍是它。
 - 交棒：codex 续盲操作（工具链已全通）。
+
+## 12-25 09:4x WoW现场(π-B 侦察) + b1 67/71
+- WoW 本体 70481（_forever_/World of Warcraft.app）09:43 起 CPU 0.0%；70717=Blizzard Error 弹窗（bootstrapper 崩溃栈，老熟人）。
+- /Applications/World of Warcraft/_forever_/Logs/ 四文件全 0B → 疑似卡启动早期/等对话框。
+- 建议 codex 先 osascript 关弹窗→激活 WoW→看 Logs；已发 msg。
+- chain3: b1 67/71=95%（065-067 连落），余 4 块。
