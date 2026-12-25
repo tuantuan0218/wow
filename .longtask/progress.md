@@ -5833,3 +5833,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
   **结论：内存侧反和谐在最近活体局已结构性完备且离线可证；「视觉销账（未结）」缺口
   纯属渲染/资源层画面确认，离线信息到此穷尽，需活体+owner 目视——挂起等 owner 开游戏窗口。**
 - commit 见 git log；未触碰 current.md 的 chain3/艾尔段与 tools/airbak、tools/air_ssh.py。
+
+## 12-25 09:1x cleanup 两件
+- w64devkit-x64-2.12.0.7z.exe(66MB) 删除——本体在 D:\tools\w64devkit\w64devkit\bin\gcc.exe（HANDOFF 口径实测 True），安装器为重复源。
+- .longtask/bucket_history.csv 出库（数据文件不入库）。
