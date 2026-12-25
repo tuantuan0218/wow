@@ -5913,3 +5913,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 
 ## 12-25 10:2x iter86 守候
 - b1 68/71(96.4%)，069 在飞 ph=4.5min；watcher cnt=1 stall=3 绿；收件箱空；verify 9/9 已过。
+
+## 12-25 10:2x 链分块公式复核（iter87）
+- airbak_chain3.sh L36：NCH=(SZ+1048576*CH-1)/(1048576*CH)，CH=96 → 单块 100,663,296B 与 manifest 全对；b1 NCH=71 ✓。
+- 即 71 块齐后 bucket() 自动 copy /b 合并+比对 .sha → VERIFIED_OK。口径完全一致。
+- 链况：b1 68/71，069 在飞 ph=5.7min，watcher 绿。push 仍 443 超时。
