@@ -1,5 +1,8 @@
 # 验收 Runbook（六桶 chain3 完成后执行，owner 可清艾尔依据）
 
+> b1 期望清单：tools/airbak/b1_manifest.txt（70×100663296B + 末块 b1_071.bin=54538927B，共 71 块）。
+> READY-TO-MERGE 前先 diff 实际块列表（pwsh -File tools\airbak\bucket_status.ps1 看 b1 行 + Get-ChildItem chunks\B1）。
+
 > 触发条件：π-A 通知「71/71 + VERIFIED_OK」或「FINAL_MISMATCH」。
 > 前置：本 runbook 只在链空闲（bucket_status 显示六桶无 TRANSFERRING 中最新块 <10min）时执行。
 
