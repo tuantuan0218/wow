@@ -6166,3 +6166,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 处置进展：killall UNC 无效（秒重起）；VNC 盲点 WoW 弹窗 10+ 点位无反应（TIME 0.78 恒定、弹窗不消失）；screencapture 被 TCC 拒；VNC 抓帧多半全黑（面板亮但 RFB 帧黑，12-23 compsitor 黑死局同款通道限制）。
 - **新阻塞点：模态弹窗（iCloud 提示 + WoW 启动弹窗）无法盲点消解 → 需 owner 在艾尔屏幕上点掉/按回车**（人就在旁边）。弹窗清掉后：再 open -a WoW，查 Logs/gx.log+Hotkey.log、Hotfix.log 是否开写；再到登录界面需 owner 输凭据。
 - 备份链状态：重启打断 b2 在飞块（SKIP 断点续传兜底，看门狗 23:47 起 ok cnt=1）；待查 board 确认 061 后无丢块。
+
+## 12-26 00:1x iter233：容量风险排查（新查，非守候）
+- J: free=2,921GB（3.0TB 余量），chunks 合计 6.43GB，b2 合并峰值需 10.5GB → **空间完全够，无合并爆盘风险**。
+- 待查余项：b3/b4 清单对账（preverify 会做）、owner 一页状态报告（下轮产出）。
