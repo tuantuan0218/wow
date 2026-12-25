@@ -5736,3 +5736,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - RFB 输入注入全通（2880x1800，FramebufferUpdate 正常收），但全屏三采样区像素全 0 → 实锤合盖=物理关闭内屏 framebuffer（M1 硬件层）。
 - 验收需画面确认 → 不开盖线 BLOCKED，回退等 owner 三选一：开盖 / 外接屏(clamshell) / 接受纯盲操作（改验收标准）。
 - chain3 照旧无人值守。M3 状态由"实验中"改"BLOCKED 等 owner"。
+
+## 12-25 08:4x b1 卡死解除实录（无人干预）
+- b1_062 占位重建（新 0B 流，08:48 起 ph 计时归零）→ wpush/keeper 侧重试已开新流；未到 stall=30 unstick 即自愈（5-7min 冷启动 + Wi-Fi 抖动窗口叠加，历史最慢一例 ~23min）。
+- 教训：J: 快照 stall 与"块完成"是两个口径；占位块重建 = 链活性信号。
