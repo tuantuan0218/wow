@@ -6203,3 +6203,5 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 当前 SSID 名被系统 redacted（wdutil/networksetup 都读不出）→ 无法确认是否有同名的 5G 频段可切换。
 - 结论：**Wi-Fi 侧本地无可行动作**；瓶颈（2.4GHz 信道 3 拥塞、Tx Rate 5Mbps）只能由 owner 物理侧解决（路由改信道/开 5GHz）。
 - 链正常：b2 70/113，070 满块已落，071 在飞（zombie_check: live pid 20980）。值守用 chain_health 一条命令。
+
+- [12-26 00:26] auto_journal: b2 块落地: 70 -> 71（满块数）
