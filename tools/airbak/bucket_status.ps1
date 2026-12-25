@@ -30,7 +30,10 @@ foreach ($m in $meta) {
   $fullF = Join-Path $dest ($fnameMap[$b])
   $hasFull = Test-Path $fullF
   $verdict = if ($hasFull) {'FILE-PRESENT'} elseif ($cov -ge 99.9) {'READY-TO-MERGE'} elseif ($chunks.Count -gt 0 -and $age -gt 30 -and $age -le 120) {'STALLED?'} elseif ($chunks.Count -gt 0 -and $age -gt 120) {'LEGACY-RESIDUAL'} else {'TRANSFERRING'}
-  "{0,-6}  {1,-9}  {2,-6}  {3,11:N0}  {4,13:N0}  {5,5}  {6,9}  {7}" -f $b, $(if($hasFull){'Y'}else{'-'}), $chunks.Count, $sum, $exp, $cov, $age, $verdict
+  $zero = @(Get-ChildItem $cd -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match ('^' + $b + '_\d{3}\.bin$') -and $_.Length -eq 0 })
+  $phAge = '-'
+  if ($zero.Count) { $phAge = [math]::Round(((Get-Date) - ($zero | Sort-Object LastWriteTime)[0].LastWriteTime).TotalMinutes, 1) }
+  "{0,-6}  {1,-9}  {2,-6}  {3,11:N0}  {4,13:N0}  {5,5}  {6,9}  {7,-14} ph={8}min/{9}" -f $b, $(if($hasFull){'Y'}else{'-'}), $chunks.Count, $sum, $exp, $cov, $age, $verdict, $phAge, $zero.Count
 }
 "$(Get-Date -Format 'MM-dd HH:mm:ss') (本地只读，零 ssh)"
 # 看守健康：chain3_watch.log 尾行新鲜度（UTF-16，>5min 无新行=看守可能冻结）
