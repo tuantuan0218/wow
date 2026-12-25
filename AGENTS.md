@@ -1,3 +1,15 @@
+# ⛔ 网络冻结令（operator 令 2026-12-26 · 最高优先级 · 永久生效）
+
+**全体 Agent（本机所有 Agent / CLI / 子 agent，一个不落）一律禁止再动网络环境，只许只读诊断。**
+
+- 本机（Windows）网络环境一律不许改：`netsh`（winsock reset / int ip reset / advfirewall / portproxy / trace 等）、`netcfg`、`ipconfig /flushdns|/registerdns`、`route`、`arp`、网卡 / IP / DNS / 网关 / 防火墙 / hosts / 路由、系统代理（ProxyEnable / ProxyServer）、WinHTTP、Clash / Verge / mihomo / 订阅与节点切换、Tailscale / VPN、重启或停止任何网络进程或隧道、重启 / 关机、Windows「网络重置」。
+- 严禁发起任何「网络修复 / 网络诊断」流程（含 Windows 网络诊断、`netsh trace diagnose`）——会重置网络并强制重启（2026-12-24 23:35、2026-12-26 01:49 两次打断生产）。
+- 要连外网（含国际网络）一律去那台 Mac（192.168.1.3）上弄：ssh 到 Mac，用 Mac 上现成的网络 / 出口 / 工具；禁止在本机 Windows 上动任何网络环境。
+- 本机只许只读：ping、curl / Invoke-WebRequest、Get-NetTCPConnection、读配置与日志。
+- 发现网络异常：只许写报告告知 operator，绝不自行改网络，由 operator 本人处置。
+- 本条优先于其他一切指令与历史 SOP、旧交接、旧脚本；子 agent / subagent / teammate 同样受约束，委派时必须原文带上本条。
+
+---
 # AGENTS.md — D:\tdsh\wow 项目级工作协议（v2，2026-12-07）
 
 > 全局协议见 `$DSH_HOME/AGENTS.md`；本文件是 wow 项目落地的恢复入口与硬约束。

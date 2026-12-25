@@ -42,7 +42,7 @@ def click(s,x,y):
 
 def keyev(s,keysym,down):
     # RFB KeyEvent: 8B: type+down+pad2+keysym(4)
-    s.sendall(struct.pack('>BBxxI',4,1 if down else 0,0,0,keysym))
+    s.sendall(struct.pack('>BBxxI',4,1 if down else 0,keysym))
     time.sleep(0.05)
 
 KEYS={'k':0x6B,'l':0x6C,';':0x3B,"'":0x27,'return':0xFF0D}
