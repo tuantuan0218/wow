@@ -5821,3 +5821,15 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - watch_chain3.ps1 快照过滤（只采样 bin/tar.gz）已入 repo（commit 2dd01fb），但**运行中实例（pid 40132, 07:54 起）仍是旧代码**——下次 watcher 重启才生效。
 - 生效前纪律：仍不往 J:\AirBackup\b20261223 写/删任何非数据文件（J: 现仅 b0/b5 两完整件+chunks，纯净）。
 - 看守若因 120h 死线或手工重启，新代码自动接管。
+
+## 2026-12-25 09:1x 第四活体（omp）③线只读巡检
+- **闸门核对**：TactKey CDN 仍未恢复、Wow.exe 未开、无 owner 放行记录 → 闸门未开，
+  不启动游戏/不重挂 fa_watch/不发 AH 实弹/不 ssh 艾尔（纪律遵守）。
+- **离线分析（四产物全在：mem_image 145.2MB / xref 表 / dump+heapscan live 日志）**：
+  ①mem image（04:38 局）直接复核：byte@0x862A5C8=00、violence=2、svc 槽非零（对象已注册）
+  ——与 04:12 live dump 全绿态一致；②dump log：串槽 +0x08/+0x50/+0x118/+0x160 全 '0'、
+  +0x120 三元组清零、int 镜像 0；③heapscan：5.43GB 扫描仅 1 个合格 CVar 对象 →
+  无第二个 overrideArchive 副本可反噬；④xref 11 条引用闭包证明 +0x1B0/+0x1B8 无读者。
+  **结论：内存侧反和谐在最近活体局已结构性完备且离线可证；「视觉销账（未结）」缺口
+  纯属渲染/资源层画面确认，离线信息到此穷尽，需活体+owner 目视——挂起等 owner 开游戏窗口。**
+- commit 见 git log；未触碰 current.md 的 chain3/艾尔段与 tools/airbak、tools/air_ssh.py。
