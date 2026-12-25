@@ -5797,3 +5797,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 09:0x b1 前置块完整性预检（对照 b1_manifest）
 - chunks/B1 已落 63 块全查：63/63 = 100663296B ✓ 零偏差（b1_001-063 与 manifest 满块尺寸全对）。
 - 终验时再对 b1_071 末块=54538927B；中间无尺寸异常 → 合并哈希风险仅剩传输位翻转（四重校验兜底）。
+
+## 12-25 09:0x preverify_local 上线
+- tools/airbak/preverify_local.ps1：零ssh本地预检（尺寸对期望/sha256/tar全读）。b0(b54..前缀,35477条)/b5(fd84..,846条) 双 LOCAL-PASS，sha 与 iter28 基线一致。
