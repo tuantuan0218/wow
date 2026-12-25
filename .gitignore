@@ -172,3 +172,6 @@ _prod_logs/cd_channel.log.1
 .longtask/probe2.applescript
 .longtask/probe_wow_ui.applescript
 .longtask/chain_state.json
+
+.longtask/_ax2.swift
+.longtask/_evpost.swift
