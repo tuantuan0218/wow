@@ -6051,3 +6051,9 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 
 ## 12-25 17:1x iter114(重试轮) 恢复核验
 - iter114 已落(68d0f65, 基线一致性测试7项)；b2 推进 33块/29.5%；watcher 绿。
+
+## 12-25 20:2x iter116：π-B 接管盯链（owner 拍板「本窗口负责传」，WoW 线不解阻不碰）
+- 状态：b2 46/113=41.1%，最新块 9.5min 前=单块 96MB 在飞（~150KB/s≈11min/块）非卡死；b0/b1/b5 完整文件在位待终验。
+- 看守绿（lag 0.2min）；current.md 分工已改 π-B 盯链、GOAL.md M1 进度已刷。
+- 盯守纪律：零 ssh（只看 J: + watch log）；stall>30min 或 watcher WATCHER_END 才介入（重启命令见 current.md 行动1）。
+- iter115 系 17:49 provider 504 连错死亡，非任务故障；loop 待 /loop resume。

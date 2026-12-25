@@ -43,12 +43,13 @@
   b2 传输中（113块）；b3/b4 排队；余 ~26GB。π-A 预计今晚全齐后通知跑全量验收。
 
 ## 三 pane 协作分工（08:2x 起，Orca 邮件已送达）
-- π-A（term_c6f7b056）：独占 chain3 盯守（air_ssh 轮询只它发，避免双探测抢艾尔 Wi-Fi）。
+- π-A（term_c6f7b056）：盯链职责 12-25 20:2x 起移交 π-B（owner 拍板「本窗口负责传」），π-A 退为待命。
 - Codex（term_1ea23079）：独占「不开盖子让艾尔跑 WoW」线 → **BLOCKED 实锤（08:5x）**：M1 合盖黑屏
   + /dev/console=root 控制台无人登录（登录窗截输入，agent 无密码）。解锁=owner VNC 自输密码/开盖/外接屏。
   证据链闭合：Metal 已初始化，进程等事件，纯登录态问题。
 - omp（term_5c2e24de）：WoW 产线③线 + Lumine2 巡检 + tests 维护（不碰 chain3/艾尔）。
-- π-B（本 pane）：verify_buckets.py 验收预备 + FINAL_MISMATCH 补救（salvage_merge）+ 跨 pane 协调。
+- π-B（本 pane，12-25 20:2x 起）：**chain3 盯守**（只看 J: 落盘+watch log，零 ssh 抢艾尔 Wi-Fi）
+  + verify_buckets.py 验收 + FINAL_MISMATCH 补救（salvage_merge）+ 跨 pane 协调。
 - 互通：orca orchestration send/reply；收到 b1 71/71 或 FINAL_MISMATCH 通知后由 π-B 跑验收（RUNBOOK_verify.md）。
 - 验收工具已备：bucket_status.ps1（本地零ssh看板+watcher体检）/ b1_manifest+b2b3b4_manifest / 三重校验 verify_buckets。
 
