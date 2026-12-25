@@ -5674,3 +5674,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 08:5x loop iter5: ASSUMPTIONS.md 建立
 - 五条无监督假设落盘（b2误报定性/b1自愈窗口/约束遵守/基线优先级/清艾尔次序）。
 - 巡检：b1 仍 61 块 86.5%（062 占位 18.2min），watcher cnt=1 stall=5，无新邮件。
+
+## 12-25 08:4x loop iter7: codex 不开盖线撞硬件墙, 决策假设下发
+- codex 结论：合盖=macOS 物理关 framebuffer，截图必黑（硬件级，非工具问题）。给 owner 4 选项后待答。
+- π-B 假设 A6：否决破解 lid sensor；默认盲操作（RFB 键鼠注入+进程侧证据），先做 1 个输入注入定生死实验；不通则 BLOCKED 回退 owner。dispatch msg_8bff04e66b1a。
+- 链况：b1 仍 61 块（062 推送 ~8min 中，5-7min 冷启动属正常）；watcher cnt=1。
