@@ -30,3 +30,12 @@
 ## 工具清单
 bucket_status（看板）· eta_report（进度+ETA）· zombie_check（锁僵尸）· chain_restart（外科重启）·
 preverify_local（sha+基线对拍）· acceptance_run（六桶齐后一键验收）· air_ssh（utf-8 加固）
+
+## 附：桶合并落地瞬间处理（b2/b3/b4 各一次）
+1. 判据：ucket_status 里该桶出现整文件（FILE-PRESENT）且 chunks 目录消失 = 链已合并（链会自消费 chunks）。
+2. 立刻零 ssh 预验：pwsh -File tools\airbak\preverify_local.ps1 -Bucket bN（sha+tar+基线自动对拍，b2/b3/b4 有 π-A 预录基线）。
+   - BASELINE-OK → 记 progress，等下一桶。
+   - BASELINE-MISMATCH → 走 backup 的 FINAL_MISMATCH 路线：pwsh -File tools\airbak\salvage_merge.ps1 -Bucket bN -DryRun → 实跑。
+   - LOCAL-FAIL(尺寸/tar) → 查链日志该桶是否有 GIVEUP 块；报 π-A 重推该桶。
+3. 六桶全齐 → pwsh -File tools\airbak\acceptance_run.ps1 -Full（含 ssh 拉基线，先确认 π-A 停探测窗口）。
+4. 全过后：progress 记 + current ①线标完成 + 通知 owner 艾尔可清 + vault 同步 + commit。
