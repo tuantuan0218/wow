@@ -5986,3 +5986,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 
 ## 12-25 13:5x iter98(重试轮) 恢复核验
 - iter98 已落(afe7552)；b2 14块/12.5%；watcher 绿。
+
+## 12-25 14:0x iter99 四活体态盘点
+- π-A working（盯链）、π-B working（守候验收）、codex done（M3 等 owner 三选一）、omp done（三线收口）。
+- b2 14块/12.5% ph=6.2min；watcher 绿；收件箱空。
