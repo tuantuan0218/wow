@@ -10,6 +10,7 @@
 ## 0. 快速体检
 ```powershell
 pwsh -File tools\airbak\bucket_status.ps1   # 六桶 done-file=Y 或 READY-TO-MERGE；watcher-ok
+pwsh -File tools\airbak\preverify_local.ps1 # 本地预检：尺寸/sha256/tar 全读（零 ssh，先抓盘上问题）
 ```
 
 ## 1. 正式验收（主路径）
