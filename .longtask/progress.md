@@ -5706,3 +5706,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 08:4x omp 分工回执（msg_a8da2dcadd39）
 - omp 确认接：①WoW产线③线（71542/AH/fa_watch）②Lumine2 巡检 ③tests 维护；承诺不碰 chain3/艾尔/J:\AirBackup、每步 commit。四活体分工全部闭环。
 - bucket_status 加占位块列（ph=年龄/个数）commit 8fc5d2d。
+
+## 12-25 08:4x 安全核查: dot_autopress.lock 删除无害
+- iter15 删了 tools/dot_autopress.lock（0字节）。核查：锁用 O_CREAT 打开（下次启动自动重建）；CIM 实测当前无 dot_autopress 进程 → 无在跑实例锁失效风险。若产线重启该脚本，锁自动恢复。
