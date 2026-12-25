@@ -5963,3 +5963,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 12:1x 三桶全过 preverify（iter93）
 - b0(fb54ab..,35477条)/b1(413b5a..,2245条)/b5(fd848b..,846条) 全 LOCAL-PASS——sha 前缀与 iter28/89 基线一致，盘未腐变。
 - Orca 卡片刷新（3/6验过, b2传输中, M3等owner）。
+
+## 12-25 12:4x iter94(重试轮) 恢复核验
+- iter94 已落(583dd3c)；b2 推进 8块/7.1%（stall=0 刚落新块）；watcher 绿。
