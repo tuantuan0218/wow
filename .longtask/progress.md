@@ -6298,3 +6298,4 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 根治: airbak_chain3_v4.sh（wpipe 20min软超时 后台+wait+kill, POSIX sh），sh -n 本地+Mac 双过;
   已 base64 经 air_ssh 部署 Mac staging=airbak_chain3_v4.sh（运行中链未动，sh逐行读禁热改）；下次拉链启用
 - playbook 补「wpush attempt1 挂死」判读+kill Mac侧ssh 处置；commit 1c02f5d(d5ee9ff/c6921da) 后本次新 commit
+- v4 二改（05:0x advisory）：1200s 墙钟软超时在弱相必 livelock（96MiB/1200s≈82KB/s > 实测65KB/s，每块死在~78MB重推）→ wpipe 改零净增才杀：300s 轮询远端块字节数，连续两查相等(10min零增长)→kill；弱相 10min 净增≥36MB 不误杀；墙钟上限放开。本地 sh -n + Mac sh -n 双过，REDEPLOY-OK。未杀 89218（健康推送）。commit 0b839cd 后新 commit

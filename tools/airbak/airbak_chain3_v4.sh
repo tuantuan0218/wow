@@ -12,14 +12,23 @@ log(){ echo "[$(date '+%m%d %H:%M:%S')] $*" >> $S/airbak_chain3.log; }
 
 # chain3_v4.sh — v3 基础上加 wpush 数据管道 20min 软超时（04:1x attempt1 挂死事故根治）
 # 挂死机理：tar|ssh 无超时，小包通/数据面零流动时连接不死 → attempt1 永不返回 → 重试循环不启动
-# 对策：管道后台化+wait，超 1200s kill → wpush 按哈希 FAIL 走自带 5 试重连（POSIX sh 兼容）
-wpipe(){ # $1=chunk名 $2=子目录 $3=秒(默认1200)
+# 对策：管道后台化+wait，零净增(两查相等10min)才 kill → wpush 按哈希 FAIL 走自带 5 试重连（POSIX sh 兼容）
+wpipe(){ # $1=chunk名 $2=子目录; 零净增才杀：每300s查远端块字节数，连续两查相等（10min零增长）→ kill 走重试；
+  # 弱相 65KB/s 下 10min 净增≥36MB，不误杀；墙钟不限死（防 livelock：96MiB/1200s=82KB/s>实测 65KB/s 会永远差口气）
   ( tar cf - -C $S "$1" | $WIN "tar -xf - -C $DROOT/chunks/$2" ) &
   PP=$!
-  ( sleep "${3:-1200}"; kill $PP 2>/dev/null ) &
-  KP=$!
+  PREV=ERR; N=0
+  while kill -0 $PP 2>/dev/null; do
+    N=$((N+1)); sleep 300
+    kill -0 $PP 2>/dev/null || break
+    SZ=$($WIN "powershell -NoProfile -c \"(Get-Item -LiteralPath '$DROOT/chunks/$2/$1' -ErrorAction SilentlyContinue).Length\"" 2>/dev/null | tr -d '\r ')
+    case "$SZ" in ''|*[!0-9]*) SZ=ERR;; esac
+    if [ "$SZ" = "$PREV" ]; then
+      kill $PP 2>/dev/null; log "wpipe $1 no-progress ${N}x300s (sz=$SZ) -> kill for retry"; break
+    fi
+    PREV=$SZ
+  done
   wait $PP; RC=$?
-  kill $KP 2>/dev/null
   return $RC
 }
 
