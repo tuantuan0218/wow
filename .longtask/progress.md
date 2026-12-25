@@ -5722,3 +5722,10 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - b0_misc.tar.gz: sha256 前16=fb54ab4aae081ea9 (7.1s)
 - b5_downloads_rest.tar.gz: sha256 前16=fd848b7c11806f2f (13.3s)
 - 终验时 verify_buckets 结果应与此一致（盘上未腐变佐证）；完整值以 verify_buckets 对 Air 基线为准。
+
+## 12-25 08:4x 事故: 采样CSV污染watcher stall快照(已修复)
+- 根因：bucket_status -Log 写 J:\...\bucket_history.csv，watcher 快照含 J: 全目录 → 每次采样 stall 清零。
+- 08:44:09/08:45:26 两次采样把 stall 15→0；unstick 被推迟（下次 stall=30 ≈ 09:21）。
+- 修复 commit c75fd82：CSV 移 .longtask\bucket_history.csv；J: 上 csv 已删（J: 只剩 b0/b5 完整件）。
+- 已通报 π-A（勿把 08:45:26 复位当恢复；b1_062 实际占位自 08:25）。
+- 教训：往被监视目录写任何文件前，先看看守的快照口径。
