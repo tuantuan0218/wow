@@ -3,7 +3,7 @@
 最终目标 = .longtask/current.md ①②③。本 loop 逐轮推进，每轮一小批。
 
 ## 里程碑
-- M1: 六桶 chain3 全部落 J:（b0/b5 ✅；b1 61/71 块 86.5%；b2/b3/b4 排队；余 ~34GB，b1 余 10 块 ETA 0.8-4h）
+- M1: 六桶 chain3 全部落 J:（b0/b5 ✅；b1 64/71 块 90.7%；b2/b3/b4 排队；余 ~33GB）
 - M2: verify_buckets.py 全绿（四重校验已备）+ RUNBOOK_verify.md 就绪 → 报 owner 可清艾尔
 - M3: 不开盖子跑 WoW：**BLOCKED 实锤**（08:5x 只读三连：/dev/console owner=root=控制台无人登录，
   输入被登录窗截获；agent 无密码）。解锁路径：owner VNC 进 5900 自输登录密码 → 桌面会话起来即续。

@@ -5837,3 +5837,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 09:1x cleanup 两件
 - w64devkit-x64-2.12.0.7z.exe(66MB) 删除——本体在 D:\tools\w64devkit\w64devkit\bin\gcc.exe（HANDOFF 口径实测 True），安装器为重复源。
 - .longtask/bucket_history.csv 出库（数据文件不入库）。
+
+## 12-25 09:1x 064 自愈落满（未及 unstick）
+- b1_064 0B 占位 10.5min 后自行落满（突发节奏实锤：占位期长≠卡死，落满在一瞬间）→ b1 64/71=90.7%，065 占位已开。
+- 教训强化：占位块只要 <stall30 且无 FINAL_MISMATCH，一律等；J: 静态时长与"卡死"无必然关系。
