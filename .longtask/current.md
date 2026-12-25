@@ -36,8 +36,9 @@
 
 ## 三 pane 协作分工（08:2x 起，Orca 邮件已送达）
 - π-A（term_c6f7b056）：独占 chain3 盯守（air_ssh 轮询只它发，避免双探测抢艾尔 Wi-Fi）。
-- Codex（term_1ea23079）：独占「不开盖子让艾尔跑 WoW」线 → **BLOCKED 于硬件层**（08:5x 实锤：输入注入通但
-  合盖=内屏 framebuffer 物理关，画面全黑；msg_030d6c2a）。等 owner 三选一：开盖/外接屏(clamshell)/接受纯盲操作。
+- Codex（term_1ea23079）：独占「不开盖子让艾尔跑 WoW」线 → **BLOCKED 实锤（08:5x）**：M1 合盖黑屏
+  + /dev/console=root 控制台无人登录（登录窗截输入，agent 无密码）。解锁=owner VNC 自输密码/开盖/外接屏。
+  证据链闭合：Metal 已初始化，进程等事件，纯登录态问题。
 - omp（term_5c2e24de）：WoW 产线③线 + Lumine2 巡检 + tests 维护（不碰 chain3/艾尔）。
 - π-B（本 pane）：verify_buckets.py 验收预备 + FINAL_MISMATCH 补救（salvage_merge）+ 跨 pane 协调。
 - 互通：orca orchestration send/reply；收到 b1 71/71 或 FINAL_MISMATCH 通知后由 π-B 跑验收（RUNBOOK_verify.md）。
