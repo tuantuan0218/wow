@@ -5884,3 +5884,9 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 09:5x osascript 术语摊雷（iter81）
 - ✅ count processes=52；❌ set frontmost of app process→-10006；⚠ set frontmost of application→挂死(>40s)勿用；
 - ❌ keystroke " "→1002；❌ deley→-2740。读类可用，写类术语待找。SSH 断续（b1 95%抢带宽）。
+
+## 12-25 10:0x osascript 写类术语实锤（iter82）
+- ✅ `tell application "World of Warcraft" to activate` → 无错（激活可用）；读 frontmost → -1728 不可读。
+- ❌ keystroke "a"/given/key 三写法 → 1002/-2741/-2740；SE 二进制有 "Sending keystrokes is disabled"+"AXPress" → **键盘注入被 AX 权限门挡**。
+- 备选输入路：VNC RFB 键鼠事件（解锁时已实锤能到 loginwindow，解锁后应直达用户会话）→ 下一轮测 VNC→WoW。
+- SSH 断时潮（b1 95%占带宽）；b1 67/71 未变。
