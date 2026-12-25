@@ -5857,3 +5857,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 09:1x b1 ETA 自动线首次输出
 - CSV 两点速率 422,955B/s（span 4min）→ b1 余 7 块 ETA ≈ 0.43h（~26min，好态口径）。
 - bucket_status -Log 的 ETA 线开始工作；若回落会自动静默。
+
+## 12-25 09:1x omp 裁定执行回执（msg_47c6b01d9e57）
+- lumine2 fc58118+4a60361：运行时产物全 gitignore（adapter_log untrack），??tools/=12-19 调查备份残留就地保留库外。
+- wow ef17260（omp 提交）：两仓 git 零噪声收口。三线无待办，挂起等 owner（M5-B2 切窗/TactKey CDN）。
