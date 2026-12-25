@@ -5861,3 +5861,5 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 09:1x omp 裁定执行回执（msg_47c6b01d9e57）
 - lumine2 fc58118+4a60361：运行时产物全 gitignore（adapter_log untrack），??tools/=12-19 调查备份残留就地保留库外。
 - wow ef17260（omp 提交）：两仓 git 零噪声收口。三线无待办，挂起等 owner（M5-B2 切窗/TactKey CDN）。
+
+- push 备注：iter77 后两次 push 均 net 失败（Empty reply / 443 connect timeout）——GitHub 直连抖动，本地 commit e916308 已安全，下次会话例行 push 即可，不反复重试网络（vault 铁律）。
