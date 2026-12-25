@@ -5763,3 +5763,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 08:5x 盲操作安全约束（采纳 codex 简报风险项）
 - 保守输入集：禁不可逆对话框；不确定模态一律 Esc；只用移动/交互/聊天键。
 - abort 线：连续 2 次实验无日志反应即停手汇报。动作先记 .longtask/m3_blindlog.md 后执行。
+
+## 12-25 08:5x Lumine2 线巡检（移交 omp 前基线）
+- current.md 停在 12-16（9天未更）；git 有未提交改动（M tools_stub/tuan_adapter_log.jsonl、?? tools/、?? _bak_windows_desktop.prebgcap.py），尾 commit 23dbac6（帧哈希144bit+--fh-selftest）。
+- 提醒 omp：接手先处理未提交改动（先 commit 存档再动），恢复顺序照 lumine2\.longtask\current.md。
