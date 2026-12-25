@@ -6154,3 +6154,15 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - iter174（23:3x）：preverify_local.ps1 升级——自动对拍 π-A 预录基线（b2/b3/b4），BASELINE-MISMATCH 计入总判定 FAIL；实弹验证 b0/b1/b5 ALL_LOCAL_PASS（b1 sha 413b5a735caf1910 与 12:1x 双验一致），NO-BASELINE 路径正常。b2 合并时刻即可零 ssh 秒判。
 - iter183（23:4x）：新工具 acceptance_run.ps1——六桶齐后一键验收流水线（闸门=六整文件尺寸全对才放行 exit2 否则；随后 eta_report→preverify_local→[-Full]verify_buckets.py→收尾提醒）。干跑验证：NOT-READY b2/b3/b4（正确拦）。六桶齐后凌晨只需 pwsh -File tools\airbak\acceptance_run.ps1 -Full。
 - iter186（23:48）：062 try1 FAIL（win=[] 截断）→ 链自动删块重推（062=0B @23:48:05，新接收端 tar 6868，zombie_check live）。看板 62→61 = 重推空窗 artifact 非丢数据。自愈正常。
+
+## 12-26 00:0x ★显示墙根治：开盖重启 → 面板活、会话登录、WoW 拉起（新阻塞=模态弹窗）
+- owner 22:5x 开盖后仍全黑：pmset 证 23:11 起「display is on」，但 VNC 全帧 mean=0 → **19:10 那次是合盖/无显示状态开机**，WindowServer 从未渲染，开盖救不回（12-23 同款 compositor 黑死局）。
+- 破局：23:44 备份链日志（.longtask/backups/airbak_chain3.log.tail-20261225-234x.txt）→ `sudo reboot`（开盖态）→ 31s 回机。
+- **重启后全绿**：VNC 首帧 nonblack 3.5%（面板真活了）；**who=zhaozicheng console 23:45**（12-25 09:5x 写入的 /etc/kcpassword 自动登录生效）；Dock/Finder/UURemote/战网+Agent(--session) 开机自启全在；chain3 看守自动重拉（b2 61/113 → 重启后恢复，log 见 23:47 ok cnt=1）。
+- /dev/console=root + launchctl gui/501 type=login 是 macOS 26 保护表现，**不代表锁屏**（此前盲打密码全白打）；判据用 who + Dock/Finder。
+- WoW 拉起（agent-user open -a）：进程起但 TIME 0.68s、CPU 0%、8 日志全 0B。sample 栈 = **-[NSApplication runModalForWindow:]** → 不是显示挂死，是**启动模态弹窗等点击**。
+- Swift CGWindowList（/tmp/wl.swift）拿窗口清单（逻辑 1440x900，VNC 物理 2880x1800=2x）：World of Warcraft 弹窗 284x508 @ (578,96)（形似竖版适龄提示/错误海报，OCR 只出 1157）；**UserNotificationCenter(UNC pid 7112) 260x252 @ (590,141) 叠在上面且抢前台**（iCloud 弹窗，owner 肉眼确认「Mac 无法连接 Cloud/iCloud」）。
+- UNC 死因层：iCloud 账号在（wcchengzi@qq.com）、www.icloud.com 200、setup.icloud.com 404 → **chain3 吃满弱 Wi-Fi 致 Apple 服务超时**的「无法连接 iCloud」nag。
+- 处置进展：killall UNC 无效（秒重起）；VNC 盲点 WoW 弹窗 10+ 点位无反应（TIME 0.78 恒定、弹窗不消失）；screencapture 被 TCC 拒；VNC 抓帧多半全黑（面板亮但 RFB 帧黑，12-23 compsitor 黑死局同款通道限制）。
+- **新阻塞点：模态弹窗（iCloud 提示 + WoW 启动弹窗）无法盲点消解 → 需 owner 在艾尔屏幕上点掉/按回车**（人就在旁边）。弹窗清掉后：再 open -a WoW，查 Logs/gx.log+Hotkey.log、Hotfix.log 是否开写；再到登录界面需 owner 输凭据。
+- 备份链状态：重启打断 b2 在飞块（SKIP 断点续传兜底，看门狗 23:47 起 ok cnt=1）；待查 board 确认 061 后无丢块。
