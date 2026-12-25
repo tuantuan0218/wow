@@ -6262,3 +6262,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - iter300 的「+4块 30,016KB/s」同样是 KB/**min** 误标（真值 ~500KB/s 且被 02:05-02:09 突发污染）——与账内 114KB/s 并排打架没察觉。修法入册：速率计算分母一律 .TotalSeconds；窗口来源写清。
 - 085 完成已 30+min，086 壳未现（NOT-YET）——超过 L1 线。下轮若仍无 086：短探针 ssh 看 Mac 侧链日志（是否 SKIP 重验中/GIVEUP/挂死）。
 - 22min 实测 377KB/s 是突发出窗后的均值，趋势向下，与 ~20KB/s 慢相区间一致。
+
+## 12-26 02:4x iter330：b2 086 待现 —— 链处于 SKIP 重验窗口（非卡死）
+- 实测：085 满块（100663296）@02:08:47；086 尚未建（NOT-YET）。
+- 探针（02:41）：Mac 链日志 02:40:10 b2_027 SKIP(verified)、02:40:21 b2_028 → 新实例/续跑正在自低号块重验（预检哈希秒过），走到 086 前不会有占位文件。
+- zombie_check: NO-TAR-RECEIVERS（块间空窗，符合 SKIP 阶段）；keeper check COUNT=2(1239 稳 + 11345 漂)=1 真链+子壳（-1 校准）。
+- 板面 STALLED?（age 31min）是假象：085 为满块且无 0 字节占位 → 按 PLAYBOOK「完成块 mtime 显老，判据=len==期望，frozen 只对半块有意义」。不介入，等 086。
