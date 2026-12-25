@@ -5890,3 +5890,10 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - ❌ keystroke "a"/given/key 三写法 → 1002/-2741/-2740；SE 二进制有 "Sending keystrokes is disabled"+"AXPress" → **键盘注入被 AX 权限门挡**。
 - 备选输入路：VNC RFB 键鼠事件（解锁时已实锤能到 loginwindow，解锁后应直达用户会话）→ 下一轮测 VNC→WoW。
 - SSH 断时潮（b1 95%占带宽）；b1 67/71 未变。
+
+## 12-25 10:0x WoW 真启动实锤（iter83，主目标大进展）
+- **`sudo launchctl asuser 501 open -a "/Applications/World of Warcraft/_forever_/World of Warcraft.app"`** 在已登录会话里真把游戏拉起来了：CPU 98%、CPU time 0.69s→10.5s、Logs 四文件开写（10:04，WowConnectionNet: Initialize）。
+- 之前 70481 僵死（0.69s CPU 从 09:43 起）原因：没被正确激活；open -a 即解。
+- pkill -f 'World of Warcraft.app' 可杀（Crash 文件 10.04.33 我方 SIGTERM 正常留痕）。
+- 重启后游戏 ~秒级退出、Blizzard Error 弹窗 80492（10:05）留活；_forever_/WTF 目录存在但空；WTF/Logs 在 _forever_ 下。
+- 待查：退出根因（CN 登录服可达性/DNS/443 从艾尔测）；下轮实时盯 Logs tail 跑 relaunch。
