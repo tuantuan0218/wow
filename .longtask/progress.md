@@ -5777,3 +5777,10 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 方向键+Tab+F+双击+拖拽 → WTF/ 仍空、CPU 0.0% 不变。连续 2 次无反应 → abort 线触发停手。
 - 新假设：合盖+无外屏 → WindowServer 无 display → WoW 卡 Metal/GL 初始化前（非注入问题）。
 - 已派最后只读鉴别（ps/lsof Metal 句柄/log show）。若实锤 → M3 定性"无 display 无法运行"等 owner。
+
+## 12-25 08:5x M3 真 BLOCKED 实锤（codex 只读三连，msg_400fcc23036d）
+- /dev/console owner=root = 控制台无人登录（owner 已注销）；loginwindow 活跃会话在位；gui session 服务全挂（属 loginwindow）。
+- 结论：输入被登录窗截获；盲操作/解锁都需要 owner 密码（agent 无）。
+- **解锁路径（给 owner）**：owner 任意位置 VNC 进 192.168.1.12:5900 → 输自己的登录密码 → 桌面会话起来 → codex 即可盲操作/或开盖。
+- WoW 26489 疑为注销前残留进程（无人会话上下文），CPU 0 与此吻合。
+- M3 状态：BLOCKED 等 owner 登录（非我们可解）。
