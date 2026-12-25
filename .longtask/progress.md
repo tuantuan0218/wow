@@ -6250,3 +6250,5 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - iter280 的「966→689 斜坡」定量说法**作废**——那是突发出窗的假斜坡，非相位渐变。
 - owner 页与叙述口径改为**区间**：弱相 ~110KB/s → ETA 60h+ | 好相 ~400KB/s（历史 16 块/时≈18h）| 中相 200-600KB/s。
 - 真实瞬时落盘用 15min 块计数差直算（本次：+24.9MB/218s ≈ 114KB/s）。
+
+- [12-26 02:19] auto_journal: b2 块落地: 84 -> 85（满块数）
