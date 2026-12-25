@@ -33,6 +33,10 @@ foreach ($m in $meta) {
   $hasFull = Test-Path $fullF
   $verdict = if ($hasFull) {'FILE-PRESENT'} elseif ($cov -ge 99.9) {'READY-TO-MERGE'} elseif ($chunks.Count -gt 0 -and $age -gt 30 -and $age -le 120) {'STALLED?'} elseif ($chunks.Count -gt 0 -and $age -gt 120) {'LEGACY-RESIDUAL'} else {'TRANSFERRING'}
   "{0,-6}  {1,-9}  {2,-6}  {3,11:N0}  {4,13:N0}  {5,5}  {6,9}  {7,-14} ph={8}min/{9}" -f $b, $(if($hasFull){'Y'}else{'-'}), $chunks.Count, $sum, $exp, $cov, $age, $verdict, $phAge, $zero.Count
+  # 尺寸预检：已落块应全为 96MB（末块除外，期望见 *_manifest.txt）
+  $full = [int][math]::Floor($exp / 100663296)
+  $badSz = @($chunks | Where-Object { ($_.Name -match ('_' + ('{0:d3}' -f ($full+1))) + '\.bin$') -or $_.Length -ne 100663296 } | Where-Object { $_.Length -ne 100663296 -and $_.Length -ne ($exp - $full*100663296) })
+  if ($badSz.Count) { "  ⚠ $b 尺寸异常块: " + (($badSz | ForEach-Object { "$($_.Name)=$($_.Length)" }) -join ' ') }
   if (-not $hasFull) { $samples += [pscustomobject]@{ts=(Get-Date -Format s); bucket=$b; blocks=$chunks.Count; sum=$sum; expect=$exp; ph_age=$phAge; ph_cnt=$zero.Count; verdict=$verdict} }
 }
 "$(Get-Date -Format 'MM-dd HH:mm:ss') (本地只读，零 ssh)"
