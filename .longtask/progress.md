@@ -6005,3 +6005,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 5. 大切口.zip = 1260bce4c0b9e25c ✓（边车一致）
 6. 科幻后摇.zip = 722cc638a7b99dc1 ✓（边车一致）
 工具：tools/airbak/old_six_rescan.ps1。M2 只剩六桶 verify_buckets 全绿（等 b2/b3/b4 落齐）。
+
+## 12-25 14:2x iter102(重试轮) 恢复核验
+- iter102 已落(136089f)；b2 推进 17块/15.2%；watcher 绿。
