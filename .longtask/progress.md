@@ -6151,3 +6151,4 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 新工具 tools/airbak/chain_restart.ps1（b9a4021）：kill→验 0→单拉→独立连接复核，判读口诀内嵌（COUNT=2 一稳一漂=1真链+子壳）。
 - 实弹验证：AFTER_KILL=0→RELAUNCHED→复核 COUNT=2(1469+漂移1858/2053)→两连确认 1469 稳=1 真链+子壳，-1 校准规则第三次实证。健康链重启成本=SKIP 重验+054 半块重推（弱相可承受）。
 - 至此今晚全部教训已工具化：zombie_check（锁僵尸）、eta_report（实测 ETA）、chain_restart（外科）、air_ssh（编码加固）、bucket_status（Log 默认开+verdict 守卫）。
+- iter174（23:3x）：preverify_local.ps1 升级——自动对拍 π-A 预录基线（b2/b3/b4），BASELINE-MISMATCH 计入总判定 FAIL；实弹验证 b0/b1/b5 ALL_LOCAL_PASS（b1 sha 413b5a735caf1910 与 12:1x 双验一致），NO-BASELINE 路径正常。b2 合并时刻即可零 ssh 秒判。
