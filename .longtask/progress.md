@@ -5800,3 +5800,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 
 ## 12-25 09:0x preverify_local 上线
 - tools/airbak/preverify_local.ps1：零ssh本地预检（尺寸对期望/sha256/tar全读）。b0(b54..前缀,35477条)/b5(fd84..,846条) 双 LOCAL-PASS，sha 与 iter28 基线一致。
+
+## 12-25 09:0x M4 例行复核（iter57）
+- pytest tests -q 全绿；verify-longtask 9/9 PASS。progress.md 5802行/531KB（append-only 正常），archive 2 件在位。
