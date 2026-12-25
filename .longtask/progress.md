@@ -6301,3 +6301,6 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - v4 二改（05:0x advisory）：1200s 墙钟软超时在弱相必 livelock（96MiB/1200s≈82KB/s > 实测65KB/s，每块死在~78MB重推）→ wpipe 改零净增才杀：300s 轮询远端块字节数，连续两查相等(10min零增长)→kill；弱相 10min 净增≥36MB 不误杀；墙钟上限放开。本地 sh -n + Mac sh -n 双过，REDEPLOY-OK。未杀 89218（健康推送）。commit 0b839cd 后新 commit
 - v4 三改（advisory 实锤）：1) 去子壳——后台管道 \$!=ssh客户端（POSIX），kill 直达真挂死进程（tar SIGPIPE/远端 EOF 退锁/del+重试干净），修掉杀子壳不传播→孤儿+握锁；2) SZ=ERR 跳过不计数（防弱相 ssh 抖动连续误杀）；3) 连续≥3查相等(≥15min)才杀，对齐 playbook 0字节容忍线。本地+Mac sh -n 过，md5 对拍一致 1fffe3ed。commit 52c2316
 - 04:3x operator 叫停值守 loop（嫌慢，准备换方案）；链本身未动，watcher/chain3 继续在跑，b2 89/113 块
+
+- [12-26 04:32] auto_journal: b2 块落地: 87 -> 89（满块数） | 在飞恢复（b2_090.bin stale<=16min）
+- v4 收尾核验（05:1x advisory后）：实测证伪'四处停留中间版'——HEAD(e0b5824) 与 Mac staging md5 均为终版 1fffe3ed（EQ-ge2/3x300s 在位）；仅 playbook:69 措辞遗留'两查10min'，已改为'连续3查相等=15min+ERR跳过+杀ssh客户端'。progress: 52c2316(e0b5824) 各条如实记录演进史，append-only 不改旧账

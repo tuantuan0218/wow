@@ -66,6 +66,7 @@ pwsh -File tools\airbak\chain_health.ps1 → 输出结论行：
   2. `kill <PID>`（Mac 侧杀客户端即可）→ tar 管道返回 → wpush 哈希对拍 FAIL → 自动 5 试新连接续跑；
      无需 chain_restart、不丢已验块（04:14 实证：看守陈旧 ssh 清扫等效kill后 04:14:04 b2_088 OK(try1)）。
   3. kill 后新 attempt 仍 0 字节 → 才是 Win 侧 J: 写挂起，走 chain_restart。
-- 根治：v4 脚本 wpipe 零净增才杀（每300s查远端块字节数，连续两查相等=10min零增长→kill重试；
-  墙钟不限死：96MiB/1200s≈82KB/s>弱相实测65KB/s，纯墙钟会 livelock 永差口气）；
-  运行中链不可热改脚本（sh 逐行读），v4 已部署 Mac staging 为 airbak_chain3_v4.sh，下次拉链时启用。
+- 根治：v4 脚本 wpipe 零净增才杀（终版 e0b5824：后台管道 $!=ssh 客户端直 kill；300s 轮询远端块字节数，
+  **连续 3 查相等=15min 零增长**才 kill；SZ=ERR 跳过不计数防 ssh 抖动误杀；墙钟不限死：
+  96MiB/1200s≈82KB/s>弱相实测65KB/s，纯墙钟会 livelock 永差口气）；
+  运行中链不可热改脚本（sh 逐行读），终版已部署 Mac staging=airbak_chain3_v4.sh（md5 1fffe3ed 两侧对拍一致），下次拉链时启用。
