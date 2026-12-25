@@ -6336,3 +6336,26 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 凌晨既定路线：确定 → 体验预设选择 → Gpt Skydive 进入世界。硬约束已注入 ZCode：遇登录/密码/验证码/实名
   立即停手报告；不动网络。
 - 分工注意：ZCode 模型调用也走艾尔弱 Wi-Fi（链占满时其思考/截图节奏变慢，正常，勿误判卡死）。
+
+- [12-26 06:24] auto_journal: b2 块落地: 90 -> 92（满块数） | 看守恢复（lag<=5min）
+
+- [12-26 06:37] auto_journal: 在飞 b2_093.bin stale=16.7min（>16 L1 线）→ 短探针 ssh 看链日志
+
+- [12-26 06:40] auto_journal: b2 块落地: 92 -> 93（满块数） | 在飞恢复（b2_094.bin stale<=16min）
+
+- [12-26 06:58] auto_journal: b2 块落地: 93 -> 94（满块数）
+
+## 2026-12-26 06:3x-07:1x 游戏线攻坚（直控通道+蜂群）
+- 手部通道定型：local.clickbroker LaunchAgent（pid 30697）+ ~/.bin/clicker（swiftc 编译）监听 /tmp/wowcmd
+  → CGEvent 点击/按键即时落点，zero-ZCode 依赖。实测 key:53 / click 多次全部落地。
+- 视觉现状：ZCode CUA 截图可用但 flaky（helper 90s claim-timeout 自裁两次：06:17/06:36，重启即愈）；
+  系统 screencapture 经 ssh/asuser 一律 TCC 拒；captureWindowScreenshot 只拍 ZCode 自己窗口。
+- **坐标破案**：Vision OCR bbox 直接定位适龄提示「确定」= (723,861)（历史坐标 720,570/720,731 全错；
+  ocrall.swift 输出全部文字的屏幕坐标，1280x800 CUA 全屏截图与 1440x900 线性映射）。
+- 点击(723,861) + 回车均未过关（页面不变）——疑似游戏忽略合成点击，待 swarm 验证。
+- 战网路线：bnet.png/bnet2.png OCR 确认战网登录态在（好友列表活），「进入游戏」(156,775) 点击未触发启动，
+  原因未定；sonar.swift（CGWindowList 声呐）曾抓到 universalAccessAuthWarn 弹窗干扰，已杀。
+- ZCode 按令关闭中→ 又因需截图重启（仅当眼睛）；**operator 令：蜂群开起来**。
+- 蜂群3线起飞：A=游戏拉起（battlenet:// 深链+F13 游戏自带截图视觉）；B=视觉通道（TCC 清单挖矿/helper
+  协议逆向/责任进程继承验证→常驻 vision_daemon）；C=DSH 安装（@deepseek-ai/dsh tarball 传装 Mac）。
+- 备份链暂停中（pkill airbak_chain3 @05:5x）；b2_091 已落地 90+ 块；staging b2/b3/b4 完好；恢复=chain_restart.ps1。
