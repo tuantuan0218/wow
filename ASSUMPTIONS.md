@@ -7,3 +7,5 @@
 - A5：J: 六桶完成后才喊 owner 清艾尔；在此之前艾尔侧任何清理动作都视为违序。
 - A6（08:4x）：不开盖线默认走盲操作路线（VNC 键鼠注入+进程侧证据验收），破解 lid sensor 否决；若输入注入无 UI session 接收则该线 BLOCKED 回退等 owner。已 dispatch codex（msg_8bff04e66b1a）。
 - A6 实验结论（08:5x，msg_030d6c2a）：输入注入通但画面全黑（合盖=内屏 framebuffer 物理关）→ 验收需画面 → BLOCKED 等 owner，A6 假设周期结束。
+
+- [2026-12-26] goal check `acceptance_run.ps1`(无-Full) 在 b2/b3/b4 整文件落地前必然 FAIL(NOT-READY)，属预期守候态而非故障；streak 计数不代表退化。六桶齐后才 meaningful。
