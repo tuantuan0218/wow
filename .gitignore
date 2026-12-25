@@ -167,3 +167,8 @@ _prod_logs/cd_channel.log.1
 .longtask/watch_chain3.lock
 
 .longtask/windows_tunnel_endpoint.txt
+
+.longtask/auth_type.py
+.longtask/probe2.applescript
+.longtask/probe_wow_ui.applescript
+.longtask/chain_state.json
