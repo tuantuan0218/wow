@@ -5844,3 +5844,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 
 ## 12-25 09:1x wow 仓推送（积压清零）
 - git push origin buff-keeper-truth-relayer 成功（24dfffd..2a98977，140+ 积压 commit 全部上 GitHub）。
+- **收工 verify-longtask.ps1 = FAIL（exit 1）**：唯一项「git 工作区净」，
+  原因=`M .longtask/bucket_history.csv`（π-B 在途备份链账本，非本 pane 改动），
+  按分工只记录不处理；其余 14 项全 ok。
+- **tests 基线备忘**：234 passed（2.74s），无自有 diff → 未打空提交，以此行代之。
