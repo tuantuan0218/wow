@@ -6279,3 +6279,5 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 
 - iter333（03:03 实测）：SKIP 重验到 085 → 哈希不符（坏块）→ 链自动 del + 重推：085=9,141,760B @03:03:45，tar 接收端 live（pid 22412），看守 stall 归零。自愈运转正常，无需介入。
 
+
+- [12-26 03:24] auto_journal: b2 块落地: 84 -> 85（满块数）

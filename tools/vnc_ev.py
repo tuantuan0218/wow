@@ -33,8 +33,8 @@ def connect():
     return s
 
 def pointer(s,x,y,mask=0):
-    # RFB PointerEvent: 10B: type+mask+x+y+(prev 4B)
-    s.sendall(struct.pack('>BBHHBBBB',5,mask,x,y,0,0,0,0))
+    # RFB PointerEvent: 6B: type+mask+x(U16)+y(U16)  (10B 版本会让 Apple 服务器读错流)
+    s.sendall(struct.pack('>BBHH',5,mask,x,y))
     time.sleep(0.05)
 
 def click(s,x,y):
