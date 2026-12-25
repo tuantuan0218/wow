@@ -5907,3 +5907,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - b1 68→67 块（6.845→6.744GB）：b1_068 块被 wpush 重试重置（ph=1.1min 新占位）→ 证据链自动纠错（疑似校验不过重推）。
 - watcher cnt=1 stall=0（快照因占位变化复位）。余 4 块（068 重推+069-071）。
 - git push 再遇 Empty reply（GitHub flaky）——本地安全。
+
+## 12-25 10:2x codex 交棒回执（msg_d3191118a481）
+- 确认：艾尔WoW线归 codex，不碰 M1/M2；当前 86792 进程存活 logs 0B；cliclick 改纯文本通道(sftp文本+ms5校)继续推进。
