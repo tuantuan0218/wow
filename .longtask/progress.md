@@ -5691,3 +5691,7 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 08:4x loop iter9: 验收Runbook落盘
 - tools/airbak/RUNBOOK_verify.md：0体检→1四重验收→2 FAIL决策树(缺失/sha✗→salvage)→3收尾(通知owner清艾尔+vault同步)→4铁律。
 - 链况：b1 61块(062占位~10min)，watcher stall=8 爬升未及触发线(30)，不干预。
+
+## 12-25 08:4x loop iter10: pytest 回归绿
+- pytest tests -q：234 passed (3.23s) exit=0（今日 verify_buckets/salvage_merge/bucket_status 改动无回归）。
+- 链况：b1 61块停滞 ~23min（062 占位），watcher stall=9；>40min 才提醒 π-A（A2）。
