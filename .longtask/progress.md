@@ -5897,3 +5897,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - pkill -f 'World of Warcraft.app' 可杀（Crash 文件 10.04.33 我方 SIGTERM 正常留痕）。
 - 重启后游戏 ~秒级退出、Blizzard Error 弹窗 80492（10:05）留活；_forever_/WTF 目录存在但空；WTF/Logs 在 _forever_ 下。
 - 待查：退出根因（CN 登录服可达性/DNS/443 从艾尔测）；下轮实时盯 Logs tail 跑 relaunch。
+
+## 12-25 10:1x WoW 三次 run 实录 + 交棒（iter84-85）
+- 10:04 run: 98% CPU + logs 开写；10:10 run(杀Blizzard弹窗后): 100% CPU 20s+ logs 初始化，~2min 后 SIGTERM 退；10:19 run: 2 procs 活但 logs 全0B 未起。
+- 交棒 codex：从此艾尔 WoW 线归 codex（防互相 pkill/open 对打）；本 pane 回 M1/M2 验收+协调。
+- chain3: b1 68/71=96.4%（069 在飞），watcher 绿。rules 记住：本 pane 不直连艾尔。
