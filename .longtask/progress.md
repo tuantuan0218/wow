@@ -6128,3 +6128,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - 新教训入册：**Mac 侧 ssh=0 ≠ Windows 侧接收器已死**（sshd/tar 残留握锁，certutil 报占用）；今后 L1 探针加查 Windows 侧 tar.exe 清单。锁释放后当前重试循环下一发应过，无需再动链。
 - air_ssh.py GBK 编码炸弹已修（stdout/stderr reconfigure utf-8，commit a5a5b8b，preflight 5/5 绿）。
 - iter151 更正（advisory 采纳）：iter147 的「重试循环死挂」定性**作废**——旧链 22:18/22:19 一直在烧重试（try1/try2 FAIL），探针时的「Mac 侧无 ssh」只是重试间隙；真实故障=「Windows 侧僵尸 tar 握锁 → certutil 预检 FAIL」。重试循环本身健康，杀僵尸（19652）后下一个 try 即应过。分层响应定性的教训：**certutil 占用类 FAIL ≠ 流死，先查 Windows 侧持锁者再谈重启**。
+
+## 12-25 22:5x iter152：048 落地（满 96MB）——句柄锁事件闭环
+- 僵尸 tar(19652) 22:3x 被杀后，新链 del+重推 048：22:25 重建 → 22:33 已 44MB（提速 ~300KB/s 好相）→ 22:5x 实测满块 100,663,296。链自愈确认，无需再干预。
+- 事件全链：Wi-Fi 弱相卡流 → Mac ssh 间隙 + Win 僵尸握锁双因 → certutil FAIL → 杀僵尸释放 → 重推一次过。下次同类 FAIL（certutil 占用）直接查 Win 侧 tar.exe 清单。
+- 守 049 接力；b2 应 49/113。
