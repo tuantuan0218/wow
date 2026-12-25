@@ -6268,3 +6268,4 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 探针（02:41）：Mac 链日志 02:40:10 b2_027 SKIP(verified)、02:40:21 b2_028 → 新实例/续跑正在自低号块重验（预检哈希秒过），走到 086 前不会有占位文件。
 - zombie_check: NO-TAR-RECEIVERS（块间空窗，符合 SKIP 阶段）；keeper check COUNT=2(1239 稳 + 11345 漂)=1 真链+子壳（-1 校准）。
 - 板面 STALLED?（age 31min）是假象：085 为满块且无 0 字节占位 → 按 PLAYBOOK「完成块 mtime 显老，判据=len==期望，frozen 只对半块有意义」。不介入，等 086。
+- iter331（02:5x 实测先行）：SKIP 重验吞吐 = 7 块/6.7min ≈ **1 块/分**（b2_033@02:46:11 → b2_040@02:52:55）；086 前余 46 块 → **预计 03:40 前后** 086 占位出现。看守 stall=28（>=30 会 fire SSH-UNSTICK，SKIP 期无 tar -xf 进程=空操作，PLAYBOOK 已记，不介入）。
