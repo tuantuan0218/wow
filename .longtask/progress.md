@@ -6359,3 +6359,12 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 蜂群3线起飞：A=游戏拉起（battlenet:// 深链+F13 游戏自带截图视觉）；B=视觉通道（TCC 清单挖矿/helper
   协议逆向/责任进程继承验证→常驻 vision_daemon）；C=DSH 安装（@deepseek-ai/dsh tarball 传装 Mac）。
 - 备份链暂停中（pkill airbak_chain3 @05:5x）；b2_091 已落地 90+ 块；staging b2/b3/b4 完好；恢复=chain_restart.ps1。
+
+## 2026-12-26 07:4x 🎮 破关：Gpt Skydive 进世界（swarm A 闭环，主 agent 独立复核）
+- swarm A 深链 5 变体全灭 → ZCode CUA 点战网「进入游戏」成功（07:28 pid 65795，-launcherlogin 自动登录）
+- 适龄提示此次未弹；选人页「进入魔兽世界」实测 (720,840)（旧坐标 639,747 过时）；07:3x 进世界
+- 复核三重：pid 65795 @149%CPU 13:44 | F13 截图 OCR=Gpt Skydive/100%/寒脊山谷/29.9(72.0)/NPC尤里 | 3×ESTABLISHED
+- **重大成果：游戏自带截图视觉通道**（F13 → _forever_/Screenshots/WoWScrnShot_*.jpg → OCR）零 TCC、零 ZCode 依赖
+- **通道判决：clicker/clickbroker 判死**（裸二进制无 Accessibility，CGEventPost 静默丢弃且日志照打"clicked"）
+  → 唯一有效注入通道 = ZCode CUA（cdp_type.py 派活）；坐标可给屏幕系（ZCode 自换算）或语义描述
+- 蜂群 B（视觉：TCC 清单/helper 协议/vision_daemon）与 C（DSH 安装）仍在跑
