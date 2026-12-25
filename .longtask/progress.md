@@ -6319,3 +6319,20 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 修复2：current.md:82 b1 数字改正；.gitignore 增 .claude/ 与 tools/.claude/（ralph-loop/lock/本地设置运行时产物）。
 - 收编：tools/cdp_min.py（ZCode CDP 最小化窗口工具，03:2x 可复用通道一部分）入库。
 - verify-longtask.ps1 修复前 FAIL(git 不净) → 修复后复跑待验。
+
+## 2026-12-26 05:2x-05:4x 游戏线接手：根因+破门（operator 授权「干起来」）
+- 根因定谳：艾尔磁盘 179MB(99%满) 是总根——WoW TactKey 卡死(写不进缓存)+退出、ZCode 起不来(05:12 两份
+  chrome_crashpad 崩溃报告=Electron 无盘可写) 全由此出。41GB 主犯=~/.air_backup_staging(六桶 tar.gz 全在)。
+- operator 批准后删 staging 中已双验三桶(b0/b1/b5 tar.gz，共 9.4GB；删前 sizes 与 J: 基线逐一核对一致；
+  .sha/.done 保留，b2/b3/b4 未动) → 盘 9.1GB 可用。
+- ZCode 带参重启成功：sudo launchctl asuser 501 open -a ZCode.app --args --remote-debugging-port=9222
+  → CDP 复活(02:59 部署时丢参的教训：重启必须带 --remote-debugging-port)。
+- 控制链全通：ssh→cdp_type.py(注任务)→ZCode CUA(带辅助功能+屏幕录制权限)→OCR 读屏→cdp_eval.py(读回复)。
+  截图经 ZCode CUA 窗口截图+swift Vision OCR（系统 screencapture 对 ssh 仍 TCC 拒绝）。
+- WoW 拉起(已验证配方 sudo launchctl asuser 501 open -a .../World of Warcraft.app)：pid 64374,
+  CPU 113-119% 健康加载（对比 04:17 那次 0% 僵死），Metal init OK。
+- **「进不去」真身**：游戏停在国服**适龄提示页**（16+ CADPA，底部「确定」按钮 ~720,570 附近）等一次点击。
+  ZCode 首点 (718,640) 未中，正在精确校准按钮坐标（wow_btn_zoom/exact.png 迭代中）。
+- 凌晨既定路线：确定 → 体验预设选择 → Gpt Skydive 进入世界。硬约束已注入 ZCode：遇登录/密码/验证码/实名
+  立即停手报告；不动网络。
+- 分工注意：ZCode 模型调用也走艾尔弱 Wi-Fi（链占满时其思考/截图节奏变慢，正常，勿误判卡死）。
