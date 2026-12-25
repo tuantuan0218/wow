@@ -5709,3 +5709,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 
 ## 12-25 08:4x 安全核查: dot_autopress.lock 删除无害
 - iter15 删了 tools/dot_autopress.lock（0字节）。核查：锁用 O_CREAT 打开（下次启动自动重建）；CIM 实测当前无 dot_autopress 进程 → 无在跑实例锁失效风险。若产线重启该脚本，锁自动恢复。
+
+## 12-25 08:4x b1 停滞量化 + ETA 口径
+- b1 自 08:14（061 满）后无新满块，062 占位 08:25 起 0B；两 CSV 采样间 rate=0（停滞窗口内）。
+- 历史速率口径：04:15→08:14 约 45 块/4h ≈ 11 块/h（夜间谷底 ~90KB/s）；按此 b1 余 10 块 ≈ 55min（若 08:53 unstick 成功）。
+- watcher stall=15（自愈线 30，预计 ~08:53 STICK unstick）。
