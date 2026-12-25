@@ -11,7 +11,8 @@ $meta = @(
   @{b='b0'; exp=410041742L},
   @{b='b5'; exp=1875650556L}
 )
-"bucket  done-file  chunks  sum_bytes       expect        cov%   newest_age  verdict"
+$fnameMap = @{ b0='b0_misc.tar.gz'; b1='b1_universe.tar.gz'; b2='b2_music_logic.tar.gz'; b3='b3_desktop_rest.tar.gz'; b4='b4_pgm.tar.gz'; b5='b5_downloads_rest.tar.gz' }
+"bucket  full-file  chunks  sum_bytes       expect        cov%   newest_age  verdict"
 foreach ($m in $meta) {
   $b = $m.b; $exp = $m.exp
   $cd = Join-Path $dest "chunks\$b"
@@ -26,8 +27,10 @@ foreach ($m in $meta) {
     $newest = ($chunks | Sort-Object LastWriteTime)[-1]
     $age = [math]::Round(((Get-Date) - $newest.LastWriteTime).TotalMinutes, 1)
   }
-  $verdict = if ($done -eq 'Y') {'DONE'} elseif ($cov -ge 99.9) {'READY-TO-MERGE'} elseif ($chunks.Count -gt 0 -and $age -gt 30) {'STALLED?'} else {'TRANSFERRING'}
-  "{0,-6}  {1,-9}  {2,-6}  {3,11:N0}  {4,13:N0}  {5,5}  {6,9}  {7}" -f $b, $done, $chunks.Count, $sum, $exp, $cov, $age, $verdict
+  $fullF = Join-Path $dest ($fnameMap[$b])
+  $hasFull = Test-Path $fullF
+  $verdict = if ($hasFull) {'FILE-PRESENT'} elseif ($cov -ge 99.9) {'READY-TO-MERGE'} elseif ($chunks.Count -gt 0 -and $age -gt 30 -and $age -le 120) {'STALLED?'} elseif ($chunks.Count -gt 0 -and $age -gt 120) {'LEGACY-RESIDUAL'} else {'TRANSFERRING'}
+  "{0,-6}  {1,-9}  {2,-6}  {3,11:N0}  {4,13:N0}  {5,5}  {6,9}  {7}" -f $b, $(if($hasFull){'Y'}else{'-'}), $chunks.Count, $sum, $exp, $cov, $age, $verdict
 }
 "$(Get-Date -Format 'MM-dd HH:mm:ss') (本地只读，零 ssh)"
 # 看守健康：chain3_watch.log 尾行新鲜度（UTF-16，>5min 无新行=看守可能冻结）
