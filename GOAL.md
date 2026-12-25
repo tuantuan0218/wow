@@ -1,19 +1,34 @@
-# Loop 目标（wow 长程任务，endless）
+# Loop 目标（六桶备份 chain3 值守，--until-done）
 
-最终目标 = .longtask/current.md ①②③。本 loop 逐轮推进，每轮一小批。
+唯一目标 = 艾尔六桶备份完整落 J:\AirBackup\b20261223 并通过 sha256 正式验收。
+**只做本文件写的事，禁止 WoW 线/协调/清理等任何其他动作**（历史版 M3 WoW 线已废）。
 
-## 里程碑
-- M1: 六桶 chain3 全落 J:（**b0/b5/b1 ✅双验过**；b2 46/113 块 41.1%（20:21，本 pane 已接管盯守）；b3 83 块、b4 144 块排队；余 ~29GB → ETA ≈2 天；看守 v3.2 自动续传）
-- M2: verify_buckets.py 全绿（四重校验已备）+ RUNBOOK_verify.md 就绪 → 报 owner 可清艾尔
-- M3: 不开盖子跑 WoW：**已解阻**（09:43）——锁屏盲打密码 kl;' 成功登录；asuser 501 osascript 可驱（TCC 放行）；
-  WoW 新起 Logs 就绪。codex 续跑：注入可达性→登录→完成任务（验收=进程侧证据链）。
-- M4: 收尾例行：verify-longtask 9/9 ✅ + pytest 234 绿 ✅ + git 净 ✅ + vault 交接同步 ✅（12-25 08:4x 已同步）
+## 每轮动作（巡检，只测不写）
+1. `pwsh -File tools\airbak\chain_health.ps1` 看结论行：
+   - "OK：一切正常，保持守候" → 只记录，不写不动。严禁因看着卡/慢就 kill ssh/重启链；
+     处置必须先读 tools\airbak\INCIDENT_PLAYBOOK.md 且命中其触发条件
+     （历史教训：08:23/08:41 三看守叠跑误杀 chain3 → b5 白重推）。
+2. 速率 <50KB/s 持续 >1h → 只记 .longtask/progress.md，不干预（夜间 Wi-Fi 弱相常态）。
+3. 单看守原则：本 loop 绝不另启 watch_chain3 实例。
+
+## goal check 语义（tools\airbak\goal_check_transfer.ps1，零 ssh）
+- exit 0 ⇔ J:\AirBackup\b20261223\VERIFY_REPORT.md 含 ALL_PASS（= 验收已过，loop 才停）
+- NOT-READY：链还在传，继续巡检。
+- **SIX_READY_NOT_VERIFIED = 六桶传完但没验收**，此时：
+  a) `pwsh -File tools\airbak\bucket_status.ps1` 确认链空闲（无 TRANSFERRING 且最新块龄>10min）
+  b) 知会 π-A 停探测窗口，然后 `python tools\airbak\verify_buckets.py`（四重校验，ssh 艾尔拉基线）
+  c) FAIL → 按 tools\airbak\RUNBOOK_verify.md 决策树（salvage_merge.ps1 先 -DryRun）修完重跑
+- 六桶齐之前（NOT-READY 期）**严禁跑 verify_buckets.py**（ssh 抢带宽）。
+
+## 全过后收尾
+.longtask/current.md ①线标完成 + progress.md 记验收 + git commit → 输出
+`LOOP_DONE: 六桶 ALL_PASS 艾尔可清`。
 
 ## 硬约束（违者返工）
-- 艾尔 Wi-Fi 瓶颈：air_ssh 探测只 π-A 发；本 loop 不直连艾尔，只看 J: 落盘 + 邮件。
+- 网络冻结令（2026-12-26）：只许只读诊断，禁动本机任何网络环境，子 agent 同受约束。
+- 不写 C 盘；不改 $exp 期望字节表；每批 commit；不使用 Windows 计划任务/服务/WMI。
 - 六桶验收前禁艾尔侧任何下载（Battle.net/WoW）。
-- 合盖不休眠已解（disablesleep 1 + AppleClamshellCausesSleep=No），勿重做。VNC 密码在 vnc_grab.py，勿外贴。
-- 不写 C 盘；commit 每批；verify-longtask.ps1 exit 0。
 
 ## 分工
-- π-A（term_c6f7b056）：盯链。Codex（term_1ea23079）：不开盖子线（BLOCKED，待 owner）。本 pane：验收+补救+协调。omp（term_5c2e24de）：产线+Lumine2+tests。
+- π-A（term_c6f7b056）：盯链+对艾尔侧探测（本 loop 不直连艾尔，只看 J: 落盘）。
+- 本 loop：巡检 + 六桶齐后组织验收。omp/codex 各自产线与不开盖线与本目标无关。
