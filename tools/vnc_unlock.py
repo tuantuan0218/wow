@@ -1,36 +1,26 @@
-#!/usr/bin/env python3
-# vnc_unlock.py — 锁屏解锁：暖机键事件(前10发易被吞) + 每键后FBU冲刷 + 类型密码 + 回车
+# vnc_unlock.py — 锁屏盲打解锁（密码 kl;' 已 dscl 实证）
 import sys, time
 sys.path.insert(0, r'D:\tdsh\wow\tools')
-import vnc_quick as v
-
-def flush(s, w, h):
-    try:
-        v.grab(s, w, h, 0, 0, 1, 1)
-    except Exception:
-        pass
-
-def type_pw(warm_n=10):
-    s, w, h = v.connect(60)
-    print(f'connected {w}x{h}')
-    # 暖机：吞键期的无副作用 shift down/up
-    for i in range(warm_n):
-        v.key(s, 0xFFE1, True); time.sleep(0.05); v.key(s, 0xFFE1, False)
-        flush(s, w, h); time.sleep(0.05)
-    # 点密码框（两处候选）
-    for (x, y) in [(1490, 1445), (1440, 1450), (1490, 1520)]:
-        v.click(s, x, y); flush(s, w, h); time.sleep(0.4)
-    # 逐键输入 + 每键冲刷
-    M = {'k': 0x6B, 'l': 0x6C, ';': 0x3B, "'": 0x27}
-    for ch in "kl;'":
-        v.key(s, M[ch], True); time.sleep(0.08)
-        v.key(s, M[ch], False); time.sleep(0.12)
-        flush(s, w, h); time.sleep(0.15)
-    time.sleep(0.5)
-    v.key(s, 0xFF0D, True); time.sleep(0.1); v.key(s, 0xFF0D, False)
-    flush(s, w, h)
-    s.close()
-    print('typed+enter done')
-
-if __name__ == '__main__':
-    type_pw(int(sys.argv[1]) if len(sys.argv) > 1 else 10)
+LOG = open(r'D:\tdsh\wow\.longtask\vnc_unlock.log', 'w', encoding='utf-8')
+def P(*a):
+    print(*a, file=LOG, flush=True)
+try:
+    from vnc_rfb2 import connect_raw, key
+    RETURN = 0xFF0D
+    def type_str(s, text, delay=0.1):
+        for ch in text:
+            key(s, ord(ch), True); key(s, ord(ch), False)
+            time.sleep(delay)
+    s, w, h = connect_raw(timeout=15)
+    P('connected', w, h)
+    time.sleep(1)
+    # 锁屏：密码框默认聚焦，直接盲输密码
+    type_str(s, "kl;'")
+    time.sleep(0.4)
+    key(s, RETURN, True); key(s, RETURN, False)
+    P('password sent')
+except Exception:
+    import traceback
+    P('EXC:\n' + traceback.format_exc())
+finally:
+    LOG.close()
