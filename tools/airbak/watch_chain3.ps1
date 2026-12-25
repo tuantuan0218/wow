@@ -4,7 +4,7 @@
 $ErrorActionPreference = 'Continue'
 # v3.3 单实例：OS 文件独占锁（重放源会间歇重拉本脚本，进程列表守卫有竞态，锁最可靠）
 try { $global:wc3lock = [IO.File]::Open('D:\tdsh\wow\.longtask\watch_chain3.lock','OpenOrCreate','ReadWrite','None') }
-catch { "$(Get-Date -Format 'MM-dd HH:mm:ss') LOCKED_EXIT (已有看守持锁)" | Tee-Object -FilePath 'D:\tdsh\wow\.longtask\chain3_watch.log' -Append; exit 0 }
+catch { Add-Content -LiteralPath 'D:\tdsh\wow\.longtask\chain3_watch.log' -Value "$(Get-Date -Format 'MM-dd HH:mm:ss') LOCKED_EXIT (已有看守持锁)" -Encoding UTF8; exit 0 }
 $dest = 'J:\AirBackup\b20261223'
 $log  = 'D:\tdsh\wow\.longtask\chain3_watch.log'
 $expect = @{ 'b0_misc.tar.gz' = 410041742; 'b5_downloads_rest.tar.gz' = 1875650556; 'b1_universe.tar.gz' = 7100964957; 'b2_music_logic.tar.gz' = 11274760305; 'b3_desktop_rest.tar.gz' = 8282846746; 'b4_pgm.tar.gz' = 14462861548 }

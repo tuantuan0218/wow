@@ -6074,3 +6074,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 
 ## 12-25 21:37 iter119 守候+语法保险
 - watch_chain3.ps1 v3.4 parse-OK（防下次重挂踩语法坑）；看守 ok cnt=1 lag=0.8min；b2 048 重推在飞 ph=4.4min（96MB 弱 Wi-Fi 预计 11-16min/块），47 块平台期为 048 空窗 artifact。
+
+## 12-25 21:4x iter120：编码根治收尾 + 048 流证实 + 升级触发器补盲区
+- watch_chain3.ps1:7 LOCKED_EXIT 也钉 Add-Content -Encoding UTF8（5.1 补挂撞锁不再混 UTF-16），parse-OK。
+- 048 复活实证：0 字节占位 → 60s 实测 t0=18.8MB→+2.2MB（~37KB/s 弱相），非卡死；旧 048 坏因推定=21:30 双链窗口并发写同块（v3 预检抓住自愈）。
+- 升级触发器补盲区：GIVEUP 只覆盖"传输后失败"；"0 字节流入前卡死"不会产 GIVEUP 且 cnt=1 看守不动 → ph>16-20min 且 048 mtime 不刷新时发短 ssh 看 airbak_chain3.log 尾再定。
