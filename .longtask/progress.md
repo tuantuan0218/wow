@@ -5714,3 +5714,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - b1 自 08:14（061 满）后无新满块，062 占位 08:25 起 0B；两 CSV 采样间 rate=0（停滞窗口内）。
 - 历史速率口径：04:15→08:14 约 45 块/4h ≈ 11 块/h（夜间谷底 ~90KB/s）；按此 b1 余 10 块 ≈ 55min（若 08:53 unstick 成功）。
 - watcher stall=15（自愈线 30，预计 ~08:53 STICK unstick）。
+
+## 12-25 08:4x unstick 机制源码复核
+- SSH-UNSTICK = 经 ssh 在艾尔 pkill -f "tar -xf - -C"（外科杀卡死的 tar 管道）→ wpush 单块 try 自动重推；stall 重置 15（不连环触发）。RESTART 仅 cnt=0 整链重启。与 b1_060 卡死自愈实录吻合。
