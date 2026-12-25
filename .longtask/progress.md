@@ -5816,3 +5816,8 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 09:0x 链自合并行为复核（RUNBOOK 对齐）
 - airbak_chain3.sh L54-61：每桶 71 块齐后链自己 copy /b 合并 + 对 .sha 比对 → VERIFIED_OK(touch done) / FINAL_MISMATCH(块重试)。
 - 即 π-A 的 "71/71+VERIFIED_OK" 信号 = J: 上已有合并好的 b1_universe.tar.gz；我只需跑 verify_buckets 终验。口径一致，无误工。
+
+## 12-25 09:0x watcher 部署态备忘
+- watch_chain3.ps1 快照过滤（只采样 bin/tar.gz）已入 repo（commit 2dd01fb），但**运行中实例（pid 40132, 07:54 起）仍是旧代码**——下次 watcher 重启才生效。
+- 生效前纪律：仍不往 J:\AirBackup\b20261223 写/删任何非数据文件（J: 现仅 b0/b5 两完整件+chunks，纯净）。
+- 看守若因 120h 死线或手工重启，新代码自动接管。
