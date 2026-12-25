@@ -5699,3 +5699,6 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 ## 12-25 08:4x loop iter11: vault 交接同步
 - 第二大脑 wow-艾尔备份复检-20261223.md 追加 12-25 节：chain3 六桶进展/根因/四活体分工/清艾尔硬门槛(verify_buckets ALL_PASS)/RUNBOOK 指针。vault 仓 commit 5e87bfba。
 - codex pane 转录读数 inconclusive（entries=10，末条 wait 空文本，实验未出结论）。
+
+## 12-25 08:4x loop iter13: current.md 行动项换装新工具
+- 恢复行动 1 改为 bucket_status 看板优先；行动 3 指向 RUNBOOK_verify.md。
