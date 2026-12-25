@@ -157,3 +157,5 @@ tools/vnc_auth_probe.py
 .longtask/wc3_*.err
 .longtask/chain3_watch.log
 .longtask/salvage_merge.log
+
+.pi-loop-log.jsonl*
