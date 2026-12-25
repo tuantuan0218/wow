@@ -6136,3 +6136,13 @@ ZCode 只有 GUI 无 CLI，写文件/记忆/记忆区不会让它动。正门 = 
 - iter153 补实锤：链日志 048 = try1/2 certutil 锁 FAIL → try3 传输坏（win≠mac）→ **try4 OK 22:34:17**（win=mac=77ff853a）；049 已开（22:34:22）。僵尸锁事件完全闭环。疑点记录：048 mtime=22:16:13 早于重建时间（wpush touch 或文件系统怪象），链哈希门为权威，不追。
 - b2 实际 49/113=43.4%。
 - iter154 观测入册：**完成块 mtime 被 bsdtar -xf 回写为 Mac 源时间**（写入期才是真实时间）→ frozen_min 只对 len<96MB 的在飞半块有意义；L1 触发加前提 len<96MB。看板 verdict 加守卫：0 字节占位存在=TRANSFERRING（防 newest_age 假老误报 STALLED?）。
+
+## 12-25 22:3x-23:0x 蜂群复测「艾尔能否玩魔兽」（π-B，四子代理并行+主线）
+- 目标口令「看看能不能去艾尔玩魔兽世界」+「本地已经跑过经验了」+「把蜂群拉起来」→ 四路并行侦察（A=WIN私服考古/B=艾尔短探针/C=资料汇编/D=MBP查BetterDisplay），全程零干扰：未拉游戏、未装软件、艾尔仅 1+1 次短 ssh（12s 探针+22:5x 收尾），chain3 零受扰（b2 48→52 块 46.4%，watcher ok，好相 ~3min/块）。
+- 艾尔探针：**显示墙仍在**——唯一内建 Retina 2560x1600、无外接/虚拟屏、BetterDisplay 未装、GUI 会话活（console=zhaozicheng）、睡眠被 UURemote 压住（sleep 0）；21:21 拉起的 WoW PID 54427 探针时仍僵（8 日志全 0 字节、gx.log 未生成）→ 22:5x TERM 清掉（ZOMBIE_CLEARED）；chain3 艾尔侧单链 PID 76484 健在。保留项：AppleSmartBattery 无 clamshell 键（M1 取法不同），合盖位未 SMC 坐实，但功能证据决定性。
+- Agent A（WIN 私服考古）：Wow.exe/wow_loader.dll 静态扫描（ASCII+UTF-16LE）**零私服端点**（loader 加壳运行时解密）；官方链路全活：cn.version.battlenet.com.cn 200/0.19s、SSO 400 服务在、realm 47.96.139.53/116.62.141.255:3724 TCP 双通；Wow.exe 未在跑；**mihomo 7897 已死**（无监听/无进程/3 pythonw 卡 SYN_SENT）→ 12-20「Requesting TactKey 挂死」最可疑现役解释=系统代理死，旧账「私服 CDN 服务端未恢复」降级为待运行时验证假说。
+- Agent D（MBP 192.168.1.3）：BetterDisplay 未装（/Applications、~/Applications、全盘 Spotlight、dmg 缓存全空）、无替代虚拟屏工具；MBP 本身开盖（ClamshellState=No）；身份核实 MacBookPro15,2。
+- **BetterDisplay 路线定案三条全死**：①官网 betterdisplayapp.com=NXDOMAIN（223.5.5.5 DoH 实证，域名没了非墙），WIN 境外通道全灭（代理 7898 reset/github 直连超时/1.1.1.1 超时）②MBP 无源可拷③艾尔磁盘 99%（165MB，11:5x 已实证 dmg 传不动）。
+- 艾尔客户端定性：根 .build.info=branch cn、CDN=blzdist-wow.necdn.leihuo.netease.com（网易雷火官方）、build key 2544a6cb… 与 WIN wowf 同源；Mac 无 loader 重定向→走官方链路，**TactKey 墙对艾尔不适用**；两次拉起都死在显示层、从未到网络层。
+- **定谳：艾尔此刻不能玩魔兽。解锁唯一路=owner 开盖 5 秒**（GUI 会话/cliclick/官方链路全就位，凭据 owner 手持；owner 22:28 在家开炉石=物理距离一步）。WIN 私服线复活前置=先起 mihomo(7897)。全文见 wow_game_check_20261225.md 新增节；current.md 阻塞点3 已改写。
+- 留档：pythonw×3 卡 7897 SYN_SENT 未处置（代理死连带症状，起 mihomo 后应自解）；b2 好相提速 ~3min/块，ETA 显著好于 52h 弱相口径。

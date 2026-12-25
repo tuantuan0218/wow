@@ -37,6 +37,9 @@
   合盖无 display → AppKit 初始化挂起。BetterDisplay 虚拟屏被带宽挡（chain3 占满，SSH 30+重置）。
   **M3 实测结论（21:3x，详见 .longtask/wow_game_check_20261225.md）**：进程能拉起但合盖无显示挂死实锤
   （0.64s CPU 冻结+日志停写）；两道墙=显示+私服服务端；owner 速解=开盖。cliclick 已装好待 display。
+  **22:4x-22:5x 蜂群复测（详见同文件新增节）**：显示墙仍在（唯一内建屏/BetterDisplay 艾尔-MBP-WIN 三侧
+  皆无源）；21:21 僵尸进程已清；TactKey 墙对艾尔不适用（Mac 客户端走官方链路，官方 CDN 实测全活；
+  WIN 侧新嫌疑=mihomo 7897 已死）；解锁唯一路=owner 开盖 5 秒。
 - **艾尔磁盘 99% 满（剩 165MB）**：chain3 临时块刚好挤得下；验收后 owner 必须清理。
 
 ## 里程碑（12-25 12:1x）
@@ -57,7 +60,8 @@
 ## 当前阻塞点
 1. 备份链：等六桶全部传完 + `verify_buckets.py` 验收通过 → 才能喊 owner 清艾尔。
 2. 艾尔侧剩余 owner 现场项：agent 账号 login（claude/codex 各自 login 流，凭据 owner 手持）。
-3. WoW：私服 TactKey CDN 服务端未恢复 → 进游戏不可；等 owner 窗口。
+3. WoW（艾尔）：显示墙仍在 → 等 owner 开盖 5 秒（客户端/链路/cliclick 全就位，凭据 owner 手持）。
+   WIN 私服线若复活：先起 mihomo(7897) 再谈 TactKey（产线③ owner 窗口）。
 
 ## 下一条具体行动
 1. 每会话恢复先看 `pwsh -File tools\airbak\bucket_status.ps1`（本地零 ssh 六桶看板+看守体检），
