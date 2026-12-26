@@ -6746,3 +6746,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - **架构定案**：高频战斗=AutoGrind60 游戏内自驱（纯游戏 API）；OS 手通道仅低频动作（点战网进游戏/
   GATE3 适龄弹窗/拖宏上动作条/异常恢复），用 app CUA（LLM 回合式可接受）；眼=JXA 快路径+CUA 备份。
 - 下一步：接手 DSH app → app CUA 点击实证 → 启 Battle.net → 过 GATE3 → 进世界 → 拖宏/绑键 → AutoGrind60 开转。
+
+## 2026-12-27 loop iter1: IMPOVEMENTS 结账 + 补 3 条新项
+- 4 条遗留项实证结账（六桶 6/6 sha 全对 F:\buckets\manifest.sha256；U 盘 12-26 18:4x 已弹出；b1 sha 413b5a73… 入账）。
+- 新补 3 条：tests/test_verify_buckets.py / tests/test_air_ssh.py / tools/check-loop.ps1。
+- 门：pytest tests -q / python tools\preflight.py / pwsh -File tools\verify-longtask.ps1。
