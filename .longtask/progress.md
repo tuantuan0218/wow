@@ -6509,3 +6509,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - **ZCode 任务队列在跑**：队友已派 [GATE3] 适龄弹窗（用 computer-use 视觉找确定按钮），
   本 pane 又派「用电脑操作工具截一张当前屏幕截图」；ZCode 已自派 helper 72328 并进入 CUA 会话。
 - 现状：等 ZCode CUA 点掉适龄弹窗 → 游戏回世界 → 再议手通道（或让 ZCode 任务链代打）。
+- 19:34 **ZCode CUA 实锤成功**：任务「用电脑操作工具截一张当前屏幕的截图」完成回话（已工作 3分38秒，截屏成功）。
+  → ZCode 队列是当下唯一活手眼。19:37 已派「适龄弹窗点确定→进世界」任务（队排 GATE3 后）；
+  helper 72328 日志出现 capture-app-timeout(pid 37511) = CUA 在跑。等它出结果。
+- 19:3x 清理: 仓库根 nul 误重定向文件已删（git add -A 因此 fatal 过一次）；commit message
+  以后只按文件加，别用 -A（前两次已扫进他人 tcc_fix.sql/winprobe.swift）。
