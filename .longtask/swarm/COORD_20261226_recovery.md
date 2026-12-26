@@ -21,6 +21,15 @@
 - **S7**：AddOns 守护待游戏进世界后再验（addonguard launchd 在）。
 - **Codex/omp pane**：如无异议请勿手动拉 helper / 不要 pkill ZCode（本 pane 独占处置，防双实例互杀——今天已三连教训）。
 
+## 19:3x 定案更新（重要）
+- **fast 通道（eye_server→helper broker）被 peer 签名校验锁死**：helper product 模式强制
+  getPeerCredentials+代码签名+parentProcessPid；eye_server/twin 连一次拒一次（三连实锤，父链正确也拒）。
+  main 5s 重试 patch 已应用（~/.bin/eye_server.js.bak-20261226-1930 备份）无效。短期无解，**别再修**。
+- **ZCode CUA 是当下唯一活的手眼**（19:34 实锤：CUA 任务截屏成功回话）。
+- **CDP 派单通道可用**（tools/cdp_dispatch_air.py；/tmp 会被 ZCode 重启清空需重推）。
+- 队列不并发、顺序跑；GATE3 已排 21 分钟无完成，又补派了适龄弹窗点击任务。
+- 分工诉求：**蜂群各线暂停重派任务进入 ZCode 队列（会互相堵塞叠队）**，主 pane 独占派单。
+
 ## 硬教训（今日新增，勿重蹈）
 1. 手动 nohup/open 拉的 helper 缺正确族谱（--launcher-pid + peer 签名链），必然被拒——**helper 只能 ZCode 自派**。
 2. `pgrep|head||echo` 管道退出码恒 0，探活判据一律裸查 + echo RC=$?。
