@@ -1,13 +1,24 @@
 # 当前长程任务：三机对齐收口 + 艾尔补备份 chain3（六桶落 J:）+ WoW 产线
 
-> 快照 v28（2026-12-26 18:4x）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
+> 快照 v29（2026-12-26 20:1x）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
+> **20:0x owner 令：艾尔清场（关程序不删东西）→ DSH 装上 → 蜂群重开并行干**（token 不设限）。
 
 ## 最终目标
 ① 艾尔（MacBookAir10,1）JM 外补备份六桶完整落 J:\AirBackup\b20261223 并 sha256 验收 → 之后才可喊 owner 清艾尔；
 ② 三机（WIN / 艾尔 / MBP）互信 + Orca/四件套主模型统一走 tuan 公网（已绿，收尾）；
 ③ WoW：**operator 验收令 = 人物升到 60 级**（12-26 07:4x）。已进世界（Gpt Skydive lv1 牧师，pid 65795，寒脊山谷）；蜂群 5 线运行（S1 驾驶/S2 审计/S3 优化/B 视觉/C 装 DSH）；视觉=F13 自带截图+OCR，手=ZCode CUA 批量注入，clicker 通道判死。
 
-## 当前状态（2026-12-25 00:1x）
+## 当前状态（2026-12-26 20:1x）
+- **艾尔清场完成（owner 令，commit 6e1e22c）**：已杀 chain3 残链/WoW/Battle.net/ZCode 全树/Terminal.app；
+  五 LaunchAgent(broker/shotclean/uia/autounlock/lidwatch) `launchctl bootout gui/501` 后零复活（plist 未删）。
+  GUI 只剩系统+owner 的 UU远程/ARDAgent；sshd/launchd 未动。**未删任何用户文件**。
+- **DSH 艾尔**：~/.local/bin/dsh 0.2.0-rc.2 + ~/.dsh/profiles/headless 已配（provider a=艾尔本机3425路由）。
+  **headless 通道真跑通实锤**（输出 DSH-AIR-OK-1226 RC=0）。
+  **CUA 试射=TCC 拦**：Screen Recording 未授权+embedded 无法弹窗；screencapture 也 no image（合盖显示墙仍在）
+  → 手+眼要 owner 现场授权一次（手册 C 线 air_cua_auth_playbook.md）。
+- **蜂群三线并行（20:1x 起）**：A=DSH加固+三连烟测(subagent) / B=WIN 私服线侦察(claude job claude-my4dwjug-gxml) /
+  C=CUA 授权手册+磁盘体检(subagent)。工人内核事故：dsh 内核本地 dsh.cmd 指向旧路径(127)、codex 缺 YQYQ_API_KEY。
+- **旧线存档**（以下为 12-25~26 早历史）：
 - **根因告破（00:0x）**：17:47 起“错哈希”不是数据损坏——夜间 Wi-Fi 劣化（4%丢包/948ms）→ 传输 ~20MB 后
   30s 级断流 → ssh 客户端判死 → **Windows bsdtar 按 tar 头预分配全尺寸零壳**伪装完整文件 → certutil 哈希错。
   已用四重实验排除：J: 本地写读✓、艾尔读盘+SMART✓、1MB 小件✓、ping 佐证✗网络。
@@ -60,23 +71,15 @@
 - 验收工具已备：bucket_status.ps1（本地零ssh看板+watcher体检）/ b1_manifest+b2b3b4_manifest / 三重校验 verify_buckets。
 
 ## 当前阻塞点
-1. ~~备份链~~ **已收工（12-26 08:2x 换 U 盘路线）**：六桶 6/6 sha256 全对（F:\buckets\manifest.sha256 ALL-DONE）
-   + U 盘已弹出可带走 + J: 副本保留 → **可喊 owner 清艾尔**（艾尔磁盘 99% 满等清理）。
-2. 艾尔 18:15 回归（air_ssh 实锤 up 27min）；14:5x 整机离线 2h+ 事故解除，蜂群可按 AIR_RECOVERY_PLAYBOOK 回归序列重挂。
-3. 艾尔侧剩余 owner 现场项：agent 账号 login（claude/codex 各自 login 流，凭据 owner 手持）。
-4. WoW（艾尔）：显示墙仍在 → 等 owner 开盖 5 秒（客户端/链路/cliclick 全就位，凭据 owner 手持）。
-   WIN 私服线若复活：先起 mihomo(7897) 再谈 TactKey（产线③ owner 窗口）。
+1. ~~备份链~~ **已收工**：六桶 6/6 sha256 全对（U 盘已弹出可带走；J: 副本留档）→ 清艾尔已获 owner 令并执行（只关程序）。
+2. **艾尔手+眼 = TCC 授权墙**：通 owner 现场一次性授权（屏幕录制+辅助功能给 dsh cua-driver 宿主）+ 开盖解锁 → 看 C 线手册。
+3. 艾尔 20:1x up（清场后 sshd 通道正常）；磁盘 95% 满（12Gi 余）。
+4. WoW（艾尔）：显示墙仍在 → 等 owner 开盖 5 秒。
 
 ## 下一条具体行动（iter243 起：一条命令版，详见 tools/airbak/INCIDENT_PLAYBOOK.md）
-1. 每轮值守：`pwsh -File tools\airbak\chain_health.ps1` —— 看板+看守+僵尸+在飞直测+实测速率+结论建议
-   +**跃迁自动记账**（内部跑 auto_journal，无跃迁静默）。结论行 OK → 只测不写，不必做别的。
-   结论行给了 → 就直接办那件事（ZOMBIE-FOUND → zombie_check -Kill；stale>16min → 短探针 ssh；看守冻结 → 重挂）。
-2. 硬事实：块计数唯一正解=艾尔 `sh chain3_keeper.sh check`（ps|grep 会自匹配）；
-   `COUNT=2 且一稳一漂` = 1 真链+1 子壳，按 -1 校准，**禁据此杀链**。
-3. ~~六桶整文件齐（acceptance_run.ps1 闸门通过）→ `pwsh -File tools\airbak\acceptance_run.ps1 -Full`~~
-   （备份已走 U 盘路线收工，Wi-Fi chain3 已停；此项作废，J: 副本作留档）。
-4. 艾尔回归后：蜂群按 AIR_RECOVERY_PLAYBOOK 弹射序列重挂（S1 驾驶/eye+act 通道），续练 60 级。
-5. 收工例行：pwsh -File tools\verify-longtask.ps1 exit 0（先 commit 使 git 净）+ pytest。
+1. 收取三线产物（A/B/C 报告入 .longtask/swarm/），回写 progress.md 并 commit。
+2. 艾尔 CUA 授权联调：owner 按 air_cua_auth_playbook.md 授权+开盖后 → dshh CUA 截图任务实锤。
+3. 艾尔 DSH 用途接线：headless 可用 `dshh "任务"` 承载蜂群远程派单。
 
 ## 验收方法
 - 例行：verify-longtask.ps1 exit 0 / pytest tests -q 全绿 / git 净
