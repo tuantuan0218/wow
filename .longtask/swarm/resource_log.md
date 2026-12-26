@@ -31,4 +31,9 @@
 - df avail=6.8GB 持平 | mem free 30% | swap used 3053M（正常波动）| 游戏 RSS 362MB 缓升正常 | shotcleaner 活（26h08m）
 - **发现：chrome_crashpad_handler 反复崩溃**（08:18×2、08:22 等，累计 74 份 .ips 共 1.1MB，ReportCrash 连轴转 3h）。经查 procPath=/Applications/ZCode.app/.../Electron Framework.../chrome_crashpad_handler，responsibleProc=ZCode，**ZCode 自带崩溃助手每次启动 ~0.3s 内死亡**。ZCode 是蜂群宿主不可动；crashpad 死不影响 ZCode 本体；74 份报告 ~700KB 磁盘可忽略，也是统一日志 tracev3 轮转噪音源。→ 只报告不处置，>2 天件后续巡检自动清。
 
+### 巡检#3 @08:33 ✅（30min shotcleaner 验证轮）
+- df avail=6.8GB 稳 | mem free 37% | swapfile 已从 5 个回收到 **4 个**（used 3053M）| 游戏 RSS 583MB（正常增长）| 出现新的 `log` 进程 pid 24774 RSS 403MB（agent 调试用，非 >500MB，未动）
+- shotcleaner 验证：脚本正常（jpg 恰好 3 张：08:30/08:31/08:33）。目录内共 8 个 WoWScrnShot* 中的 5 个是 `_ocr.txt` OCR 旁注（某 agent 07:57–08:02 写的，共 1.3KB，无害不删），目录总 2.1MB 健康。
+
+
 

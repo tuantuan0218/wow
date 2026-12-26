@@ -23,3 +23,8 @@
 - 08:14 cdp_shot.py 旁路取证 /tmp/screen.png（S2 自截自 OCR）：屏幕=ZCode 界面（WoW 不在前台）；任务列表：PWRTEST(刚刚,执行中「已工作19秒」5分钟画面不变→疑似卡)、[S1]F13(刚刚)、战网截屏(3分)、Bash echo(4分)、紧急单步(1小时)。
 - 08:19 全量 OCR 关键行：PWRTEST 报错「命令执行失败（exit code 1）… could not create image from display … screencapture … **未能创建图像，通常原因是该进程没有『屏幕录制』权限（macO…」**；底部权限 UI「提出后续修改要求 / ◎完全访问 / ［2电脑操作 / **Tuan 开启 ～**」。
 - → **R1 结论：行动通道对全员死亡 20+ 分钟（最后成功 075738@07:57:38）；根因=ZCode 进程屏幕录制/Accessibility 权限丢失，需人工授权，已升级主 agent。重启配方无效（执行器活着但按键被系统丢）。**
+
+## 2026-12-26 R2（broker 直键首验，08:33）
+- 通道：echo 'raw press_key_to_app {"app_ref":{"bundle_id":"com.blizzard.worldofwarcraft"},"text":"f13"}' > /tmp/vision2.cmd → 5s → 新图 ✅（零队列依赖）。
+- [083318] WoWScrnShot_122626_083318.jpg（S2 broker F13，08:33:18）OCR 全文：商城 / 选项菜单 / 规则集 / 魔兽世界 / 天限 / Q搜索 / **Gpt Skydive 等级1牧师 丹莫罗** / 本地词元每天不限次数.. / **等级60牧师 暴风城** / Gpt Skydive(底部) / **进入魔兽世界** / **创建角色** / **账号角色列表**
+- 🔴 判定：**游戏处于角色选择/登录器菜单态，不在世界内**（vs S1 08:24 世界内声称 → MISMATCH，已报 main）。健康：pid 65795 etime 01:04:38 CPU 116.1%，TCP=3。

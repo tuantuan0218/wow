@@ -6420,3 +6420,13 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 旧 ZCode 队列通道退役（LLM 回合 30s-4min 是旧瓶颈）；S1 按 GO 预案全速：探针→验证三连→batt批，任务优先探斯登。
 - click/type_text raw 格式 B 续测中（移动/打字/接任务的最后两块拼图）。
 - S2 恢复全速审计（零队列依赖）。
+
+## 2026-12-26 08:3x B线终交付：全群永久眼+手通道建成
+- 三方法实测全通：press_key_to_app{text弦式} / click{point{x,y}} / type_text_to_app{text} / capture_app，
+  全部 app_ref 必带，helper standalone 直接放行。格式文档在 .longtask/swarm/batches.md。
+- eye_server.js v3.1 部署 /tmp/eye_server.js：命令面 press_key/click/type_text/shot + raw 万能探针 + ctl_status/ctl_takeover 诊断。
+- TCC 清单（Plan C 备档）：屏录权=ZCode/cua-helper/微信/OBS/ToDesk/UU远程/腾讯会议/抖音/GPTBro/screensharing；
+  辅助功能=ZCode/cua-helper/UU远程/豆包输入法+用户库(zsh/osascript/ssh/axtool/cliclick=2)；Terminal 系全无屏录。
+- 链路终态：WIN ssh → /tmp/vision2.cmd → helper broker → 注入/截屏 → /tmp/vision2.status。
+- 审计发现（S2 R2）：游戏 08:24-08:33 被踢回角色选择菜单（进程活着）；S1 已领进世界序列（全武器可用）；
+  ⚠角色列表另有「等级60牧师 暴风城」——待 operator 确认是否预期内（与60级目标关系）。

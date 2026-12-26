@@ -104,49 +104,39 @@ async function handle(c) {
 
   // === input methods ===
   if (m === 'press_key') {
-    // press_key <key> [window_id]  — key like "f13", "shift+f10", "a", "return"
-    const key = parts[1] || '';
-    const params = { key };
-    if (parts[2]) params.window_id = parseInt(parts[2], 10);
-    if (parts[3]) params.app_ref = JSON.parse(parts.slice(3).join(' '));
-    const r = await call('press_key', params, 20000);
-    const res = (r && r.result) || {};
-    fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 3000));
-    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, method: 'press_key', key, sent: res.action_sent !== false, body: JSON.stringify(r).slice(0, 600) });
-    return;
-  }
-  if (m === 'press_key_app') {
-    // press_key_app <bundle_id> <key>
+    // press_key <bundle_id> <key>  — key like "f13", "shift+f10", "a", "return"
     const bid = parts[1] || '';
     const key = parts[2] || '';
-    const r = await call('press_key_to_app', { app_ref: { bundle_id: bid }, key }, 20000);
+    const params = { app_ref: { bundle_id: bid }, text: key };
+    if (parts[3]) params.window_id = parseInt(parts[3], 10);
+    const r = await call('press_key_to_app', params, 20000);
     const res = (r && r.result) || {};
     fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 3000));
-    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, method: 'press_key_to_app', bid, key, body: JSON.stringify(r).slice(0, 600) });
+    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, method: 'press_key_to_app', bid, key, sent: res.action_sent !== false, body: JSON.stringify(r).slice(0, 600) });
     return;
   }
   if (m === 'click') {
-    // click <x> <y> [button] — coordinates in points
-    const x = parseFloat(parts[1]) || 0;
-    const y = parseFloat(parts[2]) || 0;
-    const params = { x, y };
-    if (parts[3]) params.button = parts[3];
-    if (parts[4]) params.app_ref = JSON.parse(parts.slice(4).join(' '));
+    // click <bundle_id> <x> <y> [button]
+    const bid = parts[1] || '';
+    const x = parseFloat(parts[2]) || 0;
+    const y = parseFloat(parts[3]) || 0;
+    const params = { app_ref: { bundle_id: bid }, point: { x, y } };
+    if (parts[4]) params.button = parts[4];
     const r = await call('click', params, 20000);
     const res = (r && r.result) || {};
     fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 3000));
-    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, method: 'click', x, y, body: JSON.stringify(r).slice(0, 600) });
+    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, method: 'click', bid, x, y, body: JSON.stringify(r).slice(0, 600) });
     return;
   }
   if (m === 'type_text') {
-    // type_text <text...> — everything after "type_text" is the text
-    const text = parts.slice(1).join(' ');
-    const params = { text };
-    if (parts[2] && parts[2].startsWith('{')) params.app_ref = JSON.parse(parts.slice(2).join(' '));
-    const r = await call('type_text', params, 20000);
+    // type_text <bundle_id> <text...> — everything after bundle_id is the text
+    const bid = parts[1] || '';
+    const text = parts.slice(2).join(' ');
+    const params = { app_ref: { bundle_id: bid }, text };
+    const r = await call('type_text_to_app', params, 20000);
     const res = (r && r.result) || {};
     fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 3000));
-    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, method: 'type_text', len: text.length, body: JSON.stringify(r).slice(0, 600) });
+    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, method: 'type_text_to_app', bid, len: text.length, body: JSON.stringify(r).slice(0, 600) });
     return;
   }
   if (m === 'scroll') {

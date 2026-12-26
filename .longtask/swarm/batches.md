@@ -1,63 +1,73 @@
-# batches.md — 标准批量动作模板（链路优化师，2026-12-26）
+# CUA Helper Broker — 注入方法格式手册 (B线实测 2026-12-26 08:30)
 
-> 用法：把「引号里的整句」原样交给 `python tools/air_ssh.py "/tmp/zcrun.sh <tag> '<句>'"`（或 S1 自己的派单器）。
-> 纪律：同一时刻只放 1 条在飞（先看 ZCode 聊天「工作中」为空 & 无 cdp_type 进程）。
-> 实测成本：一批（4-5 步+3.5-7s 内等）ZCode「已工作」60-75s；单发 1 键 12-26s。批量=少付 4×(排队+派单+往返 1.6s)。
-> 键码：105=F13 截屏（WoW 自带键，无需 TCC）；Tab=选最近敌；1=惩击(Smite)；25=数字9；53=Esc；48=Tab；18=数字1。
-> 铁则：批尾必带「最后按键码105截屏」—— 否则下轮没有视觉证据。
-
----
-
-## 批 1 · 战斗批（目标已选/或需要 Tab 选）
-
-**batt 标准（时空最稳，S1 已用它验证过）**
-「依次执行：按Tab，等0.5秒，按1，等2秒，再按1，等2秒，再按1，等2.5秒，最后按键码105截屏。全程不要动鼠标」
-
-- 步：Tab → 0.5s → 1(惩击) → 2s → 1 → 2s → 1 → 2.5s → F13
-- 等 2s ≈ 惩击 1.5s 施法完+0.5s 余量；惩击 lv1 耗蓝 ~25 → 满蓝 215 可 ~8 次，之后需停
-- 实测端到端：~70s 出图（0065 叫「已工作 1分15秒」）+ OCR 2s = ~75s/轮，4 步
-- 预期：3 只小怪/轮 → 有效动作 ≈ 3-4/min（无拥塞时）
-
-**batt 轻（只补刀，不再 Tab）**：「依次执行：按1，等2秒，按1，等2秒，最后按键码105截屏。全程不要动鼠标」
-（前轮目标仍活着、没死时用；少 Tab 一步）
-
-**batt 起手+跳冲**（找怪跑位）：用 批2 移动，再回首接 batt。
-
-## 批 2 · 移动批（去目标点/拉近怪）
-
-**V1 语义版（推荐先试，避开按住键坑）**
-「依次执行：按住W键约3秒后松开，等0.5秒，按Tab，等1秒，按1，等2秒，再按1，等2秒，最后按键码105截屏。全程不要动鼠标」
-
-- ⚠ 坑：07:51 曾有一张「按住W键2秒」任务报「超时了（45秒上限被中断，可能卡在按住W那步）」→ **按住键可能用死 CUA**。
-- 若 V1 卡死（派单后 >3min 无图 + 聊天 45s 超时报错）→ 改 **V2 短按版**：
-「依次执行：向前走几步（每秒按一次W键，共按3次，每次按完放掉），等0.5秒，按Tab，等1秒，按1，等2秒，最后按键码105截屏。不要动鼠标」
-
-**V3 像素纯（不动，只用转向+前步调试时）**：不推荐纯坐标版（队列延迟会让坐标点打空，S1 有实证）。
-
-## 批 3 · 交互批（NPC 对话/接任务/买卖）
-
-**NPC 交互（右键点名字）**
-「依次执行：用鼠标右键单击画面左上那一列 NPC 名字「尤里」（杂货供应商）一次，等1.5秒，按键码105截屏。全程只点这一下鼠标」
-
-- 变体：接任务 NPC = 「斯登·粗臂」/「寒脊山巡山人」——名字以最新 OCR 的坐标为准（OCR 输出带坐标）。
-- 对话选项：出图 OCR 后看到选项文字，次轮派「左键单击屏幕上写着<选项字样>的按钮一次，等1.5秒，按键码105截屏」。
-
-**交互批（靠近后按键）**：「依次执行：向前走2秒，等0.3秒，按键码105截屏」→ OCR 看是否出现对话窗 → 后续点选项。
-
----
-
-## 给 S1 的循环配方（推荐）
-
+## 通道架构
 ```
-1. zcrun batt（批1）→ 等 END（cdp_type 1s 返 → 轮询 zc_<tag>.end 或截图新文件）
-2. 新截图 → 全屏 OCR 2s → 读：玩家血蓝%/坐标/目标框/聊天
-3. 若杀完/目标没了 → zcrun move（批2）→ 回到 1
-4. 若出对话/任务 → zcrun inter（批3）
-5. 每次跑完把读数 append 到 level_pilot_log.md（S2 会独立核）
+WIN/ssh → /tmp/vision2.cmd (echo 命令) → eye_server.js (MCP twin, team-signed)
+  → unix socket /tmp/zcode-cua-501/broker.sock → CUA helper (pid 54627, TCC granted)
+  → 执行注入/截屏 → 结果写 /tmp/vision2.status + /tmp/vision2.json
 ```
 
-## 记录模板（级联复制）
-- 派单命令：`python tools/air_ssh.py "/tmp/zcrun.sh batt '<句>'"`
-- 看结果：`python tools/air_ssh.py "cat /tmp/zc_batt.end /tmp/zc_batt.log"`（END 文件出现=任务完结）
-- 截图：`ls -t '/Applications/World of Warcraft/_forever_/Screenshots/'*.jpg | head -1`
-- OCR：`python tools/air_ssh.py "swift /tmp/ocrall.swift '<最新jpg>'"`
+## 前置条件
+- eye_server.js 必须由 ZCode MCP spawn（ppid=zcode-cli，team 8A5X4JJ39T 签名链）
+- broker 连接需 authenticate（params:{} 即可，helper standalone 模式无额外鉴权）
+- 所有 input 方法必须带 `app_ref`（targetless 全局输入被禁：background_target_required）
+
+## 已验证方法格式
+
+### press_key_to_app — 按键
+```json
+{"app_ref": {"bundle_id": "com.blizzard.worldofwarcraft"}, "text": "f13"}
+```
+- `text`: 弦式键名，1..8 keys，≤128 bytes。例："f13", "shift+f10", "ctrl+a", "escape", "return", "a"
+- 可选: `window_id` (数字)
+- 返回: `{ok:true, result:{method:"foreground_event", dispatch_surface:{owner_pid, owner_bundle_id, actual_window_id, surface_kind}}}`
+
+### click — 点击
+```json
+{"app_ref": {"bundle_id": "dev.zcode.app"}, "point": {"x": 720, "y": 400}}
+```
+- `point`: 必须是嵌套对象 `{x: number, y: number}`（扁平 x,y 会报错 "click requires point {x, y} as numbers"）
+- 可选: `button` ("left"/"right"), `window_id`
+- 坐标: 屏幕 points（非像素），Retina 下 1 point = 2 pixels
+- 返回: `{ok:true, result:{method:"window_event", pid, window_id, dispatch_surface:{...}}}`
+
+### type_text_to_app — 打字
+```json
+{"app_ref": {"bundle_id": "com.blizzard.worldofwarcraft"}, "text": "hello world"}
+```
+- `text`: 要输入的字符串（任意 UTF-8）
+- 返回: `{ok:true, result:{method:"window_event", dispatch_surface:{...}}}`
+
+## 注意事项
+1. **方法名必须用 `_to_app` 变体**：`press_key_to_app`（非 press_key）、`type_text_to_app`（非 type_text）。click 无此限制。
+2. **app_ref 格式**：`{bundle_id: "..."}` 或 `{pid: N}` 或 `{name: "AppName"}`。bundle_id 最精确。
+3. **已知 bundle_id**：
+   - Wow: `com.blizzard.worldofwarcraft` (pid 65795)
+   - Battle.net: `net.battle.app` (pid 40602)
+   - ZCode: `dev.zcode.app` (pid 80639)
+4. **截屏方法**：`capture_app {app_ref:{bundle_id}, include_screenshot:true}` → result.screenshot.data (base64 PNG)
+5. **controller 状态**：helper 自身是 controller (variant=standalone)，无需 ZCode 主程序授权
+6. **scroll/drag** 格式待测（预计同 click 风格：point + amount/direction）
+
+## eye_server.js 命令面速查
+```
+shot <bundle_id> <out.png>          — 截屏
+press_key_app <bundle_id> <key>     — 按键 (v3 待修: 参数名 key→text)
+click <x> <y>                       — 点击 (v3 待修: 需改 point 格式)
+type_text <text...>                 — 打字 (v3 待修: 需改 _to_app 变体)
+raw <method> <json-params>          — 万能探针
+ctl_status / ctl_takeover           — controller 诊断
+ping / probe / apps / windows       — 观测
+```
+
+## 完整方法名单（helper 二进制提取）
+观测: broker_info, permission_status, input_permission_status, screen_capture_status,
+screen_capture_probe, supports_accessibility, list_applications, application_info,
+list_windows, capture_app, element_at_point, read_element, is_focus_steal_prevented, pip_is_running
+
+动作: click, scroll, drag, type_text, type_text_to_app, press_key, press_key_to_app,
+hold_key, hold_key_to_app, cancel_input_holds, element_press, element_show_menu,
+element_focus, element_set_value, element_perform_action, element_select_text, element_scroll
+
+Controller: controller_status, controller_takeover, controller_stop
+PiP: pip_start, pip_stop, pip_is_running, pip_clear_dismissed, pip_session_handshake, pip_session_event
