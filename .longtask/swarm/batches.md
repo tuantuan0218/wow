@@ -159,3 +159,20 @@ act.py key escape    # 再按一次确保回世界（shot 确认无对话框残�
 3. 点击坐标直接用 ocrall.swift 的 1440×900 值喂 click。
 4. **游戏已重启、停在登录/公告页**：动手前先确认已有人（或请 main 协调）重新进世界，避免与 dump_wow 排查 agent 冲突。
 5. 通道若再坏：先 `python tools/act.py raw 'ping {}'` 探活；eye_server 旧版 bug 可请 B 用 08:37 新版重启（需 ZCode MCP spawn，勿自行 pkill）。
+
+---
+
+# 战斗车道状态（S7 插件工程师 2026-12-26 10:44 更新）
+
+## 结论
+- **插件侧战斗自动驾驶已就绪**：AutoGrind60 v1.3 在跑（纯 Lua：TargetNearestEnemy + CastSpellByName("惩击") + autoLoot CVar + HUD），载入零报错，ticker 活（1300+ 次索敌尝试），事件/slash 上下文渲染实证。
+- **本客户端沙箱实证矩阵**（详见 .longtask/swarm/addon_log.md [S7-04]）：
+  - 插件调移动/保护 API = 被杀（S1Move/PBRotate 同款"已被禁用"弹窗）→ **AutoGrind60 永不加移动**（main 令）
+  - UnitHealth/UnitMana/坐标 API 返回机密值（算术即抛）→ HUD 里 hp/mp/坐标只能 "？"，目标血量走暴雪目标框文本兜底（TB 前缀）
+  - ticker/OnUpdate 上下文：只能算账（变量/globals 可写），print/AddMessage/SetText 全部静默无效
+  - 可渲染上下文：脚本载入体 > 事件处理器（UNIT_MANA/CHAT_MSG 等）> slash 命令
+  - UIErrorsFrame 全局不存在于本客户端；Fonts/ 无 .ttf（只有 .slug）
+- **战斗=零注入的判定实验**：等一个敌对进 TargetNearestEnemy 范围（需 S1 用 broker hold_key 真键移动——已实证可移动）。怪进范围后插件自动索敌+施惩击；若施法被沙箱禁 → 按预案降级半自动（HUD+单键宏 PBRNEXT/AGS，按键走 S1 键通道）。
+- **S1 职责**：移动（hold_key）+任务+异常恢复；验收窗口 S7 用 eye 纯被动双截图（零按键）。
+- **运维注意**：S1 重启流程会清空 AddOns/（08:46、10:31 两次实证）——重启后需重推三件套（tools/air_push.py，MSYS_NO_PATHCONV=1）+/reload。PBRotate/PixelBridge 的游戏内禁用态持久化，重载需在插件面板重新勾选。
+- **判定实验结果（10:48）**：目标进范围→插件索敌成功（EV CHANGED 渲染实证）→施法→**客户端封杀插件（自动禁用）**。零注入全自动=客户端不可达，转半自动（HUD+单键宏，按键归 S1 键通道）。

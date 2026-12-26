@@ -6440,3 +6440,14 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   带票据→63712 于 09:17 进世界至今。
 - 角色列表疑云：第二个角色「等级60牧师 暴风城」**同名 Gpt Skydive**——operator 未答，S1 按小号练60继续。
 - 待办：移动到有怪区（狗头人洞）→AutoGrind60 索敌接管→任务链。每小时报等级。
+
+## 2026-12-26 10:4x 战斗车道定案（S7 判定实验收官）
+- 判定：零注入全自动战斗=客户端不可达。插件自动索敌 OK（10:47 怪旁捕获成功），tick 施法→客户端即时封杀
+  （10:48:37 插件被自动禁用）。索敌不触发、施法必触发（PBDirect/ADDON_ACTION_FORBIDDEN 同族）。
+- 沙箱矩阵全实测入档（addon_log.md [S7-04]）：移动/施法 API=杀+禁用；UnitHealth/Mana/坐标=机密值；
+  ticker 只能算账；可渲染上下文=载入>事件>slash。
+- 定案架构：AutoGrind60 v1.4=自动索敌+HUD（无施法，防禁）；战斗键=S1 act.py 直键 Tab→1→F（3-4键/怪）；
+  HUD 字段=等级/XP%/目标HP%/坐标（OCR 一帧全读）。
+- 运维雷：S1 重启流程会清空 AddOns/（08:46/10:31 两次实证）→ S7 做重推守护。
+- PBRotate+PixelBridge 部署验证通过（载入无红字），但 PBRotate 触发禁用弹窗已被 S1 持久化禁用。
+- 待 operator：60级大号（同名 Gpt Skydive 暴风城）是否预期内；每日礼包买否。

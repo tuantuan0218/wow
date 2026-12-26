@@ -44,3 +44,9 @@
 - tgtTry 442→533 持续增长但从未索到目标=出生点无敌对在索敌范围内（S1Move 被禁后无人移动）。
 - PBRotate/S1Move 均被客户端弹「该功能只对官方UI开放」并禁用；AutoGrind60 因从未施法（无目标）暂未触发。
 - 结论：**零注入全自动战斗在本客户端大概率不可达**（施法被禁=ADDON_ACTION_FORBIDDEN 家族）；按任务预案降级「HUD+单键宏」半自动。等一个怪进索敌范围做最后判定实验（CastSpellByName 是否真禁）。
+
+## [S7-05] 判定实验结果与最终状态（10:44-10:53）
+- **时间线**：S1 hold_key 移动生效（30.2→31.8→32.3,74.9）→ 10:47:44 目标进入范围，**我的插件自动索敌成功**（SMF 出 "EV CHANGED T2" = PLAYER_TARGET_CHANGED 事件渲染实证 + 目标血量 T2%）→ 插件 tick 施放惩击 → **客户端封杀：插件被自动禁用**（10:48:37 起 SMF 消失/聊天重置；10:50 "/agr" 无响应 + "输入/help" 提示 = /agr 命令已不存在）。
+- **判定：零注入全自动战斗不可达**——CastSpellByName 从插件任何上下文调用都会被沙箱封杀（与 PBDirect/ADDON_ACTION_FORBIDDEN、S1Move 死法同族）。索敌（TargetNearestEnemy）不触发封杀（1300+ 次尝试插件存活）。
+- **降级方案（任务预案）就绪**：半自动 = 插件做索敌+HUD（需在客户端插件面板重新勾选启用；建议 v1.4 去掉自动施法避免再被禁）+ S1 键通道按攻击键（其 batt批 Tab→1 已有）。PBRNEXT 宏可由 PBRotate 重新启用后自动创建。
+- v1.3 代码保留在 repo（game_addons/AutoGrind60/）与艾尔 AddOns/；去除自动施法的 v1.4 未做（等 main 裁决半自动分工）。

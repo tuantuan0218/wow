@@ -70,5 +70,23 @@
 ### 巡检#13 @10:04 ✅全绿
 - df avail=7.3GB 稳 | mem free 32% | swapfile 4 个 used 3207M | 游戏 RSS 294MB | shotcleaner 活（2h08m）
 
+### 巡检#14 @10:14 ✅全绿
+- df avail=7.2GB | mem free 37% | swap used 3429M | 游戏 RSS 657MB | shotcleaner 活（2h18m）
+
+### 巡检#15 @10:23 ✅全绿（30min 验证轮）
+- df avail=7.2GB | mem free 40% | swap used 3037M | 游戏 RSS 145MB（场景波动）| shotcleaner 活（2h27m）jpg=3 ✓
+
+### ⚠️ 巡检#16 @10:33 游戏进程消失（已报主 agent）
+- df avail=7.1GB | mem free **73%** | swap used 3149M | Battle.net Agent RSS 478MB（受保护不杀）
+- **游戏进程消失**：pid 轨迹 59806(09:13)→63712(09:23前重启)→24476(10:23)→**10:33 无进程**
+- 排查：无 WoW 崩溃报告/jetsam 记录（新 .ips 全是 ZCode crashpad 噪音）、游戏二进制未更新（Dec 25 04:26）、Battle.net 无更新迹象 → **判定：被干净退出/被杀，疑似 agent 主动重启循环，非资源故障**
+- 已报主 agent 确认是否需拉起；资源侧继续巡检
+
+### ⚠️ 巡检#17 @10:43 游戏回归（agent 重启证实）+ 第三轮气球
+- **游戏新 pid 38506，启动参数 `-launcherlogin -uid wowf`** —— 证实是 agent 走登录流程重启，非事故（已报主 agent）
+- **第三轮气球：swap 4→5 个文件 used 4602M，df 7.1→6.1GB** —— 规律确认：每次游戏重启/登录→内存尖峰→swap+1~3GB→30-60min 自回收
+- 处置：巡检加密至 5min；<4GB 则再清理（剩余杠杆：diagnostics <2d 约 1GB）
+
+
 
 

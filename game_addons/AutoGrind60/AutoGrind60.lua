@@ -1,4 +1,4 @@
--- AutoGrind60 v0.9 — 战斗自动驾驶（零注入挂机，2026-12-26 S7 插件工程师）
+-- AutoGrind60 v1.3 — 战斗自动驾驶（零注入挂机，2026-12-26 S7 插件工程师）
 --
 -- 目标：无按键注入下自动索敌 + 惩击 + 自动拾取；左上角大字号 HUD 一行
 --   （LV/XP%/HP%/MP%/坐标/targetHP）供外部 OCR 读数验收。
@@ -14,7 +14,7 @@
 --   STOP/FAILED/INTERRUPTED/SUCCEEDED/CHANNEL_START/CHANNEL_STOP、UI_ERROR_MESSAGE
 -- 参数位实证：SENT=(unit,名,castGUID)；START/STOP=(unit,castGUID)；
 --   SUCCEEDED=(unit,castGUID,spellID)；FAILED=(unit,castGUID,spellID,type)
-_G.AGRVER = "AutoGrind60-v0.9"
+_G.AGRVER = "AutoGrind60-v1.3"
 
 local TICK = 0.3
 local SPELL = "惩击"          -- Smite；1 级牧师唯一攻击技能
@@ -38,9 +38,11 @@ local mapSetOK = false
 local tgtDeadSeen = false     -- HUD 显示：上一目标是否已死（脱战换目标判据）
 
 -- ═ 工具 ═══════════════════════════════════════════════════════════════
+-- v1.2：本服 Unit* 数值可能返回沙箱机密值（type 伪装 number，算术即抛）→ 算术全 pcall
 local function pct(cur, max)
-  if type(cur) ~= "number" or type(max) ~= "number" or max <= 0 then return "?" end
-  return string.format("%d", math.floor((cur / max) * 100 + 0.5))
+  local ok, r = pcall(function() return math.floor((cur / max) * 100 + 0.5) end)
+  if not ok or type(r) ~= "number" then return "?" end
+  return string.format("%d", r)
 end
 
 local function coordText()
@@ -61,8 +63,18 @@ local function targetHPText()
   if not okE or not ex then return "T-" end
   local okH, h = pcall(UnitHealth, "target")
   local okM, m = pcall(UnitHealthMax, "target")
-  if not okH or not okM then return "T?" end
-  return "T" .. pct(h, m)
+  if okH and okM then
+    local s = pct(h, m)
+    if s ~= "?" then return "T" .. s end
+  end
+  -- v1.2：机密值 → 暴雪目标框血条文本
+  local okB, bt = pcall(function()
+    local tf = TargetFrameHealthBarText or (TargetFrame and TargetFrame.textureFrame and TargetFrame.textureFrame.HealthBarText)
+    if tf and tf.GetText then return tf:GetText() end
+    return nil
+  end)
+  if okB and type(bt) == "string" and bt ~= "" then return "TB" .. bt:sub(1, 12) end
+  return "T?"
 end
 
 -- ═ HUD（大字号，OCR 一行读数）═══════════════════════════════════════════
@@ -131,6 +143,10 @@ local function refreshHUD()
   local hpOK, hp = pcall(UnitHealth, "player")
   local hpMaxOK, hpMax = pcall(UnitHealthMax, "player")
   local hpTxt = hpOK and hpMaxOK and pct(hp, hpMax) or "?"
+  if hpTxt == "?" then   -- v1.2：机密值 → 读暴雪自己渲染的血条文本
+    local okB, bt = pcall(PlayerFrameHealthBarText.GetText, PlayerFrameHealthBarText)
+    if okB and type(bt) == "string" and bt ~= "" then hpTxt = "B" .. bt:sub(1, 12) end
+  end
   local mpOK, mp = pcall(UnitMana, "player")
   if not mpOK then
     mpOK, mp = pcall(UnitPower, "player")   -- 现代 Classic 拆分 API 兜底
@@ -138,6 +154,10 @@ local function refreshHUD()
   local mpMaxOK, mpMax = pcall(UnitPowerMax, "player")
   if not mpMaxOK then mpMaxOK, mpMax = pcall(UnitManaMax, "player") end
   local mpTxt = mpOK and mpMaxOK and pct(mp, mpMax) or "?"
+  if mpTxt == "?" then
+    local okB2, bt2 = pcall(PlayerFrameManaBarText.GetText, PlayerFrameManaBarText)
+    if okB2 and type(bt2) == "string" and bt2 ~= "" then mpTxt = "B" .. bt2:sub(1, 12) end
+  end
 
   -- v0.2：坐标/目标血量单独 pcall——任何一项抛错只降级该项，绝不拖垮整个 SetText
   local okC, ct = pcall(coordText)
@@ -148,6 +168,7 @@ local function refreshHUD()
   local okF, txt = pcall(string.format, "AG%s lv%s xp%s hp%s mp%s %s %s",
     enabled and "ON" or "OFF", okL and tostring(lv) or "?", xpTxt, hpTxt, mpTxt,
     ct, th)
+  if okF and type(txt) == "string" then _G.AGRHudLine = txt end   -- v1.0：账与画分离
   if not (okF and type(txt) == "string") then
     hudErr = hudErr + 1
     txt = "AG" .. (enabled and "ON" or "OFF") .. " fmtErr" .. hudErr
@@ -156,10 +177,12 @@ local function refreshHUD()
   -- GetText 恒 nil、w=0）。改双通道：①UIErrorsFrame（暴雪帧，AddMessage）每 3 拍刷；
   -- ②自建 ScrollingMessageFrame（聊天同款 AddMessage 路径）置顶左角。
   if enabled and hudBeat % 3 == 0 then
-    pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, txt, 0.2, 1, 0.4, 1.2)
+    if UIErrorsFrame then pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, txt, 0.2, 1, 0.4, 1.2) end
   end
   local okSM, smErr = pcall(smf.AddMessage, smf, txt, 1, 0.9, 0.1)
   if not okSM then smErrN = smErrN + 1 end
+  -- （v1.0 注：以上两行在 ticker 上下文被沙箱静默丢弃——留作对照探针；
+  --   真正的渲染在 evRender，由事件驱动）
   local okS, stxt = pcall(string.format,
     "casts %d/%d fail%d tgt%d/e%d | %s | loot%s",
     castSent, castTry, castFail, tgtTry, tgtErr, AGRVER, autoLootState)
@@ -202,12 +225,17 @@ local function combatTick()
   end
 
   -- 有活目标 → 忙判定三重门：busy 窗 / 自施 GCD 窗 / UI 错误静默窗
-  local now = GetTime()
-  if now < busyUntil or now - lastSelfCastT < GCD_S or now < errCool then
-    return
-  end
+  local okNow, now = pcall(GetTime)
+  if not okNow or type(now) ~= "number" then return end
+  local busy1, r1 = pcall(function() return now < busyUntil end)
+  if busy1 and r1 then return end
+  local busy2, r2 = pcall(function() return now - lastSelfCastT < GCD_S end)
+  if busy2 and r2 then return end
+  local busy3, r3 = pcall(function() return now < errCool end)
+  if busy3 and r3 then return end
   local okC, s, d = pcall(GetSpellCooldown, SPELL)
-  if okC and type(s) == "number" and type(d) == "number" and s + d > now then
+  local busy4, r4 = pcall(function() return s + d > now end)
+  if busy4 and r4 then
     return   -- GCD/冷却通道活着，直接信
   end
   castTry = castTry + 1
@@ -227,6 +255,20 @@ local evs = {
   "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP",
   "UI_ERROR_MESSAGE",
 }
+-- v1.0：事件驱动渲染（事件上下文渲染实证可用——PROBE474）
+local function evRender()
+  pcall(smf.AddMessage, smf, tostring(_G.AGRHudLine or "AG.."), 1, 0.9, 0.1)
+end
+table.insert(evs, "UNIT_MANA")
+table.insert(evs, "UNIT_HEALTH")
+table.insert(evs, "PLAYER_TARGET_CHANGED")
+table.insert(evs, "PLAYER_ENTERING_WORLD")
+table.insert(evs, "UPDATE_MOUSEOVER_UNIT")      -- v1.1：路过怪时必发
+table.insert(evs, "CHAT_MSG_SYSTEM")             -- v1.1：系统消息（拾取/XP/错误）
+table.insert(evs, "CHAT_MSG_COMBAT_HOSTILE_DEATH") -- v1.1：击杀确认
+table.insert(evs, "CHAT_MSG_COMBAT_XP_GAIN")     -- v1.1：经验入账
+table.insert(evs, "CHAT_MSG_OPENING")            -- v1.1：开箱/拾取
+
 local pendEv = {}
 for _, e in ipairs(evs) do
   if not pcall(evF.RegisterEvent, evF, e) then
@@ -256,13 +298,22 @@ evF:SetScript("OnEvent", function(_, event, unit, a, b)
     end
   elseif event == "UI_ERROR_MESSAGE" then
     errCool = GetTime() + ERR_COOL_S   -- 参数位本服未验，只取时间戳防刷屏
+  elseif event == "PLAYER_ENTERING_WORLD" then
+    evRender()
+  end
+  if event == "UNIT_MANA" or event == "UNIT_HEALTH"
+      or event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_ENTERING_WORLD"
+      or event == "UPDATE_MOUSEOVER_UNIT" or event == "CHAT_MSG_SYSTEM"
+      or event == "CHAT_MSG_COMBAT_HOSTILE_DEATH" or event == "CHAT_MSG_COMBAT_XP_GAIN"
+      or event == "CHAT_MSG_OPENING" then
+    evRender()   -- mana 回复≈每2s一跳→脱战约2s刷新；战斗/拾取/路过怪时高频
   end
   -- v0.9：事件上下文显示探针——若沙箱允许事件上下文渲染，这几条会让 SMF 亮起来
   if event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_SPELLCAST_FAILED"
       or event == "PLAYER_TARGET_CHANGED" or event == "UNIT_SPELLCAST_START" then
     local okTH2, th2 = pcall(targetHPText)
     pcall(smf.AddMessage, smf, string.format("EV %s %s", event:sub(15), tostring(okTH2 and th2 or "T?")), 0.2, 1, 0.4)
-    pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, "AG " .. tostring(okTH2 and th2 or ""), 0.2, 1, 0.4, 0.8)
+    if UIErrorsFrame then pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, "AG " .. tostring(okTH2 and th2 or ""), 0.2, 1, 0.4, 0.8) end
   end
 end)
 
@@ -271,23 +322,8 @@ local function tickWrapped()
   local ok, err = pcall(combatTick)
   if not ok then lastErr = "tick:" .. tostring(err):sub(0, 40) end
   pcall(refreshHUD)
-  -- v0.9：ticker 上下文的 SMF/UIErrors 显示被沙箱静默无效（smErr=0 但不渲染，
-  -- 实证 09:49）；print 聊天行是唯一实证可渲染的定时通道 → 每5拍(1.5s)一行
-  hudBeat = hudBeat + 1
-  if hudBeat % 5 == 0 and enabled then
-    local okP, pl = pcall(UnitLevel, "player")
-    local okH, hp = pcall(UnitHealth, "player")
-    local okHM, hm = pcall(UnitHealthMax, "player")
-    local okM, mp = pcall(UnitMana, "player")
-    local okMM, mm = pcall(UnitManaMax, "player")
-    local okTH, th = pcall(targetHPText)
-    local hpS = (okH and okHM) and pct(hp, hm) or "?"
-    local mpS = (okM and okMM) and pct(mp, mm) or "?"
-    pcall(print, string.format("|cffffcc00[AG]|r lv%s hp%s%% mp%s%% %s %s casts%d tgt%d/e%d",
-      tostring(okP and pl or "?"), hpS, mpS,
-      tostring(okTH and th or "T?"), tostring(lastErr == "-" and "" or ("err:" .. lastErr)),
-      castSent, tgtTry, tgtErr))
-  end
+  -- v1.0：ticker 只算账（写 _G.AGRHudLine，变量写入实证可用）；
+  -- 渲染交给事件上下文（UNIT_MANA 等暴雪事件，PROBE474 实证可渲染）
 end
 
 local f = CreateFrame("Frame")
@@ -340,8 +376,9 @@ SlashCmdList["AGRIND60"] = function(msg)
       tostring(select(2, pcall(coordText)) or "??"),
       tostring(select(2, pcall(targetHPText)) or "T?"), castSent, tgtTry, tgtErr)
     local line = okF3 and f3 or "AG hudErr"
-    pcall(smf.AddMessage, smf, line, 1, 0.9, 0.1)
-    pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, line, 1, 0.9, 0.1, 2)
+    _G.AGRHudLine = line
+    evRender()
+    if UIErrorsFrame then pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, line, 1, 0.9, 0.1, 2) end
     print("[AG] HUD 已刷新: " .. line)
   elseif msg == "status" then
     local okEx, ex = pcall(UnitExists, "target")
