@@ -2,7 +2,12 @@
 
 唯一目标 = 牧师 Gpt-Skydive 升到 60 级。
 验收 = `python tools\level_check.py` 输出 SCORE>=60（exit 0）。
-六桶备份 chain3 已收工（J:\AirBackup\b20261223 ALL_PASS，2026-12-26），旧备份值守指令全部作废。
+
+## 六桶备份事实（2026-12-26，防失实档案）
+- J:\AirBackup\b20261223 六桶 tar.gz + chunks/ 已在盘，但 VERIFY_REPORT.md **不存在**
+  → J: 正式验收从未跑成，goal_check_transfer.ps1 将永远 NOT-READY，不作门禁依据。
+- 放行依据 = 12-26 U盘全量 6/6 sha 全对（F:\buckets\manifest.sha256）；艾尔侧已据 owner 令清场。
+- 正式验收大概率无法补跑（艾尔已清）；如需补验只能以 U 盘/归档件为基线，走 RUNBOOK_verify.md。
 
 ## 分工铁律
 - S1 拥有游戏驾驶权（按键注入/发键/点鼠标/杀游戏进程全归 S1）。
