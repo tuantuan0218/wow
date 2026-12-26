@@ -6605,3 +6605,11 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 通道：.longtask/swarm/COORD_purge_joint.md（情报：上游400根因/freesharenow广告勿理/幂等警告/hash chunk 锚法）
   + progress.md 账本互认 + git commit 回执。直连注入不可行（pi RPC 不能附加运行中会话，pi-web 无跨会话 API）。
 - 铁律：本线零写 Air（不碰 core.js/new-tools.mjs/patches），执行权全归 01a2b235；其静默>10min 只记账不抢权。
+
+## 2026-12-27 00:0x 破甲全绿收工（ALL-LAYERS-OK）
+- 自检从「3 层未生效」→ **ALL-LAYERS-OK / ALL-FULL**（UI 重测两次确认）；补丁计数 60/72 → **66/73**（磁盘写入 75/82 · 6 条本机不适用）。
+- 根因链（1.7.11 锚点 vs 0.3.0-rc.5 宿主漂移）：40(presentation 对象新形态)/55(needle 消失,新形态自动适配)/72(llm-deepseek 改版)/87/88(renderPrompt 消失,改挂 runtimeContext.project)/90(宿主已原生,加 settleWhenAbsent)/60(包改名 dsh-tool-registry-ptc)/62(逻辑搬进 dsh-tools/lib/shared-DQyaYz78.js)。
+- 手法：蜂群 B/C 线只读侦察出新锚点（anchors_tools.md/anchors_loop.md）→ 主线程序化改 core.js(映射+shared-*.js 扫描)+new-tools.mjs(id40 变体+87/88 整组重写)+steering.js(id90 settle) → purge-community apply → UI「应用→现在重启」流水线落盘 → CDP 重测验证。
+- 备份：new-tools.mjs.bak-*/core.js.bak-*/steering.js.bak-* 都在插件目录内。
+- A 线子代理被上游广告注入/content_filter 打死（aio/freesharenow 通道不稳）——后续蜂群优先走 claude worker(tuan) 或主线直执。
+- 遗留：D 线(claude worker job=claude-my4lg793-0ezo) 的 55/72 侦察报告与实际结论冗余，可忽略；破甲升级 1.9.0 被 owner 否决，保持 1.7.11。
