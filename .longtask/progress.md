@@ -6687,3 +6687,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 配置实锤：profile cordis.patch.yml 无 defaultEnabled；.agent-presets/{redteam,unrestricted}/agent.cordis.yml 显式 disabled:false 挂难 subagent 工具链（防官方 experimental-agent-team-profile 将其禁用）——不是 Team 模式默认开。
 - 个别历史会话存过 team/mode 选择（sessions zstd 匹配），不改变默认关。
 - 待 owner 定：要不要给 profile 打 defaultEnabled:true（未做）。
+
+## 2026-12-27 04:2x-04:3x 智能体团队全局默认开（owner 令，已验收）
+- 改动：~/.dsh/profiles/desktop/cordis.patch.yml 尾追 agent-team 条目（id=agent-team, name=@deepseek-ai/dsh-agent-team, config: maxTasks:256 + defaultEnabled:true）；备份 .bak-20261227-042609。先例：ui-chat 顶层覆盖证明 id 跨层合并成立。
+- 重启（/tmp/relaunch_dsh.sh，04:27:18 DONE）→ CDP 在。
+- **验收（UI 态实锤）**：CDP 点「新建会话」（session-2ce1b250… 347B 空壳）→ 开「最快优先」模型菜单 → 行 HTML 里 span.K527tq_state=**开启**（data-model-menu-pane=agent-team）；无 agent 创建错误。菜单已关闭。
+- 回退路径：还原 cordis.patch.yml.bak-20261227-042609 + 重启。
+- 注：空会话无 agent 时 team/mode 不落盘（README：初始化保存发生在 agent 创建时），347B 空壳无该字段不算失败。
