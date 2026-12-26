@@ -6613,3 +6613,21 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 备份：new-tools.mjs.bak-*/core.js.bak-*/steering.js.bak-* 都在插件目录内。
 - A 线子代理被上游广告注入/content_filter 打死（aio/freesharenow 通道不稳）——后续蜂群优先走 claude worker(tuan) 或主线直执。
 - 遗留：D 线(claude worker job=claude-my4lg793-0ezo) 的 55/72 侦察报告与实际结论冗余，可忽略；破甲升级 1.9.0 被 owner 否决，保持 1.7.11。
+
+## 2026-12-27 02:2x CUA 全链路打通 + 弱集/kind 双崩修复收工
+- 弱集崩（Invalid value used in weak set）：agent-loop deriveMessages 产出 undefined → frozenMessages.add 崩。
+  修=deriveMessages().filter(m => m && typeof m === "object")（agent-loop:1103，备份 .bak-*）。
+- kind 崩（Cannot read properties of undefined (reading 'kind')）：根因=蜂群-E 定位——我 backport 的补丁 87 把
+  runtimeContext.project() 返回的 Message 对象 String() 拼接成裸串 user/message 落库（[object Object] 铁证），
+  下一步任意 preStep 钩子（dsh-tool-skill catalogHistory 等）读 event.data.source.kind 即炸。
+  修=patch91 HUNG_PROMPT_MESSAGE_SHAPE（E 方案，id 91 防与 steering.js 的 90 冲突；去 chainedAfter）：
+  createUserMessage 保形 + dshPurgeText 只取文本。已落宿主+持久化进 new-tools.mjs。
+- L885 加 message.source 守卫（症状层，保留）。
+- **G2 验收达成**：CDP 派 CUA 任务 → APP 内 agent 跑 113 事件 → turn/end=aborted(disposed) 非 error →
+  /private/tmp/app_cua_shot.png 1.44MB 真截图 → OCR 内容=实时屏幕（DSH 菜单栏/任务标题/侧栏）。
+- **G1 达成**：cua_matrix.sh 6 层探针 6/6 PASS（L1 显示/L2 TCC录制/L3 实拍/L4 TCC辅助/L5 CGEvent/L6 CUA能力就绪）。
+- 麦克风弹窗：DSH 三身份（app/helper/node）Microphone 授权行落库，弹窗源掐断。
+- 蜂群收成：G7 PASS（github.com/tuantuan0218/dsh-purge-rc5-backport + 艾尔 clone + KNOWLEDGE.md）/
+  G5 PASS（5 CLI 全合规最快优先，报告 a434b63）/ G4 PASS（~/.dsh/sop 三件套+dshh 复述验收，51165e3）/
+  G6 PASS（8 插件全健康+3 issue，042aea2）。
+- 版本勘误：dshh CLI=0.2.0-rc.2（headless 引擎），桌面版=0.3.0-rc.5，两者并存各司其职。
