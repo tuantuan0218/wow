@@ -6378,3 +6378,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - swift 工具预编译完成：ocrbin/ocrallbin（~/.bin/）——OCR 从每次 2-4s 编译税 → 单次 ~2.2s 总（含 ssh）。
 - S1 循环实录：单批 ~70s（异步派单），语义指令>坐标点击（队列延迟打歪坐标），出生点全友方 NPC，正移师打怪区。
 - 通道判决补充：S2 报告口径=证据只认 WIN 侧文本（audit_shots.md/level_state.md），艾尔截图为易失品。
+
+## 2026-12-26 08:2x U 盘全量备份收工（operator 换方案：Wi-Fi 废，USB 搬运）
+- U 盘 团团 格式化->BUCKETS 61.7GB ExFAT；拷 6 桶 40.4GB：b2/b3/b4 Mac 侧 cp+SHA-OK(34GB)
+- b0/b1/b5 源 tar.gz 拷贝中途从 Mac staging 被清(只剩.sha/.done)->wave2 cp rc=1；改从 J: 全套拷入 F:\buckets
+- 六桶 SHA256 与 Mac .sha 逐一比对全对: b0 fb54ab.. b1 413b5a.. b5 fd848b.. 本机直验; b2/b3/b4 本机 Get-FileHash 与 Mac 值一致(66MB/s 实测)
+- 凭据 F:\buckets\manifest.sha256 (ALL-DONE+FTINAL 6/6)；清理 hash_run.log；U 盘=完整备份可带走
+- Wi-Fi chain3 已停(复活过一次已杀)；J: 副本保留未动
