@@ -27,4 +27,8 @@
 ### 巡检#1 @08:12 ✅好转
 - df avail=6.8GB（5.8→6.1→6.8，连续回升）| mem free 27% | swap total 4096M used 2848M（**系统已回收 1 个 1GB swapfile，used 3973→2848M，swapfile 正在主动缩回**）| topRSS 均 <310MB 无 >500MB 进程 | shotcleaner PID 90878 活（16h38m）
 
+### 巡检#2 @08:22 ✅稳定 + 新发现：ZCode crashpad 崩溃循环
+- df avail=6.8GB 持平 | mem free 30% | swap used 3053M（正常波动）| 游戏 RSS 362MB 缓升正常 | shotcleaner 活（26h08m）
+- **发现：chrome_crashpad_handler 反复崩溃**（08:18×2、08:22 等，累计 74 份 .ips 共 1.1MB，ReportCrash 连轴转 3h）。经查 procPath=/Applications/ZCode.app/.../Electron Framework.../chrome_crashpad_handler，responsibleProc=ZCode，**ZCode 自带崩溃助手每次启动 ~0.3s 内死亡**。ZCode 是蜂群宿主不可动；crashpad 死不影响 ZCode 本体；74 份报告 ~700KB 磁盘可忽略，也是统一日志 tracev3 轮转噪音源。→ 只报告不处置，>2 天件后续巡检自动清。
+
 

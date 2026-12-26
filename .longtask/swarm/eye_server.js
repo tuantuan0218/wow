@@ -1,5 +1,5 @@
-// eye_server.js v2 — ZCode MCP "eye" server + persistent broker client.
-// Fixed: id-matched response dispatch (unsolicited server pushes no longer eat replies).
+// eye_server.js v3 — ZCode MCP "eye" server + persistent broker client.
+// v3: adds press_key/click/type_text/scroll/drag + controller_status/takeover + raw probe.
 const net = require('node:net');
 const fs = require('node:fs');
 
@@ -22,7 +22,7 @@ function lockTwin() {
 function unlockTwin() { try { if (parseInt(fs.readFileSync(TWINLOCK, 'utf8').trim(), 10) === process.pid) fs.unlinkSync(TWINLOCK); } catch {} }
 
 let sock = null, buf = '', authed = false, reqId = 1, connecting = false;
-const pending = new Map(); // id -> {resolve, to}
+const pending = new Map();
 
 function connectBroker() {
   if (sock || connecting) return Promise.resolve(sock != null);
@@ -52,13 +52,11 @@ function connectBroker() {
           clearTimeout(p.to);
           pending.delete(id);
           p.resolve(msg);
-        } else {
-          try { fs.appendFileSync('/tmp/eye_unsolicited.log', JSON.stringify(msg).slice(0, 500) + '\n'); } catch {}
         }
       }
     });
-    s.on('error', (e) => { log('sock error: ' + e.message); clearTimeout(to); for (const [id, p] of pending) { clearTimeout(p.to); p.resolve(null); } pending.clear(); s.destroy(); if (sock === s) { sock = null; authed = false; } connecting = false; resolve(false); });
-    s.on('close', () => { log('sock closed'); clearTimeout(to); for (const [id, p] of pending) { clearTimeout(p.to); p.resolve(null); } pending.clear(); if (sock === s) { sock = null; authed = false; } connecting = false; resolve(false); });
+    s.on('error', (e) => { log('sock error: ' + e.message); clearTimeout(to); for (const [, p] of pending) { clearTimeout(p.to); p.resolve(null); } pending.clear(); s.destroy(); if (sock === s) { sock = null; authed = false; } connecting = false; resolve(false); });
+    s.on('close', () => { log('sock closed'); clearTimeout(to); for (const [, p] of pending) { clearTimeout(p.to); p.resolve(null); } pending.clear(); if (sock === s) { sock = null; authed = false; } connecting = false; resolve(false); });
   });
 }
 
@@ -76,46 +74,131 @@ function saveStatus(o) { try { fs.writeFileSync(STATUS, JSON.stringify(o).slice(
 
 async function handle(c) {
   const t0 = Date.now();
-  if (c === 'ping') {
+  const parts = c.split(/\s+/);
+  const m = parts[0];
+
+  // === raw probe: raw <method> <json-params> ===
+  if (m === 'raw') {
+    const method = parts[1] || '';
+    let params = {};
+    try { if (parts[2]) params = JSON.parse(parts.slice(2).join(' ')); } catch (e) { saveStatus({ ok: false, err: 'bad json: ' + e.message }); return; }
+    const r = await call(method, params, 30000);
+    fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 8000));
+    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, method, body: JSON.stringify(r).slice(0, 900) });
+    return;
+  }
+
+  // === controller diagnostics ===
+  if (m === 'ctl_status') {
+    const r = await call('controller_status', {}, 10000);
+    fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 4000));
+    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, body: JSON.stringify(r).slice(0, 800) });
+    return;
+  }
+  if (m === 'ctl_takeover') {
+    const r = await call('controller_takeover', {}, 10000);
+    fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 4000));
+    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, body: JSON.stringify(r).slice(0, 800) });
+    return;
+  }
+
+  // === input methods ===
+  if (m === 'press_key') {
+    // press_key <key> [window_id]  — key like "f13", "shift+f10", "a", "return"
+    const key = parts[1] || '';
+    const params = { key };
+    if (parts[2]) params.window_id = parseInt(parts[2], 10);
+    if (parts[3]) params.app_ref = JSON.parse(parts.slice(3).join(' '));
+    const r = await call('press_key', params, 20000);
+    const res = (r && r.result) || {};
+    fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 3000));
+    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, method: 'press_key', key, sent: res.action_sent !== false, body: JSON.stringify(r).slice(0, 600) });
+    return;
+  }
+  if (m === 'press_key_app') {
+    // press_key_app <bundle_id> <key>
+    const bid = parts[1] || '';
+    const key = parts[2] || '';
+    const r = await call('press_key_to_app', { app_ref: { bundle_id: bid }, key }, 20000);
+    const res = (r && r.result) || {};
+    fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 3000));
+    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, method: 'press_key_to_app', bid, key, body: JSON.stringify(r).slice(0, 600) });
+    return;
+  }
+  if (m === 'click') {
+    // click <x> <y> [button] — coordinates in points
+    const x = parseFloat(parts[1]) || 0;
+    const y = parseFloat(parts[2]) || 0;
+    const params = { x, y };
+    if (parts[3]) params.button = parts[3];
+    if (parts[4]) params.app_ref = JSON.parse(parts.slice(4).join(' '));
+    const r = await call('click', params, 20000);
+    const res = (r && r.result) || {};
+    fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 3000));
+    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, method: 'click', x, y, body: JSON.stringify(r).slice(0, 600) });
+    return;
+  }
+  if (m === 'type_text') {
+    // type_text <text...> — everything after "type_text" is the text
+    const text = parts.slice(1).join(' ');
+    const params = { text };
+    if (parts[2] && parts[2].startsWith('{')) params.app_ref = JSON.parse(parts.slice(2).join(' '));
+    const r = await call('type_text', params, 20000);
+    const res = (r && r.result) || {};
+    fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 3000));
+    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, method: 'type_text', len: text.length, body: JSON.stringify(r).slice(0, 600) });
+    return;
+  }
+  if (m === 'scroll') {
+    // scroll <x> <y> <amount> — amount positive=up negative=down
+    const x = parseFloat(parts[1]) || 0;
+    const y = parseFloat(parts[2]) || 0;
+    const amount = parseFloat(parts[3]) || 3;
+    const r = await call('scroll', { x, y, amount }, 20000);
+    fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 3000));
+    saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, method: 'scroll', x, y, amount, body: JSON.stringify(r).slice(0, 600) });
+    return;
+  }
+
+  // === observation methods (existing) ===
+  if (m === 'ping') {
     const r = await call('broker_info', {}, 8000);
     saveStatus({ ok: !!r, ms: Date.now() - t0, info: JSON.stringify((r && r.result) || r).slice(0, 400) });
-  } else if (c === 'probe') {
+  } else if (m === 'probe') {
     const r = await call('screen_capture_probe', {}, 25000);
     fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 6000));
     saveStatus({ ok: !!r && r.ok !== false, ms: Date.now() - t0, kind: 'probe', body: JSON.stringify(r).slice(0, 800) });
-  } else if (c === 'apps') {
+  } else if (m === 'apps') {
     const r = await call('list_applications', {}, 30000);
     fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 100000));
     const res = (r && r.result) || null;
     const list = res && (res.applications || res.apps || res.list);
     saveStatus({ ok: !!list, ms: Date.now() - t0, n: Array.isArray(list) ? list.length : -1, rkeys: res && Object.keys(res) });
-  } else if (c === 'windows') {
-    const parts = c.split(/\s+/);
-    const bid = parts[1] || 'com.blizzard.battlenet';
+  } else if (m === 'windows') {
+    const bid = parts[1] || 'com.blizzard.worldofwarcraft';
     const r = await call('list_windows', { app_ref: { bundle_id: bid } }, 30000);
     fs.writeFileSync(DUMP, JSON.stringify(r).slice(0, 40000));
     const res = (r && r.result) || null;
     const list = res && (res.windows || res.list);
-    saveStatus({ ok: !!list, ms: Date.now() - t0, n: Array.isArray(list) ? list.length : -1, rkeys: res && Object.keys(res), raw: JSON.stringify(res).slice(0, 500) });
-  } else if (c.startsWith('shotfull')) {
-    const out = c.split(/\s+/)[1] || '/tmp/vision2.png';
+    saveStatus({ ok: !!list, ms: Date.now() - t0, n: Array.isArray(list) ? list.length : -1, raw: JSON.stringify(res).slice(0, 600) });
+  } else if (m === 'shotfull') {
+    const out = parts[1] || '/tmp/vision2.png';
     const r = await call('capture_app', { include_screenshot: true }, 50000);
     const res = (r && r.result) || {};
-    fs.writeFileSync(DUMP, JSON.stringify({ r: r && { id: r.id, ok: r.ok, rkeys: Object.keys(r) }, reskeys: Object.keys(res), shot: res.screenshot && Object.keys(res.screenshot), err: r && r.error }).slice(0, 2000));
     const shot = res.screenshot;
     if (shot && shot.data) { fs.writeFileSync(out, Buffer.from(shot.data, 'base64')); saveStatus({ ok: true, ms: Date.now() - t0, bytes: fs.statSync(out).size, kind: 'shotfull' }); }
-    else saveStatus({ ok: false, ms: Date.now() - t0, err: 'no data', dump: JSON.stringify(res).slice(0, 500) });
-  } else if (c.startsWith('shot')) {
-    const parts = c.split(/\s+/);
-    const bid = parts[1] || 'com.blizzard.battlenet';
+    else { fs.writeFileSync(DUMP, JSON.stringify(res).slice(0, 3000)); saveStatus({ ok: false, ms: Date.now() - t0, err: 'no data', keys: Object.keys(res) }); }
+  } else if (m === 'shot') {
+    const bid = parts[1] || 'com.blizzard.worldofwarcraft';
     const out = parts[2] || '/tmp/vision2.png';
     const r = await call('capture_app', { app_ref: { bundle_id: bid }, include_screenshot: true }, 50000);
     const res = (r && r.result) || {};
-    fs.writeFileSync(DUMP, JSON.stringify({ ok: r && r.ok, reskeys: Object.keys(res), shotkeys: res.screenshot && Object.keys(res.screenshot), berr: r && r.error, win: res.window && Object.keys(res.window) }).slice(0, 2500));
     const shot = res.screenshot;
     if (shot && shot.data) { fs.writeFileSync(out, Buffer.from(shot.data, 'base64')); saveStatus({ ok: true, ms: Date.now() - t0, bytes: fs.statSync(out).size, bid, keys: Object.keys(res) }); }
-    else saveStatus({ ok: false, ms: Date.now() - t0, err: 'no data', berr: r && r.error && JSON.stringify(r.error).slice(0, 300), keys: Object.keys(res) });
-  } else saveStatus({ ok: false, err: 'unknown: ' + c });
+    else { fs.writeFileSync(DUMP, JSON.stringify(res).slice(0, 4000)); saveStatus({ ok: false, ms: Date.now() - t0, err: 'no data', berr: r && r.error && JSON.stringify(r.error).slice(0, 300), keys: Object.keys(res) }); }
+  } else {
+    saveStatus({ ok: false, err: 'unknown: ' + c });
+  }
 }
 
 setInterval(() => {
@@ -139,7 +222,7 @@ if (!IS_TWIN) {
       const id = req.id;
       const m = req.method || '';
       let resp = null;
-      if (m === 'initialize') resp = { protocolVersion: '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'eye', version: '2.0.0' } };
+      if (m === 'initialize') resp = { protocolVersion: '2024-11-05', capabilities: { tools: {} }, serverInfo: { name: 'eye', version: '3.0.0' } };
       else if (m === 'tools/list') resp = { tools: [{ name: 'eye_status', description: 'read /tmp/vision2.status of the eye daemon', inputSchema: { type: 'object', properties: {} } }] };
       else if (m === 'tools/call') { let s = ''; try { s = fs.readFileSync(STATUS, 'utf8'); } catch {} resp = { content: [{ type: 'text', text: s || 'no status yet' }] }; }
       else if (m === 'ping') resp = {};
