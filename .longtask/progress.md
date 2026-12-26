@@ -6704,3 +6704,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   · team/mode 初始化事件 seq 3 已落；turn 3 → turn/end seq 84 reason.kind=**completed**。
 - ⚠ 期间踩坑：CDP 页被并行线（TCC/purge helper 修复长会话 63 步）切走——UI 读数勿轻信，盘上证据为准；已冻结 UI 交互不再点。
 - 前置单轮烟测（TEAM-OK 回复 04:31）只算 agent 创建验证，不算团队验收。
+
+## 2026-12-27 04:4x task-2 完成态深查（消疑，两处勘误）
+- **勘误1**：task-2 实际产出不是"读到内容"——~/.dsh/version 在艾尔**不存在**（ls: No such file or directory），
+  子智能体 file-worker 如实回报「文件不存在」。这反而是链路无粉饰的正面证据。
+- **勘误2**：完成态不再引用 lead 总结句。node 直读会话事件 JSON（/tmp/t2stat.cjs）：
+  task-1 rev1 pending→rev2 in_progress→rev3 **completed**；task-2 同（rev3 completed，subj=读取 ~/.dsh/version 文件内容）。
+- 方法留档：/tmp/dezstd.cjs（zlib 多帧切帧解码 session.v4.jsonl.zstd，39 帧=150KB）+ /tmp/t2stat.cjs（按 JSON 结构取 task 状态，绕 BSD grep 重复上限）。
