@@ -6478,3 +6478,12 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 交接状态修正：「38506 在世界中」是 12:40 前旧快照，当前一切状态不可核实。
 - 回归剧本已成文 .longtask/swarm/AIR_RECOVERY_PLAYBOOK.md（8 步弹射序列+教训登记）。
 - S6b 5min/轮 ping 守候中，回归即报。
+
+## 2026-12-26 18:4x U 盘弹出收工 + 艾尔回归实锤
+- U 盘（Kingston 57.6G, F: BUCKETS）备份 6/6 sha 全对后弹出：Shell InvokeVerb('Eject') zh-CN 下静默失败
+  （动词实名「弹出(&J)」，DoIt 后 F: 仍在）→ mountvol F: /P 兜底成功脱机=可安全拔；
+  重插复位预案：Set-Disk -IsOffline $false。J: 副本未动。
+- 艾尔身份三锤：fresh ping 0% loss(52ms) + SSH banner OpenSSH_10.0 + **air_ssh.py 'uptime' 认钥匙走通**
+  （18:42 up 27 mins → ~18:15 owner 物理处置重启回归；14:5x 整机离线 2h+ 事故自然解除）。
+  ARP MAC 7a-58-e0=随机化（私有 Wi-Fi 地址），OUI 不可作身份判据。
+- 经验：zh-CN Shell 动词要按实名匹配（'弹出(&J)'），InvokeVerb('Eject') 本地化失效。

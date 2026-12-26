@@ -236,6 +236,15 @@ if (!IS_TWIN) {
 }
 
 setTimeout(async () => {
-  const ok = await connectBroker();
-  if (!ok && IS_TWIN) { log('twin initial connect failed -> retry once in 3s'); await new Promise((r) => setTimeout(r, 3000)); const ok2 = await connectBroker(); if (!ok2) { log('twin giving up, unlock+exit'); unlockTwin(); process.exit(1); } }
+  let ok = await connectBroker();
+  if (!ok && IS_TWIN) {
+    let tries = 0;
+    while (!ok) {
+      tries++;
+      log('twin connect failed, retry #' + tries + ' in 5s');
+      await new Promise((r) => setTimeout(r, 5000));
+      ok = await connectBroker();
+    }
+    log('twin connected after ' + tries + ' retries');
+  }
 }, IS_TWIN ? 800 : 300);

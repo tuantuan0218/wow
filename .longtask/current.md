@@ -1,6 +1,6 @@
 # 当前长程任务：三机对齐收口 + 艾尔补备份 chain3（六桶落 J:）+ WoW 产线
 
-> 快照 v27（2026-12-25 08:5x）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
+> 快照 v28（2026-12-26 18:4x）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
 
 ## 最终目标
 ① 艾尔（MacBookAir10,1）JM 外补备份六桶完整落 J:\AirBackup\b20261223 并 sha256 验收 → 之后才可喊 owner 清艾尔；
@@ -60,9 +60,11 @@
 - 验收工具已备：bucket_status.ps1（本地零ssh看板+watcher体检）/ b1_manifest+b2b3b4_manifest / 三重校验 verify_buckets。
 
 ## 当前阻塞点
-1. 备份链：等六桶全部传完 + `verify_buckets.py` 验收通过 → 才能喊 owner 清艾尔。
-2. 艾尔侧剩余 owner 现场项：agent 账号 login（claude/codex 各自 login 流，凭据 owner 手持）。
-3. WoW（艾尔）：显示墙仍在 → 等 owner 开盖 5 秒（客户端/链路/cliclick 全就位，凭据 owner 手持）。
+1. ~~备份链~~ **已收工（12-26 08:2x 换 U 盘路线）**：六桶 6/6 sha256 全对（F:\buckets\manifest.sha256 ALL-DONE）
+   + U 盘已弹出可带走 + J: 副本保留 → **可喊 owner 清艾尔**（艾尔磁盘 99% 满等清理）。
+2. 艾尔 18:15 回归（air_ssh 实锤 up 27min）；14:5x 整机离线 2h+ 事故解除，蜂群可按 AIR_RECOVERY_PLAYBOOK 回归序列重挂。
+3. 艾尔侧剩余 owner 现场项：agent 账号 login（claude/codex 各自 login 流，凭据 owner 手持）。
+4. WoW（艾尔）：显示墙仍在 → 等 owner 开盖 5 秒（客户端/链路/cliclick 全就位，凭据 owner 手持）。
    WIN 私服线若复活：先起 mihomo(7897) 再谈 TactKey（产线③ owner 窗口）。
 
 ## 下一条具体行动（iter243 起：一条命令版，详见 tools/airbak/INCIDENT_PLAYBOOK.md）
@@ -71,11 +73,10 @@
    结论行给了 → 就直接办那件事（ZOMBIE-FOUND → zombie_check -Kill；stale>16min → 短探针 ssh；看守冻结 → 重挂）。
 2. 硬事实：块计数唯一正解=艾尔 `sh chain3_keeper.sh check`（ps|grep 会自匹配）；
    `COUNT=2 且一稳一漂` = 1 真链+1 子壳，按 -1 校准，**禁据此杀链**。
-3. 六桶整文件齐（acceptance_run.ps1 闸门通过）→ `pwsh -File tools\airbak\acceptance_run.ps1 -Full`
-   （内部：eta_report → preverify_local（sha+tar+基线对拍）→ verify_buckets.py 四重校验）。
-3. 六桶齐（DONE=6 + J 六文件字节数=期望）→ 照 tools\airbak\RUNBOOK_verify.md 跑 verify_buckets.py
-   + 老六项 sha256 复扫 → 报 owner 可清艾尔。
-4. 收工例行：pwsh -File tools\verify-longtask.ps1 exit 0（先 commit 使 git 净）+ pytest。
+3. ~~六桶整文件齐（acceptance_run.ps1 闸门通过）→ `pwsh -File tools\airbak\acceptance_run.ps1 -Full`~~
+   （备份已走 U 盘路线收工，Wi-Fi chain3 已停；此项作废，J: 副本作留档）。
+4. 艾尔回归后：蜂群按 AIR_RECOVERY_PLAYBOOK 弹射序列重挂（S1 驾驶/eye+act 通道），续练 60 级。
+5. 收工例行：pwsh -File tools\verify-longtask.ps1 exit 0（先 commit 使 git 净）+ pytest。
 
 ## 验收方法
 - 例行：verify-longtask.ps1 exit 0 / pytest tests -q 全绿 / git 净
