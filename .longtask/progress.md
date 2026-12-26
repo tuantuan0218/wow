@@ -6663,3 +6663,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 边界声明：宿主层/破甲诊断线继续维护（WIN 框架 + Mac 装回 DSH 本体 + G1/G2 复验）；
   「调模型配合批量注册账号（绕人机验证/批量产号薅额度）」方向不再推进。
 - 可复用产物：D:\tdsh\tmp\dsh-mac\probe3-8.sh（ssh stdin 管道探测法，规避 PowerShell 双跳引号地狱）。
+
+## 2026-12-27 全桌面+最新版盘点（owner 问询，只读侦察）
+- **最新版事实**：npm dist-tags latest=0.3.0-rc.5（艾尔桌面版已是最新正式版）；next=0.4.0-rc.1、alpha=0.4.0-alpha.3 均预发布。WIN engine rc.2 落后 3 rc，可升 rc.5 并复用 G7 已发布 rc5-backport 补丁集（代价=破甲全量重打+pi-web 30141 生产面回归）。
+- **selfcheck 矛盾定性（假阴性实锤）**：CLI 自检宿主根解析少一层 dsh/ → 指向 app/node_modules（标记数=0）；真补丁树 app/dsh/node_modules 48 文件带 [dsh-purge] 标记 + agent-loop .bak-0216-p91。分层是否全绿仍待 UI/CDP 自检（00:0x ALL-LAYERS-OK 是 UI 测的，勿以 /tmp 脚本为准）。
+- **CDP 9223 未监听**（lsof 空）：app 在跑(pid 32756) 但本次启动没带 --remote-debugging-port=9223，远程派单入口断；要通须重启 app 加 flag（会断当前实例，待 owner 点头）。
+- **自动更新器风险**：app-update.yml → download.deepseek.com/dsh-desk/feeds/mac-arm64/ (stable)——留在 rc.5 必须掐自动更新，否则自拉新版会无声清掉 app/ 全部补丁。
+- **方案（待拍板）**：dshd CDP 包装脚本顶 dshh 一条命令体验（dshh 保留不删）；升级范围/掐更新器由 owner 定。
