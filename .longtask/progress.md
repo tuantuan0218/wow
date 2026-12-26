@@ -6711,3 +6711,16 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - **勘误2**：完成态不再引用 lead 总结句。node 直读会话事件 JSON（/tmp/t2stat.cjs）：
   task-1 rev1 pending→rev2 in_progress→rev3 **completed**；task-2 同（rev3 completed，subj=读取 ~/.dsh/version 文件内容）。
 - 方法留档：/tmp/dezstd.cjs（zlib 多帧切帧解码 session.v4.jsonl.zstd，39 帧=150KB）+ /tmp/t2stat.cjs（按 JSON 结构取 task 状态，绕 BSD grep 重复上限）。
+
+## 2026-12-27 06:0x 装载层复扫（恢复 403 挂死会话断点，全绿收口）
+- 背景：旧会话 01a2b3ec 尾部连续 `bq: Authorization failed (HTTP 403)` 挂死，断点=node 调 analyzeProfile 失败（根因：.cjs 里用顶层 await，仅 ESM 合法）。
+- 前提实证：dshmarket@1.89.0 package.json `"type":"module"`；`lib/check.js:1256 export function analyzeProfile(profileDirectory, options={})`；艾尔 node v22.23.2。
+- 修复：改写 /tmp/aprof{,2,3}.mjs（动态 import + await），经 tools/air_ssh.py 重跑，全过。
+- **结果（04:27 重启 + agent-team 补丁后最新窗口）**：`summary.ok=true, errors=[]`（0 真实错误）；bundles=16 / rows=13 / duplicates=0 / multiVersion=0 / orderConflicts=0 / residuals=0。
+- warnings 22 条全为 `patch target not found`：6 purge-redteam（G6 已定性）+ 16 user-patch；其中 3 条新（agent-team/ui-cua/cua-macos）= 04:27 补丁，cordis.patch.yml L206/211/215 实证在位（指向 @deepseek-ai/dsh-agent-team、dsh-cua、dsh-cua-macos 宿主层包），运行时 team E2E 已过 → 纯文件系统扫描器看不到 app bundle 目标，属 G6 issue #4 已知局限。19→22 差值算术自洽。
+- peerMismatches 91 条：satisfied(optional)=12，**unsatisfied 79 条全部 resolved:null（0 条真版本冲突）**，即宿主内置 peer 在 profile 层解析不到的结构性现象；G6 口径 errors=0 维持。
+- operations.jsonl 现 10 条（G6 时 8）：新增仅 terminal-bundle 20:12:22 started→applied 对；**04:27 重启至今无新 failed**。
+- G6 3 issue 现状：#1 notify-me 兜底（待 target，未变）；#2 bsk --help 联网（未变）；#3 session-titles enable 失败（14:42:35 旧条目，无新失败）。
+- 清理：艾尔 /tmp 已清 8 件临时产物：aprof.cjs/aprof.mjs/aprof2.mjs/aprof3.mjs/t2stat.cjs/sess2.jsonl/selfcheck.json + 旧会话遗留 dezstd.cjs（复 ls 确认 0 残留）。
+  ⚠ 前条「方法留档 /tmp/dezstd.cjs + /tmp/t2stat.cjs」两脚本已于本日 05:5x 用毕清理，方法已内联记录在上一节正文（zstd 多帧切帧 + JSON 结构直读），日志勿再引用 /tmp 路径。
+- 报告：.longtask/swarm/plugin_health_rescan_20261227.md（已落盘）
