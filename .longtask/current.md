@@ -16,8 +16,9 @@
   **headless 通道真跑通实锤**（输出 DSH-AIR-OK-1226 RC=0）。
   **CUA 试射=TCC 拦**：Screen Recording 未授权+embedded 无法弹窗；screencapture 也 no image（合盖显示墙仍在）
   → 手+眼要 owner 现场授权一次（手册 C 线 air_cua_auth_playbook.md）。
-- **蜂群三线并行（20:1x 起）**：A=DSH加固+三连烟测(subagent) / B=WIN 私服线侦察(claude job claude-my4dwjug-gxml) /
-  C=CUA 授权手册+磁盘体检(subagent)。工人内核事故：dsh 内核本地 dsh.cmd 指向旧路径(127)、codex 缺 YQYQ_API_KEY。
+- **蜂群三线并行（20:1x 起）— 已全部收工 PASS**：A=DSH加固+三连烟测(7b7d34e) / B=WIN 私服线侦察(89a5008,
+  **mihomo 7897 现役存活**勘误,pytest 243 passed) / C=CUA 授权手册+磁盘体检(a545e12, 授权对象=~/.local/bin/node,
+  36.7G 可回收候选)。工人内核事故：dsh 内核本地 dsh.cmd 路径旧(127)、codex 缺 YQYQ_API_KEY。
 - **旧线存档**（以下为 12-25~26 早历史）：
 - **根因告破（00:0x）**：17:47 起“错哈希”不是数据损坏——夜间 Wi-Fi 劣化（4%丢包/948ms）→ 传输 ~20MB 后
   30s 级断流 → ssh 客户端判死 → **Windows bsdtar 按 tar 头预分配全尺寸零壳**伪装完整文件 → certutil 哈希错。
@@ -77,7 +78,7 @@
 4. WoW（艾尔）：显示墙仍在 → 等 owner 开盖 5 秒。
 
 ## 下一条具体行动（iter243 起：一条命令版，详见 tools/airbak/INCIDENT_PLAYBOOK.md）
-1. 收取三线产物（A/B/C 报告入 .longtask/swarm/），回写 progress.md 并 commit。
+1. ~~收取三线产物~~ 已收工（A/B/C 报告入 .longtask/swarm/，账本 20:3x 条，已 commit）。
 2. 艾尔 CUA 授权联调：owner 按 air_cua_auth_playbook.md 授权+开盖后 → dshh CUA 截图任务实锤。
 3. 艾尔 DSH 用途接线：headless 可用 `dshh "任务"` 承载蜂群远程派单。
 
