@@ -6569,3 +6569,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   TCC.db 两表均无 node 记录=缺口）；owner 操作=系统设置→屏幕录制+辅助功能→+→Cmd+Shift+G→输该路径→开开关；
   dsh 每次任务起新 node 进程无需重启。磁盘：~/.air_backup_staging 32G + ~/.zcode 4.7G ≈ 36.7G 可回收候选（未删）。
 - 验收：verify-longtask PASS 9/9（前次）；本账后重跑再 commit。
+
+## 2026-12-26 20:5x 工人内核修复：D:\tdsh\bin\dsh.cmd 旧 shim 修好
+- 故障（蜂群开工时实锤）：dispatch_worker dsh 内核报 127——shim 指向已清掉的 web profile 路径。
+- 修复：备份 .longtask\backups\dsh.cmd.bak-* 后重写，镜像 D:\nodejs\dsh.cmd 配方
+  （引擎=D:\tdsh\dsh-tui-home\engine\...\bin.js，node=I:\runtime\dsh-node24 避 minifilter 监狱，key 走 HKCU 注入）。
+  实测 `D:\tdsh\bin\dsh.cmd --version` = 0.3.0-rc.2 RC=0。
+- codex 内核缺 YQYQ_API_KEY 未动（属 codex home 配置，留给 owner/下次）；蜂群默认可用内核=claude+subagent+dsh(已修)。
