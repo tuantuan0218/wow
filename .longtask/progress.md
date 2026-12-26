@@ -6487,3 +6487,4 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   （18:42 up 27 mins → ~18:15 owner 物理处置重启回归；14:5x 整机离线 2h+ 事故自然解除）。
   ARP MAC 7a-58-e0=随机化（私有 Wi-Fi 地址），OUI 不可作身份判据。
 - 经验：zh-CN Shell 动词要按实名匹配（'弹出(&J)'），InvokeVerb('Eject') 本地化失效。
+- 账目勘误：.longtask/swarm/eye_server.js 系 git add -A 随 ac0383a 顺带入库（当时改动归属 B 线 eye 通道部署），特此补记，commit message 未单列属疏漏。
