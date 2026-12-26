@@ -1,4 +1,4 @@
--- AutoGrind60 v0.1 — 战斗自动驾驶（零注入挂机，2026-12-26 S7 插件工程师）
+-- AutoGrind60 v0.9 — 战斗自动驾驶（零注入挂机，2026-12-26 S7 插件工程师）
 --
 -- 目标：无按键注入下自动索敌 + 惩击 + 自动拾取；左上角大字号 HUD 一行
 --   （LV/XP%/HP%/MP%/坐标/targetHP）供外部 OCR 读数验收。
@@ -14,7 +14,7 @@
 --   STOP/FAILED/INTERRUPTED/SUCCEEDED/CHANNEL_START/CHANNEL_STOP、UI_ERROR_MESSAGE
 -- 参数位实证：SENT=(unit,名,castGUID)；START/STOP=(unit,castGUID)；
 --   SUCCEEDED=(unit,castGUID,spellID)；FAILED=(unit,castGUID,spellID,type)
-_G.AGRVER = "AutoGrind60-v0.1"
+_G.AGRVER = "AutoGrind60-v0.9"
 
 local TICK = 0.3
 local SPELL = "惩击"          -- Smite；1 级牧师唯一攻击技能
@@ -25,6 +25,10 @@ local ERR_COOL_S = 1.5        -- UI_ERROR 后的静默窗（防「还没准备�
 local enabled = true
 local acc = 0
 local castTry, castSent, castFail = 0, 0, 0
+local tgtTry, tgtErr = 0, 0          -- v0.2 索敌诊断：尝试/pcall失败次数
+local hudErr = 0                     -- v0.2 HUD 刷新失败次数
+local hudBeat = 0                    -- v0.5 顶部交叉验证节拍
+local smErrN = 0                     -- v0.6 SMF AddMessage 失败计数
 local busyFrom, busyUntil = 0, 0
 local lastSelfCastT = 0
 local errCool = 0
@@ -71,16 +75,47 @@ local hudBG = hud:CreateTexture(nil, "BACKGROUND")
 hudBG:SetAllPoints(hud)
 hudBG:SetColorTexture(0, 0, 0, 0.55)
 
-local hudMain = hud:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+local hudMain = hud:CreateFontString(nil, "OVERLAY")
 hudMain:SetPoint("TOPLEFT", hud, "TOPLEFT", 6, -6)
-hudMain:SetTextColor(1, 0.9, 0.1, 1)
-pcall(function() hudMain:SetFontSize(20) end)   -- 1.12 若无 SetFontSize 则用字体对象
+-- v0.4：本客户端无任何 .ttf（Fonts/ 只有 .slug 加密资产）→ 自定义字体路径必然静默失败。
+-- 改用引擎字体对象链（聊天字体实证可渲染），再 GetFont 回读后重设字号。
+local function setBigFont(fs, size)
+  local objs = { "GameFontNormalLarge", "NumberFontNormalLarge", "NumberFontNormal", "GameFontNormal" }
+  local used = "none"
+  for _, o in ipairs(objs) do
+    if pcall(fs.SetFontObject, fs, o) then used = o break end
+  end
+  local okF, fpath = pcall(fs.GetFont, fs)
+  if okF and type(fpath) == "string" and fpath ~= "" then
+    pcall(fs.SetFont, fs, fpath, size, "OUTLINE")
+  end
+  pcall(fs.SetTextColor, fs, 1, 0.9, 0.1, 1)
+  _G.AGRFontDbg = used .. "|" .. tostring(okF and fpath or "nil")
+  return used
+end
+setBigFont(hudMain, 20)
 
-local hudSub = hud:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+local hudSub = hud:CreateFontString(nil, "OVERLAY")
 hudSub:SetPoint("TOPLEFT", hud, "TOPLEFT", 6, -30)
-hudSub:SetTextColor(0.6, 1, 0.6, 1)
+setBigFont(hudSub, 14)
+pcall(hudSub.SetTextColor, hudSub, 0.6, 1, 0.6, 1)
+
+-- v0.6：聊天同款 AddMessage 通道（ScrollingMessageFrame，置顶左角，不淡出）
+local smf = CreateFrame("ScrollingMessageFrame", "AutoGrind60SMF", hud)
+smf:SetPoint("TOPLEFT", hud, "TOPLEFT", 0, 0)
+smf:SetWidth(640)
+smf:SetHeight(60)
+pcall(smf.SetInsertMode, smf, "TOP")
+pcall(smf.SetJustifyH, smf, "LEFT")
+pcall(smf.SetMaxLines, smf, 3)
+pcall(smf.SetFading, smf, false)
+pcall(smf.SetFontObject, smf, "GameFontNormalLarge")
+pcall(smf.SetTextColor, smf, 1, 0.9, 0.1)
+smf:Show()
+pcall(smf.AddMessage, smf, "HUDTEST123", 1, 0.2, 0.2)   -- v0.7 一次性红色测试行
 
 local function refreshHUD()
+  hudBeat = hudBeat + 1
   local okL, lv = pcall(UnitLevel, "player")
   if not okL then lv = nil end
   local xpOK, xp, xpMax = pcall(UnitXP, "player")
@@ -104,12 +139,37 @@ local function refreshHUD()
   if not mpMaxOK then mpMaxOK, mpMax = pcall(UnitManaMax, "player") end
   local mpTxt = mpOK and mpMaxOK and pct(mp, mpMax) or "?"
 
-  hudMain:SetText(string.format("AG%s lv%s xp%s hp%s mp%s %s %s",
-    enabled and "ON" or "OFF", tostring(lv or "?"), xpTxt, hpTxt, mpTxt,
-    coordText(), targetHPText()))
-  hudSub:SetText(string.format("casts %d/%d fail%d | %s | loot%s | tgtDead=%s",
-    castSent, castTry, castFail, AGRVER, autoLootState,
-    tostring(tgtDeadSeen)))
+  -- v0.2：坐标/目标血量单独 pcall——任何一项抛错只降级该项，绝不拖垮整个 SetText
+  local okC, ct = pcall(coordText)
+  if not okC or type(ct) ~= "string" then ct = "??"; mapSetOK = false end
+  local okT, th = pcall(targetHPText)
+  if not okT or type(th) ~= "string" then th = "T?" end
+
+  local okF, txt = pcall(string.format, "AG%s lv%s xp%s hp%s mp%s %s %s",
+    enabled and "ON" or "OFF", okL and tostring(lv) or "?", xpTxt, hpTxt, mpTxt,
+    ct, th)
+  if not (okF and type(txt) == "string") then
+    hudErr = hudErr + 1
+    txt = "AG" .. (enabled and "ON" or "OFF") .. " fmtErr" .. hudErr
+  end
+  -- v0.6：本服沙箱把自定义 FontString 的 SetText 列为 forbidden（SetText 抛错被吞、
+  -- GetText 恒 nil、w=0）。改双通道：①UIErrorsFrame（暴雪帧，AddMessage）每 3 拍刷；
+  -- ②自建 ScrollingMessageFrame（聊天同款 AddMessage 路径）置顶左角。
+  if enabled and hudBeat % 3 == 0 then
+    pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, txt, 0.2, 1, 0.4, 1.2)
+  end
+  local okSM, smErr = pcall(smf.AddMessage, smf, txt, 1, 0.9, 0.1)
+  if not okSM then smErrN = smErrN + 1 end
+  local okS, stxt = pcall(string.format,
+    "casts %d/%d fail%d tgt%d/e%d | %s | loot%s",
+    castSent, castTry, castFail, tgtTry, tgtErr, AGRVER, autoLootState)
+  if okS and type(stxt) == "string" then
+    pcall(smf.AddMessage, smf, stxt, 0.6, 1, 0.6)
+  end
+  -- 旧 FontString 通道保留探针（测沙箱是否真禁）
+  local okSet = pcall(hudMain.SetText, hudMain, txt)
+  if not okSet then hudErr = hudErr + 1 end
+  pcall(hudSub.SetText, hudSub, tostring(okSM) .. "/" .. smErrN .. " hErr" .. hudErr)
 end
 
 -- ═ 战斗逻辑 ═════════════════════════════════════════════════════════════
@@ -135,7 +195,9 @@ local function combatTick()
 
   if not (okE and ex) or not tgtAlive then
     -- 无目标 / 目标已死 → 自动索敌（下一只怪）
-    pcall(TargetNearestEnemy)
+    tgtTry = tgtTry + 1
+    local okTg = pcall(TargetNearestEnemy)
+    if not okTg then tgtErr = tgtErr + 1 end
     return
   end
 
@@ -195,28 +257,59 @@ evF:SetScript("OnEvent", function(_, event, unit, a, b)
   elseif event == "UI_ERROR_MESSAGE" then
     errCool = GetTime() + ERR_COOL_S   -- 参数位本服未验，只取时间戳防刷屏
   end
+  -- v0.9：事件上下文显示探针——若沙箱允许事件上下文渲染，这几条会让 SMF 亮起来
+  if event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_SPELLCAST_FAILED"
+      or event == "PLAYER_TARGET_CHANGED" or event == "UNIT_SPELLCAST_START" then
+    local okTH2, th2 = pcall(targetHPText)
+    pcall(smf.AddMessage, smf, string.format("EV %s %s", event:sub(15), tostring(okTH2 and th2 or "T?")), 0.2, 1, 0.4)
+    pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, "AG " .. tostring(okTH2 and th2 or ""), 0.2, 1, 0.4, 0.8)
+  end
 end)
 
--- ═ 主循环 ═══════════════════════════════════════════════════════════════
+-- ═ 主循环(v0.8 切 C_Timer.NewTicker；OnUpdate 上下文被沙箱阉割) ═══════════════════════════════════════════════════════════════
+local function tickWrapped()
+  local ok, err = pcall(combatTick)
+  if not ok then lastErr = "tick:" .. tostring(err):sub(0, 40) end
+  pcall(refreshHUD)
+  -- v0.9：ticker 上下文的 SMF/UIErrors 显示被沙箱静默无效（smErr=0 但不渲染，
+  -- 实证 09:49）；print 聊天行是唯一实证可渲染的定时通道 → 每5拍(1.5s)一行
+  hudBeat = hudBeat + 1
+  if hudBeat % 5 == 0 and enabled then
+    local okP, pl = pcall(UnitLevel, "player")
+    local okH, hp = pcall(UnitHealth, "player")
+    local okHM, hm = pcall(UnitHealthMax, "player")
+    local okM, mp = pcall(UnitMana, "player")
+    local okMM, mm = pcall(UnitManaMax, "player")
+    local okTH, th = pcall(targetHPText)
+    local hpS = (okH and okHM) and pct(hp, hm) or "?"
+    local mpS = (okM and okMM) and pct(mp, mm) or "?"
+    pcall(print, string.format("|cffffcc00[AG]|r lv%s hp%s%% mp%s%% %s %s casts%d tgt%d/e%d",
+      tostring(okP and pl or "?"), hpS, mpS,
+      tostring(okTH and th or "T?"), tostring(lastErr == "-" and "" or ("err:" .. lastErr)),
+      castSent, tgtTry, tgtErr))
+  end
+end
+
 local f = CreateFrame("Frame")
-f:SetScript("OnUpdate", function(_, dt)
-  -- 补挂战斗中漏注册的事件（PixelBridge 同款）
-  if #pendEv > 0 then
-    for i = #pendEv, 1, -1 do
-      if pcall(evF.RegisterEvent, evF, pendEv[i]) then
-        table.remove(pendEv, i)
+if C_Timer and C_Timer.NewTicker then
+  _G.AGRLoop = "ticker"
+  C_Timer.NewTicker(TICK, tickWrapped)     -- v0.8：PBRotate 实证 ticker 上下文可用
+else
+  _G.AGRLoop = "onupdate"
+  f:SetScript("OnUpdate", function(_, dt)
+    if #pendEv > 0 then
+      for i = #pendEv, 1, -1 do
+        if pcall(evF.RegisterEvent, evF, pendEv[i]) then
+          table.remove(pendEv, i)
+        end
       end
     end
-  end
-  acc = acc + (dt or TICK)
-  if acc < TICK then return end
-  acc = 0
-  if enabled then
-    local ok, err = pcall(combatTick)
-    if not ok then lastErr = "tick:" .. tostring(err):sub(0, 40) end
-  end
-  pcall(refreshHUD)
-end)
+    acc = acc + (dt or TICK)
+    if acc < TICK then return end
+    acc = 0
+    tickWrapped()
+  end)
+end
 
 -- ═ 自动拾取 ═════════════════════════════════════════════════════════════
 local ok1 = pcall(SetCVar, "autoLootDefault", 1)
@@ -238,18 +331,52 @@ SlashCmdList["AGRIND60"] = function(msg)
   elseif msg == "off" then
     enabled = false
     print("|cffff8000[AutoGrind60]|r 已关闭（HUD 仍刷新）")
+  elseif msg == "hud" then
+    -- v0.9：slash 上下文（用户发起）实证可渲染 → 手动刷 SMF 一行
+    local okF3, f3 = pcall(string.format, "AG%s lv%s hp%s mp%s %s %s casts%d tgt%d/e%d",
+      enabled and "ON" or "OFF", tostring(select(2, pcall(UnitLevel, "player")) or "?"),
+      tostring(select(2, pcall(function() return pct(UnitHealth("player"), UnitHealthMax("player")) end)) or "?"),
+      tostring(select(2, pcall(function() return pct(UnitMana("player"), UnitManaMax("player")) end)) or "?"),
+      tostring(select(2, pcall(coordText)) or "??"),
+      tostring(select(2, pcall(targetHPText)) or "T?"), castSent, tgtTry, tgtErr)
+    local line = okF3 and f3 or "AG hudErr"
+    pcall(smf.AddMessage, smf, line, 1, 0.9, 0.1)
+    pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, line, 1, 0.9, 0.1, 2)
+    print("[AG] HUD 已刷新: " .. line)
   elseif msg == "status" then
-    print(string.format("|cffffff00[AutoGrind60]|r %s | %s | on=%s",
+    local okEx, ex = pcall(UnitExists, "target")
+    local okDd, dd = pcall(UnitIsDead, "target")
+    print(string.format("|cffffff00[AutoGrind60]|r %s | loot=%s | on=%s",
       AGRVER, autoLootState, tostring(enabled)))
-    print(string.format("  cast 成功=%d 尝试=%d 失败=%d | 忙窗=%.1fs 错误窗=%.1fs | lastErr=%s",
-      castSent, castTry, castFail, math.max(0, busyUntil - GetTime()),
-      math.max(0, errCool - GetTime()), lastErr))
-    print(string.format("  目标: exists=%s 死=%s HP=%s | 坐标=%s | loot=%s | pendEv=%d",
-      tostring(pcall(UnitExists, "target")), tostring(pcall(UnitIsDead, "target")),
-      targetHPText(), coordText(), autoLootState, #pendEv))
+    print(string.format("  cast 成功=%d 尝试=%d 失败=%d | 索敌 %d 次/错 %d | hudErr=%d | lastErr=%s",
+      castSent, castTry, castFail, tgtTry, tgtErr, hudErr, lastErr))
+    print(string.format("  目标: 有=%s 死=%s HP=%s | 坐标=%s | pendEv=%d",
+      tostring(okEx and ex or false), tostring(okDd and dd or false),
+      targetHPText(), coordText(), #pendEv))
+    -- v0.5 HUD 深度诊断
+    local okV, vis = pcall(hudMain.IsVisible, hudMain)
+    local okSh, shw = pcall(hudMain.IsShown, hudMain)
+    local okTx, txt = pcall(hudMain.GetText, hudMain)
+    local okW, w = pcall(hudMain.GetStringWidth, hudMain)
+    local okL, lx = pcall(hud.GetLeft, hud)
+    local okT2, ty = pcall(hud.GetTop, hud)
+    local okSc, sc = pcall(hud.GetEffectiveScale, hud)
+    local okF2, f2 = pcall(hudMain.GetFont, hudMain)
+    print(string.format("  HUD: vis=%s shown=%s w=%s left=%s top=%s scale=%s font=%s",
+      tostring(vis), tostring(shw), tostring(w), tostring(lx), tostring(ty), tostring(sc),
+      tostring(f2)))
+    print("  HUDtext=" .. tostring(txt and txt:sub(1, 48) or "nil"))
+    -- v0.7 SMF 几何诊断
+    local okSV, sv = pcall(smf.IsVisible, smf)
+    local okSL, sl = pcall(smf.GetLeft, smf)
+    local okST, stp = pcall(smf.GetTop, smf)
+    local okSS, ss = pcall(smf.GetEffectiveScale, smf)
+    print(string.format("  SMF: vis=%s left=%s top=%s scale=%s smErr=%d loop=%s",
+      tostring(sv), tostring(sl), tostring(stp), tostring(ss), smErrN, tostring(_G.AGRLoop)))
+    pcall(smf.AddMessage, smf, "PROBE" .. hudBeat, 0.2, 1, 0.4)
   else
     print("|cffffff00[AutoGrind60]|r 用法：/agr on | off | status")
   end
 end
 
-print("|cff00ff00[AutoGrind60 " .. _G.AGRVER .. "]|r 已载入（0.3s tick 自动索敌+惩击；/agr status 看状态）")
+print("|cff00ff00[AutoGrind60 " .. _G.AGRVER .. "]|r 已载入（0.3s tick 自动索敌+惩击；/agr status 看状态；font=" .. tostring(_G.AGRFontDbg) .. "）")

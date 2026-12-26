@@ -35,5 +35,40 @@
 - df avail=6.8GB 稳 | mem free 37% | swapfile 已从 5 个回收到 **4 个**（used 3053M）| 游戏 RSS 583MB（正常增长）| 出现新的 `log` 进程 pid 24774 RSS 403MB（agent 调试用，非 >500MB，未动）
 - shotcleaner 验证：脚本正常（jpg 恰好 3 张：08:30/08:31/08:33）。目录内共 8 个 WoWScrnShot* 中的 5 个是 `_ocr.txt` OCR 旁注（某 agent 07:57–08:02 写的，共 1.3KB，无害不删），目录总 2.1MB 健康。
 
+### 巡检#4 @08:43 ✅全绿
+- df avail=6.8GB 稳 | mem free 32% | swapfile 4 个 used 3240M | 游戏 RSS 679MB 正常增长 | 上轮 403MB log 进程已退出 | shotcleaner 活（47h09m）
+
+### 巡检#5 @08:53 ✅全绿
+- df avail=6.7GB（微幅波动）| mem free 31% | swapfile 4 个 used 3215M | 游戏 RSS 428MB（场景切换正常波动）| shotcleaner 活（57h44m）
+
+### 巡检#6 @09:04 ✅大好转（30min 验证轮）
+- df avail=**7.7GB**（+1GB）| mem free 32% | swap total **3072M** used 1636M（3 个文件；5120→4096→3072 持续回缩）| 游戏 RSS 164MB（加载/空闲场景波动，进程 pid 65795 活着）| shotcleaner 活（1h08m）jpg=3 ✓
+
+### 巡检#7 @09:13 ✅全绿（注意：游戏 pid 变更）
+- df avail=7.6GB | mem free 32% | swapfile 3 个 used 1707M | **游戏进程 pid 65795 → 59806**（有 agent 重启/重登，活着 RSS 436MB）| shotcleaner 活（1h17m）
+
+### ⚠️ 巡检#8 @09:23 警报：第二轮气球事件 + 紧急处置
+- **df 7.6→4.6GB（-3GB/10min）| swap 3→6 个文件（used 4791M）** —— 与 07:28 同款内存气球
+- 元凶：swift/clang 编译尖峰（vision agent 的 ocr swiftc，编译完即退出；排查时已无 swift/clang 进程，top RSS 均 <500MB）
+- 紧急清理：[09:26] 统一日志 >2天 tracev3 旧件 | 释放 ~500MB（diagnostics 1.5G→1.0G）
+- 紧急清理：[09:26] /private/tmp/node22232.tar.gz（07:44 装完，0 句柄）| 释放 48MB
+- 结果：**df 4.6→5.2GB**。node-new 187M 暂留观察（无进程引用，下轮再清）。剩余 diagnostics 1.0GB 为 <2天 新日志，保留
+### 巡检#9 @09:30 ✅回升中
+- df avail=6.2GB（5.2→6.2，swapfile 6→5 个）| mem free 35% | swap used 3508M | 游戏 RSS 338MB | shotcleaner 活（1h34m）
+
+### 巡检#10 @09:35 ✅恢复
+- df avail=7.1GB | mem free 33% | swapfile 4 个 used 3303M | 巡检转回 10min 节奏
+
+### 巡检#11 @09:45 ✅ + node-new 清理
+- df avail=7.1GB 稳 | mem free 34% | swapfile 4 个 used 3263M | 游戏 RSS 538MB | shotcleaner 活（1h49m）
+- 清理：[09:46] /private/tmp/node-new（闲置 2h，0 句柄无引用）| 释放 187MB → df 7.3GB
+- **累计本 agent 清理 ~1.09GB**（崩溃报告 92KB + UU 包 358MB + 统一日志旧件 ~500MB + node 件 235MB），外加系统自回收 swap ~2GB
+
+### 巡检#12 @09:55 ✅全绿（30min 验证轮）
+- df avail=7.3GB | mem free 33% | swapfile 4 个 used 3247M | 游戏 RSS 625MB（游玩中正常）| shotcleaner 活（1h59m）jpg=3 ✓
+
+### 巡检#13 @10:04 ✅全绿
+- df avail=7.3GB 稳 | mem free 32% | swapfile 4 个 used 3207M | 游戏 RSS 294MB | shotcleaner 活（2h08m）
+
 
 

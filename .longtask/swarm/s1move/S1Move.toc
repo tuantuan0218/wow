@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: S1Move
+## Notes: S1 驾驶员移动助手 — /s1m <秒> 前走 N 秒；/s1t <秒> 原地左转；/s1stop 停
+## Author: S1
+## Version: 0.1
+S1Move.lua

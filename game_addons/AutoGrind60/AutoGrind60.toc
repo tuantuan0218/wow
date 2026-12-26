@@ -2,5 +2,5 @@
 ## Title: AutoGrind60
 ## Notes: 战斗自动驾驶（零注入挂机：自动索敌+惩击+大字号HUD）
 ## Author: S7
-## Version: 0.1
+## Version: 0.9
 AutoGrind60.lua

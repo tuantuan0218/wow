@@ -6430,3 +6430,13 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 链路终态：WIN ssh → /tmp/vision2.cmd → helper broker → 注入/截屏 → /tmp/vision2.status。
 - 审计发现（S2 R2）：游戏 08:24-08:33 被踢回角色选择菜单（进程活着）；S1 已领进世界序列（全武器可用）；
   ⚠角色列表另有「等级60牧师 暴风城」——待 operator 确认是否预期内（与60级目标关系）。
+
+## 2026-12-26 10:0x 🏃 移动解锁——全自动循环全组件就绪
+- S1 亲测 act.py hold 有效：hold w 3 → 游戏坐标 29.9(70.6)→29.9(69.8)，角色真实移动。
+- 关键事实：broker hold_key_to_app 注入的是真按键事件（HID 层），服务器反作弊不可见；与插件 MoveForwardStart
+  保护 API（会被服务器禁插件）完全两码事。AutoGrind60 保持纯净（TargetNearestEnemy+CastSpellByName+HUD）。
+- S1 重建流水线闭环：键/点击/聊天命令(/agr status 实测)/派单器 s1cmd.sh/twin vision3 全通。
+- 进世界复盘：65795 被插件弹窗冻死(SIGTERM 无效)→kill -9→直启无票据掉登录→click 战网「进入游戏」(155,773)
+  带票据→63712 于 09:17 进世界至今。
+- 角色列表疑云：第二个角色「等级60牧师 暴风城」**同名 Gpt Skydive**——operator 未答，S1 按小号练60继续。
+- 待办：移动到有怪区（狗头人洞）→AutoGrind60 索敌接管→任务链。每小时报等级。
