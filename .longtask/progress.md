@@ -6589,3 +6589,12 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 ## 2026-12-26 23:xx 蜂群-C 0.3.0-rc.5 锚点侦察
 - 产物 .longtask/swarm/anchors_loop.md（87/88/90 新锚点方案+行号证据，VERDICT PASS）
 - 关键结论：renderPrompt 已消失→87/88 改挂 L866 context 头；id 90 宿主已原生无需改锚
+
+## 2026-12-27 蜂群-B：破甲 60/61/62 rc.5 新锚点侦察完成（只读）
+- 产物：.longtask\swarm\anchors_tools.md（含逐 pattern 命中计数与证据命令）。
+- 根因：1.7.11 core.js targetFiles 键映射指向旧包：ptc-tool→dsh-tool-executor-ptc（rc.5 已改名 dsh-tool-registry-ptc）；
+  dsh-tools-pipeline→dsh-tools/lib/pipeline.js（rc.5 serviceAsk 搬进 lib/shared-DQyaYz78.js L1704，pipeline.js 只剩 357B 壳）。
+- 60：4 条 pattern 在 dsh-tool-registry-ptc/{lib/index.js,lib/types/ptc.js} 全健在各×1 → 换包名映射即可，pattern/replace 原样。
+- 61：sandbox-policy 键仍有效，且 12-26 22:40 应用批次已打上（lib L88 带 [dsh-purge] 标记，旧文案运行时 0 残留）→ 无需动作。
+- 62：双引号 pattern 在 shared-DQyaYz78.js L1704 ×1 健在 → 目标换 shared chunk（文件名带 hash，建议目录扫 shared-*.js）。
+- 无"无法适配"项。全程只读未改宿主/插件/网络。
