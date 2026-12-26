@@ -6544,3 +6544,16 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 已杀：chain3 残链(1967+tar+ssh)、WoW(37511)、Battle.net 全家(433/700)、ZCode 全树(69178..72328 含 eye_server 69514/69524 与 CUA helper 72328)、Terminal.app(84051)。
 - 五个 LaunchAgent 脚本(broker/shotclean/uia/autounlock/lidwatch) kill 后复活 → launchctl bootout gui/501 五标签+vdisplay 后零复活（plist 未删，可 bootstrapt 复活）。
 - 复查：GUI 仅系统进程+owner 的 UU远程/ARDAgent；sshd/launchd/loginwindow 未动（通道在）。
+
+## 2026-12-26 20:1x 蜂群重开（owner 令）：DSH 艾尔通道实锤 + 三线并行
+- DSH 艾尔实况：~/.local/bin/dsh=0.2.0-rc.2（今早07:35已装）；~/.dsh/profiles/headless 齐配
+  （dsh-base+dsh-headless+dsh-computer-use+cua-driver-native；provider a=艾尔本机3425路由(401=活,有鉴权)，A_API_KEY refs 已配）。
+- **headless 通道真跑通**：`dsh --profile headless "Reply with exactly: DSH-AIR-OK-1226"` → 输出 DSH-AIR-OK-1226 RC=0（真推理，走 group/fastest-first）。
+- **CUA 试射=TCC 拦**（先试射后判决，不空判）：dsh agent 实调 cua_driver_native__get_desktop_state →
+  "Screen recording permission is not granted"+embedded 模式无法弹窗；native screencapture 同报
+  could not create image from display。→ 艾尔"手+眼"需 owner 现场授权一次（手册=air_cua_auth_playbook.md，C线产出）。
+- 显示墙仍在（合盖，screencapture 无图）。
+- 清场收尾：五个 LaunchAgent（local.clickbroker/com.pi.uia/local.autounlock/local.lidwatch/local.shotcleaner）
+  kill 复活 → launchctl bootout gui/501 后零复活（plist 未删可复活）；GUI 只剩系统+owner 的 UU远程/ARDAgent。commit 6e1e22c。
+- 蜂群三线并行：A=DASH 加固+三连烟测(subagent)、B=WIN 私服线侦察(claude 工人 job=claude-my4dwjug-gxml)、
+  C=CUA 授权手册+磁盘体检(subagent)。工人内核事故：dsh 内核本地 dsh.cmd 指向旧路径(127)、codex 缺 YQYQ_API_KEY(401)——已绕行。
