@@ -25,23 +25,20 @@ def connect():
     return cli
 
 
-def mkdirs(sftp, rdir):
-    parts = rdir.strip('/').split('/')
-    cur = ''
-    for p in parts:
-        cur += '/' + p
-        try:
-            sftp.stat(cur)
-        except FileNotFoundError:
-            sftp.mkdir(cur)
+def run_mkdir(cli, rdir):
+    _, o, e = cli.exec_command("mkdir -p '" + rdir + "' && test -d '" + rdir + "'")
+    rc = o.channel.recv_exit_status()
+    if rc != 0:
+        raise RuntimeError('mkdir -p failed: ' + rdir + ' :: ' + e.read().decode('utf-8', 'replace'))
 
 
-def push(sftp, lpath, rpath):
+def push(cli, sftp, lpath, rpath):
     if os.path.isdir(lpath):
-        mkdirs(sftp, rpath)
+        run_mkdir(cli, rpath)
         for name in sorted(os.listdir(lpath)):
-            push(sftp, os.path.join(lpath, name), rpath + '/' + name)
+            push(cli, sftp, os.path.join(lpath, name), rpath + '/' + name)
     else:
+        run_mkdir(cli, rpath.rsplit('/', 1)[0])
         sftp.put(lpath, rpath)
         sftp.chmod(rpath, 0o644)
         print('pushed', lpath, '->', rpath, os.path.getsize(lpath), 'B')
@@ -52,7 +49,7 @@ if __name__ == '__main__':
     cli = connect()
     sftp = cli.open_sftp()
     try:
-        push(sftp, lp, rp)
+        push(cli, sftp, lp, rp)
         print('DONE')
     finally:
         sftp.close()

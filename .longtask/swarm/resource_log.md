@@ -24,3 +24,7 @@
 - 红线储备清单（待 operator 批，不自行执行）：统一日志 /private/var/db/diagnostics 1.5GB（log erase --all；Special 827M/Persist 496M/Signpost 206M，logd 正常轮转 2MB/10min 非暴涨）；WeChat 容器内缓存；.zcode/cli 2.7GB；/tmp node 件 ~250MB（安装完成后可清）。
 - 巡检计划：每 10min df+memory_pressure+swapusage+topRSS；每 30min（第3轮起）验 shotcleaner；磁盘<4GB 或 mem free<15% → 立即清理+报主 agent。
 
+### 巡检#1 @08:12 ✅好转
+- df avail=6.8GB（5.8→6.1→6.8，连续回升）| mem free 27% | swap total 4096M used 2848M（**系统已回收 1 个 1GB swapfile，used 3973→2848M，swapfile 正在主动缩回**）| topRSS 均 <310MB 无 >500MB 进程 | shotcleaner PID 90878 活（16h38m）
+
+
