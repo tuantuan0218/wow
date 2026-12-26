@@ -6724,3 +6724,25 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 清理：艾尔 /tmp 已清 8 件临时产物：aprof.cjs/aprof.mjs/aprof2.mjs/aprof3.mjs/t2stat.cjs/sess2.jsonl/selfcheck.json + 旧会话遗留 dezstd.cjs（复 ls 确认 0 残留）。
   ⚠ 前条「方法留档 /tmp/dezstd.cjs + /tmp/t2stat.cjs」两脚本已于本日 05:5x 用毕清理，方法已内联记录在上一节正文（zstd 多帧切帧 + JSON 结构直读），日志勿再引用 /tmp 路径。
 - 报告：.longtask/swarm/plugin_health_rescan_20261227.md（已落盘）
+
+## 2026-12-27 06:2x-06:3x WoW 练级线复启（owner 令解除 19:4x 全停；艾尔实况+通道重测）
+- **艾尔实况实测**：开盖（ClamshellState=No）+ 内建 Retina 屏 Main + console zhaozicheng 登录在位 → 显示墙已破；
+  WoW/Bnet 进程零（清场后未启）；客户端在 /Applications/World of Warcraft（_forever_ flavor）+ Battle.net.app 在。
+- **插件幸存实锤**：_forever_/Interface/AddOns = AutoGrind60 + PBRotate + PixelBridge 三件全在；
+  ensureMacro 自建宏逻辑在（PBRotate.lua:356 / AutoGrind60.lua:443，08:43 CreateMacro 通路前证）。
+  ⚠ bindings-cache.wtf 1-4 键无绑定（动作条空卡点确认在，宏拖动作条需进世界后 CUA 低频补）。
+- **通道重测矩阵**：眼=JXA CG ✅（/tmp/jxa_shot.sh 已修尾行 exit0，06:12 新帧 2880x1800）；
+  手=cliclick p 读 ✅ / cliclick m: 移动 ❌静默丢 / JXA CGEventPost ❌静默丢（ssh 链 CGEvent 全灭，
+  与 control_crack 系统层 DENY 一致）；screencapture ❌=ssh TCC 归因非显示墙。
+- **DSH app**：pid 47448（04:27 后又被重启过一次，无 CDP flag）→ 已用 /tmp/relaunch_dsh.sh 复通 9223
+  （owner 04:0x 拍板在案）；/tmp/cdp_dispatch_air.py 已改 9223+过滤 dsh-app://app/（原 index.html 过滤派不进）。
+- **TCC 权威实证（系统级库 /Library/.../TCC.db）**：Accessibility 里 com.deepseek.dsh=2 + com.deepseek.harness.computer-use=2
+  （owner 今日补授；用户级库无此行为预期内）；ScreenCapture com.deepseek.dsh=2（12-26 起）。
+  headless CLI node 无独立授权（embedded mode=host app grant）→ headless 眼手均不可用，记档不深挖。
+- **CDP 派单事故一笔**：我方 insert+enter 与并行线互踩（06:15 落地的是别人家 prompt），已停盲派；
+  owner 答复：那边马上跑完，跑完立刻接手。
+- **owner 四拍板**：①DSH app 错峰（跑完接手）②辅助功能已补给 DSH（待点击实证）③验收对象=一级新号
+  Gpt-Skydive（60 级「本地词元每天-不限次数六米」不是目标）④每日礼包不买。
+- **架构定案**：高频战斗=AutoGrind60 游戏内自驱（纯游戏 API）；OS 手通道仅低频动作（点战网进游戏/
+  GATE3 适龄弹窗/拖宏上动作条/异常恢复），用 app CUA（LLM 回合式可接受）；眼=JXA 快路径+CUA 备份。
+- 下一步：接手 DSH app → app CUA 点击实证 → 启 Battle.net → 过 GATE3 → 进世界 → 拖宏/绑键 → AutoGrind60 开转。
