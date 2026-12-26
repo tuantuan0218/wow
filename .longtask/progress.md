@@ -6557,3 +6557,15 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   kill 复活 → launchctl bootout gui/501 后零复活（plist 未删可复活）；GUI 只剩系统+owner 的 UU远程/ARDAgent。commit 6e1e22c。
 - 蜂群三线并行：A=DASH 加固+三连烟测(subagent)、B=WIN 私服线侦察(claude 工人 job=claude-my4dwjug-gxml)、
   C=CUA 授权手册+磁盘体检(subagent)。工人内核事故：dsh 内核本地 dsh.cmd 指向旧路径(127)、codex 缺 YQYQ_API_KEY(401)——已绕行。
+
+## 2026-12-26 20:3x 蜂群三线收工（全 PASS）
+- A线(commit 7b7d34e, dsh_air_smoke_report.md)：艾尔 ~/.local/bin/dshh 包装落盘（非交互 ssh PATH 无 node，走 dshh）；
+  三连烟测全真跑：①37*89-194=3099 RC0 13s ②~/dsh-smoke/hello.txt 23B 独立验证 OK 19s
+  ③--json 抓 sessionId 后 --session-id 续聊「暗号」→ 原始输出 菠萝42 turn=2 RC0 6s（未知 id 不能起新会话，必先 --json 抓 id）。
+- B线(89a5008, win_wow_prep.md)：**勘误—mihomo 7897 现役存活**（clash-verge 12720+verge-mihomo 21676，12-26 09:20 起，
+  127.0.0.1:7897/7892/9097）→ WIN 私服线硬前置已满足；pytest 243 passed 3.81s；
+  复活清单：TactKey 验证待产线③ owner 窗口；网络改动(Clash allow-lan/节点/hosts/防火墙)一律 owner 亲。
+- C线(a545e12, air_cua_auth_playbook.md)：**CUA 授权对象=`/Users/zhaozicheng/.local/bin/node`**（TeamID HX7739G8FX；
+  TCC.db 两表均无 node 记录=缺口）；owner 操作=系统设置→屏幕录制+辅助功能→+→Cmd+Shift+G→输该路径→开开关；
+  dsh 每次任务起新 node 进程无需重启。磁盘：~/.air_backup_staging 32G + ~/.zcode 4.7G ≈ 36.7G 可回收候选（未删）。
+- 验收：verify-longtask PASS 9/9（前次）；本账后重跑再 commit。
