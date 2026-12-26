@@ -6514,3 +6514,20 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   helper 72328 日志出现 capture-app-timeout(pid 37511) = CUA 在跑。等它出结果。
 - 19:3x 清理: 仓库根 nul 误重定向文件已删（git add -A 因此 fatal 过一次）；commit message
   以后只按文件加，别用 -A（前两次已扫进他人 tcc_fix.sql/winprobe.swift）。
+
+## 2026-12-26 19:2x GH侦察线：github_recon.md 交付（5方向穷举）
+- 交付 .longtask/swarm/github_recon.md：A输入自动化/B WoW自动化/C适龄页/D截屏虚拟屏/E TC服务端。
+- 关键结论：C 适龄页绕过 GitHub 无公开方案（穷举0命中，唯一路=账号实名成年/私服免疫/像素点击）；
+  A 通道推荐序：cliclick(已装+TCC授权位已在)→sendkeys --pid(postToPid绕Accessibility,brew一条)
+  →munim-computer-use(M1 8GB同机型benchmark实锤)/wisp(brew,vision fallback支持游戏)。
+- TC本地克隆实证：Rate.XP.Kill/Quest/Explore (worldserver.conf.dist:2357-2367)、.levelup命令
+  (cs_character.cpp:80/803)、MaxPlayerLevel=80(L829)、account.expansion默认2。
+- D侧合盖显示墙开源解：Joowonoil/MacVirtualDisplay(131★,2026-12活跃)或BetterDisplay免费档。
+- hammerspoon 已 archived(停维护)；Karabiner 26/27 有108+276 issue 且无鼠标，不推荐。
+- 工具限记：GitHub code search 无token=401，用repo/issues/README搜索替代；全程只读curl零网络改动。
+
+## 2026-12-26 19:4x ⛔ operator 令：全停
+- ZCode 生成已停（CDP 点「停止生成」@1361,823 实证，UI 回空闲态）；不再派任何任务/不做注入/不动游戏。
+- 挂起状态（随时可续）：适龄弹窗未点、游戏未进世界、fast 通道判死（peer 签名校验）、
+  蜂群全部离场、备份已收工（U 盘 6/6 可带走）。
+- 恢复入口：本文件 19:3x 条目 + COORD_20261226_recovery.md；工具已在 /tmp（cdp_dispatch/stop/probe/read，重启艾尔需重推）。
