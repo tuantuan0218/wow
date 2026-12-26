@@ -1,4 +1,4 @@
--- AutoGrind60 v1.4 — 战斗自动驾驶（零注入挂机，2026-12-26 S7 插件工程师）
+-- AutoGrind60 v1.5 — 战斗自动驾驶（零注入挂机，2026-12-26 S7 插件工程师）
 --
 -- 目标：无按键注入下自动索敌 + 惩击 + 自动拾取；左上角大字号 HUD 一行
 --   （LV/XP%/HP%/MP%/坐标/targetHP）供外部 OCR 读数验收。
@@ -14,7 +14,7 @@
 --   STOP/FAILED/INTERRUPTED/SUCCEEDED/CHANNEL_START/CHANNEL_STOP、UI_ERROR_MESSAGE
 -- 参数位实证：SENT=(unit,名,castGUID)；START/STOP=(unit,castGUID)；
 --   SUCCEEDED=(unit,castGUID,spellID)；FAILED=(unit,castGUID,spellID,type)
-_G.AGRVER = "AutoGrind60-v1.4"
+_G.AGRVER = "AutoGrind60-v1.5"
 
 local TICK = 0.3
 local SPELL = "惩击"          -- Smite；1 级牧师唯一攻击技能
@@ -199,7 +199,7 @@ local function refreshHUD()
   if not okN or type(tn) ~= "string" or tn == "" then tn = "?" end
   local okF, txt = pcall(string.format, "AG%s lv%s xp%s %s %s %s %s c%d",
     enabled and "ON" or "OFF", okL and tostring(lv) or "?", xpTxt,
-    tn, th, ct, "v1.4", castSent)
+    tn, th, ct, "v1.5", castSent)
   if okF and type(txt) == "string" then _G.AGRHudLine = txt end   -- v1.0：账与画分离
   if not (okF and type(txt) == "string") then
     hudErr = hudErr + 1
@@ -392,8 +392,14 @@ SlashCmdList["AGRIND60"] = function(msg)
       tostring(select(2, pcall(targetHPText)) or "T?"),
       tostring(select(2, pcall(coordText)) or "??"),
       castSent, tgtTry, tgtErr)
+    -- v1.5：slash=用户发起上下文，兜底补建/更新 GRIND 宏
+    if not (okGM and grindSlot) then
+      local ok2, why2 = ensureGrindMacro()
+      _G.AGRMacro = GRIND_NAME .. "=" .. tostring(ok2) .. ":" .. tostring(why2)
+      okGM = ok2; gmWhy = why2
+    end
     local line = okF3 and f3 or "AG hudErr"
-    _G.AGRHudLine = line
+    _G.AGRHudLine = line .. " macro:" .. tostring(_G.AGRMacro)
     evRender()
     if UIErrorsFrame then pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, line, 1, 0.9, 0.1, 2) end
     print("[AG] HUD 已刷新: " .. line)
@@ -433,4 +439,38 @@ SlashCmdList["AGRIND60"] = function(msg)
   end
 end
 
-print("|cff00ff00[AutoGrind60 " .. _G.AGRVER .. "]|r 已载入（0.3s tick 自动索敌+惩击；/agr status 看状态；font=" .. tostring(_G.AGRFontDbg) .. "）")
+-- ═ 一键宏 GRIND（v1.5，main 裁决：解 S1 施法死结）══════════════════════
+-- 照抄 PBRotate ensureMacro 模式（08:43 PBRNEXT 宏建立成功实证此路通）。
+-- 正文 "/cast 惩击"；S1 用 broker drag 方法拖上动作条后按键即施法。
+-- 主调放载入体（可渲染/用户上下文=载入>事件>slash，main 令）；/agr hud 兜底重试。
+local GRIND_NAME = "GRIND"
+local GRIND_BODY = "/cast 惩击"
+local grindSlot = nil
+local function findGrindMacro()
+  if grindSlot and grindSlot > 0 then return grindSlot end
+  if type(GetMacroIndexByName) ~= "function" then return nil end
+  local ok, idx = pcall(GetMacroIndexByName, GRIND_NAME)
+  if ok and type(idx) == "number" and idx > 0 then grindSlot = idx end
+  return grindSlot
+end
+local function ensureGrindMacro()
+  local okCL, cl = pcall(InCombatLockdown)
+  if okCL and cl then return false, "战斗锁定" end
+  local idx = findGrindMacro()
+  if idx then
+    local ok = pcall(EditMacro, idx, nil, nil, GRIND_BODY)
+    return ok == true, ok and "updated" or "edit-failed"
+  end
+  if type(CreateMacro) ~= "function" then return false, "API缺失" end
+  local ok, newId = pcall(CreateMacro, GRIND_NAME, 1, GRIND_BODY)
+  if ok and type(newId) == "number" and newId > 0 then
+    grindSlot = newId
+    return true, "created"
+  end
+  return false, "create-failed"
+end
+local okGM, gmWhy = ensureGrindMacro()
+_G.AGRMacro = GRIND_NAME .. "=" .. tostring(okGM) .. ":" .. tostring(gmWhy)
+
+print("|cff00ff00[AutoGrind60 " .. _G.AGRVER .. "]|r 已载入（自动索敌+HUD；宏 "
+  .. tostring(_G.AGRMacro) .. "；/agr hud 刷新并补建宏；font=" .. tostring(_G.AGRFontDbg) .. "）")

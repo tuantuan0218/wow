@@ -55,3 +55,10 @@
 - **v1.4**：自动施法移除（CastSpellByName 引用=0，grep 实证）；保留索敌+HUD；HUD 行=「AG{ON/OFF} lv{等级} xp{XP%} {目标名} {目标HP} {坐标} v1.4 c{施法数}」——main 要求字段全含；目标名走 UnitName→issecretvalue 探测→暴雪目标框名字文本（TargetFrame.nameText/TargetFrameTextureFrameName 候选链）兜底。
 - **AddOns 守护上线（main 追加任务①）**：暂存区 ~/addon_stage/{AutoGrind60,PBRotate,PixelBridge} + ~/addon_guard.sh + 用户级 LaunchAgent com.s7.addonguard（StartInterval 60s，只补缺失目录，不碰游戏进程，无网络操作）。**实测**：手动 rm AddOns/AutoGrind60 → 60s 内自动补回（addon_guard.log 10:57:08 restored）。移除方法在脚本头注释。补文件发生在下次登录前=免 /reload。
 - **遗留给 S1**：客户端插件面板重新启用 AutoGrind60（10:48 禁用态持久化）→ /reload 载入 v1.4。
+
+## [S7-07] v1.5：GRIND 宏（main 追加任务，10:58-11:00）
+- 载入体（文件尾）ensureGrindMacro()：GetMacroIndexByName("GRIND") → 有则 EditMacro 更新 / 无则 CreateMacro(GRIND,1,"/cast 惩击")——PBRotate ensureMacro 同款模式（08:43 PBRNEXT 实证）。
+- InCombatLockdown 防护（pcall）；_G.AGRMacro 存结果；载入行打印宏建立结果。
+- /agr hud 兜底重试（slash=用户发起上下文）。
+- 已推 AddOns + 同步 ~/addon_stage（守护链完整）。
+- S1 流程：面板启用 → /reload → broker drag 拖上动作条 → 按键施法。
