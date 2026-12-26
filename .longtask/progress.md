@@ -6470,3 +6470,11 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 解药=broker 的 **drag 方法**（B 二进制名单实证在列）+ S7 v1.5 ensureMacro 建「/cast 惩击」宏（PBRotate
   ensureMacro 模式，08:43 已证可用）→ S1 拖宏上动作条 → 按键即施法。已派 S7 落地 + S1 执行。
 - 待 operator：60级同名大号？礼包买否？
+
+## 2026-12-26 14:5x 🚨 艾尔整机离线 2h+（12:49 起）
+- S6b 实测：ping 100% 丢包、SSH banner EOF、ARP 无 .12、扫 .2-.25 无接管、同网段他机正常→艾尔整机问题
+  （疑合盖睡眠/断电/挂死，与 12:49 掉线同判）。冻结令下未做任何网络侧处置。
+- **恢复只能 operator 物理处置**（开盖/插电/按电源）——已报。
+- 交接状态修正：「38506 在世界中」是 12:40 前旧快照，当前一切状态不可核实。
+- 回归剧本已成文 .longtask/swarm/AIR_RECOVERY_PLAYBOOK.md（8 步弹射序列+教训登记）。
+- S6b 5min/轮 ping 守候中，回归即报。
