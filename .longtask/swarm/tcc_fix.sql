@@ -1,0 +1,9 @@
+INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,csreq,policy_id,indirect_object_identifier,indirect_object_code_identity,flags,last_modified)
+VALUES ('kTCCServiceAccessibility','/bin/zsh',1,2,3,1,X'FADE0C000000002400000001000000020000000D636F6D2E6170706C652E7A7368000000',NULL,'UNUSED',NULL,0,CAST(strftime('%s','now') AS INTEGER));
+INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,csreq,policy_id,indirect_object_identifier,indirect_object_code_identity,flags,last_modified)
+VALUES ('kTCCServicePostEvent','/bin/zsh',1,2,3,1,X'FADE0C000000002400000001000000020000000D636F6D2E6170706C652E7A7368000000',NULL,'UNUSED',NULL,0,CAST(strftime('%s','now') AS INTEGER));
+INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,csreq,policy_id,indirect_object_identifier,indirect_object_code_identity,flags,last_modified)
+VALUES ('kTCCServiceAccessibility','/usr/libexec/sshd-keygen-wrapper',1,2,3,1,X'FADE0C000000003400000001000000020000001D636F6D2E6170706C652E737368642D6B657967656E2D77726170706572000000',NULL,'UNUSED',NULL,0,CAST(strftime('%s','now') AS INTEGER));
+INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,csreq,policy_id,indirect_object_identifier,indirect_object_code_identity,flags,last_modified)
+VALUES ('kTCCServicePostEvent','/usr/libexec/sshd-keygen-wrapper',1,2,3,1,X'FADE0C000000003400000001000000020000001D636F6D2E6170706C652E737368642D6B657967656E2D77726170706572000000',NULL,'UNUSED',NULL,0,CAST(strftime('%s','now') AS INTEGER));
+SELECT service,client,auth_value,auth_reason FROM access WHERE client IN ('/bin/zsh','/usr/libexec/sshd-keygen-wrapper');

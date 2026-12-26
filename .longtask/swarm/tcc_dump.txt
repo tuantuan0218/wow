@@ -1,0 +1,50 @@
+Error: in prepare, no such column: indirect_object
+  select service,client,auth_value,indirect_object from access
+                     error here ---^
+CREATE TABLE access (    service        TEXT        NOT NULL,     client         TEXT        NOT NULL,     client_type    INTEGER     NOT NULL,     auth_value     INTEGER     NOT NULL,     auth_reason    INTEGER     NOT NULL,     auth_version   INTEGER     NOT NULL,     csreq          BLOB,     policy_id      INTEGER,     indirect_object_identifier_type    INTEGER,     indirect_object_identifier         TEXT NOT NULL DEFAULT 'UNUSED',     indirect_object_code_identity      BLOB,     flags          INTEGER,     last_modified  INTEGER     NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER)), pid INTEGER, pid_version INTEGER, boot_uuid TEXT NOT NULL DEFAULT 'UNUSED', last_reminded INTEGER NOT NULL DEFAULT 0,     PRIMARY KEY (service, client, client_type, indirect_object_identifier),    FOREIGN KEY (policy_id) REFERENCES policies(id) ON DELETE CASCADE ON UPDATE CASCADE);
+---USER-DONE---
+kTCCServiceScreenCapture|com.apple.screensharing.agent|2
+kTCCServicePostEvent|com.apple.screensharing.agent|2
+kTCCServiceScreenCapture|com.youqu.todesk.mac|2
+kTCCServiceSystemPolicyAllFiles|com.youqu.todesk.mac|2
+kTCCServiceScreenCapture|com.yhyhtech.gptbro|2
+kTCCServiceScreenCapture|com.tencent.xinWeChat|2
+kTCCServiceDeveloperTool|Karvin.按键精灵|2
+kTCCServicePostEvent|Karvin.按键精灵|0
+kTCCServiceSystemPolicyAllFiles|com.tencent.wegame.mac.WeGame|0
+kTCCServiceSystemPolicyAllFiles|com.tencent.meeting|0
+kTCCServiceScreenCapture|com.tencent.meeting|2
+kTCCServiceSystemPolicyAllFiles|com.netease.xyq.fantasywestwardjourney|0
+kTCCServiceScreenCapture|com.obsproject.obs-studio|2
+kTCCServiceListenEvent|com.obsproject.obs-studio|2
+kTCCServiceSystemPolicyAllFiles|com.bilibili.bilibiliPC|0
+kTCCServiceScreenCapture|com.netease.uuremote|2
+kTCCServiceSystemPolicyAllFiles|/System/Library/PrivateFrameworks/VoiceShortcuts.framework/Versions/A/Support/siriactionsd|0
+kTCCServiceSystemPolicyAllFiles|com.netease.uuremote|2
+kTCCServiceSystemPolicyAllFiles|com.microsoft.EdgeUpdater|2
+kTCCServiceListenEvent|com.netease.uuremote|2
+kTCCServiceSystemPolicyAllFiles|com.bytedance.webcastmate.mac|0
+kTCCServiceScreenCapture|com.bytedance.webcastmate.mac|2
+kTCCServiceSystemPolicyAllFiles|/usr/sbin/smbd|2
+kTCCServiceSystemPolicyAllFiles|/usr/libexec/sshd-keygen-wrapper|2
+kTCCServiceDeveloperTool|com.apple.Terminal|0
+kTCCServiceSystemPolicyAllFiles|/private/tmp/AXTest.app/Contents/MacOS/applet|0
+kTCCServiceSystemPolicyAllFiles|/private/tmp/AXTest2.app/Contents/MacOS/applet|0
+kTCCServiceSystemPolicyAllFiles|/private/tmp/to_bounce.app/Contents/MacOS/applet|0
+kTCCServiceSystemPolicyAllFiles|/private/tmp/probe.app/Contents/MacOS/applet|0
+kTCCServiceSystemPolicyAllFiles|dev.zcode.app|0
+kTCCServiceSystemPolicyAllFiles|com.Arturia.AudioFuseControlCenter|0
+kTCCServiceScreenCapture|dev.zcode.app|2
+kTCCServiceScreenCapture|dev.zcode.cua-helper|2
+kTCCServicePostEvent|dev.zcode.app|2
+kTCCServiceAccessibility|dev.zcode.app|2
+kTCCServiceAccessibility|com.netease.uuremote|2
+kTCCServiceAccessibility|com.bytedance.inputmethod.doubaoime|2
+kTCCServiceAccessibility|/usr/libexec/sshd-keygen-wrapper|0
+kTCCServiceAccessibility|/bin/zsh|0
+kTCCServiceAccessibility|/usr/local/bin/axtool|0
+kTCCServicePostEvent|/usr/local/bin/cliclick|0
+kTCCServiceAccessibility|/usr/bin/osascript|0
+kTCCServiceAccessibility|dev.zcode.cua-helper|2
+kTCCServiceAccessibility|com.blizzard.worldofwarcraft|0
+kTCCServicePostEvent|/Users/zhaozicheng/.bin/clicker|0
