@@ -6461,3 +6461,12 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - S4 补充情报：服务器治理原文再确认（禁带练/禁非组队协助最后击杀/禁BUG刷经验——梯度封禁）；经验预设概念
   存在（hasSelectedExperiencePreset=1，待探测）；等级/XP 的 OCR 弱→进度改用战斗日志"获得N点经验值"计数法。
 - S7 v1.4 落地+AddOns 守护实测（删→60s 自动补回）。
+
+## 2026-12-26 11:1x S2 R3 好消息 + S1 施法死结的解药
+- S2 R3：mtime 纪律首战救命（抓到 51min 残影帧拒读）；竞态修正 sleep 8-10s（截图落盘晚 4s）；
+  旧 65795 ~10:10 死，新 38506（auto-login 直达世界，无适龄无选人）健康 29min；
+  **11:00 新鲜实证：角色在世界内 32.3,74.9 移动中，目标框=石腭穴居人 lv1——在打怪**，R2 MISMATCH 解除。
+- S1 施法死结（5 通道全灭）：真因=**新号动作条空**（bindings-cache.wtf：1-4 键无绑定）+ 点-点-点≠拖拽。
+- 解药=broker 的 **drag 方法**（B 二进制名单实证在列）+ S7 v1.5 ensureMacro 建「/cast 惩击」宏（PBRotate
+  ensureMacro 模式，08:43 已证可用）→ S1 拖宏上动作条 → 按键即施法。已派 S7 落地 + S1 执行。
+- 待 operator：60级同名大号？礼包买否？

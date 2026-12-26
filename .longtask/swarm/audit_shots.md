@@ -28,3 +28,9 @@
 - 通道：echo 'raw press_key_to_app {"app_ref":{"bundle_id":"com.blizzard.worldofwarcraft"},"text":"f13"}' > /tmp/vision2.cmd → 5s → 新图 ✅（零队列依赖）。
 - [083318] WoWScrnShot_122626_083318.jpg（S2 broker F13，08:33:18）OCR 全文：商城 / 选项菜单 / 规则集 / 魔兽世界 / 天限 / Q搜索 / **Gpt Skydive 等级1牧师 丹莫罗** / 本地词元每天不限次数.. / **等级60牧师 暴风城** / Gpt Skydive(底部) / **进入魔兽世界** / **创建角色** / **账号角色列表**
 - 🔴 判定：**游戏处于角色选择/登录器菜单态，不在世界内**（vs S1 08:24 世界内声称 → MISMATCH，已报 main）。健康：pid 65795 etime 01:04:38 CPU 116.1%，TCP=3。
+
+## 2026-12-26 R3（11:00，mtime 纪律首用 + 游戏重启还原）
+- 规程：broker F13 → sleep → ls 最新 jpg → **stat mtime 验龄** → ≤120s 才 OCR。
+- [100918] WoWScrnShot_122626_100918.jpg（死前最后一帧，旧进程 65795，S2 于 11:02 OCR）：寒脊山谷 / 10:07 / 30.2(69.8) / Gpt Skydive 100% 100% / **HUDTEST123** / **［AutoCrind60 AutoGrind60-y1.91（0.3s tick）动索敌+惩击；/agi status 看状态；font=GameFontNoralLarge Fonts\ARKai_T.ttf」** → 死前世界内满状态，AutoGrind60 插件运行中。
+- [110046] WoWScrnShot_122626_110046.jpg（S2 broker F13，11:00:46，AGE 1m43s ✓）：寒脊山谷 / 11:00 / **32.3(74.9)** / Gpt Skydive 100% 100% / 目标框 **石腭穴居人 等级1 人型生物 <右键点击设置框体>** / 名牌 石腭穴居人 100% / 战斗记录 → 🟢 **角色回世界打怪中**。
+- 进程台账：旧 65795 亡（~10:09-10:10）；新 **38506**（-launcherlogin，~10:33 起，etime 29:07，TCP=3）。
