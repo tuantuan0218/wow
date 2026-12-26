@@ -50,3 +50,8 @@
 - **判定：零注入全自动战斗不可达**——CastSpellByName 从插件任何上下文调用都会被沙箱封杀（与 PBDirect/ADDON_ACTION_FORBIDDEN、S1Move 死法同族）。索敌（TargetNearestEnemy）不触发封杀（1300+ 次尝试插件存活）。
 - **降级方案（任务预案）就绪**：半自动 = 插件做索敌+HUD（需在客户端插件面板重新勾选启用；建议 v1.4 去掉自动施法避免再被禁）+ S1 键通道按攻击键（其 batt批 Tab→1 已有）。PBRNEXT 宏可由 PBRotate 重新启用后自动创建。
 - v1.3 代码保留在 repo（game_addons/AutoGrind60/）与艾尔 AddOns/；去除自动施法的 v1.4 未做（等 main 裁决半自动分工）。
+
+## [S7-06] v1.4 定版 + AddOns 守护（main 裁决执行，10:52-10:58）
+- **v1.4**：自动施法移除（CastSpellByName 引用=0，grep 实证）；保留索敌+HUD；HUD 行=「AG{ON/OFF} lv{等级} xp{XP%} {目标名} {目标HP} {坐标} v1.4 c{施法数}」——main 要求字段全含；目标名走 UnitName→issecretvalue 探测→暴雪目标框名字文本（TargetFrame.nameText/TargetFrameTextureFrameName 候选链）兜底。
+- **AddOns 守护上线（main 追加任务①）**：暂存区 ~/addon_stage/{AutoGrind60,PBRotate,PixelBridge} + ~/addon_guard.sh + 用户级 LaunchAgent com.s7.addonguard（StartInterval 60s，只补缺失目录，不碰游戏进程，无网络操作）。**实测**：手动 rm AddOns/AutoGrind60 → 60s 内自动补回（addon_guard.log 10:57:08 restored）。移除方法在脚本头注释。补文件发生在下次登录前=免 /reload。
+- **遗留给 S1**：客户端插件面板重新启用 AutoGrind60（10:48 禁用态持久化）→ /reload 载入 v1.4。

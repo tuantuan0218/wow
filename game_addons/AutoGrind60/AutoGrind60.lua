@@ -1,4 +1,4 @@
--- AutoGrind60 v1.3 — 战斗自动驾驶（零注入挂机，2026-12-26 S7 插件工程师）
+-- AutoGrind60 v1.4 — 战斗自动驾驶（零注入挂机，2026-12-26 S7 插件工程师）
 --
 -- 目标：无按键注入下自动索敌 + 惩击 + 自动拾取；左上角大字号 HUD 一行
 --   （LV/XP%/HP%/MP%/坐标/targetHP）供外部 OCR 读数验收。
@@ -14,7 +14,7 @@
 --   STOP/FAILED/INTERRUPTED/SUCCEEDED/CHANNEL_START/CHANNEL_STOP、UI_ERROR_MESSAGE
 -- 参数位实证：SENT=(unit,名,castGUID)；START/STOP=(unit,castGUID)；
 --   SUCCEEDED=(unit,castGUID,spellID)；FAILED=(unit,castGUID,spellID,type)
-_G.AGRVER = "AutoGrind60-v1.3"
+_G.AGRVER = "AutoGrind60-v1.4"
 
 local TICK = 0.3
 local SPELL = "惩击"          -- Smite；1 级牧师唯一攻击技能
@@ -56,6 +56,35 @@ local function coordText()
   end
   if not ok or type(x) ~= "number" or type(y) ~= "number" then return "??" end
   return string.format("%.1f,%.1f", x * 100, y * 100)
+end
+
+-- v1.4：目标名——UnitName 可能机密（issecretvalue），暴雪目标框名字文本兜底
+local function targetNameText()
+  local okE, ex = pcall(UnitExists, "target")
+  if not okE or not ex then return "-" end
+  local okN, nm = pcall(UnitName, "target")
+  if okN and type(nm) == "string" and nm ~= "" and nm:len() <= 20 then
+    local okS, sec = pcall(issecretvalue, nm)
+    if not (okS and sec) then return nm:sub(1, 10) end
+  end
+  local okB, bt = pcall(function()
+    local cands = {}
+    if TargetFrame then
+      cands[#cands + 1] = TargetFrame.nameText
+      local tf = TargetFrame.textureFrame
+      if tf then cands[#cands + 1] = tf.nameText end
+    end
+    cands[#cands + 1] = TargetFrameTextureFrameName
+    for _, f in ipairs(cands) do
+      if f and f.GetText then
+        local ok, t = pcall(f.GetText, f)
+        if ok and type(t) == "string" and t ~= "" then return t end
+      end
+    end
+    return nil
+  end)
+  if okB and type(bt) == "string" and bt ~= "" then return bt:sub(1, 10) end
+  return "?"
 end
 
 local function targetHPText()
@@ -165,9 +194,12 @@ local function refreshHUD()
   local okT, th = pcall(targetHPText)
   if not okT or type(th) ~= "string" then th = "T?" end
 
-  local okF, txt = pcall(string.format, "AG%s lv%s xp%s hp%s mp%s %s %s",
-    enabled and "ON" or "OFF", okL and tostring(lv) or "?", xpTxt, hpTxt, mpTxt,
-    ct, th)
+  -- v1.4：目标名入行（main 要求字段：等级/XP%/目标名/目标HP%/坐标 一帧全读）
+  local okN, tn = pcall(targetNameText)
+  if not okN or type(tn) ~= "string" or tn == "" then tn = "?" end
+  local okF, txt = pcall(string.format, "AG%s lv%s xp%s %s %s %s %s c%d",
+    enabled and "ON" or "OFF", okL and tostring(lv) or "?", xpTxt,
+    tn, th, ct, "v1.4", castSent)
   if okF and type(txt) == "string" then _G.AGRHudLine = txt end   -- v1.0：账与画分离
   if not (okF and type(txt) == "string") then
     hudErr = hudErr + 1
@@ -224,26 +256,10 @@ local function combatTick()
     return
   end
 
-  -- 有活目标 → 忙判定三重门：busy 窗 / 自施 GCD 窗 / UI 错误静默窗
-  local okNow, now = pcall(GetTime)
-  if not okNow or type(now) ~= "number" then return end
-  local busy1, r1 = pcall(function() return now < busyUntil end)
-  if busy1 and r1 then return end
-  local busy2, r2 = pcall(function() return now - lastSelfCastT < GCD_S end)
-  if busy2 and r2 then return end
-  local busy3, r3 = pcall(function() return now < errCool end)
-  if busy3 and r3 then return end
-  local okC, s, d = pcall(GetSpellCooldown, SPELL)
-  local busy4, r4 = pcall(function() return s + d > now end)
-  if busy4 and r4 then
-    return   -- GCD/冷却通道活着，直接信
-  end
-  castTry = castTry + 1
-  local ok, err = pcall(CastSpellByName, SPELL)
-  if not ok then
-    castFail = castFail + 1
-    lastErr = tostring(err):sub(0, 48)
-  end
+  -- v1.4：按 main 裁决移除自动施法——本服沙箱封杀插件施法（10:48 实证：
+  -- 目标进范围→tick 施放→插件被自动禁用）。战斗打击交给单键宏/键通道（S1）。
+  -- 本 tick 只做：索敌维持 + 状态记账（无任何 protected 调用）。
+end
 end
 
 -- ═ 事件（注册全 pcall + OnUpdate 补挂；参数位实证见头注释）═══════════════
@@ -369,12 +385,13 @@ SlashCmdList["AGRIND60"] = function(msg)
     print("|cffff8000[AutoGrind60]|r 已关闭（HUD 仍刷新）")
   elseif msg == "hud" then
     -- v0.9：slash 上下文（用户发起）实证可渲染 → 手动刷 SMF 一行
-    local okF3, f3 = pcall(string.format, "AG%s lv%s hp%s mp%s %s %s casts%d tgt%d/e%d",
+    local okF3, f3 = pcall(string.format, "AG%s lv%s xp%s %s %s %s c%d t%d/e%d",
       enabled and "ON" or "OFF", tostring(select(2, pcall(UnitLevel, "player")) or "?"),
-      tostring(select(2, pcall(function() return pct(UnitHealth("player"), UnitHealthMax("player")) end)) or "?"),
-      tostring(select(2, pcall(function() return pct(UnitMana("player"), UnitManaMax("player")) end)) or "?"),
+      tostring(select(2, pcall(function() return pct(UnitXP("player"), UnitXPMax("player")) end)) or "?"),
+      tostring(select(2, pcall(targetNameText)) or "?"),
+      tostring(select(2, pcall(targetHPText)) or "T?"),
       tostring(select(2, pcall(coordText)) or "??"),
-      tostring(select(2, pcall(targetHPText)) or "T?"), castSent, tgtTry, tgtErr)
+      castSent, tgtTry, tgtErr)
     local line = okF3 and f3 or "AG hudErr"
     _G.AGRHudLine = line
     evRender()
