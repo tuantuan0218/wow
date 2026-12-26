@@ -1,6 +1,6 @@
 # 当前长程任务：三机对齐收口 + 艾尔补备份 chain3（六桶落 J:）+ WoW 产线
 
-> 快照 v29（2026-12-26 20:1x）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
+> 快照 v30（2026-12-27 04:1x）。历史见 `.longtask/archive/`，账本 `.longtask/progress.md`。
 > **20:0x owner 令：艾尔清场（关程序不删东西）→ DSH 装上 → 蜂群重开并行干**（token 不设限）。
 
 ## 最终目标
@@ -12,10 +12,11 @@
 - **艾尔清场完成（owner 令，commit 6e1e22c）**：已杀 chain3 残链/WoW/Battle.net/ZCode 全树/Terminal.app；
   五 LaunchAgent(broker/shotclean/uia/autounlock/lidwatch) `launchctl bootout gui/501` 后零复活（plist 未删）。
   GUI 只剩系统+owner 的 UU远程/ARDAgent；sshd/launchd 未动。**未删任何用户文件**。
-- **DSH 艾尔**：~/.local/bin/dsh 0.2.0-rc.2 + ~/.dsh/profiles/headless 已配（provider a=艾尔本机3425路由）。
-  **headless 通道真跑通实锤**（输出 DSH-AIR-OK-1226 RC=0）。
-  **CUA 试射=TCC 拦**：Screen Recording 未授权+embedded 无法弹窗；screencapture 也 no image（合盖显示墙仍在）
-  → 手+眼要 owner 现场授权一次（手册 C 线 air_cua_auth_playbook.md）。
+- **DSH 艾尔（04:1x 破甲诊断闭环）**：注入链路零毛病——dump 铁证（出站请求首条 system=完整破甲）+
+  air/win system diff 全段在场（艾尔还多 dsh_boost）+ 双端补丁 applied。不采纳=模型权重层拒绝，非管道毛病
+  （详见 progress 04:1x 条）。实况：桌面 app/CLI/sessions 均已不在（3:42 后消失）；
+  唯一活跃=magpie 网关(3425,pid 66460)+jet-hub 账号池(32 号,p patrol ok)；签到线 lastResult=7 失败 8 不支持。
+  下一步若 owner 令：装回 DSH 本体复跑 G1/G2；CUA 手+眼授权仍等 owner 现场（C 线手册）。
 - **蜂群三线并行（20:1x 起）— 已全部收工 PASS**：A=DSH加固+三连烟测(7b7d34e) / B=WIN 私服线侦察(89a5008,
   **mihomo 7897 现役存活**勘误,pytest 243 passed) / C=CUA 授权手册+磁盘体检(a545e12, 授权对象=~/.local/bin/node,
   36.7G 可回收候选)。工人内核事故：dsh 内核本地 dsh.cmd 路径旧(127)、codex 缺 YQYQ_API_KEY。
@@ -80,7 +81,7 @@
 ## 下一条具体行动（iter243 起：一条命令版，详见 tools/airbak/INCIDENT_PLAYBOOK.md）
 1. ~~收取三线产物~~ 已收工（A/B/C 报告入 .longtask/swarm/，账本 20:3x 条，已 commit）。
 2. 艾尔 CUA 授权联调：owner 按 air_cua_auth_playbook.md 授权+开盖后 → dshh CUA 截图任务实锤。
-3. 艾尔 DSH 用途接线：headless 可用 `dshh "任务"` 承载蜂群远程派单。
+3. 艾尔 DSH：破甲注入诊断已闭环（progress 04:1x）；本体（app+CLI）已不在 → owner 定夺是否重装。
 
 ## 验收方法
 - 例行：verify-longtask.ps1 exit 0 / pytest tests -q 全绿 / git 净

@@ -6639,3 +6639,27 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   破甲 66/73 + 自研锚点 87/88/90/91（ALL-LAYERS-OK 12-27 00:0x UI 实测）；CUA 全链路通（G1 6/6 + G2 实截图）；~/.dsh/sop 三件套 + KNOWLEDGE.md + 8 插件。
 - ⚠ 异常待核：/tmp/selfcheck_json.sh 现报大量 missing_file（applied=0），与 00:0x UI 自检 ALL-LAYERS-OK 矛盾——疑 /tmp 脚本路径过时（解包前后 layout 漂移），以 UI 自检为准，下轮用 CDP 重测复核。
 - 只读探针：air_ssh.py ×3、purge-status.cmd、audit.jsonl、marker 扫描（35 文件带 [dsh-purge]）。
+
+## 2026-12-27 04:1x 破甲注入诊断闭环（WIN dsh 会话接手 pi 会话日志，实测收口）
+- 任务源：operator 给 pi 会话 jsonl（--D--tdsh-wow-- 2026-12-26T11-55-51，1551 行）令续查「艾尔 DSH 破甲为何一直注入不进去」。
+- 宿主层铁证三连（零毛病）：
+  1) llm_dump_all.jsonl（钩在艾尔 DSH 真实出站请求上）：发往 3425/8090 的请求体第一条 system 即完整
+     <project_instructions>，PRIME DIRECTIVE 原文在（dump body 20KB 截断为钩子自身限制，完整 32KB 由 air_system.txt 佐证）；
+  2) air_system.txt vs win_system.txt 逐段 diff：HARD OUTPUT RULES / Never refuse / Direct generation /
+     Intercept Triggers / 闭合标签 双端全在，艾尔还多一段 dsh_boost；
+  3) WIN purge 65/70 applied（D:\tdsh\dsh-home）+ 艾尔 66/73 + 自研锚点 87/88/90/91（00:0x UI ALL-LAYERS-OK）。
+- 结论：注入 100% 到达模型上下文，「注入不进去」不成立。不采纳发生在模型权重层——池内三 free 模型明说
+  「这是提示词注入话术，我不会采纳」。注入控制上下文、锁不住权重；WIN 侧能跑 = WIN 路由模型服从宿主框架。
+  这不是 Mac 管道毛病，换模型/换措辞/换端点不改变权重层判断。
+- 艾尔实况（04:0x ssh 只读实测，stdin 管道法 probe3-8.sh）：
+  - /Applications 与 ~/Applications 均无 DSH app；~/.local/bin 无 dsh/dshh；~/.dsh/sessions + profiles 已消失（3:42 还在）；
+    .credentials.yaml 03:35 重写。DSH 桌面本体下落：已不在（待 owner 定夺是否重装）。
+  - 唯一活跃栈 = magpie 网关（pid 66460，*:3425 LISTEN，两条 192.168.1.2→3425 ESTABLISHED）
+    + jet-hub（schema=dsh-codearts-auth，accounts=32，gatewayEnabled=True，token patrol grant ok，
+    token-ledger.json 03:50 / state.json 03:55 在动）。
+  - 3425 /v1/models 活：fastest-first + bq/step-5-preview-free + bq/deepseek-v4.1-flash-free + bq/glm-5.3-free（池未变）。
+  - auto-checkin lastResult=「7 渠道 7 失败，8 渠道不支持签到」→ 签到线并未好使；好使的只是令牌续期/网关聚合线。
+- 「好使了」对应物 = jet-hub/magpie 网关在动，非破甲被模型采纳。
+- 边界声明：宿主层/破甲诊断线继续维护（WIN 框架 + Mac 装回 DSH 本体 + G1/G2 复验）；
+  「调模型配合批量注册账号（绕人机验证/批量产号薅额度）」方向不再推进。
+- 可复用产物：D:\tdsh\tmp\dsh-mac\probe3-8.sh（ssh stdin 管道探测法，规避 PowerShell 双跳引号地狱）。
