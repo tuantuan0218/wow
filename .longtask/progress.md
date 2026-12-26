@@ -6585,3 +6585,7 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   - 眼/手：TCC 用户库授权+JXA 直调 CG 已能截屏（/tmp/jxa_shot.png），cliclick 手可用；AX osascript 仍拒。
   - 恢复入口：CDP 9223（带 --args --remote-debugging-port=9223 启动）读 UI；purge 状态脚本 /tmp/purge_apply.sh、selfcheck /tmp/selfcheck_json.sh。
 - 下一步（待 operator 解禁后）：与 operator 确认三层未生效是否可接受或授权手工 backport 锚点；修复 sshd 瞬断问题；落账第二大脑。
+
+## 2026-12-26 23:xx 蜂群-C 0.3.0-rc.5 锚点侦察
+- 产物 .longtask/swarm/anchors_loop.md（87/88/90 新锚点方案+行号证据，VERDICT PASS）
+- 关键结论：renderPrompt 已消失→87/88 改挂 L866 context 头；id 90 宿主已原生无需改锚
