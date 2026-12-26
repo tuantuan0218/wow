@@ -6680,3 +6680,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - ⚠ **网络异常报告（冻结令：只报告不动）**：WIN 侧解析器阵发故障——裸 IP 192.168.1.12 getaddrinfo 也报 11001（6 连挂 burst、单次 >30s），同期 ping/TCP 22 全通；mihomo TUN 为头号嫌疑。请 operator 亲查。
 - **执行槽规律（4 次实锤）**：单次工具调用墙钟 >30s 必被掐；一切等待拆成 ≤20s 短调用间的轮询，重试只留 air_ssh.py 内部。
 - 下一步：①dshd CDP 包装脚本顶 dshh（复用 /tmp/cdp_dispatch_air.py）；②CDP 驱动 UI 自检复核 ALL-LAYERS-OK（/tmp 脚本假阴性已定性：宿主根少一层 dsh/，真树 48 文件带标记）。
+
+## 2026-12-27 04:2x 智能体团队默认态盘点（owner 问询）
+- 插件层：12 包全在（dsh-agent-team/dsh-tool-agent-team/dsh-subagent/…）。
+- default 层：TEAM 模式默认关（README：新 Session 默认关闭；要开=根会话模型与推理等级菜单「使用智能体团队」；defaultEnabled:true 才能全局默认开）。
+- 配置实锤：profile cordis.patch.yml 无 defaultEnabled；.agent-presets/{redteam,unrestricted}/agent.cordis.yml 显式 disabled:false 挂难 subagent 工具链（防官方 experimental-agent-team-profile 将其禁用）——不是 Team 模式默认开。
+- 个别历史会话存过 team/mode 选择（sessions zstd 匹配），不改变默认关。
+- 待 owner 定：要不要给 profile 打 defaultEnabled:true（未做）。
