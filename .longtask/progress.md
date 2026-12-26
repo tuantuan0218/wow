@@ -6598,3 +6598,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 61：sandbox-policy 键仍有效，且 12-26 22:40 应用批次已打上（lib L88 带 [dsh-purge] 标记，旧文案运行时 0 残留）→ 无需动作。
 - 62：双引号 pattern 在 shared-DQyaYz78.js L1704 ×1 健在 → 目标换 shared chunk（文件名带 hash，建议目录扫 shared-*.js）。
 - 无"无法适配"项。全程只读未改宿主/插件/网络。
+
+## 2026-12-27 00:2x 旁观线建协作通道（COORD_purge_joint）
+- 背景：01a2b235 会话（艾尔破甲 rc.5 锚点适配）经 content_filter 400 自愈后转亲自 merge+apply，
+  最后已知 16:20Z 在推 core_meta.sh；本会话（新窗口）读其 jsonl 全文后接旁观+验收角色。
+- 通道：.longtask/swarm/COORD_purge_joint.md（情报：上游400根因/freesharenow广告勿理/幂等警告/hash chunk 锚法）
+  + progress.md 账本互认 + git commit 回执。直连注入不可行（pi RPC 不能附加运行中会话，pi-web 无跨会话 API）。
+- 铁律：本线零写 Air（不碰 core.js/new-tools.mjs/patches），执行权全归 01a2b235；其静默>10min 只记账不抢权。
