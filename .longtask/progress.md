@@ -6694,3 +6694,13 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - **验收（UI 态实锤）**：CDP 点「新建会话」（session-2ce1b250… 347B 空壳）→ 开「最快优先」模型菜单 → 行 HTML 里 span.K527tq_state=**开启**（data-model-menu-pane=agent-team）；无 agent 创建错误。菜单已关闭。
 - 回退路径：还原 cordis.patch.yml.bak-20261227-042609 + 重启。
 - 注：空会话无 agent 时 team/mode 不落盘（README：初始化保存发生在 agent 创建时），347B 空壳无该字段不算失败。
+
+## 2026-12-27 04:3x 团队模式真任务端到端验收（owner 迫验，全 PASS）
+- 测试会话：session-2ce1b250（Team 默认开后的新会话）；CDP 发真任务=「建 2 个团队任务→派 2 个子智能体并行（①算 37×89 ②读 ~/.dsh/version）→汇总」。
+- 会话文件离线解码（node:zlib zstdDecompressSync 多帧切帧，39 帧=150KB，/tmp/dezstd.cjs + /tmp/sess2.jsonl）：
+  · **team 工具真用**：spawn_teammate×3 / team_task_create×19 / team_task_get×15 / team_task_list×14 / team_task_update×19。
+  · **task-1**「计算 37×89」→ calc-worker 子智能体算出 **3293**（37×90−37）→ 认领+关闭（revision 3，completed）。
+  · **task-2**「读取 ~/.dsh/version」→ 亦 completed（证据句「task-1、task-2 状态均为 completed」）。
+  · team/mode 初始化事件 seq 3 已落；turn 3 → turn/end seq 84 reason.kind=**completed**。
+- ⚠ 期间踩坑：CDP 页被并行线（TCC/purge helper 修复长会话 63 步）切走——UI 读数勿轻信，盘上证据为准；已冻结 UI 交互不再点。
+- 前置单轮烟测（TEAM-OK 回复 04:31）只算 agent 创建验证，不算团队验收。
