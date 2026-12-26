@@ -6631,3 +6631,11 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   G5 PASS（5 CLI 全合规最快优先，报告 a434b63）/ G4 PASS（~/.dsh/sop 三件套+dshh 复述验收，51165e3）/
   G6 PASS（8 插件全健康+3 issue，042aea2）。
 - 版本勘误：dshh CLI=0.2.0-rc.2（headless 引擎），桌面版=0.3.0-rc.5，两者并存各司其职。
+
+## 2026-12-27 WIN vs 艾尔 DSH 差距盘点（只读实测）
+- WIN：engine @deepseek-ai/dsh 0.3.0-rc.2（D:\tdsh\dsh-tui-home，双 shim 已修）；profiles 5 个(acp/cua-mcp/dsh-tui/headless/web)；
+  破甲 1.7.11 audit 末次 apply=1+already=62（≈63 条，rc.2 锚点原生适配，无自研 backport）；无桌面 Electron 宿主（web 面=pi-web 30141）；cua-mcp/workspace 在。
+- 艾尔：dshh CLI 0.2.0-rc.2（headless 引擎，会话续聊烟测过）+ 桌面版 0.3.0-rc.5（app.asar 已解包 app/ 可打补丁）；
+  破甲 66/73 + 自研锚点 87/88/90/91（ALL-LAYERS-OK 12-27 00:0x UI 实测）；CUA 全链路通（G1 6/6 + G2 实截图）；~/.dsh/sop 三件套 + KNOWLEDGE.md + 8 插件。
+- ⚠ 异常待核：/tmp/selfcheck_json.sh 现报大量 missing_file（applied=0），与 00:0x UI 自检 ALL-LAYERS-OK 矛盾——疑 /tmp 脚本路径过时（解包前后 layout 漂移），以 UI 自检为准，下轮用 CDP 重测复核。
+- 只读探针：air_ssh.py ×3、purge-status.cmd、audit.jsonl、marker 扫描（35 文件带 [dsh-purge]）。
