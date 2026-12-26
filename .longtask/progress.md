@@ -6576,3 +6576,12 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   （引擎=D:\tdsh\dsh-tui-home\engine\...\bin.js，node=I:\runtime\dsh-node24 避 minifilter 监狱，key 走 HKCU 注入）。
   实测 `D:\tdsh\bin\dsh.cmd --version` = 0.3.0-rc.2 RC=0。
 - codex 内核缺 YQYQ_API_KEY 未动（属 codex home 配置，留给 owner/下次）；蜂群默认可用内核=claude+subagent+dsh(已修)。
+
+## 2026-12-26 23:4x operator 广播后停手待令
+- 广播：GPU/CPU 被训练任务拉满、整机卡死，训练链已挂起；禁止 CUDA 训练/全核重任务直到 operator 明示恢复。通告 J:\kronos_work\AGENT_NOTICE_20261226.md。
+- 本会话（艾尔 DSH/破甲线）即刻冻结现场：
+  - 已达成：DSH 0.3.0-rc.5 桌面版装好并解包运行（app.asar→app/，.bak 留档）；API 已接线实证（UI=最快优先routing，真推理30tok/s）；
+    破甲 1.7.11 官方安装器通过、60/72 补丁已应用、自检剩 3 层未生效（工具审批fail-open 1/2、注入不被预设覆盖 1/4、会话消息投递 1/3，待应用≈5补丁，疑为 1.7.11 锚点对 0.3.0-rc.5 不适配；owner 已否决升 1.9.0）。
+  - 眼/手：TCC 用户库授权+JXA 直调 CG 已能截屏（/tmp/jxa_shot.png），cliclick 手可用；AX osascript 仍拒。
+  - 恢复入口：CDP 9223（带 --args --remote-debugging-port=9223 启动）读 UI；purge 状态脚本 /tmp/purge_apply.sh、selfcheck /tmp/selfcheck_json.sh。
+- 下一步（待 operator 解禁后）：与 operator 确认三层未生效是否可接受或授权手工 backport 锚点；修复 sshd 瞬断问题；落账第二大脑。
