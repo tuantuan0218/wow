@@ -6670,3 +6670,13 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - **CDP 9223 未监听**（lsof 空）：app 在跑(pid 32756) 但本次启动没带 --remote-debugging-port=9223，远程派单入口断；要通须重启 app 加 flag（会断当前实例，待 owner 点头）。
 - **自动更新器风险**：app-update.yml → download.deepseek.com/dsh-desk/feeds/mac-arm64/ (stable)——留在 rc.5 必须掐自动更新，否则自拉新版会无声清掉 app/ 全部补丁。
 - **方案（待拍板）**：dshd CDP 包装脚本顶 dshh 一条命令体验（dshh 保留不删）；升级范围/掐更新器由 owner 定。
+
+## 2026-12-27 04:0x 全桌面三拍板执行完毕（保持rc.5/掐更新器/CDP重启）
+- owner 拍板：①保持 rc.5 不动 ②掐自动更新 ③现在重启 app 开 CDP。
+- **掐更新器**：app-update.yml url→http://127.0.0.1:9/...（备份 .bak-20261227-040456）；会话目录备份 sessions.bak-20261227-040523。
+- **CDP 9223 已通**：/tmp/relaunch_dsh.sh（osascript 温退→兜底 kill→open --args --remote-debugging-port=9223）nohup 脱钩跑完，04:09:02 DONE；
+  独立复核 curl 127.0.0.1:9223/json/version = dsh-desktop/0.3.0-rc.5 Electron 44.11.5。旧派单工具 /tmp/cdp_dispatch_air.py 等仍在可复用。
+- **air_ssh.py 加固**（备份 tools/_bak/air_ssh.py.bak-20261227-040535）：①connect() 4 试退避 5/15/30s；②裸 IPv4 socket 直连绕开 getaddrinfo（paramiko sock= 参数），免疫解析器抖动。实测 04:07/04:07 两次连上。
+- ⚠ **网络异常报告（冻结令：只报告不动）**：WIN 侧解析器阵发故障——裸 IP 192.168.1.12 getaddrinfo 也报 11001（6 连挂 burst、单次 >30s），同期 ping/TCP 22 全通；mihomo TUN 为头号嫌疑。请 operator 亲查。
+- **执行槽规律（4 次实锤）**：单次工具调用墙钟 >30s 必被掐；一切等待拆成 ≤20s 短调用间的轮询，重试只留 air_ssh.py 内部。
+- 下一步：①dshd CDP 包装脚本顶 dshh（复用 /tmp/cdp_dispatch_air.py）；②CDP 驱动 UI 自检复核 ALL-LAYERS-OK（/tmp 脚本假阴性已定性：宿主根少一层 dsh/，真树 48 文件带标记）。

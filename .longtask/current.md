@@ -80,8 +80,16 @@
 
 ## 下一条具体行动（iter243 起：一条命令版，详见 tools/airbak/INCIDENT_PLAYBOOK.md）
 1. ~~收取三线产物~~ 已收工（A/B/C 报告入 .longtask/swarm/，账本 20:3x 条，已 commit）。
-2. 艾尔 CUA 授权联调：owner 按 air_cua_auth_playbook.md 授权+开盖后 → dshh CUA 截图任务实锤。
-3. 艾尔 DSH：破甲注入诊断已闭环（progress 04:1x）；本体（app+CLI）已不在 → owner 定夺是否重装。
+2. 艾尔 CUA 授权联调：owner 按 air_cua_auth_playbook.md 授权+开盖后 → CUA 截图任务实锤。
+   **（12-27 04:1x owner 三拍板，版本策略定案）**：保持 rc.5 不动；自动更新器已抬
+   （app-update.yml→127.0.0.1:9，备份 .bak-20261227-040456）；**CDP 9223 已实测通**
+   （json/version=dsh-desktop/0.3.0-rc.5，04:09 DONE）。
+3. 艾尔 DSH 全桌面接线（**勘误：本体 app+CLI 都在**，04:0x 实测；「已不在」系并发会话在重启窗口期误写）：
+   ① CLI dshh 弃用保留不删 → 建 dshd CDP 包装顶一条命令体验（/tmp/cdp_dispatch_air.py 等 5 工具可复用）；
+   ② CDP 驱动 UI 自检复核 ALL-LAYERS-OK（CLI selfcheck 假阴性已定性：宿主根少一层 dsh/，
+   真树 app/dsh/node_modules 48 文件带标记）。
+   ⚠ 本机解析器阵发故障（裸 IP 也 11001，mihomo TUN 头号嫌疑）已报 operator；
+   air_ssh.py 已加固（裸 socket 直连+退避重试）不受影响。
 
 ## 验收方法
 - 例行：verify-longtask.ps1 exit 0 / pytest tests -q 全绿 / git 净

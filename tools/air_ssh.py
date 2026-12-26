@@ -2,6 +2,8 @@
 # air_ssh.py — paramiko 直连艾尔 (绕开 msys ssh 共享段崩溃)
 # 用法: python air_ssh.py '远程命令'  ; 退出码=远端退出码
 import sys
+import socket
+import time
 sys.path.insert(0, r'D:\tdsh\pymods')
 import paramiko
 
@@ -17,11 +19,25 @@ def connect():
     cli.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     kw = dict(username=USER, timeout=45, banner_timeout=45, auth_timeout=45,
               look_for_keys=False, allow_agent=False)
-    try:
-        cli.connect(HOST, port=PORT, key_filename=KEY, **kw)
-    except Exception as e:
-        print(f'[key auth failed: {e}; try password]', file=sys.stderr)
-        cli.connect(HOST, port=PORT, password=PW, **kw)
+    last = None
+    for attempt in range(4):  # iter244: 裸 IP 绕开解析器 + 瞬断退避重试
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)  # 纯 syscall 直连，不经 getaddrinfo
+            sock.settimeout(45)
+            sock.connect((HOST, PORT))
+            kw['sock'] = sock
+            try:
+                cli.connect(HOST, port=PORT, key_filename=KEY, **kw)
+            except Exception as e:
+                print(f'[key auth failed: {e}; try password]', file=sys.stderr)
+                cli.connect(HOST, port=PORT, password=PW, **kw)
+            break
+        except (socket.gaierror, OSError) as e:
+            last = e
+            if attempt < 3:
+                time.sleep([5, 15, 30][attempt])
+                continue
+            raise
     try:
         cli.get_transport().set_keepalive(15)  # 半死连接快速失败，不吊满 exec timeout
     except Exception:
