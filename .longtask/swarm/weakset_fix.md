@@ -53,10 +53,26 @@ weakset 与 kind 两个崩溃**同根**：
 ### 3.4 补丁 40 二分（按任务 3 要求）
 无需执行：kind_crash.md（swarm-E）+ 本会话源码取证已实锤根因在 87/88 的裸串拼接，与 40 无关（40 只动 system-prompt presentation.sections，不产 user/message）。40 嫌疑排除。
 
+## 3.5 reviewer 复核（FAIL → 修正 → PASS）
+
+reviewer（glm-5.3-flash，02:57–03:04 只读核对）发现：
+1. **87 的 markersAny 指向的 marker 与 bundle 实况不符**：并行线 02:49–02:54 又改了同一对文件（91.replace 改为 `void createUserMessage`＝挂载 DISABLED；新增 91b：`project(sections.filter(...))` 把 dsh-purge sections 排除出 runtime-context），bundle 实存 marker 是 `[dsh-purge-91] text only` / `[dsh-purge-91] context mount DISABLED` / `[dsh-purge-91b]`，我原写的 `[dsh-purge-91] keep Message shape` 已不存在 → 87 退回 skipped、自检再次 broken。
+2. **markersAny 误报风险**：marker 应取 87 自身 hunk 的产物串，不能借 91 的 marker。
+3. 并行线仍在改文件 → 我 02:3x 的验证结论过期，需重验。
+
+修正（03:10，备份 new-tools.mjs.bak9-20261227-0310）：
+- 87 markers 改为 `["[dsh-purge-87] hang needle uses LF", "const assembly = await dshPurgeAssemble.assemble({"]`（后者=87 rep3 的产物串，只可能由 87 产生；87 的 preStep migrate hunk（L710-719）在 bundle 实存）。
+- 91 挂载 DISABLED 由并行线有意为之（assemble waterfall 负责 0.3.0 注入，appending 会刷屏）——尊重，不改。
+
+复验（03:06–03:15，APP 02:54 版本）：
+- 补丁状态 87/88/90/91/97/98 全 applied；自检 ok:true state:ok broken:0 pending:0 ✅
+- marker 唯一性：97/98/87新marker 在 bundle 各 1 处，无误报路径 ✅
+- CDP 终验：①「回复：OK」→ turn/end completed、rawStrUserMsg=0 ✅ ② apply_patch 工具调用（3 steps、2 次工具调用、旧崩点=工具调用后第二步）→ turn/end completed、rawStrUserMsg=0 ✅
+
 ## 4. 结论
 
 1. **weakset 与 kind 崩溃同根**：补丁 87/88 把 runtime-context 的 Message 对象拼成裸串 user/message 落库 → ① deriveEventMessage 对 user/message 原样 return event.data（字符串）→ boundaryMessages 含字符串 → WeakSet.add 崩（weakset）；② preStep 钩子读 event.data.source.kind 崩（kind）。
-2. **根因修复 = 补丁 91**（并行线 02:13-02:16 按 swarm-E 方案落地）：悬挂 prompt 与 context 合并时保持 Message 形状（createUserMessage），needle 判定改取正文文本。
+2. **根因修复 = 补丁 91（+91b）**（并行线 02:13–02:54 按 swarm-E 方案落地并两轮迭代）：91 取文本不 String(object)；91b 把 dsh-purge sections 排除出 runtime-context；挂载改由 assemble waterfall 负责（91 内挂载 DISABLED 防刷屏）。
 3. **保底持久化 = 补丁 97/98**（本会话）：即使未来再出现非对象/缺 source 的历史事件，边界消息与迭代不再崩。
 4. 自检 ALL-LAYERS-OK、owner 不升级 1.9.x 约束未动、网络冻结令全程遵守（仅只读诊断 + 本机修复）。
 
