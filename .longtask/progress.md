@@ -6751,3 +6751,4 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 4 条遗留项实证结账（六桶 6/6 sha 全对 F:\buckets\manifest.sha256；U 盘 12-26 18:4x 已弹出；b1 sha 413b5a73… 入账）。
 - 新补 3 条：tests/test_verify_buckets.py / tests/test_air_ssh.py / tools/check-loop.ps1。
 - 门：pytest tests -q / python tools\preflight.py / pwsh -File tools\verify-longtask.ps1。
+2026-12-27 loop: find_pid 对拍 tasklist 实证(26476/1084)；preflight step1 加进度+timeout(治 harness 静默 abort)；check-loop 全链 exit0 SCORE:243 基线落 243；level_check x64 三坑修实(句柄截断/pack=4/dwSize=568)；operator 口头授驾驶权+催进air，已记 ASSUMPTIONS。

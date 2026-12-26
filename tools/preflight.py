@@ -40,10 +40,16 @@ print('═══ preflight：产线改动后先跑这个 ═══\n')
 # 1. 语法编译（所有已跟踪 + 磁盘上的 tools py）
 print('[1/5] 语法编译')
 bad = []
-for f in glob.glob(os.path.join(HERE, '*.py')):
-    p = subprocess.run([PY, '-m', 'py_compile', f], capture_output=True)
-    if p.returncode != 0:
-        bad.append(os.path.basename(f))
+_files = sorted(glob.glob(os.path.join(HERE, '*.py')))
+for _i, f in enumerate(_files):
+    try:
+        p = subprocess.run([PY, '-m', 'py_compile', f], capture_output=True, timeout=30)
+        if p.returncode != 0:
+            bad.append(os.path.basename(f))
+    except subprocess.TimeoutExpired:
+        bad.append(os.path.basename(f) + ' TIMEOUT')
+    if _i % 25 == 0:                      # 每 25 文件报进度，防空静默被门禁判死
+        print(f'  ...{_i}/{len(_files)}', flush=True)
 results.append(('语法编译', not bad, f'{len(bad)} 个失败' if bad else ''))
 print(f"  {'[OK]  ' if not bad else '[FAIL]'} 语法编译" + (f' —— {bad}' if bad else ''))
 

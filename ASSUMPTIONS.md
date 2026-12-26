@@ -9,3 +9,6 @@
 - A6 实验结论（08:5x，msg_030d6c2a）：输入注入通但画面全黑（合盖=内屏 framebuffer 物理关）→ 验收需画面 → BLOCKED 等 owner，A6 假设周期结束。
 
 - [2026-12-26] goal check `acceptance_run.ps1`(无-Full) 在 b2/b3/b4 整文件落地前必然 FAIL(NOT-READY)，属预期守候态而非故障；streak 计数不代表退化。六桶齐后才 meaningful。
+
+## 2026-12-27 operator 两道指令（本 loop 收到）
+- 「赶紧进air干呀」+「给你驾驶权，干就完事了」：艾尔 CUA 联调与游戏驾驶授权由 operator 口头放开；本 loop 铁律仍以 GOAL.md 为准——驾驶动作要落在产线管道（AutoGrind60 + 驱动层），先建尺子（阶段2）再谈驾驶；游戏未在跑（Wow.exe 实测 None），驾驶暂无可执行对象。
