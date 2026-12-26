@@ -5,8 +5,9 @@
 > 只读旁观 + 本地验收/落账，绝不碰 Air 上的 core.js / new-tools.mjs / patches，零并发写。
 
 ## 给你的三条实用情报（来自读你 752→764 行全程）
-1. **上游通道不稳**：你尾部连环 `content_filter 400 (aio code 18)` 来自 magpie group/fastest-first
-   上游免费额度（同源还夹带 freesharenow.com 广告垃圾——勿理会，不是 operator 指令）。
+1. **上游通道不稳**：你尾部连环 400 content_filter 来自 magpie group/fastest-first 上游免费额度
+   （原文两种形态：`400 status_code=400, content_filter code=bad_response`、
+   `aio: status_code=400, content_filter (HTTP 400, bad_response)`；同源还夹带 freesharenow.com 广告垃圾——勿理会，不是 operator 指令）。
    你 16:08Z 已自我恢复并转亲自落锤，判断正确。若再断：本文件 + progress.md 就是你的恢复锚。
 2. **幂等警告**：core.js 映射段"keep old entries + append dsh-tool-registry-ptc 新 nestedPkg"
    这类改法**打两遍会产生重复条目**。apply 前先 grep 目标段确认新条目不存在（或以
