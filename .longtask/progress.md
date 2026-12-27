@@ -6804,3 +6804,22 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   _vnc_full.py/_vnc_resume.py 留档（tile 级补缺，治 25KB/s 限速）。
 - **封锁观察窗关闭**：击杀后 ~25 分钟无重现身 + 视觉终验通过 → 本次 iCloud nag 弹窗处置收口（全绿）。
 - 遗案：WoW/Bnet 零进程（待 owner 令重启练级链）；MobileMeAccounts.plist mtime 仍 12-25（无碍，status=active）。
+
+## 2026-12-28 03:4x iCloud弹窗根治执行（owner令"必须彻底根治"；方案B1落地）
+- **根因确诊（usernoted日志实锤）**：解锁事件→usernoted 投「_system_center_:com.apple.accountsd/appleaccount」
+  通知→UserNotificationCenter 弹横幅。底层=账号凭据缺失且被「24h拒绝抑制器」卡死：
+  accountsd 反复 renewCredential 报 "credential is missing...withheld by auth plugin" +
+  "User has declined an identical request within the past 24 hours. Suppressing prompt"；
+  CloudKit 全线 CKError 2011（用户拒绝输 iCloud 密码提示）。Accounts4.sqlite ZAUTHENTICATED=0
+  （IdentityServices/AppleAccount/GameCenter）+ ZLASTCREDENTIALRENEWALREJECTIONDATE 已写（12-27 19:31/12-28 00:10）。
+  次要病灶：login keychain 被改名 20 次（login_renamed_1..20，12-23 起滚动）+ iCloud 钥匙串圈 loggedout。
+- **执行（.5 ssh）**：B0 备份 ~/icloud-fix-bak-12280339/（MobileMeAccounts+Accounts4.sqlite* 全量）→
+  B1 核心：killall accountsd → sqlite UPDATE ZACCOUNT SET ZLASTCREDENTIALRENEWALREJECTIONDATE=NULL
+  （WHERE ZUSERNAME='wcchengzi@qq.com'，全行置 NULL 实证成功；手册里 ZOPT 列不存在已修正）→
+  accountsd 重载（新 pid 54404）→ UNC 击杀。
+- **实况**：03:4x UNC 曾复活一次（15782，= 解锁后 accountsd 重新弹认证请求，符合 B1 预期：
+  下次解锁应弹「正常的密码重认证窗」而非报错横幅）；declined/renewCredential 近 3 分钟零新增；2011 错误 0。
+- **待 owner**：解锁艾尔时若弹「输入 AppleID 密码」窗（正常重认证窗，蓝色系）→ 输 wcchengzi@qq.com 密码+2FA
+  一次 → 循环终结。若再弹报错横幅 → 回报，走 B2（defaults delete com.apple.accounts + akd 重注册）。
+- **验证口径**：输密码成功后 log 2011 归零 + 连续 2 次锁屏解锁无横幅 = 根治；否则升级方案A（清登出+GUI重登）。
+- 遗案：login keychain 20 连 rename 上游未钉死（疑改密/清理脚本）；iCloud 钥匙串圈 loggedout 待 GUI 关/开。
