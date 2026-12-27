@@ -26,3 +26,9 @@ def test_no_tmp_disk_writes():
     s = _src()
     assert '.longtask' in s  # 输出只落 .longtask（不写 C 盘之外系统目录）
     assert 'C:\\\\' not in s
+
+
+def test_scene_classifier_present():
+    s = _src()
+    for kw in ("'LOADING'", "'CHAR_SELECT'", "'IN_WORLD?'", 'SCENE: '):
+        assert kw in s, kw

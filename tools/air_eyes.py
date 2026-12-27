@@ -59,6 +59,16 @@ def main():
     _safe = txt.replace('\n', ' ')[:300].encode('gbk', 'replace').decode('gbk', 'replace')
     print('OCR: ' + _safe)
     print('HINT: lv=%s xp=%s' % (lv and lv.group(1), xp and xp.group(1)))
+    # 画面状态粗判（OCR 关键词）：加载界面 / 选人界面 / 世界内
+    if '窍门' in flat or '正 在 加 载' in txt.replace(' ', ''):
+        scene = 'LOADING'
+    elif '角 色 列 表' in txt or '进 入 魔 兽 世 界' in txt:
+        scene = 'CHAR_SELECT'
+    elif '魔 兽 世 界' in txt and ('综 合' in txt or '说' in txt or '喊' in txt):
+        scene = 'IN_WORLD?'
+    else:
+        scene = 'UNKNOWN'
+    print('SCENE: ' + scene)
     lvl, src, _ = read_level()
     print('LEVEL_CHECK: %s (%s)' % ('none' if lvl is None else lvl, src))
     return 0
