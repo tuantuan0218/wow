@@ -4585,3 +4585,17 @@
 - E2Eï¼šR1/R2 overall=PASS 9/9ï¼ŒallKeysEchoedInDecisions=Trueï¼ˆ14 sent å…¨å›žå£°ï¼‰ï¼Œleftover=0ï¼Œè¯æ®è½ fa_éªŒæ”¶\evidence_r{1,2}
 - å·¥ç¨‹å‘ç•™æ¡£ï¼špowershell 5.1 æ—  BOM UTF-8 æŒ‰ GBK è¯» â†’ åŠŸèƒ½æ€§ä¸­æ–‡å¿…é¡» [char] æ‹¼æŽ¥æˆ–åŠ  BOMï¼›fa_æ¥ å±¾æ•¹ ä¹±ç ç›®å½•å·²åˆ 
 - æŠ¥å‘Šï¼štools/ahk/fa_éªŒæ”¶/å¤å®¡æ•´æ”¹æŠ¥å‘Š_v044.mdï¼›éªŒæ”¶ JSONï¼šfa_éªŒæ”¶/v4_result_r{1,2}.json
+
+## 2026-12-27 12:0x-12:4x ÊõÊ¿Ïß£ºv0.4.5 ÖÕ°æºÏ²¢½»¸¶£¨YG ¹¤µ¥£º±È¶Ô/ºËÊµ/ÖØÅÜ£©
+- Èý³µµÀ²¢ÐÐºËÊµ£ºpytest 230/230£¨À¦°ópython£¬2.3s£©£»Lua5.1 loadstring 26 ÎÄ¼þ=23 OK/3 FAIL¡ª¡ª
+  FAWS v0.4.4 Óë 0.4.0 Ë«·Ý´æÔÚ SafeRun ±Õ°üÍÌ ... µÄ Lua5.1 Ó²´í£¨Êµ×°¾ÜÔØ¼¶£©£»AHK ËÄÔ´±àÒëÈ«¹ý¡£
+- v0.4.4 ÒýÇæ¾Å³¡¾°¸´ÅÜ PASS 9/9 ¡Á2£¨rerun_20261227\wt_r1/r2£¬Óë 12-24 ·â´æ»ùÏßÖð¼üÒ»ÖÂ£¬¹¤×÷Ê÷±£»¤¶ÒÏÖ£©¡£
+- FAWS ÐÞ¸´¡úv0.4.5£ºOnEvent ¶¥²ã local a1,a2,a3 = ...£»ÄÚ²ã 8 ´¦¸Ä a1/a2/a3£»lupa loadstring PASS£»
+  toc 0.4.5£»±¸·Ý faws_045fix_20261227-1206xx¡£
+- ÒýÇæ v0.4.5£¨ºÏ²¢ÖÕ°æ£©£ºv0.4.4 Õû¸Ä + config.ini ÍâÖÃ£¨env>ini>Ä¬ÈÏ£©+ F11 ×Ô¼ì + LOG_FILE Ïà¶ÔÂ·¾¶Ãª¶¨¡£
+  ²È¿Ó£ºToolTip °ë½Ç¶ººÅ±» v1 ´«Í³²ÎÊýÇÐ·Ö¡úUnexpected ")"£¨Ahk2Exe exit 17£©¡ú¸Ä / ·Ö¸ôºó exit 0¡£
+- ºÏ²¢°æ E2E£ºr3/r4 overall=PASS 9/9 ¡Á2¡¢echo=True¡¢leftover=0£»engineSha=8F9D7FF8¡­4F9E
+  £¨Ö¤¾Ý fa_ÑéÊÕ\evidence_r3/r4 + v4_result_r3/r4.json£©¡£
+- ±ãÐ¯°ü v0.4.5 zip£¨1,303,393B£©+ SHA256SUMS 9 ÐÐ + BUILDINFO£»root dist Í¬²½Îå¼þ¡£
+- Êµ»ú²¿Êð FAWS 0.4.5 ¡ú _forever_\Interface\AddOns£¨±¸·Ý client_addons_pre_faws045_20261227£»ÓÎÏ·Î´ÔËÐÐ£©¡£
+- root upstream Ìæ»» v0.4.5£¨±¸·Ý upstream_engine_20261227£©£»current.md »»´ú£¨¾Éµµ backups£©¡£

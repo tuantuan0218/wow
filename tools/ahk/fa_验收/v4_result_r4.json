@@ -1,0 +1,281 @@
+﻿{
+    "round":  4,
+    "engine":  "D:\\魔兽\\wt-warlock-v04\\tools\\ahk\\术士全自动循环_v0.4.5.ahk",
+    "startedAt":  "2026-12-27 12:32:14",
+    "probe":  {
+                  "ready":  true,
+                  "paintIdle":  true
+              },
+    "spawn":  {
+                  "note":  "delivered engine (K_TAB=Tab) + FAWS_SEND_GUARD=OFF env; scenarios toggle via ADD/SUB",
+                  "mainAlive":  true
+              },
+    "scenarios":  {
+                      "T1":  {
+                                 "pass":  true,
+                                 "paint":  true,
+                                 "hit":  true,
+                                 "keys":  {
+                                              "7":  0,
+                                              "9":  0,
+                                              "3":  1,
+                                              "4":  1,
+                                              "Tab":  0,
+                                              "2":  1,
+                                              "1":  1,
+                                              "0":  0,
+                                              "6":  0,
+                                              "5":  1,
+                                              "8":  0
+                                          },
+                                 "mismatch":  null
+                             },
+                      "T2":  {
+                                 "pass":  true,
+                                 "paint":  true,
+                                 "hit":  true,
+                                 "keys":  {
+                                              "7":  0,
+                                              "9":  0,
+                                              "3":  0,
+                                              "4":  0,
+                                              "Tab":  0,
+                                              "2":  0,
+                                              "1":  0,
+                                              "0":  0,
+                                              "6":  0,
+                                              "5":  1,
+                                              "8":  0
+                                          },
+                                 "mismatch":  null
+                             },
+                      "T3":  {
+                                 "pass":  true,
+                                 "paint":  true,
+                                 "hit":  true,
+                                 "keys":  {
+                                              "7":  0,
+                                              "9":  0,
+                                              "3":  0,
+                                              "4":  0,
+                                              "Tab":  0,
+                                              "2":  0,
+                                              "1":  0,
+                                              "0":  0,
+                                              "6":  1,
+                                              "5":  0,
+                                              "8":  0
+                                          },
+                                 "mismatch":  null
+                             },
+                      "T4":  {
+                                 "pass":  true,
+                                 "paint":  true,
+                                 "hit":  true,
+                                 "keys":  {
+                                              "7":  0,
+                                              "9":  0,
+                                              "3":  0,
+                                              "4":  0,
+                                              "Tab":  0,
+                                              "2":  1,
+                                              "1":  0,
+                                              "0":  0,
+                                              "6":  0,
+                                              "5":  0,
+                                              "8":  0
+                                          },
+                                 "mismatch":  null
+                             },
+                      "T5":  {
+                                 "pass":  true,
+                                 "paint":  true,
+                                 "hit":  true,
+                                 "keys":  {
+                                              "7":  1,
+                                              "9":  0,
+                                              "3":  0,
+                                              "4":  0,
+                                              "Tab":  0,
+                                              "2":  0,
+                                              "1":  0,
+                                              "0":  0,
+                                              "6":  0,
+                                              "5":  1,
+                                              "8":  0
+                                          },
+                                 "mismatch":  null
+                             },
+                      "T6":  {
+                                 "pass":  true,
+                                 "paint":  true,
+                                 "hit":  true,
+                                 "keys":  {
+                                              "7":  0,
+                                              "9":  1,
+                                              "3":  0,
+                                              "4":  0,
+                                              "Tab":  0,
+                                              "2":  0,
+                                              "1":  0,
+                                              "0":  0,
+                                              "6":  0,
+                                              "5":  1,
+                                              "8":  0
+                                          },
+                                 "mismatch":  null
+                             },
+                      "T7":  {
+                                 "pass":  true,
+                                 "paint":  true,
+                                 "hit":  true,
+                                 "keys":  {
+                                              "7":  0,
+                                              "9":  0,
+                                              "3":  0,
+                                              "4":  0,
+                                              "Tab":  1,
+                                              "2":  0,
+                                              "1":  0,
+                                              "0":  0,
+                                              "6":  0,
+                                              "5":  0,
+                                              "8":  0
+                                          },
+                                 "mismatch":  null
+                             },
+                      "T8":  {
+                                 "pass":  true,
+                                 "paint":  true,
+                                 "hit":  true,
+                                 "keys":  {
+                                              "7":  0,
+                                              "9":  0,
+                                              "3":  0,
+                                              "4":  0,
+                                              "Tab":  0,
+                                              "2":  0,
+                                              "1":  0,
+                                              "0":  0,
+                                              "6":  0,
+                                              "5":  0,
+                                              "8":  0
+                                          },
+                                 "mismatch":  null
+                             },
+                      "T9":  {
+                                 "pass":  true,
+                                 "paint":  true,
+                                 "hit":  true,
+                                 "keys":  {
+                                              "7":  0,
+                                              "9":  0,
+                                              "3":  0,
+                                              "4":  0,
+                                              "Tab":  0,
+                                              "2":  0,
+                                              "1":  0,
+                                              "0":  0,
+                                              "6":  0,
+                                              "5":  1,
+                                              "8":  0
+                                          },
+                                 "mismatch":  null
+                             }
+                  },
+    "cleanup":  {
+                    "leftover":  0
+                },
+    "overall":  "PASS",
+    "finishedAt":  "2026-12-27 12:33:18",
+    "evidence":  {
+                     "gitHead":  "6b46e8e5b121ca9b94b8368c40df052794254a05",
+                     "engine":  "D:\\魔兽\\wt-warlock-v04\\tools\\ahk\\术士全自动循环_v0.4.5.ahk",
+                     "engineSha256":  "8F9D7FF80A4C525E707A5FBFDF5EAB0952BA381492866A8C652F9DA4E97E4F9E",
+                     "probeSha256":  "44096D65F3D134B8C96EB4BD9AC04A44A4DCF9C8694B4B305676396E40EBEDAC",
+                     "fixtureSha256":  "B5692E1963EF2C84FE86AAD0DD05F1FD444C30E1538C4896F99233B66AA512DA",
+                     "scenariosSha256":  "9B55DBA889537CDDE38191EC84C3907549D25EE4607E3F2F90700F85603BBF69",
+                     "runtimePaths":  {
+                                          "ahk":  "D:\\魔兽\\ahk\\toolchain\\v1\\AutoHotkeyU64.exe",
+                                          "fix":  "D:\\魔兽\\wt-warlock-v04\\tools\\ahk\\fa_fixture",
+                                          "run":  "D:\\魔兽\\wt-warlock-v04\\tools\\ahk\\run",
+                                          "cwd":  "D:\\魔兽\\wt-warlock-v04\\tools\\ahk\\run"
+                                      },
+                     "files":  {
+                                   "keys.log":  {
+                                                    "sha256":  "16aaad3d0edc84a61bb7798be3d39026e1308fac2b351c842c650a1d96ec9bd9",
+                                                    "lines":  1
+                                                },
+                                   "decisions_v4.log":  {
+                                                            "sha256":  "8d117a563628dca41521178cad95733a35f2bb726c66b99d8bcc666a9d861be1",
+                                                            "lines":  42
+                                                        },
+                                   "probe_out.txt":  {
+                                                         "sha256":  "50d1918a78f9cde9260191e42e9489745de492f4acfeda065c927b7c5bb732c5",
+                                                         "lines":  11
+                                                     },
+                                   "fixture.log":  {
+                                                       "sha256":  "e5690e920794f4c0629cd4f4411a0ecad00654860b038875f77d0580427998fd",
+                                                       "lines":  201
+                                                   }
+                               },
+                     "reconcile":  {
+                                       "7":  {
+                                                 "slot":  "TAP",
+                                                 "keysFired":  1,
+                                                 "decisionsSent":  1,
+                                                 "fixtureReact":  1
+                                             },
+                                       "9":  {
+                                                 "slot":  "STONE",
+                                                 "keysFired":  1,
+                                                 "decisionsSent":  1,
+                                                 "fixtureReact":  1
+                                             },
+                                       "3":  {
+                                                 "slot":  "BANE",
+                                                 "keysFired":  1,
+                                                 "decisionsSent":  1,
+                                                 "fixtureReact":  1
+                                             },
+                                       "Tab":  {
+                                                   "slot":  "TAB",
+                                                   "keysFired":  1,
+                                                   "decisionsSent":  1,
+                                                   "fixtureReact":  0
+                                               },
+                                       "2":  {
+                                                 "slot":  "CORR",
+                                                 "keysFired":  2,
+                                                 "decisionsSent":  2,
+                                                 "fixtureReact":  2
+                                             },
+                                       "1":  {
+                                                 "slot":  "CURSE",
+                                                 "keysFired":  1,
+                                                 "decisionsSent":  1,
+                                                 "fixtureReact":  1
+                                             },
+                                       "4":  {
+                                                 "slot":  "SIPHON",
+                                                 "keysFired":  1,
+                                                 "decisionsSent":  1,
+                                                 "fixtureReact":  1
+                                             },
+                                       "6":  {
+                                                 "slot":  "SB",
+                                                 "keysFired":  1,
+                                                 "decisionsSent":  1,
+                                                 "fixtureReact":  1
+                                             },
+                                       "5":  {
+                                                 "slot":  "TORMENT",
+                                                 "keysFired":  5,
+                                                 "decisionsSent":  6,
+                                                 "fixtureReact":  6
+                                             },
+                                       "allKeysEchoedInDecisions":  true,
+                                       "decisionsSentTotal":  15
+                                   }
+                 }
+}

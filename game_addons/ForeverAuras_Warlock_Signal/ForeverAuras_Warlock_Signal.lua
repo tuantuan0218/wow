@@ -1,7 +1,11 @@
 local ADDON_NAME = ...
 
 -- ============================================================================
--- ForeverAuras Warlock Signal (FAWS) v0.4.4  --  Forever build 16001
+-- ForeverAuras Warlock Signal (FAWS) v0.4.5  --  Forever build 16001
+--   v0.4.5 [2026-12-27] Lua5.1 实装拒载级语法修复：OnEvent 事件体经 SafeRun 包裹后，
+--     8 处 `...` 落在非 vararg 内层函数（Lua5.1 loadstring 硬错，客户端直接拒载整件）。
+--     修复=事件变参在 handler 顶层绑定 a1/a2/a3，内层全部改位置读取，语义等价；
+--     lupa Lua5.1 loadstring 全文编译通过（工具链实证）。
 --   v0.4.4 [2026-12-24] PR#11 复审 36 条整改：
 --     C3 夜幕 id==17941 直比独立于名字可读性（机密名+可读 id 也能亮）；
 --     C1 补 OnDragStart/OnDragStop（/wsr unlock 后真可拖）；
@@ -485,9 +489,12 @@ local function NameMatchesUnit(name, unit)
 end
 
 FAWS:SetScript("OnEvent", function(self, event, ...)
+    -- v0.4.5：事件变参在 vararg 的 handler 顶层绑定一次；SafeRun 内层闭包非 vararg，
+    -- Lua5.1 里 `...` 不能穿透闭包（loadstring 硬错），内层一律读 a1/a2/a3。
+    local a1, a2, a3 = ...
     SafeRun("evt:" .. event, function()
     if event == "ADDON_LOADED" then
-        local name = ...
+        local name = a1
         if name ~= ADDON_NAME then return end
         ForeverAurasWarlockSignalDB = ForeverAurasWarlockSignalDB or {}
         local db = ForeverAurasWarlockSignalDB
@@ -529,7 +536,7 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
         end
 
     elseif event == "NAME_PLATE_UNIT_ADDED" then
-        local unit = ...
+        local unit = a1
         if UnitExists(unit) and UnitCanAttack("player", unit)
             and not UnitIsDeadOrGhost(unit) then
             state.hostilePlates = state.hostilePlates + 1
@@ -543,7 +550,7 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
         end
 
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
-        local unit = ...
+        local unit = a1
         if state.plateByUnit[unit] then
             local plate = state.plateByUnit[unit]
             state.plateByUnit[unit] = nil
@@ -558,7 +565,7 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
         end
 
     elseif event == "UNIT_SPELLCAST_SENT" then
-        local unit, sentTarget = ...
+        local unit, sentTarget = a1, a2
         if unit == "player" and not IsSecret(sentTarget) and sentTarget then
             if NameMatchesUnit(sentTarget, "target") then
                 state.pendingKey = GetUnitKey("target", "__FAWS_T__")
@@ -568,7 +575,7 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
         end
 
     elseif event == "UNIT_SPELLCAST_CHANNEL_START" then
-        local unit, _, spellID = ...
+        local unit, _, spellID = a1, a2, a3
         -- C9 整改：只认折磨(1316697)，任何其他引导不再误亮青块
         if unit == "player" and not IsSecret(spellID) and spellID == 1316697 then
             state.channelTorment = true
@@ -576,7 +583,7 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
     elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" then
         state.channelTorment = false
     elseif event == "UNIT_SPELLCAST_START" then
-        local unit, castGUID, spellID = ...
+        local unit, castGUID, spellID = a1, a2, a3
         if unit == "player" then
             if not IsSecret(spellID) and spellID == 1316697 then
                 state.channelTorment = true
@@ -589,14 +596,14 @@ FAWS:SetScript("OnEvent", function(self, event, ...)
     elseif event == "UNIT_SPELLCAST_STOP"
         or event == "UNIT_SPELLCAST_FAILED"
         or event == "UNIT_SPELLCAST_INTERRUPTED" then
-        local unit = ...
+        local unit = a1
         if unit == "player" then
             state.channelTorment = false
             state.pendingKey = nil
         end
 
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
-        local unit, castGUID, spellID = ...
+        local unit, castGUID, spellID = a1, a2, a3
         if unit ~= "player" then return end
         local key = state.pendingKey or GetUnitKey("target", "__FAWS_T__")
         state.pendingKey = nil
