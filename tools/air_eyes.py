@@ -51,6 +51,19 @@ def main():
           % (OCR_PS1, os.path.join(OUT, 'air_eye_x2.png'), txt_f))
     subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass',
                     '-Command', ps], capture_output=True, timeout=180)
+    # HUD 区域单独 3x 放大 OCR（AutoGrind60 HUD 在左上角大字）
+    hd = im.crop((0, 0, 950, 230))
+    hd = ImageEnhance.Contrast(hd).enhance(2.2)
+    hd.resize((hd.width * 3, hd.height * 3), Image.LANCZOS).save(
+        os.path.join(OUT, 'air_eye_hud.png'))
+    hud_f = os.path.join(OUT, 'air_eye_hud.txt')
+    ps2 = ("& '%s' -Path '%s' | Out-File -Encoding utf8 '%s'"
+           % (OCR_PS1, os.path.join(OUT, 'air_eye_hud.png'), hud_f))
+    subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass',
+                    '-Command', ps2], capture_output=True, timeout=180)
+    htxt = open(hud_f, encoding='utf-8-sig').read().split('---BOXES---')[0].strip()
+    hflat = re.sub(r'\s+', '', htxt)
+    print('HUD_OCR: ' + hflat[:120].encode('gbk', 'replace').decode('gbk', 'replace'))
     txt = open(txt_f, encoding='utf-8-sig').read().split('---BOXES---')[0].strip()
     flat = re.sub(r'\s+', '', txt)
     lv = re.search(r'[lL][vV](\d+)', flat)
