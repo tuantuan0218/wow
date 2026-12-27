@@ -36,7 +36,7 @@ def test_agrstate_uses_pcall_guards():
 
 def test_version_bumped():
     src = read_lua()
-    assert 'AutoGrind60-v1.7' in src
+    assert 'AutoGrind60-v1.8' in src
     with open('game_addons/AutoGrind60/AutoGrind60.toc', 'r', encoding='utf-8') as f:
         toc = f.read()
-    assert '## Version: 1.7' in toc
+    assert '## Version: 1.8' in toc
