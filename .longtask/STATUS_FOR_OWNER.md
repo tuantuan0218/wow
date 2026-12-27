@@ -42,3 +42,9 @@ SavedVariables/AutoGrind60DB 出现即证按键链活）与 CUA 像素点击路�
   node/sshd（未授）上，被拒；**已授权的正主是 /Applications/DeepSeek Harness.app
   （正在运行 pid 49261，CDP 9223 开放）**。截屏/输入应经该 App 上下文走。
 → owner 无需再授权；改走 Harness App CDP 通道（本机 loopback，经既有 ssh，合规）。
+
+## 2026-12-28 owner 密码决策留痕
+- owner 原话（口头，多次）：「密码就是那个密码，密码不允许再更改」
+- 决策：VncWow2026 保持不变，不轮换 VNC 密码、不轮换 macOS 账户密码
+- 风险已知悉：该值=艾尔 VNC+macOS 双凭证，已随 PUBLIC 仓库 git 历史暴露（最早引入 commit 见 git log -S）；docs/rotate_pw_runbook.md 保留但标记为「未批准，除非 owner 改主意」
+- 后续原则：HEAD 不再新增明文（scrub 已做）；_vnc_pw.txt 为本地唯一密码载体（gitignore 挡住）

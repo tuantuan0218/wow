@@ -1,5 +1,7 @@
 # 艾尔密码轮换 Runbook（泄露止血方案）
 
+> ⚠️ 状态：未批准（owner 2026-12-28 拍板密码不轮换）。本 runbook 仅当 owner 改主意时启用。
+
 > 背景：`VncWow2026` 同时是艾尔 ①VNC 屏幕共享密码 ②macOS 账户 `zhaozicheng` 登录密码，
 > 已随 git 历史公开在 PUBLIC 仓库 tuantuan0218/wow，不可救，只能轮换作废。
 > 通道事实：ssh 免密（密钥认证）+ sudo 免密均可用 → 轮换不会断 ssh，只会断所有"密码认证"通道。
