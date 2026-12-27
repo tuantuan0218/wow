@@ -49,3 +49,10 @@
 - 角色列表实读：Gpt Skydive 等级1 牧师（幽灵/死亡态）；另有60级牧师。下一步 agent 点「进入魔兽世界」。
 - 注入follow-up已含: 进世界后 /console LoggingChat 1 → /agr hud → 报角色名+等级。
 - WoWChatLog 仍未生成（尚未进世界）。
+
+## 2026-12-27 iter32 实况（重要资产）
+- 驾驶路线: CDP→Harness App 内 agent（tools/cdp_send.js 注入 div.JZLxKW_input；App 侧会话有 TCC 授权）
+- 眼睛: tools/air_eyes.py（拉最新 ~/.dsh/attachments/v1/objects 截图→WinRT OCR→SCENE 分类）
+- 状态: 14:10 点进入魔兽世界→加载界面卡至 14:23+（WoW CPU 67%→27%），agent 回合慢(10-40min/回合, 偶发模型重试)
+- 待办: 进世界后 /agr on + /console LoggingChat 1；之后 air_level_check 出分
+- 教训: 模型重试会卡死大上下文会话 → 用新会话(轻量)更快; cdp_send 注入文案要短、单任务
