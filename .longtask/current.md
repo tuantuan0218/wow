@@ -104,3 +104,10 @@
 - 结论：**驾驶卡死=Mac 服务端状态（screensharingd 死+帧冻结+输入拒收），本机侧无解**；需 owner 在艾尔本地操作：重启 Mac 或登出重登（顺带修 screensharingd）
 - 复用资产：.longtask/_ssh_air.py（subprocess ssh 包装）、_vnc_tile.py（全屏 15-45s）、_stat_crop.py/_frame_diff.py/_bright_struct.py（数值眼）
 - 驾驶步位：第 1 步（重连抓屏）完成即卡；4-10 步（启动 WoW→进世界→/agr on→SCORE）全部未动，SCORE 无新读数
+
+## 2026-12-28 05:5x 重启后恢复基线(防服务端状态漂移再耗5小时)
+重启回来第一条命令依次:
+1. ssh air "ps aux | grep -c '[s]creensharingd'" — 预期>=1(上轮=0即异常态)
+2. python -u .longtask/_vnc_tile.py — 记 ServerInit 分辨率(预期=物理2560x1600;若再报2880x1800即陈旧帧) + PIL mean(桌面应>5,纯黑<2=仍异常)
+3. 写入本节下方「重启后快照」一节再推进驾驶
+- Battle.net 登录形态待 owner 确认: 客户端记住密码(只需点登录) or 需要账号(then owner 提供/查 keychain: ssh air "security find-generic-password -s 'Battle.net' -w" 只读尝试)

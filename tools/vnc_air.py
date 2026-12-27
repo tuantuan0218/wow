@@ -22,14 +22,12 @@ def _load_pw():
     if pw:
         return pw
     with open(PW_FILE, 'r', encoding='utf-8') as f:
-        for line in f:
-            line = line.strip().replace('\r', '')
-            if line and not line.startswith('#') and '=' not in line.split('=',1)[0][:0]:
-                if line.startswith('vnc_pw='):
-                    line = line.split('=',1)[1]
-                if line and not line.startswith('#'):
-                    pw = line
-                    break
+        lines = [l.strip().replace('\r', '') for l in f]
+    kv = {l.split('=',1)[0]: l.split('=',1)[1] for l in lines
+          if '=' in l and not l.startswith('#')}
+    pw = kv.get('vnc_pw') or next((l for l in lines
+          if l and not l.startswith('#') and not l.startswith('ssh_pw=')
+          and '=' not in l), '')
     if not pw:
         raise IOError(f'[vnc_air] 密码为空：请写入 {PW_FILE} 首行或设 VNC_AIR_PW')
     return pw
@@ -72,6 +70,7 @@ KEYMAP = {
     'tab': 0xFF09, 'space': 0x20, 'up': 0xFF52, 'down': 0xFF54,
     'left': 0xFF51, 'right': 0xFF53, 'delete': 0xFFFF, 'home': 0xFF50,
     'end': 0xFF57, 'pageup': 0xFF55, 'pagedown': 0xFF56,
+    'f14': 0x1008ff0c, 'f15': 0x1008ff0d,
 }
 
 

@@ -92,3 +92,23 @@ def test_chunked_grab(source):
 def test_no_c_drive_write(source):
     """禁止写 C 盘：代码里不应出现 C:\\ 类硬编码路径"""
     assert not re.search(r'[Cc]:\\\\', source)
+
+
+def test_load_pw_priority_and_skips(tmp_path, monkeypatch):
+    """_load_pw: vnc_pw= 键值行优先; 跳过 # 注释/ssh_pw=/空行; 裸行回退"""
+    import tools.vnc_air as va
+    pf = tmp_path / "_vnc_pw.txt"
+    monkeypatch.setattr(va, "PW_FILE", str(pf))
+    monkeypatch.delenv("VNC_AIR_PW", raising=False)
+    # 形态1: vnc_pw= 优先于裸行和 ssh_pw=
+    pf.write_text("# c\nvnc_pw=VPW\nssh_pw=SPW\n裸行PW\n", encoding="utf8")
+    assert va._load_pw() == "VPW"
+    # 形态2: 无 vnc_pw= 时取首个裸行(非#非ssh_pw=)
+    pf.write_text("# c\nssh_pw=SPW\nVPW\n", encoding="utf8")
+    assert va._load_pw() == "VPW"
+    # 形态3: 全是注释+空 → 报错
+    pf.write_text("# only comment\n\n", encoding="utf8")
+    try:
+        va._load_pw(); assert False, "should raise"
+    except IOError:
+        pass
