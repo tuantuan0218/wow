@@ -1,6 +1,6 @@
-import socket, struct, time
+import os, socket, struct, time
 from Crypto.Cipher import DES
-HOST='192.168.1.12'; PW="VncWow2026"
+HOST='192.168.1.12'; PW=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"_vnc_pw.txt"),encoding="utf8").read().splitlines()[0].strip()  # 密码仅存本地gitignore文件,不入库
 def P(*a): print(*a, flush=True)
 def vnc_key(pw):
     pw=(pw+'\0'*8)[:8].encode('latin1'); k=bytearray(8)

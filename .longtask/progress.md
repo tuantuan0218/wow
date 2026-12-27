@@ -6763,3 +6763,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   5900/22 双端口 + pinggy 公网腿全部「假活」，判 Air 睡眠/断网（非本机网络问题，未动任何网络配置）。
 - 复用旧眼帧 air_eye_latest.jpg（00:21, 1920x1136）OCR：见 _air_vnc2_ocr.txt——WoW 登录界面+系统公告弹窗。
 - VNC auth OK 候选=VncWow2026（kl;' 未触发）。待 Air 恢复网络后可用 _vnc_rect32b.py（每片落盘）重抓。
+
+## 2026-12-28 vnc_air.py 收尾（子代理中断续）
+- 前代理遗留 tools/vnc_air.py 未提交；按硬性更正修正：服务器消息表改 RFB 6143（1=SetColourMapEntries 5+6n / 2=Bell / 3=ServerCutText）、-239 掩码 ((w+7)//8)*h（不×2）、密码外部化（.longtask/_vnc_pw.txt 首行 或 env VNC_AIR_PW，不硬编码；_vnc_pw.txt 已在 .gitignore，check-ignore exit 0）
+- 持久 zlib 流落实：全局 _zo=zlib.decompressobj()，仅 .eof 时重建；grab 分块 640x480，只请求 enc [6]
+- pytest tests/test_vnc_air.py -q → 11 passed in 0.06s（静态断言，不含明文密码）
+- 实测 grab 失败：TCP 5900 通但 server 立即空关闭（banner 0/12 字节，8+ 次复现，Test-NetConnection TcpTestSucceeded=True）→ 艾尔 VNC 服务端僵死，待恢复后重跑
+- commit 24c8714（preflight 5/5 GREEN），push buff-keeper-truth-relayer 成功；卡#13 已回帖（issuecomment-8126695888）

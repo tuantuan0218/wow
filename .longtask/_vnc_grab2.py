@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # _vnc_grab2.py — 裸 RFB 抓全屏(raw+raw)，绕开 vncdotool 编码坑
-import socket, struct, sys, zlib
-HOST='192.168.1.12'; PW="VncWow2026"
+import os, socket, struct, sys, zlib
+HOST='192.168.1.12'; PW=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"_vnc_pw.txt"),encoding="utf8").read().splitlines()[0].strip()  # 密码仅存本地gitignore文件,不入库
 def vnc_key(pw):
     pw=(pw+'\0'*8)[:8].encode('latin1'); k=bytearray(8)
     for i in range(8):
