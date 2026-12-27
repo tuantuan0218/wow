@@ -18,3 +18,16 @@
 
 ## 你现在只需
 一条命令看进度：`pwsh -File tools\airbak\eta_report.ps1`
+
+## 2026-12-27 循环 iter8 视觉/输入通道报告（非硬闯）
+**已通**：ssh、dsh headless（PATH 需 ~/.local/bin/node）、CUA 进程激活（Wow pid 51507
+process_activated=true）、CGEventPostToPid 按键投递（/reload、/agr hud 均 SENT）。
+**不通**（owner 侧 TCC/会话）：
+1. 截屏：screencapture 连 root+sudo 都 "could not create image from display" → 屏幕
+   录制 TCC 未授 + 疑似锁屏/盖盖；CUA 截图同挂 → 驾驶全程盲开。
+2. 按键：CGEventPostToPid 返回成功但游戏无反应（/reload 未执行：v1.8 未加载、
+   WoWChatLog.txt 未生成、SavedVariables 无 AutoGrind60DB）→ 疑被系统静默丢弃
+   （辅助功能 TCC 未授，或 "App is background" gx.log 07:10:13）。
+**请求 owner**：给 dsh 宿主应用授予「辅助功能 + 屏幕录制」，解锁屏幕后我方可验
+证驾驶。在不硬闯前提下，本轮起改走 /logout 探针（Enter /logout Enter → 若
+SavedVariables/AutoGrind60DB 出现即证按键链活）与 CUA 像素点击路径。

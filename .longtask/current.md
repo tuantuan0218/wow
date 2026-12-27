@@ -32,3 +32,9 @@
 - dsh 坑：必须 PATH 含 ~/.local/bin/node；dsh CUA 截图被 TCC 屏录挡（screencapture 同样挂）→ owner 授权项。
 - WoW+Battle.net 进程活着（pid 51507/50334），但从屏幕读不到状态。
 - 下一步: ① addon 加 agrLevel SavedVariables 导出（PBVER+1+tests）②经 dsh CUA 驱动 /chatlog 打开聊天日志 ③ air_cua_check.sh 三关体检。
+
+## 2026-12-27 iter8 更新
+- v1.8 已部署（chatlog 读链就绪但未激活：需 /reload 落地）。
+- CUA 激活 Wow OK；CGEventPostToPid 按键 SENT 但游戏无反应（盲开无验证+疑 TCC 丢键+gx.log App is background）。
+- root+sudo screencapture 仍挂 → 锁屏/盖盖 + TCC 双因，详见 STATUS_FOR_OWNER.md。
+- 下轮: /logout 探针验按键链（SavedVariables/AutoGrind60DB 出现=活）；或 owner 授权后重试。
