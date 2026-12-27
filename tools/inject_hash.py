@@ -4,7 +4,11 @@
 # owner 全量明文授权 2026-12-25；仅改哈希，不动 AuthenticationAuthority 的 SecureToken 位
 import base64, hashlib, os, plistlib, subprocess, sys
 
-PW = b'（见 .longtask/_vnc_pw.txt）'
+def _load_pw():
+    import os
+    f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','.longtask','_vnc_pw.txt')
+    return open(f,encoding='utf8').read().splitlines()[0].strip().encode()
+PW = _load_pw()  # 密码仅存本地gitignore文件,不入库
 USER = 'zhaozicheng'
 PLIST = '/var/db/dslocal/nodes/Default/users/%s.plist' % USER
 BAK = '/Users/zhaozicheng/zhaozicheng.plist.bak-20261225'

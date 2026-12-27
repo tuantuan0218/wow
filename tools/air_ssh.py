@@ -6,6 +6,10 @@ import socket
 import time
 sys.path.insert(0, r'D:\tdsh\pymods')
 import paramiko
+try:
+    import paramiko.ssh_exception as _sse
+except ImportError:
+    _sse=None
 
 HOST = '192.168.1.12'
 PORT = 22
@@ -28,11 +32,11 @@ def connect():
             kw['sock'] = sock
             try:
                 cli.connect(HOST, port=PORT, key_filename=KEY, **kw)
-            except Exception as e:
+            except _sse.AuthenticationException as e:
                 print(f'[key auth failed: {e}; try password]', file=sys.stderr)
                 cli.connect(HOST, port=PORT, password=PW, **kw)
             break
-        except (socket.gaierror, OSError) as e:
+        except (socket.gaierror, OSError, EOFError) + ((_sse.SSHException,) if _sse else ()) as e:
             last = e
             if attempt < 3:
                 time.sleep([5, 15, 30][attempt])
