@@ -43,3 +43,9 @@
 - TCC 破案：dsh/computer-use 的 ScreenCapture+Accessibility 均=2（已授权）；被拒的是 sshd/node 归因。
 - 正主=DeepSeek Harness.app（pid 49261，CDP 127.0.0.1:9223，页面"用 computer-use 操作 Battle.net 启动魔兽世界"）。
 - 下轮: CDP 接 renderer，desktopCapturer 取屏 → 有眼睛后 CUA 驾驶 /console LoggingChat 1 → 读链激活。
+
+## 2026-12-27 iter15 实况
+- App内agent（CDP注入驱动）已：消断线提示→关系统设置窗→关ESC游戏菜单→点「重新连接」→ 回到角色选择！
+- 角色列表实读：Gpt Skydive 等级1 牧师（幽灵/死亡态）；另有60级牧师。下一步 agent 点「进入魔兽世界」。
+- 注入follow-up已含: 进世界后 /console LoggingChat 1 → /agr hud → 报角色名+等级。
+- WoWChatLog 仍未生成（尚未进世界）。
