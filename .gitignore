@@ -183,3 +183,4 @@ tools/.claude/
 .longtask/_vnc_pw.txt
 .longtask/*.jpg
 _vnc_*.pw
+.longtask/air_vnc2_report.md

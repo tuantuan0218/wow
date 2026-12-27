@@ -2,7 +2,7 @@
 
 > ⚠️ 状态：未批准（owner 2026-12-28 拍板密码不轮换）。本 runbook 仅当 owner 改主意时启用。
 
-> 背景：`VncWow2026` 同时是艾尔 ①VNC 屏幕共享密码 ②macOS 账户 `zhaozicheng` 登录密码，
+> 背景：轮换前旧密码（值见 .longtask/_vnc_pw.txt）同时是艾尔 ①VNC 屏幕共享密码 ②macOS 账户 `zhaozicheng` 登录密码，
 > 已随 git 历史公开在 PUBLIC 仓库 tuantuan0218/wow，不可救，只能轮换作废。
 > 通道事实：ssh 免密（密钥认证）+ sudo 免密均可用 → 轮换不会断 ssh，只会断所有"密码认证"通道。
 > 顺序铁律：**先 VNC（影响小）后 macOS（影响大）；每步验证通过才进下一步；macOS 步失败立即停。**
@@ -41,7 +41,7 @@ python -c "import secrets,string; s=string.ascii_letters+string.digits+'!@%^*-_+
 printf '%s\n%s\n' '<VNC_NEW>' '<MAC_NEW>' > D:/tdsh/wow/.longtask/_vnc_pw_new.txt
 cat D:/tdsh/wow/.longtask/_vnc_pw_new.txt   # 确认第1行=VNC_NEW, 第2行=MAC_NEW
 ```
-成功判据：临时文件两行分别为两个新值；`_vnc_pw.txt` 仍为两行旧值 `VncWow2026`（未被触碰）。
+成功判据：临时文件两行分别为两个新值；`_vnc_pw.txt` 仍为两行旧值（轮换前旧密码，值见 .longtask/_vnc_pw.txt；未被触碰）。
 失败怎么办：删掉 `_vnc_pw_new.txt` 重写；确认 `_vnc_pw.txt` mtime 未变。
 
 ## 步骤 3：VNC 密码轮换（kickstart）
@@ -52,7 +52,7 @@ ssh air "sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Content
 ```
 验证：
 - 裸 RFB auth 用**新密码** → 期望 `PASS`；
-- 裸 RFB auth 用**旧密码 VncWow2026** → 期望 `FAIL`。
+- 裸 RFB auth 用**旧密码（轮换前旧密码，值见 .longtask/_vnc_pw.txt）** → 期望 `FAIL`。
 （沿用本仓库已验证的裸 RFB VNC auth 脚本，见 .longtask/ 下历史脚本；只验 auth，不需进桌面。）
 成功判据：新 PASS 且旧 FAIL。
 失败怎么办：kickstart 可随时幂等重跑；连续失败则回滚（见步骤 7 之 VNC 回滚），并停止后续步骤。
@@ -114,8 +114,9 @@ cp D:/tdsh/wow/.longtask/_vnc_pw_new.txt D:/tdsh/wow/.longtask/_vnc_pw.txt && rm
 ## 步骤 7：回滚方案（任一步失败时）
 
 - **VNC 回滚**：kickstart 重设回旧值（旧密码虽已泄露，但作回滚态安全，之后可再轮换）：
-  `ssh air "sudo .../kickstart -configure -clientopts -setvnclegacy -vnclegacy yes -setvncpw -vncpw 'VncWow2026'"`
-- **macOS 回滚**：`ssh air "sudo sysadminctl -resetPasswordFor zhaozicheng -newPassword 'VncWow2026'"`，再 `dscl -authonly` 验证。
+  # OLD_PW=轮换前旧密码，值见 .longtask/_vnc_pw.txt（勿写入本文件）
+  `ssh air "sudo .../kickstart -configure -clientopts -setvnclegacy -vnclegacy yes -setvncpw -vncpw '$OLD_PW'"`
+- **macOS 回滚**：`ssh air "sudo sysadminctl -resetPasswordFor zhaozicheng -newPassword '$OLD_PW'"`，再 `dscl -authonly` 验证。
 - **kcpassword 回滚**：改 sysadminctl 回旧值后，用旧密码重跑步骤 5 生成并写回 `/etc/kcpassword`（保持三处一致）。
 - 回滚原则：**三个落点（VNC 密码 / macOS 密码 / kcpassword）必须始终一致指向同一个 macOS 密码值**，不一致比全旧更危险。
 
