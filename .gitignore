@@ -182,3 +182,4 @@ tools/.claude/
 .score_baseline
 .longtask/_vnc_pw.txt
 .longtask/*.jpg
+_vnc_*.pw
