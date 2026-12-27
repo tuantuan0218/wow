@@ -5,7 +5,7 @@
 读链（依次尝试，任一命中即返回）：
   1. WoWChatLog.txt 内 AutoGrind60 的 "HUD 已刷新: lvNN xpPP%" 行
   2. SavedVariables/AutoGrind60.lua（若插件版本落地该导出）
-  3. dsh CUA 截图（当前 TCC 屏录未授权 → 记录原因，不算失败信号源）
+  3. 备用通道：VNC 眼 tools/vnc_air.py 已可用（本脚本暂不直接调用，读不到时在 READ_FAIL 中提示）
 
 输出: SCORE: <lv>（读不到则 exit 2；>=60 exit 0；<60 exit 1）
 """
@@ -53,13 +53,13 @@ def read_level():
     lv = parse_level_saved(txt)
     if lv:
         return lv, 'savedvars', SAVED
-    return None, 'none', 'chatlog+savedvars 均无 lv 数据；CUA 截图通道 TCC 屏录未授权（owner 侧待授）'
+    return None, 'none', 'chatlog+savedvars 均无 lv 数据；备用通道：VNC 眼 tools/vnc_air.py 已可用'
 
 
 def main():
     lv, src, note = read_level()
     if lv is None:
-        print('SCORE: 0')
+        print('SCORE: N/A')
         print('READ_FAIL: ' + note)
         return 2
     print('SCORE: %d' % lv)

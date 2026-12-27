@@ -53,5 +53,6 @@ def test_exit_2_no_data(monkeypatch, capsys):
     monkeypatch.setattr(m, '_remote_read', lambda path, tail=200000: '')
     assert m.main() == 2
     out = capsys.readouterr().out
-    assert 'SCORE: 0' in out
+    assert 'SCORE: N/A' in out
+    assert 'SCORE: 0' not in out
     assert 'READ_FAIL' in out
