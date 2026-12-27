@@ -11,11 +11,28 @@ try:
 except ImportError:
     _sse=None
 
-HOST = '192.168.1.12'
+HOST = '192.168.1.5'  # 2026-12-28 IP 漂移跟进: 艾尔从 192.168.1.12 漂到 192.168.1.5
 PORT = 22
 USER = 'zhaozicheng'
 KEY = r'C:\Users\Administrator\.ssh\id_ed25519'
-PW = "kl;'"
+# 密码不硬编码（安全审查令）：从 .longtask/_vnc_pw.txt 读标 ssh_pw= 的行或第3行；
+# 该文件已在 .gitignore，永不入库。
+_PW_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        '.longtask', '_vnc_pw.txt')
+
+
+def _load_pw():
+    pw = os.environ.get('AIR_SSH_PW', '').strip()
+    if pw:
+        return pw
+    with open(_PW_FILE, 'r', encoding='utf-8') as f:
+        lines = [ln.strip() for ln in f.read().splitlines()]
+    for ln in lines:
+        if ln.startswith('ssh_pw='):
+            return ln.split('=', 1)[1]
+    if len(lines) >= 3 and lines[2]:
+        return lines[2]  # 约定: 第3行=ssh 账户密码
+    raise IOError(f'[air_ssh] ssh 密码为空：请写入 {_PW_FILE} 第3行或设 AIR_SSH_PW')
 
 
 def connect():
@@ -34,7 +51,7 @@ def connect():
                 cli.connect(HOST, port=PORT, key_filename=KEY, **kw)
             except _sse.AuthenticationException as e:
                 print(f'[key auth failed: {e}; try password]', file=sys.stderr)
-                cli.connect(HOST, port=PORT, password=PW, **kw)
+                cli.connect(HOST, port=PORT, password=_load_pw(), **kw)
             break
         except (socket.gaierror, OSError, EOFError) + ((_sse.SSHException,) if _sse else ()) as e:
             last = e

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-# vnc_air.py — 艾尔(Mac 192.168.1.12) 的"眼+手"通道工具
+# vnc_air.py — 艾尔(Mac，IP 已从 192.168.1.12 漂移到 192.168.1.5，2026-12-28 核查) 的"眼+手"通道工具
 # 自包含：裸 RFB 3.8 握手 + VNC auth(密码 （见 .longtask/_vnc_pw.txt）) + 抓小区域/按键/点击
 # 依赖：仅 pycryptodome(DES) + pillow（本机已装），零新增外部依赖
 # 注意：抓取区域必须小(<1000x800)，全屏 raw 传输会 stall 卡死（历史教训）
 import socket, struct, sys, os, time, zlib, argparse
 
-HOST = '192.168.1.12'
+HOST = '192.168.1.5'
 PORT = 5900
 TIMEOUT = 60               # socket 超时（秒）：局域网但链路差(28-86KB/s)，必须 60s+
 
