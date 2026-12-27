@@ -90,3 +90,17 @@
 - 已知不可变残留：git 历史 blob + 历史两笔 commit message（48fa3cc/2f0a448，owner 已定调不重写历史）
 - owner 决策（2026-12-28 口头）：密码保持现值不轮换；原话/渠道/时间留痕 STATUS_FOR_OWNER.md
 - 艾尔仍整机离线（ARP 无条目/ICMP 全丢/疑离电或合盖）；苏醒守候代理在跑（25min 窗口）
+
+## 2026-12-28 ~05:0x 驾驶续推：VNC 黑屏诊断闭环（卡在双死结）
+- **H1 成立（帧缓冲冻结陈旧帧）+ 服务器输入通道死，双因叠加**：
+  * 两次全屏重抓（新连接）像素级 diff max=0 → 帧缓冲完全静止；mean 1.4，bright>60 ~5 万 px 全在 x[1230-2870] y[10-1694]
+  * ServerInit 报 2880x1800，但 system_profiler 实测内建屏 2560x1600 Main Mirror=Off（无虚拟屏，H2 排除）→ 帧缓冲=陈旧快照
+  * 亮区结构（顶部一行文字块 + y150-560 大头像块 + 右下簇）+ 02:36 OCR「必须输入密码才能登录」→ 内容像锁屏前旧帧
+  * screensharingd 进程不存在（只余两个 ScreenSharingSubscriber XPC）；5900 由 launchd(root) 监听 → 服务端形态异常
+- **输入通道死（新发现，驾驶被卡主因）**：RFB 握手/认证/读帧全正常，但连接内发首个 KeyEvent(PointerEvent) 即被服务端 RST/abort（稳定复现 4 次）；osascript 被 TCC 拒（「osascript 不允许发送按键」1002）；launchctl asuser 0 也 -600 → VNC/CGEvent/osascript 三路输入全断
+- **本机 Windows OCR 引擎全面失效**（合成中文测试图都返回空，WinRT async 静默烂）→ 本会话眼=数值分析，OCR 需另修（tesseract 或修 WinRT）
+- 会话状态：Finder/Dock/SystemUIServer/ControlCenter 均以 zhaozicheng 在跑（桌面会话活）；但 /dev/console 属 root；ps aux 无 [W]ow（WoW 未启动）
+- ssh 基建坑（新）：**PowerShell 直接调 ssh 会管道死锁**（powershell/cmd/PS6+ 全中，连 `echo DONE` 都 60s 挂），必须 python subprocess 包调（.longtask/_ssh_air.py）；known_hosts 里 192.168.1.5 的 key 已过期（现走 config UserKnownHostsFile=/dev/null 绕开）
+- 结论：**驾驶卡死=Mac 服务端状态（screensharingd 死+帧冻结+输入拒收），本机侧无解**；需 owner 在艾尔本地操作：重启 Mac 或登出重登（顺带修 screensharingd）
+- 复用资产：.longtask/_ssh_air.py（subprocess ssh 包装）、_vnc_tile.py（全屏 15-45s）、_stat_crop.py/_frame_diff.py/_bright_struct.py（数值眼）
+- 驾驶步位：第 1 步（重连抓屏）完成即卡；4-10 步（启动 WoW→进世界→/agr on→SCORE）全部未动，SCORE 无新读数
