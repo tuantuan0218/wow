@@ -16,3 +16,9 @@
 - CLI dsh(ssh 启动) 键投递仍无效：desktop 作用域 HID 发往"最前应用"但无视觉验证+无副作用（F13 截图键无新 WoWScrnShot、/console LoggingChat 1 无 WoWChatLog）
 - 12/26 18:39-18:50 的 WoWScrnShot 证明历史会话键链曾通（经 GUI Harness 会话）
 → 结论：唯一已授权载具 = Harness App 内运行中的 computer-use 会话；下一步经 CDP 驱动该会话 UI（textarea 输入指令）让"正主"执行驾驶。
+
+## iter12 突破：CDP 成功驱动 Harness App 内会话
+- tools/cdp_send.js（艾尔 ~/tools/cdp/）：el=div.JZLxKW_input(contenteditable) → execCommand insertText → KeyboardEvent Enter 发送
+- 实测：注入任务"激活Wow→/console LoggingChat 1→/agr hud" → App 侧新建会话「通过 computer-use 控制魔兽世界执行命令」并在跑（自动电脑操作面板: Wow 2分钟前）
+- App 内 agent 有授权（computer-use 桥），正在操作 Wow；玩家可能还停在"进入魔兽世界"按钮界面（历史建议：点击进入魔兽世界→加载完报告界面）
+- 读回: node ~/tools/cdp/cdp_eval.js "document.body.innerText.slice(...)" 即可看会话内容/状态
