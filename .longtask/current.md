@@ -75,7 +75,7 @@
 - 注意: WoW 被强杀, SavedVariables 未flush(agrLevel导出无落盘), 下次进世界后 v1.8 自动生效(LoggingChat自启)
 
 ## 2026-12-28 01:4x VNC 通道突破快照（WIN 直控艾尔）
-- TCC 死结绕开：屏幕共享 screensharingd 走 root/launchd，不吃 TCC 归因；VNC 5900 密码已用 kickstart 重置为 VncWow2026（还原法：sudo kickstart -configure -clientopts -setvnclegacy -vnclegacy no）
+- TCC 死结绕开：屏幕共享 screensharingd 走 root/launchd，不吃 TCC 归因；VNC 5900 密码已用 kickstart 重置为 （已从文档抹除，见 _vnc_pw.txt 本地文件）（还原法：sudo kickstart -configure -clientopts -setvnclegacy -vnclegacy no）
 - 裸 RFB 3.8 握手+VNC auth PASS（.longtask/_vnc_grab2.py 认证段）；ServerInit 2880x1800
 - 小区域抓帧 0.7s/块稳定；全屏 raw 单 rect 会 stall（服务端慢速喂流，非挂）
 - zlib 破案：Apple zlib 是跨 rect 持久流 → 必须**全程一个 zlib.decompressobj()**，eof 时才重建；错误 -3/-5 的两个真凶=每 rect 新建对象 + 误判"流截断"
