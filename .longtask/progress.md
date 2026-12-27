@@ -6770,3 +6770,15 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - pytest tests/test_vnc_air.py -q → 11 passed in 0.06s（静态断言，不含明文密码）
 - 实测 grab 失败：TCP 5900 通但 server 立即空关闭（banner 0/12 字节，8+ 次复现，Test-NetConnection TcpTestSucceeded=True）→ 艾尔 VNC 服务端僵死，待恢复后重跑
 - commit 24c8714（preflight 5/5 GREEN），push buff-keeper-truth-relayer 成功；卡#13 已回帖（issuecomment-8126695888）
+
+## 2026-12-28 02:1x iCloud弹窗歼灭战（owner令"立刻干掉"，全绿收口）
+- **通道破案**：.12 全端口 connect-OK 零 banner = Apple Sleep Proxy 代答指纹；但 .5 = 艾尔本尊活着
+  （hostname=zhaozichengdeMacBook-Air.local，MAC 7a:58:e0:d5:ca:0f 与 .12 ARP 历史同源——机器换了 DHCP 地址，
+  12-27 重启后从 .12 → .5；"睡眠假死"判断作废，是 IP 漂移）。对照实验：.3=MBP、.5=艾尔 Air（双 Mac 在线）。
+- **执行**（经 .5 ssh 免密）：① pkill -HUP apsd + accountsd + killall -HUP cloudd（iCloud 守护全重连）
+  ② killall UserNotificationCenter（弹窗进程击杀）。UNC pid 3006 已死，launchd 未重拉（pgrep rc=1）。
+- **验证**：杀后 20s + 60s 两轮 pgrep 均无 UserNotificationCenter（弹窗未重现身）；accountsd/apsd 近 1-2 分钟
+  log 零 error/401/403；MobileMeAccounts.plist status=active（账号活着，此前弹窗=nag 假弹）。
+- **遗案**：MobileMeAccounts.plist mtime 仍停在 12-25 04:00（screencapture 经 ssh 仍 TCC 挡，无法截图肉眼终验），
+  但 UNC 进程未复活 = 弹窗源已消。WoL 双 MAC×2 端口实测无效已记档（Wi-Fi 随机 MAC）。
+- **下一步**：owner 肉眼终验弹窗是否还在；WoW/Bnet 进程零（上次 17:0x 清场后未启）——要练级线得重新启动链。
