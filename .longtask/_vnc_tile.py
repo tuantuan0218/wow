@@ -40,10 +40,12 @@ for ty in range(0,H,TH):
         while t[0]!=0:
             if t[0]==2: t=rd(s,1); continue  # Bell: 无负载
             if t[0]==1:
-                b=rd(s,4)  # pad(1) + first-colour(2) + ncolours(2)
-                nc=struct.unpack('>H',b[2:4])[0]; rd(s,6*nc); t=rd(s,1); continue  # SetColourMapEntries: 5+6n
+                b=rd(s,5)  # pad(1) + first-colour(2) + ncolours(2)，共5字节(RFC6143 §7.6.1)
+                nc=struct.unpack('>H',b[3:5])[0]; rd(s,6*nc); t=rd(s,1); continue  # SetColourMapEntries: 5+6n
             if t[0]==3: rd(s,3); l=struct.unpack('>I',rd(s,4))[0]; rd(s,l); t=rd(s,1); continue  # ServerCutText
-            raise SystemExit('unexpected msg %d'%t[0])
+            else:
+                nxt=b''.join(rd(s,1) for _ in range(8))
+                raise SystemExit('unexpected msg type=%d next_bytes=%s (若反复出现,按RFC6143核对消息表)'%(t[0],nxt.hex()))
         rd(s,1); nr=struct.unpack('>H',rd(s,2))[0]
         for i in range(nr):
             hdr=rd(s,12); rx,ry,r2,c2=struct.unpack('>HHHH',hdr[:8]); enc=struct.unpack('>i',hdr[8:12])[0]
