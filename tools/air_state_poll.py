@@ -9,7 +9,7 @@ REMOTE = r'''
 export PATH=$HOME/.local/bin:$PATH
 L="/Applications/World of Warcraft/_forever_/Logs/WoWChatLog.txt"
 if [ -f "$L" ]; then echo "CHATLOG: YES $(wc -c < "$L" | tr -d ' ')B"; tail -c 200 "$L" | tr -d '\r'; echo; else echo "CHATLOG: NO"; fi
-node ~/tools/cdp/cdp_eval.js "var t=document.body.innerText; var m=t.match(/用时 [0-9]+分[0-9]+秒/); var s=t.match(/([0-9]+) 轮 ([0-9]+) 步/); var k=t.lastIndexOf('操作电脑'); JSON.stringify({time:m&&m[0],steps:s&&s[0],tail:t.slice(Math.max(0,k-160),k+60).replace(/\n+/g,' | ')})"
+node ~/tools/cdp/cdp_eval.js "var t=document.body.innerText; var m=t.match(/用时 [0-9]+分[0-9]+秒/); var s=t.match(/([0-9]+) 轮 ([0-9]+) 步/); var k=t.lastIndexOf('操作电脑'); var r=t.match(/正在重试模型请求（[0-9]+\/∞）/); JSON.stringify({time:m&&m[0],steps:s&&s[0],retry:r&&r[0],tail:t.slice(Math.max(0,k-160),k+60).replace(/\n+/g,' | ')})"
 '''
 
 
