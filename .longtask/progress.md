@@ -4033,7 +4033,7 @@
 
 ## 2026-12-17 05:4x-06:5x Mac(192.168.1.7/.3) 远程接管专项
 - 接续 session-af506611。SSH 公钥直登 Mac 全程可用；.3(有线 dock)/.7(Wi-Fi) 同机实证(hostname+ifconfig)。
-- VNC 直控打通：kickstart VncWow2026 + vncdotool 2.0 去 ARD handler 补丁 + 首帧黑需两帧。
+- VNC 直控打通：kickstart (密码已抹除,见.longtask/_vnc_pw.txt) + vncdotool 2.0 去 ARD handler 补丁 + 首帧黑需两帧。
 - 磁盘清理已执行 +31Gi(27Gi→57Gi)：.omp/logs 14G、.omp/cache 325M、Caches≈15.4G(留 ms-playwright)、Battle.net/WoW logs。
   lima 7.6G 缓存删除可能影响既有 VM 引用(可重拉)；.omp 工具复核存活。
 - UU 掉线：非清理所致(5:52 已 33.9% loss)；重启 UURemote 后直连云端 42.186.187.245:443 上线。高延迟=Wi-Fi 腿+负载 9-10。
@@ -6762,7 +6762,7 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   2 片后超时；zlib 编码：LAN 腿开始假活（TCP 连上但 banner 不回）。诊断：192.168.1.12 的
   5900/22 双端口 + pinggy 公网腿全部「假活」，判 Air 睡眠/断网（非本机网络问题，未动任何网络配置）。
 - 复用旧眼帧 air_eye_latest.jpg（00:21, 1920x1136）OCR：见 _air_vnc2_ocr.txt——WoW 登录界面+系统公告弹窗。
-- VNC auth OK 候选=VncWow2026（kl;' 未触发）。待 Air 恢复网络后可用 _vnc_rect32b.py（每片落盘）重抓。
+- VNC auth OK 候选=(密码已抹除,见.longtask/_vnc_pw.txt)（kl;' 未触发）。待 Air 恢复网络后可用 _vnc_rect32b.py（每片落盘）重抓。
 
 ## 2026-12-28 vnc_air.py 收尾（子代理中断续）
 - 前代理遗留 tools/vnc_air.py 未提交；按硬性更正修正：服务器消息表改 RFB 6143（1=SetColourMapEntries 5+6n / 2=Bell / 3=ServerCutText）、-239 掩码 ((w+7)//8)*h（不×2）、密码外部化（.longtask/_vnc_pw.txt 首行 或 env VNC_AIR_PW，不硬编码；_vnc_pw.txt 已在 .gitignore，check-ignore exit 0）

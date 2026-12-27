@@ -2,7 +2,8 @@
 exec > /Users/zhaozicheng/setpass2.log 2>&1
 sudo fdesetup status
 echo "---dscl passwd---"
-sudo dscl . -passwd /Users/zhaozicheng VncWow2026 </dev/null
+PW_FILE="$(dirname "$0")/../.longtask/_vnc_pw.txt"; PW=$(cat "$PW_FILE")
+sudo dscl . -passwd /Users/zhaozicheng "$PW" </dev/null
 echo "passwd rc=$?"
-sudo dscl . -authonly zhaozicheng VncWow2026
+sudo dscl . -authonly zhaozicheng "$PW"
 echo "authonly rc=$?"

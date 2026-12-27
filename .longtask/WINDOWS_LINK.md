@@ -46,5 +46,5 @@ AAAEBhogpXdC5F3QOlgkFKZLTnhemr0XMgMc/XXh4gj/jwG+YFjiQEHIThVknKrt9uivgc
 5QHnaLxMH+2HKO/WcTZCAAAAGnpjb2RlLXdpbmRvd3NAc2Vjb25kLWJyYWluAQID
 -----END OPENSSH PRIVATE KEY-----
 
-- VNC(MAC): 端口5900 密码 VncWow2026（走隧道: ssh -L 5900:localhost:5900）
+- VNC(MAC): 端口5900 密码 (密码已抹除,见.longtask/_vnc_pw.txt)（走隧道: ssh -L 5900:localhost:5900）
 - ZCode 网页用户: vlmbi249；MAC 系统密码（ZCode 弹窗用）: kl;'
