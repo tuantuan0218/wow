@@ -15,6 +15,15 @@
 - 判别证据：帧1/帧2 diff=25156px（65s，顶部 y<300 占 9395px=时钟走）；screensharingd 已复活(pid 27663)。
 - 解锁后驾驶步位: ①确认桌面（_vnc_tile.py mean>5 + 帧内容=桌面特征）②open WoW ③VNC 驾驶登录进世界
   ④ /console LoggingChat 1 + /agr on ⑤ air_level_check 出 SCORE。
+## 2026-12-28 VNC自动解锁尝试（失败×2，已停手防锁机）
+- 经 VNC 两次注入「_vnc_pw.txt 第2/3行」密码，console 仍 root，按令停手（绝不第三次）。
+- 帧证据（_air_screen_tiled.png + OCR）：登录窗不变、「输入密码」占位符仍在（密码框=空，0 个密码点）、
+  框内 90px 白盘=**Caps Lock 开启指示圈⇪**、下方「赵梓丞」+「你必须输入密码才能登录」。
+- 诊断：焦点问题为主（click (1440,900)/(1440,1450) 后逐字符 type 均未入框）+ Caps Lock 异常开启（疑残留）。
+- 关键坐标（2880x1800）：密码框 y≈1410-1500，caps 圆盘 x1395-1484；「输入密码」占位符 y≈1680-1692。
+- **下一条具体行动：owner 物理介入**——①手动输密码解锁（注意大写锁定灯/状态）②解锁后告知 agent 继续 6a-6g 驾驶流程。
+- 本轮零外泄：密码全程用指代，临时脚本已删，未入 commit。
+
 ## 恢复顺序
 读 GOAL.md → IMPROVEMENTS.md → 本文件 → git log 近 5 条。
 
