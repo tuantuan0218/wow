@@ -17,7 +17,7 @@ PW_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 
 def _load_pw():
-    """读 VNC 密码：环境变量 VNC_AIR_PW 优先，其次 .longtask/_vnc_pw.txt 首行"""
+    """读 VNC 密码：环境变量 VNC_AIR_PW 优先，其次 .longtask/_vnc_pw.txt（vnc_pw= 键值行优先，跳过 #/ssh_pw=/空行，裸行回退）"""
     pw = os.environ.get('VNC_AIR_PW', '').strip()
     if pw:
         return pw
