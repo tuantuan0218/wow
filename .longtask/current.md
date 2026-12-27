@@ -105,9 +105,24 @@
 - 复用资产：.longtask/_ssh_air.py（subprocess ssh 包装）、_vnc_tile.py（全屏 15-45s）、_stat_crop.py/_frame_diff.py/_bright_struct.py（数值眼）
 - 驾驶步位：第 1 步（重连抓屏）完成即卡；4-10 步（启动 WoW→进世界→/agr on→SCORE）全部未动，SCORE 无新读数
 
+## 2026-12-28 ~05:0x 重启后快照（实际读数，2026-12-28 上午补录）
+- uptime 4:23（23:15 重启）；screensharingd 进程数=0（launchctl list 第一列 "-"），仅 2 个 ScreenSharingSubscriber XPC 残留
+- VNC: ServerInit 2880x1800（物理 2560x1600）=陈旧帧缓冲；mean 1.4（全黑）；两次连接像素 diff=0（完全静止）
+- 输入通道死：连接内首个 KeyEvent/PointerEvent 即被 RST（复现 4 次）
+- 5900 由 launchd(root) 代听 → 服务端形态异常，服务未真正起
+
 ## 2026-12-28 05:5x 重启后恢复基线(防服务端状态漂移再耗5小时)
 重启回来第一条命令依次:
 1. ssh air "ps aux | grep -c '[s]creensharingd'" — 预期>=1(上轮=0即异常态)
 2. python -u .longtask/_vnc_tile.py — 记 ServerInit 分辨率(预期=物理2560x1600;若再报2880x1800即陈旧帧) + PIL mean(桌面应>5,纯黑<2=仍异常)
 3. 写入本节下方「重启后快照」一节再推进驾驶
 - Battle.net 登录形态待 owner 确认: 客户端记住密码(只需点登录) or 需要账号(then owner 提供/查 keychain: ssh air "security find-generic-password -s 'Battle.net' -w" 只读尝试)
+
+## 2026-12-28 ~06:3x 最终判别完成（4 步证据链）
+- ①console 判别: `stat -f %Su /dev/console` = **root**（停在登录窗）
+- ②输入通道: `python tools/vnc_air.py click 1440 900` 正常返回 EXIT=0（**RST 未复现，输入通道活**）
+- ③时钟漂移法: 帧1 mean=1.44/bright=52854，65s 后帧2 mean=1.30/bright=49109，diff(>10)=**25156px** max=255，其中 y<300 顶部 9395px（登录窗时钟在走）→ **帧活**
+- ④screensharingd 进程已复活（pid 27663 root，上轮=0 异常态已消失）
+- **判定矩阵落点: console=root + 帧活 → 登录窗中，owner 只需物理/键鼠输密码解锁（不经 VNC）**
+- Owner 清单: 艾尔旁直接输密码解锁 → 之后按 iter33 路线驾驶（解锁后先跑 .longtask/_vnc_tile.py 确认桌面 mean>5，再 open WoW → /agr on → air_level_check 出 SCORE）
+- 产物: .longtask/_air_frame1.png + _air_frame2.png（对比证据）
