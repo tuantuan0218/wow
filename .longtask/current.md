@@ -56,3 +56,8 @@
 - 状态: 14:10 点进入魔兽世界→加载界面卡至 14:23+（WoW CPU 67%→27%），agent 回合慢(10-40min/回合, 偶发模型重试)
 - 待办: 进世界后 /agr on + /console LoggingChat 1；之后 air_level_check 出分
 - 教训: 模型重试会卡死大上下文会话 → 用新会话(轻量)更快; cdp_send 注入文案要短、单任务
+
+## 2026-12-27 iter33 破案：反复"断线"其实是登出
+- Connection.log: 13:52:20 与 14:53:05 均为 Logout response result=0（干净登出）→ agent 的 Esc/点错按钮所致（选人界面有 登出 按钮，ESC菜单含 登出）
+- 已注入硬规则: 禁按 Esc、禁点 登出/退出；进世界加载长达15分钟期间不许按键
+- 节奏: 进世界≈15min加载 + agent回合10-40min → 预计还要多轮才到 /agr on
