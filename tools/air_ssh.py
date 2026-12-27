@@ -2,6 +2,7 @@
 # air_ssh.py — paramiko 直连艾尔 (绕开 msys ssh 共享段崩溃)
 # 用法: python air_ssh.py '远程命令'  ; 退出码=远端退出码
 import sys
+import os
 import socket
 import time
 sys.path.insert(0, r'D:\tdsh\pymods')

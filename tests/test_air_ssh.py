@@ -80,7 +80,9 @@ def test_run_closes_client(monkeypatch):
     assert fc.cmds == ['ls']
 
 
-def test_connect_retries_then_raises(monkeypatch):
+def test_connect_retries_network_error_4_attempts(monkeypatch):
+    # 语义: 网络错(OSError)不触发密码回退——密码回退仅限 AuthenticationException；
+    # 网络错由外层重试循环(退避 5/15/30)处理 → 4 次 attempt × 1 次 connect = 4
     calls = []
 
     def bad_connect(self, *a, **kw):
@@ -88,7 +90,7 @@ def test_connect_retries_then_raises(monkeypatch):
         raise OSError('refused')
 
     monkeypatch.setattr(air_ssh.time, 'sleep', lambda s: None)
-    # socket 连接成功，仅 SSHClient.connect 持续拒 → 走满 4 次重试后抛出
+    # socket 连接成功，仅 SSHClient.connect 持续网络拒 → 走满 4 次外层重试后抛出
     monkeypatch.setattr(air_ssh.socket, 'socket', lambda *a, **kw: types.SimpleNamespace(
         settimeout=lambda t: None, connect=lambda *a: None))
     monkeypatch.setattr(air_ssh.paramiko.SSHClient, 'connect', bad_connect)
@@ -97,5 +99,23 @@ def test_connect_retries_then_raises(monkeypatch):
         raise AssertionError('should raise')
     except OSError:
         pass
-    # 每次尝试内 key 认证失败还会试密码 → 2 次 connect/attempt × 4 = 8
-    assert len(calls) == 8
+    assert len(calls) == 4
+
+
+def test_connect_password_fallback_on_auth_failure(monkeypatch):
+    # 语义: key 认证失败(AuthenticationException)→ 同一 attempt 内回退密码 connect
+    calls = []
+
+    def bad_connect(self, *a, **kw):
+        if 'password' not in kw:
+            calls.append('key')
+            raise air_ssh.paramiko.AuthenticationException('key rejected')
+        calls.append('pw')
+
+    monkeypatch.setattr(air_ssh.time, 'sleep', lambda s: None)
+    monkeypatch.setattr(air_ssh.socket, 'socket', lambda *a, **kw: types.SimpleNamespace(
+        settimeout=lambda t: None, connect=lambda *a: None))
+    monkeypatch.setattr(air_ssh.paramiko.SSHClient, 'connect', bad_connect)
+    monkeypatch.setattr(air_ssh, '_load_pw', lambda: 'dummy')
+    cli = air_ssh.connect()
+    assert calls == ['key', 'pw']
