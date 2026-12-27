@@ -24,3 +24,11 @@
 艾尔: tools/air_level_check.py（待建，SCORE: <lv>，>=60 exit 0）
 ## 恢复顺序
 读 GOAL.md → IMPROVEMENTS.md → 本文件 → git log 近 5 条。
+
+## 2026-12-27 iter4 更新
+- ✅艾尔目录摸清: /Applications/World of Warcraft/_forever_（非_retail_），AddOns 已有 AutoGrind60/PBRotate/PixelBridge。
+- ✅AutoGrind60 v1.6 部署到艾尔（MD5 82cb2eeb/3ef63470 对拍过；旧版备份 ~/tools/_bak/AutoGrind60-air-20261227-083820）。
+- ✅tools/air_level_check.py 落地：chatlog+savedvars 只读链，exit 0/1/2，4 测试绿；当前 exit2（无 lv 数据，正常）。
+- dsh 坑：必须 PATH 含 ~/.local/bin/node；dsh CUA 截图被 TCC 屏录挡（screencapture 同样挂）→ owner 授权项。
+- WoW+Battle.net 进程活着（pid 51507/50334），但从屏幕读不到状态。
+- 下一步: ① addon 加 agrLevel SavedVariables 导出（PBVER+1+tests）②经 dsh CUA 驱动 /chatlog 打开聊天日志 ③ air_cua_check.sh 三关体检。
