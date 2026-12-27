@@ -60,7 +60,8 @@ for ty in range(0,H,TH):
                     zo=zlib.decompressobj()
                     d=zo.decompress(raw)
                 if len(d)!=r2*c2*4:
-                    print('BAD tile@(%d,%d) got %d expect %d'%(tx,ty,len(d),r2*c2*4), flush=True)
+                    print('BAD tile@(%d,%d) got %d expect %d -> zo失位,断线重连'%(tx,ty,len(d),r2*c2*4), flush=True)
+                    s.close(); raise SystemExit(2)  # 持久流兜底重建=失位,继续解必错位,宁可重来
                 im=Image.frombytes('RGB',(r2,c2),d,'raw','BGRX'); img.paste(im,(rx,ry))
             elif enc==0:
                 d=rd(s,r2*c2*4)
