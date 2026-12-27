@@ -79,6 +79,8 @@ def main():
         scene = 'CHAR_SELECT'
     elif '魔 兽 世 界' in txt and ('综 合' in txt or '说' in txt or '喊' in txt):
         scene = 'IN_WORLD?'
+    elif re.search(r'寒 脊 山 谷|丹 莫 罗', txt):
+        scene = 'IN_WORLD?'  # 小地图区域名（实证: 寒脊山谷/丹莫罗=新手区）
     else:
         scene = 'UNKNOWN'
     print('SCENE: ' + scene)

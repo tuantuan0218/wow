@@ -32,3 +32,8 @@ def test_scene_classifier_present():
     s = _src()
     for kw in ("'LOADING'", "'CHAR_SELECT'", "'IN_WORLD?'", 'SCENE: '):
         assert kw in s, kw
+
+
+def test_zone_names_as_world_signal():
+    s = _src()
+    assert '寒 脊 山 谷|丹 莫 罗' in s
