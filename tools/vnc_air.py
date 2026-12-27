@@ -22,7 +22,14 @@ def _load_pw():
     if pw:
         return pw
     with open(PW_FILE, 'r', encoding='utf-8') as f:
-        pw = f.readline().strip()
+        for line in f:
+            line = line.strip().replace('\r', '')
+            if line and not line.startswith('#') and '=' not in line.split('=',1)[0][:0]:
+                if line.startswith('vnc_pw='):
+                    line = line.split('=',1)[1]
+                if line and not line.startswith('#'):
+                    pw = line
+                    break
     if not pw:
         raise IOError(f'[vnc_air] 密码为空：请写入 {PW_FILE} 首行或设 VNC_AIR_PW')
     return pw

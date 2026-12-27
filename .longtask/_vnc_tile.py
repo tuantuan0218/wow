@@ -1,7 +1,7 @@
 import os, socket, struct, time, zlib
 from Crypto.Cipher import DES
 from PIL import Image
-HOST='192.168.1.5'; PW=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"_vnc_pw.txt"),encoding="utf8").read().splitlines()[0].strip()  # 密码仅存本地gitignore文件,不入库
+HOST='192.168.1.5'; _pwl=[l.strip() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"_vnc_pw.txt"),encoding="utf8").read().splitlines()]; PW=([l.split('=',1)[1] for l in _pwl if l.startswith('vnc_pw=')]+[l for l in _pwl if l and not l.startswith('#')])[0]  # 密码仅存本地gitignore文件,不入库
 def vnc_key(pw):
     pw=(pw+'\0'*8)[:8].encode('latin1'); k=bytearray(8)
     for i in range(8):
