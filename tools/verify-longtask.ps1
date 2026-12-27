@@ -1,4 +1,4 @@
-# verify-longtask.ps1 — 长程工作流可执行验收（复用 p=np v2 模板）
+﻿# verify-longtask.ps1 — 长程工作流可执行验收（复用 p=np v2 模板）
 # exit 0 = 绿（9 项全过）；exit 1 = 红。运行时日志豁免（*.log/*.err/*.stop 已在 .gitignore）。
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
