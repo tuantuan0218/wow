@@ -25,4 +25,5 @@ def test_zero_injection():
 def test_dsh_path_and_tmp_real_dir():
     s = _src()
     assert 'PATH="$HOME/.local/bin:$PATH"' in s
-    assert '/private/tmp/' in s and '/tmp/agcua' not in s
+    assert '/private/tmp/' in s
+    assert ' tmp2=/tmp/' not in s and ' tmp3=/tmp/' not in s
