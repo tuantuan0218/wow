@@ -84,3 +84,9 @@
 - 01:15 前后艾尔整链闪断（ping 100% 丢，后 ssh "Connection closed"）；疑似闲置睡眠；守望器已挂（回线先 sudo pmset -a sleep 0 再抓屏）
 - GitHub 卡 #13 已建并 /claim（tuantuan0218/wow）：艾尔驾驶线五要素齐
 - 待办：守望器回线抓全屏 → 处理登录页系统公告弹窗 → 登录进世界 → /agr on → air_level_check 出分
+
+## 2026-12-28 03:0x 公开渠道红线（新规矩）
+- 一切 commit message / issue 正文 / issue 评论 / 公开产物：**禁止出现 VNC 密码字面量**，统一写「_vnc_pw.txt 现值（轮换前旧密码）」
+- 已知不可变残留：git 历史 blob + 历史两笔 commit message（48fa3cc/2f0a448，owner 已定调不重写历史）
+- owner 决策（2026-12-28 口头）：密码保持现值不轮换；原话/渠道/时间留痕 STATUS_FOR_OWNER.md
+- 艾尔仍整机离线（ARP 无条目/ICMP 全丢/疑离电或合盖）；苏醒守候代理在跑（25min 窗口）
