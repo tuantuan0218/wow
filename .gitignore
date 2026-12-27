@@ -180,3 +180,5 @@ _prod_logs/cd_channel.log.1
 .claude/
 tools/.claude/
 .score_baseline
+.longtask/_vnc_pw.txt
+.longtask/*.jpg

@@ -38,8 +38,11 @@ for ty in range(0,H,TH):
         s.sendall(struct.pack('>BBHHHH',3,0,tx,ty,rw,rh))
         t=rd(s,1)
         while t[0]!=0:
-            if t[0]==1: t=rd(s,1); continue
-            if t[0]==2: rd(s,3); l=struct.unpack('>I',rd(s,4))[0]; rd(s,l); t=rd(s,1); continue
+            if t[0]==2: t=rd(s,1); continue  # Bell: 无负载
+            if t[0]==1:
+                b=rd(s,4)  # pad(1) + first-colour(2) + ncolours(2)
+                nc=struct.unpack('>H',b[2:4])[0]; rd(s,6*nc); t=rd(s,1); continue  # SetColourMapEntries: 5+6n
+            if t[0]==3: rd(s,3); l=struct.unpack('>I',rd(s,4))[0]; rd(s,l); t=rd(s,1); continue  # ServerCutText
             raise SystemExit('unexpected msg %d'%t[0])
         rd(s,1); nr=struct.unpack('>H',rd(s,2))[0]
         for i in range(nr):
@@ -62,7 +65,7 @@ for ty in range(0,H,TH):
                 im=Image.frombytes('RGB',(r2,c2),d,'raw','BGRX'); img.paste(im,(rx,ry))
             else:
                 print('tile@(%d,%d) got enc %d rect(%d,%d %dx%d) skip'%(tx,ty,enc,rx,ry,r2,c2), flush=True)
-                if enc==-239: rd(s,r2*c2*4); rd(s,((r2+7)//8)*c2*2)
+                if enc==-239: rd(s,r2*c2*4); rd(s,((r2+7)//8)*c2)
         tiles+=1
         if tiles%16==0: print('progress %d tiles %.0fs'%(tiles,time.time()-t0), flush=True)
 print('tiled %dx%d %d tiles in %.1fs'%(W,H,tiles,time.time()-t0), flush=True)
