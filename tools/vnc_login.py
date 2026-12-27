@@ -1,4 +1,4 @@
-# vnc_login.py — 艾尔登录窗自动登录（VncWow2026 已由 sudo dscl 设定）
+# vnc_login.py — 艾尔登录窗自动登录（（见 .longtask/_vnc_pw.txt） 已由 sudo dscl 设定）
 import sys, time
 sys.path.insert(0, r'D:\tdsh\wow\tools')
 from vnc_rfb2 import connect_raw, grab_rect, save_frames, click, key
@@ -21,7 +21,7 @@ shot(s, r'D:\tdsh\wow\.longtask\vnc_login_before.png')
 # username -> Enter -> password -> Enter
 type_str(s, 'zhaozicheng')
 key(s, RETURN, True); key(s, RETURN, False); time.sleep(0.6)
-type_str(s, 'VncWow2026')
+type_str(s, '（见 .longtask/_vnc_pw.txt）')
 time.sleep(0.3)
 key(s, RETURN, True); key(s, RETURN, False)
 print('credentials sent', flush=True)

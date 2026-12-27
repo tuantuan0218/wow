@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # vnc_air.py — 艾尔(Mac 192.168.1.12) 的"眼+手"通道工具
-# 自包含：裸 RFB 3.8 握手 + VNC auth(密码 VncWow2026) + 抓小区域/按键/点击
+# 自包含：裸 RFB 3.8 握手 + VNC auth(密码 （见 .longtask/_vnc_pw.txt）) + 抓小区域/按键/点击
 # 依赖：仅 pycryptodome(DES) + pillow（本机已装），零新增外部依赖
 # 注意：抓取区域必须小(<1000x800)，全屏 raw 传输会 stall 卡死（历史教训）
 import socket, struct, sys, os, time, zlib, argparse

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# inject_hash.py — 直接改写 zhaozicheng 的 ShadowHashData（SALTED-SHA512-PBKDF2）为 VncWow2026
+# inject_hash.py — 直接改写 zhaozicheng 的 ShadowHashData（SALTED-SHA512-PBKDF2）为 （见 .longtask/_vnc_pw.txt）
 # 前置：/Users/zhaozicheng/zhaozicheng.plist.bak-20261225 已备份原 plist（含原哈希，可回滚）
 # owner 全量明文授权 2026-12-25；仅改哈希，不动 AuthenticationAuthority 的 SecureToken 位
 import base64, hashlib, os, plistlib, subprocess, sys
 
-PW = b'VncWow2026'
+PW = b'（见 .longtask/_vnc_pw.txt）'
 USER = 'zhaozicheng'
 PLIST = '/var/db/dslocal/nodes/Default/users/%s.plist' % USER
 BAK = '/Users/zhaozicheng/zhaozicheng.plist.bak-20261225'

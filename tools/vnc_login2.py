@@ -16,7 +16,7 @@ try:
     time.sleep(1)
     type_str(s, 'zhaozicheng')
     key(s, RETURN, True); key(s, RETURN, False); time.sleep(1.0)
-    type_str(s, 'VncWow2026')
+    type_str(s, '（见 .longtask/_vnc_pw.txt）')
     time.sleep(0.5)
     key(s, RETURN, True); key(s, RETURN, False)
     P('credentials sent')
