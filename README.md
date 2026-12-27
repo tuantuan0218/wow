@@ -8,7 +8,7 @@
 | 文件 | 内容 |
 |---|---|
 | `.longtask/current.md` | 当前长程任务快照（单活节，历史在 `.longtask/archive/`） |
-| `tools/README.md` | 现役组件唯一清单（组件活死/启动方式以此为准） |
+| `tools/README.md` | 现役组件唯一清单（组件活死/启动方式以此为准；历史口径「9 Python + 2 Lua」已过时，实数对账见 plan 组 repo-sync §2） |
 | `.longtask/progress.md` | 增量进展流水（尾部最新） |
 
 方案档案（设计时点快照，非现役状态；组件/任务状态以上表为准）：
