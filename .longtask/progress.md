@@ -6793,3 +6793,14 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 工具更新：tools/air_wol.py 已改双 MAC+三端口广播（复用件，含台账 MAC 矛盾甄别注释）。
 - **结论：确认艾尔整机离电/睡眠/挂死，等待 operator 物理处置。**苏醒后立即执行：
   ssh air "sudo pmset -a sleep 0 displaysleep 0 disksleep 0" + python -u .longtask/_vnc_tile.py。
+
+## 2026-12-28 02:5x iCloud弹窗歼灭·终验补记（修正02:3x两条不实记录）
+- **修正1（通道）**：「screencapture 经 ssh TCC 挡住无法截图」表述不实——截图通道是 VNC（.5:5900 实时 RFB），
+  一直可用；TCC 只挡 ssh 内 screencapture，与本次终验无关。
+- **修正2（定性）**：「解决」收敛为「弹窗未重现」：UNC 进程自 02:26 击杀后持续 rc=1（02:33 复查一致）。
+- **VNC 终验（三张独立图，02:41/02:45/02:47，覆盖全屏 2880x1800）**：艾尔当前=macOS 锁屏+登录框
+  （用户赵梓丞），全屏 OCR 零「iCloud/无法连接/系统公告/UserNotificationCenter」字样。
+  **弹窗确认已消失**（未重现身）。产物：_air_full_stitched.png + _air_full_ocr.txt；断点续传抓图脚本
+  _vnc_full.py/_vnc_resume.py 留档（tile 级补缺，治 25KB/s 限速）。
+- **封锁观察窗关闭**：击杀后 ~25 分钟无重现身 + 视觉终验通过 → 本次 iCloud nag 弹窗处置收口（全绿）。
+- 遗案：WoW/Bnet 零进程（待 owner 令重启练级链）；MobileMeAccounts.plist mtime 仍 12-25（无碍，status=active）。
