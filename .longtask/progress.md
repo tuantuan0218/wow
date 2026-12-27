@@ -6756,3 +6756,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 验证：pwsh -File tools\\check-loop.ps1 exit 0，SCORE: 243，tools/.score_baseline=243（日志 .longtask/tmp/check-loop-20261227-075640.log）；IMPROVEMENTS.md 该条勾掉。
 ### 2026-12-27 loop iter3: level_check.py 只读验证
 - python tools\level_check.py → NOT-READY: 读不到玩家等级（游戏未开/未进世界/AGRSTATE 未部署）——纯只读失败，不动游戏 / SCORE: 0, exit code 2（只读零输入；日志 .longtask/tmp/level-check.log）。IMPROVEMENTS.md 第 8 行勾掉。
+
+### 2026-12-28 VNC 抓屏失败账（_vnc_8bpp/_vnc_rect32b/_vnc_zlib 均留档）
+- 8bpp SetPixelFormat(3:3:2)+Raw：握手 OK 但流即断；32bpp 子矩形 720x450：16-45KB/s 波动，
+  2 片后超时；zlib 编码：LAN 腿开始假活（TCP 连上但 banner 不回）。诊断：192.168.1.12 的
+  5900/22 双端口 + pinggy 公网腿全部「假活」，判 Air 睡眠/断网（非本机网络问题，未动任何网络配置）。
+- 复用旧眼帧 air_eye_latest.jpg（00:21, 1920x1136）OCR：见 _air_vnc2_ocr.txt——WoW 登录界面+系统公告弹窗。
+- VNC auth OK 候选=VncWow2026（kl;' 未触发）。待 Air 恢复网络后可用 _vnc_rect32b.py（每片落盘）重抓。
