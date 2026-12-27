@@ -66,3 +66,10 @@
 - 新会话也在"正在重试模型请求(11/∞)"卡死 → App 模型配额/服务不可用为主要瓶颈（今日已烧多会话×2-4M tok）
 - 游戏状态: 16:15 起再次加载界面(原因待查, 无Logout记录) → loading 期间 /agr on 状态未知
 - 恢复路径: 等 App 配额重置/服务恢复 → 重发 /agr on; 平时少开大任务会话
+
+## 2026-12-27 17:0x owner 指令执行记录
+- owner 指令: 关掉魔兽世界等所有东西, 只留 DSH(Harness App) → 已执行:
+  WoW 已关(先TERM后确认), Battle.net 全家已关, 其它杂进程清掉; Harness App 刚重启(pid70623, CDP:9223, 会话恢复为"魔兽世界AGR插件开启与状态确认")
+- 方向切换: 弃"CDP注入DOM/驱动App内agent"路线 → owner 要求纯视觉(截图→看图→单点动作→截图验证)
+- 待办: 验证 App 重启后 CUA/截屏服务是否恢复健康(此前cuaAccess报错); 若CLI dsh截屏/键投递恢复 → 纯视觉闭环可行
+- 注意: WoW 被强杀, SavedVariables 未flush(agrLevel导出无落盘), 下次进世界后 v1.8 自动生效(LoggingChat自启)
