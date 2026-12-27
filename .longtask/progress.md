@@ -6754,3 +6754,5 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 2026-12-27 loop: find_pid 对拍 tasklist 实证(26476/1084)；preflight step1 加进度+timeout(治 harness 静默 abort)；check-loop 全链 exit0 SCORE:243 基线落 243；level_check x64 三坑修实(句柄截断/pack=4/dwSize=568)；operator 口头授驾驶权+催进air，已记 ASSUMPTIONS。
 ### 2026-12-27 loop iter2: check-loop.ps1 门落地
 - 验证：pwsh -File tools\\check-loop.ps1 exit 0，SCORE: 243，tools/.score_baseline=243（日志 .longtask/tmp/check-loop-20261227-075640.log）；IMPROVEMENTS.md 该条勾掉。
+### 2026-12-27 loop iter3: level_check.py 只读验证
+- python tools\level_check.py → NOT-READY: 读不到玩家等级（游戏未开/未进世界/AGRSTATE 未部署）——纯只读失败，不动游戏 / SCORE: 0, exit code 2（只读零输入；日志 .longtask/tmp/level-check.log）。IMPROVEMENTS.md 第 8 行勾掉。
