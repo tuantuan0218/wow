@@ -44,7 +44,10 @@ SavedVariables/AutoGrind60DB 出现即证按键链活）与 CUA 像素点击路�
 → owner 无需再授权；改走 Harness App CDP 通道（本机 loopback，经既有 ssh，合规）。
 
 ## 2026-12-28 owner 密码决策留痕
-- owner 原话（口头，多次）：「密码就是那个密码，密码不允许再更改」
+- owner 原话（口头，2026-12-28 01:5x 前后）：「密码就是那个密码，密码不允许再更改」
+- 渠道：Pi Web 会话 owner 直述
+- 后续补充（留痕）：上述原话与渠道已由 follow-up commit 留痕到本文件；公开渠道统一用指代
 - 决策：当前密码（值见 _vnc_pw.txt，即轮换前旧密码）保持不变，不轮换 VNC 密码、不轮换 macOS 账户密码
 - 风险已知悉：该值=艾尔 VNC+macOS 双凭证，已随 PUBLIC 仓库 git 历史暴露（最早引入 commit 见 git log -S）；docs/rotate_pw_runbook.md 保留但标记为「未批准，除非 owner 改主意」
 - 后续原则：HEAD 不再新增明文（scrub 已做）；_vnc_pw.txt 为本地唯一密码载体（gitignore 挡住）
+- **新规矩（2026-12-28）**：后续一切公开渠道（commit message / issue / 评论）一律用「_vnc_pw.txt 现值」指代，不得再出现明文；git 历史定调为不可变，不 force-push 改写
