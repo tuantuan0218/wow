@@ -6782,3 +6782,14 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - **遗案**：MobileMeAccounts.plist mtime 仍停在 12-25 04:00（screencapture 经 ssh 仍 TCC 挡，无法截图肉眼终验），
   但 UNC 进程未复活 = 弹窗源已消。WoL 双 MAC×2 端口实测无效已记档（Wi-Fi 随机 MAC）。
 - **下一步**：owner 肉眼终验弹窗是否还在；WoW/Bnet 进程零（上次 17:0x 清场后未启）——要练级线得重新启动链。
+
+## 2026-12-2x 02:1x-02:3x 艾尔唤醒轮（operator 令：连不上=诊断代理实锤 TUN 假象，转守候）
+- 前情：TCP22/5900"可连"系本机 mihomo TUN(0.0.0.0/0→198.18.0.1 metric 0)本地代答假象；
+  ICMP 全丢+ARP 无条目=整机不在 LAN。WoL 已对双候选 MAC(7c:c3:85:84:20:f3 /
+  7a:58:e0:d5:ca:0f)×广播 192.168.1.255 端口 9/7/5353 各 3 轮发送，均无效（MAC 疑已轮换）。
+- 守候循环 4 轮×5min（02:20/02:25/02:30/02:36，ping -S 192.168.1.2 + arp）：
+  全部"Destination host unreachable"（本机自答=ARP 解析失败），arp 无 .12 条目 → 未苏醒。
+- TUN 代答证据：route print 显示 0.0.0.0/0 → 198.18.0.2 gw / 198.18.0.1 iface，metric 0。
+- 工具更新：tools/air_wol.py 已改双 MAC+三端口广播（复用件，含台账 MAC 矛盾甄别注释）。
+- **结论：确认艾尔整机离电/睡眠/挂死，等待 operator 物理处置。**苏醒后立即执行：
+  ssh air "sudo pmset -a sleep 0 displaysleep 0 disksleep 0" + python -u .longtask/_vnc_tile.py。
