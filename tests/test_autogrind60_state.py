@@ -34,16 +34,29 @@ def test_agrstate_format_lv_xp():
 
 def test_agrver_line_v16():
     src = _read(LUA)
-    m = re.search(r'_G\.AGRVER\s*=\s*"AutoGrind60-v1\.6"', src)
+    m = re.search(r'_G\.AGRVER\s*=\s*"AutoGrind60-v1\.7"', src)
     assert m, '_G.AGRVER 必须为 AutoGrind60-v1.6'
 
 
 def test_header_v16():
     src = _read(LUA)
     header = src.splitlines()[0]
-    assert 'v1.6' in header, '文件头第 1 行须含 v1.6'
+    assert 'v1.7' in header, '文件头第 1 行须含 v1.6'
 
 
 def test_toc_version_16():
     toc = _read(TOC)
-    assert '## Version: 1.6' in toc, 'toc 版本须为 1.6'
+    assert '## Version: 1.7' in toc, 'toc 版本须为 1.7'
+
+
+def test_savedvars_export_v17():
+    """v1.7：SavedVariables 持久导出（agrLevel/agrXp/agrVer/agrTs）。"""
+    import io, os
+    src = io.open(os.path.join(os.path.dirname(__file__), '..', 'game_addons', 'AutoGrind60', 'AutoGrind60.lua'), encoding='utf-8').read()
+    for kw in ['_G.AutoGrind60DB.agrLevel', '_G.AutoGrind60DB.agrXp',
+               '_G.AutoGrind60DB.agrVer', '_G.AutoGrind60DB.agrTs', 'pcall(time)']:
+        assert kw in src, kw
+    toc = io.open(os.path.join(os.path.dirname(__file__), '..', 'game_addons', 'AutoGrind60', 'AutoGrind60.toc'), encoding='utf-8').read()
+    assert '## SavedVariables: AutoGrind60DB' in toc
+    db_at = src.index('_G.AutoGrind60DB')
+    assert src.index('_G.AGRSTATE') < db_at, '导出须紧跟 AGRSTATE 之后（同一拍刷新）'

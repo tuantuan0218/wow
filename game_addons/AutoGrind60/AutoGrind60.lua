@@ -1,4 +1,4 @@
--- AutoGrind60 v1.6 — 战斗自动驾驶（零注入挂机，2026-12-26 S7 插件工程师）
+-- AutoGrind60 v1.7 — 战斗自动驾驶（零注入挂机，2026-12-26 S7 插件工程师）
 --
 -- 目标：无按键注入下自动索敌 + 惩击 + 自动拾取；左上角大字号 HUD 一行
 --   （LV/XP%/HP%/MP%/坐标/targetHP）供外部 OCR 读数验收。
@@ -14,7 +14,7 @@
 --   STOP/FAILED/INTERRUPTED/SUCCEEDED/CHANNEL_START/CHANNEL_STOP、UI_ERROR_MESSAGE
 -- 参数位实证：SENT=(unit,名,castGUID)；START/STOP=(unit,castGUID)；
 --   SUCCEEDED=(unit,castGUID,spellID)；FAILED=(unit,castGUID,spellID,type)
-_G.AGRVER = "AutoGrind60-v1.6"
+_G.AGRVER = "AutoGrind60-v1.7"
 
 local TICK = 0.3
 local SPELL = "惩击"          -- Smite；1 级牧师唯一攻击技能
@@ -199,7 +199,7 @@ local function refreshHUD()
   if not okN or type(tn) ~= "string" or tn == "" then tn = "?" end
   local okF, txt = pcall(string.format, "AG%s lv%s xp%s %s %s %s %s c%d",
     enabled and "ON" or "OFF", okL and tostring(lv) or "?", xpTxt,
-    tn, th, ct, "v1.6", castSent)
+    tn, th, ct, "v1.7", castSent)
   if okF and type(txt) == "string" then _G.AGRHudLine = txt end   -- v1.0：账与画分离
   -- v1.6：机器可读状态行（pbread.read_string 直读；lv 数字化，xp 百分比）
   local okS, lvNum = pcall(tonumber, okL and lv or nil)
@@ -209,6 +209,13 @@ local function refreshHUD()
   else
     _G.AGRSTATE = "lv0 xp0%"
   end
+  -- v1.7：SavedVariables 持久导出（logout/reload 落盘；air_level_check savedvars 读链）
+  _G.AutoGrind60DB = _G.AutoGrind60DB or {}
+  _G.AutoGrind60DB.agrLevel = (okS and lvNum) or 0
+  _G.AutoGrind60DB.agrXp = xpNum
+  _G.AutoGrind60DB.agrVer = AGRVER
+  local okT2, tnow = pcall(time)
+  _G.AutoGrind60DB.agrTs = (okT2 and type(tnow) == "number") and tnow or 0
   if not (okF and type(txt) == "string") then
     hudErr = hudErr + 1
     txt = "AG" .. (enabled and "ON" or "OFF") .. " fmtErr" .. hudErr
