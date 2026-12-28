@@ -6869,3 +6869,12 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 实证: Gpt Skydive 1级牧师已进游戏内, 寒脊山谷(29,65), 活体, 动作条加载
 - 卡更新: #15 破案评论, #13 进展评论
 - 遗留: PointerEvent根因(观察模式权限?), vision默认模型jet-hub-loomy限流需换路由
+
+## 2026-12-29 05:5x 进世界后实测记录（operator 令全停，停止推进）
+- 实测成功：进世界(Enter)、幽灵复活(自动)、聊天框输入(Enter+逐字符)、屏幕读取(vision)
+- 实测失败：WASD移动不生效——坐标钉死31.6-31.7,66.6，长按W 20s/转身/宏MoveForwardStart()/Jump宏全部无效；
+  聊天输入框开关正常证明键盘事件到达游戏，移动被吞原因未明（疑似角色卡地形/AFK/插件接管移动）
+- 聊天输出读取不稳：/run print(123) 执行后聊天面板视觉上为空，输出通道未通
+- /agr on、/agr status 均已发送但无法确认回应
+- operator 令全停。残留状态：角色活着在寒脊山谷，Esc已清理，无未停移动键
+- 经验：每轮 Esc 会循环开菜单/好友/声望面板，面板开着时按键被吞——下次操作前必须先视觉确认无面板
