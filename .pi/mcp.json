@@ -1,0 +1,12 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "vision": {
+      "type": "http",
+      "url": "http://192.168.1.3:3425/mcp/magpie/vision",
+      "headers": { "Authorization": "Bearer ${MAGPIE_API_KEY}" },
+      "description": "Magpie Image Recognition: analyze_image 用视觉模型读截图/图片并文字作答；用于 WoW VNC 截图的目视通道",
+      "toolExposure": { "analyze_image": "direct" }
+    }
+  }
+}
