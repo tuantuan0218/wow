@@ -6859,3 +6859,13 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 【2026-12-28 事故记录】Orca 准备区 worktree（J:/Orca/.../13948-...，orca-create-preparation:v1:13948
   活锁）被本会话误判「遗留」强删；已按原路径+原 commit（a38d373）重建为 detached worktree 恢复原状。
   教训：带锁 worktree=其他 agent 活动区，先查锁原因，勿当垃圾清。
+
+## 2026-12-29 04:2x vision通道打通+进世界成功 (branch buff-keeper-truth-relayer, commit ffbe2c4)
+- magpie vision MCP: http://192.168.1.3:3425/mcp/magpie/vision, gateway key Bearer; 项目级 .pi/mcp.json (勿动全局)
+- web key 来源: Mac:8080 http.server 目录 magpie-web.log 里 `magpie web on ...?k=...`
+- 识图实操: VNC抓屏→PIL降1440x900→直连/v1/chat/completions group/fastest-first, max_tokens>=3000
+- 按钮定位三源收敛(视觉2+像素1) => 逻辑(720,694); 文字「进入魔兽世界」
+- 破案: PointerEvent在艾尔机完全无效(指针不出现), KeyboardEvent有效 => 选人页Enter直接进世界
+- 实证: Gpt Skydive 1级牧师已进游戏内, 寒脊山谷(29,65), 活体, 动作条加载
+- 卡更新: #15 破案评论, #13 进展评论
+- 遗留: PointerEvent根因(观察模式权限?), vision默认模型jet-hub-loomy限流需换路由
