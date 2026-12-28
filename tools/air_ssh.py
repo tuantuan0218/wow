@@ -12,7 +12,7 @@ try:
 except ImportError:
     _sse=None
 
-HOST = '192.168.1.5'  # 2026-12-29 00:5x 实测连通(uptime 正常)。注: 艾尔 IP 漂移史 12→5→13→(5/10 均有响应, .5=Wi-Fi 随机 MAC 7a:58:e0:d5:ca:0f, .10=实体 MAC 7c:c3:85:84:20:f3 但 OpenSSH 立断身份未证); OpenSSH 客户端连它会怪异失败, 一律走本脚本(paramiko)。若超时先 arp -a 对 MAC 重定位再改此行
+HOST = '192.168.1.5'  # 2026-12-29 00:5x paramiko 实测连通(uptime 正常)。注: 艾尔 IP 现状=.5 通/.13 空/.10 有响应但身份未证, 无逐时点停留证据(12→5 为 12-28 旧注释留痕未复核)。OpenSSH 客户端对 .5 未测(.13/.10 的失败不能归因艾尔), paramiko(.5) 为唯一已证通道, 优先用本脚本; 若超时先 arp -a 对 MAC 重定位再改此行
 PORT = 22
 USER = 'zhaozicheng'
 KEY = r'C:\Users\Administrator\.ssh\id_ed25519'
