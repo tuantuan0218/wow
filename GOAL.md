@@ -1,7 +1,10 @@
 # Loop 目标：魔兽世界 60 级（牧师 Gpt-Skydive）
 
 唯一目标 = 牧师 Gpt-Skydive 升到 60 级。
-验收 = `python tools\level_check.py` 输出 SCORE>=60（exit 0）。
+**验收双通道（2026-12-28 对齐）**：
+- 艾尔线（主战场）：`python tools\air_level_check.py` 输出 SCORE>=60（exit 0；读不到 exit 2）。
+- WIN 线（备胎，游戏须在本机开）：`python tools\level_check.py` 输出 SCORE>=60（exit 0）。
+> 注意：level_check.py 读的是本机进程内存，艾尔跑游戏时它读不到，勿当唯一判据。
 
 ## 六桶备份事实（2026-12-26，防失实档案）
 - J:\AirBackup\b20261223 六桶 tar.gz + chunks/ 已在盘，但 VERIFY_REPORT.md **不存在**
