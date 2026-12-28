@@ -6823,3 +6823,18 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   一次 → 循环终结。若再弹报错横幅 → 回报，走 B2（defaults delete com.apple.accounts + akd 重注册）。
 - **验证口径**：输密码成功后 log 2011 归零 + 连续 2 次锁屏解锁无横幅 = 根治；否则升级方案A（清登出+GUI重登）。
 - 遗案：login keychain 20 连 rename 上游未钉死（疑改密/清理脚本）；iCloud 钥匙串圈 loggedout 待 GUI 关/开。
+
+## 2026-12-28 08:5x 解锁+登录攻坚（owner令:密码本地都有,推进北极星）
+- VNC 黑屏破案（前节）：Raw+bigEndian=1 配方出画。屏幕已解锁（桌面可见）。
+- 实锤：WoW 无限客户端(7103, launchd 6:30 拉起)登录窗显示中（版本1.60.1 build71619），表单=邮箱/密码/登入。
+- **硬阻塞：登录框吞掉一切合成输入**。已试通道全败：
+  1. VNC key 事件（vnc_air.key，keysym 路径）→ SENT 无效果
+  2. CGEventPost(cghidEventTap) unicode（evpost type:）→ 无效果
+  3. CGEventPost keycode（evkey，QWERTY 映射）→ 无效果
+  4. CGEventPostToPid 定向投递（evpid，pid 7103）→ 无效果
+  5. osascript keystroke → TCC 拒（sshd 归因无辅助功能，与 iter8 一致）
+- 对照实验：System Settings/NotificationCenter/EscrowSecurityAlert 击杀均不影响该窗（排除第三方弹窗）；
+  Quartz 窗口列表确认窗主=Wow(7103) 240,166 960x568；表单区点击后画面 diff 有变化（点击通道活）但键盘全被吞。
+- 判定：无限客户端登录框防自动化（真实 HID 才收），或焦点机制特殊。与 iter8 "按键被系统静默丢弃"结论一致。
+- 遗案：需要 owner 真实输入（UURemote 手机操作/物理键入）完成一次登录；登录一次后可能记住凭据。
+- 工具沉淀：/tmp/evpost(点击活)、/tmp/evkey、/tmp/evpid（源在 tools/_evpost.swift，evkey/evpid 源待补录）。
