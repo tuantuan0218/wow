@@ -232,12 +232,14 @@ def grab(sock, x, y, w, h, out_png=None):
                     if len(data) < need:
                         data = data.ljust(need, b'\x00')  # 偶有缺尾，补齐防炸
                     frames.append((rx, ry, rw, rh, data))
-                    if (rx, ry) == (cx, cy):
-                        got += rw * rh
+                    # Apple 常回传比请求更大的对齐瓦片：只要该 rect 完整覆盖本块请求区即算完成
+                    # （旧判定 (rx,ry)==(cx,cy) 对非 (0,0) 请求会永不满足 → 90s 必超时）
+                    if rx <= cx and ry <= cy and rx + rw >= cx + cw2 and ry + rh >= cy + ch2:
+                        got += cw2 * ch2
                 elif enc == 0:       # raw 编码（BGRX）
                     frames.append((rx, ry, rw, rh, _rd(sock, rw * rh * 4, 'raw-data')))
-                    if (rx, ry) == (cx, cy):
-                        got += rw * rh
+                    if rx <= cx and ry <= cy and rx + rw >= cx + cw2 and ry + rh >= cy + ch2:
+                        got += cw2 * ch2
                 elif enc == -239:    # Cursor pseudo: 光标像素 + 掩码 ((w+7)//8)*h 字节
                     _rd(sock, rw * rh * 4, 'cursor-pix')
                     _rd(sock, ((rw + 7) // 8) * rh, 'cursor-mask')
