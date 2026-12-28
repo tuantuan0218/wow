@@ -6,7 +6,7 @@ import sys, os, stat
 sys.path.insert(0, r'D:\tdsh\pymods')
 import paramiko
 
-HOST, PORT, USER = '192.168.1.12', 22, 'zhaozicheng'
+HOST, PORT, USER = '192.168.1.5', 22, 'zhaozicheng'  # 2026-12-28 IP 漂移跟进(.12→.5)，与 air_ssh.py 同步
 KEY = r'C:\Users\Administrator\.ssh\id_ed25519'
 
 

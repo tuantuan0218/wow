@@ -1,0 +1,1 @@
+for h in secure.logon.battle.net actual.battle.net us.actual.battle.net cn.version.battle.net us.version.battle.net mi.battle.net login.auth.battle.net; do echo -n "$h => "; dig +short $h 2>/dev/null | head -2 | tr '\n' ' '; echo; done; echo ---WOWREALM---; dig +short us.logon.worldofwarcraft.com @223.5.5.5

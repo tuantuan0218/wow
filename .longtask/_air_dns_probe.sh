@@ -1,0 +1,1 @@
+for h in cn.logon.worldofwarcraft.com us.logon.worldofwarcraft.com logon.worldofwarcraft.com wow.cn.logon.battle.net cn.actual.battle.net; do echo -n "$h => "; dig +short $h 2>/dev/null | head -2 | tr '\n' ' '; echo; done
