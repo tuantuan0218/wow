@@ -143,9 +143,8 @@ def connect(timeout=TIMEOUT):
     global _zo
     _zo = zlib.decompressobj()
 
-    # SetPixelFormat: 32bpp 小端 BGRA（大端头，bitfield 用 1/255/255/255 真彩色）
-    pf = struct.pack('>BBBBHHHBBBxxxx', 2, 0, 0, 1, 32, 255, 255, 255, 16, 8)
-    sock.sendall(struct.pack('>Bxxx', 0) + pf)
+    # 不发 SetPixelFormat！用服务器默认格式（实测配方，源自 _vnc_check2.py 04:27 出画）。
+    # 客户端自造的 SetPixelFormat 会让 Apple 服务端直接断连（19:48/19:50 两次实证）。
     return sock, w, h
 
 
@@ -177,7 +176,7 @@ def grab(sock, x, y, w, h, out_png=None):
     自动按 640x480 分块请求（全屏单 rect raw 会 stall：服务端慢速喂流）。
     只请求 zlib(6) 编码就基本不会收到伪编码。"""
     from PIL import Image
-    set_encodings(sock, [6])  # 只请求 zlib：请求面越窄越不会混入伪编码
+    set_encodings(sock, [6])  # 只请求 zlib：服务器默认格式下实测出画
 
     # 分块：每块不超过 640x480
     chunks = []
