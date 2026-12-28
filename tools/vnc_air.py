@@ -171,14 +171,22 @@ def _zlib_inflate(comp, need):
     return data
 
 
-def grab(sock, x, y, w, h, out_png=None):
+def grab(sock, x, y, w, h, out_png=None, screen_size=None):
     """抓取区域 (x,y,w,h)，返回 (PIL RGBA Image, 实际画布w, 实际画布h)。
     自动按 640x480 分块请求（全屏单 rect raw 会 stall：服务端慢速喂流）。
-    只请求 zlib(6) 编码就基本不会收到伪编码。"""
+    只请求 zlib(6) 编码就基本不会收到伪编码。
+    screen_size=(sw,sh)：提供时越界部分会被钳制到屏幕边界
+    （越界 rect 会让 Apple 服务端静默 stall：实证 grab(1420,1580,400,240)
+    y+h=1820>1800 三连超时，而 y+h=1800 的请求全部成功）。"""
     from PIL import Image
     set_encodings(sock, [6])  # 只请求 zlib：服务器默认格式下实测出画
 
-    # 分块：每块不超过 640x480
+    # 分块：每块不超过 640x480；先钳制到屏幕边界（越界 rect 会让 Apple 服务端静默 stall：
+    # 实证 grab(1420,1580,400,240) y+h=1820>1800 三连超时，而 y+h=1800 的请求全部成功）
+    if screen_size:
+        sw, sh = screen_size
+        w = min(w, sw - x)
+        h = min(h, sh - y)
     chunks = []
     cy = y
     while cy < y + h:
@@ -267,9 +275,9 @@ def grab(sock, x, y, w, h, out_png=None):
     return im, im.width, im.height
 
 
-def grab_png(sock, x, y, w, h, out_png):
+def grab_png(sock, x, y, w, h, out_png, screen_size=None):
     """抓帧并存 PNG，返回 (out_png, 图宽, 图高)"""
-    im, gw, gh = grab(sock, x, y, w, h, out_png)
+    im, gw, gh = grab(sock, x, y, w, h, out_png, screen_size=screen_size)
     im.save(out_png)
     print(f'[vnc_air] 已保存 {out_png} ({gw}x{gh})', flush=True)
     return out_png, gw, gh
@@ -317,7 +325,7 @@ def main():
             if len(a.args) < 5:
                 ap.error('grab 需要: x y w h out.png')
             x, y, w, h = map(int, a.args[:4])
-            grab_png(sock, x, y, w, h, a.args[4])
+            grab_png(sock, x, y, w, h, a.args[4], screen_size=(sw, sh))
         elif a.action == 'key':
             if not a.args:
                 ap.error('key 需要: 键名')
