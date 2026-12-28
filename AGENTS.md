@@ -44,3 +44,5 @@
 - `current.md` ≤120 行硬上限（verify 强制）；只留当前态，历史进 `archive\`。
 - `progress.md` append-only：命令、退出码、失败路线、可复用产物。
 - 交接文字会失真：恢复现场一律以 verify 实测 + 文件存在性为准。
+
+> 本仓记忆协议（2026-12-28 起）：任务板 = 本仓 Issues。恢复现场先 `gh issue list` 读卡，勿依赖聊天记忆。长程记忆以卡为准，.longtask 只留快照与临时产物。
