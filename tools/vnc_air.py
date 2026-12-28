@@ -5,6 +5,16 @@
 # 注意：抓取区域必须小(<1000x800)，全屏 raw 传输会 stall 卡死（历史教训）
 import socket, struct, sys, os, time, zlib, argparse
 
+
+def type_from_pwfile():
+    """从 .longtask/_vnc_pw.txt 读 ssh_pw= 行的值（不进命令行/历史）"""
+    with open(PW_FILE, 'r', encoding='utf-8') as f:
+        for l in f:
+            l = l.strip()
+            if l.startswith('ssh_pw='):
+                return l.split('=', 1)[1]
+    raise IOError(f'[vnc_air] {PW_FILE} 中无 ssh_pw= 行')
+
 HOST = '192.168.1.5'
 PORT = 5900
 TIMEOUT = 60               # socket 超时（秒）：局域网但链路差(28-86KB/s)，必须 60s+
@@ -71,6 +81,7 @@ KEYMAP = {
     'left': 0xFF51, 'right': 0xFF53, 'delete': 0xFFFF, 'home': 0xFF50,
     'end': 0xFF57, 'pageup': 0xFF55, 'pagedown': 0xFF56,
     'f14': 0x1008ff0c, 'f15': 0x1008ff0d,
+    'capslock': 65509,  # 0xFFE5 Caps_Lock (RFB keysym)，登录窗解锁攻坚用
 }
 
 

@@ -65,6 +65,11 @@ def test_keymap_covers(source):
     assert 'ord(name)' in source or 'ord(ch)' in source
 
 
+def test_keymap_capslock(source):
+    """capslock 必须映射为 65509 (0xFFE5 Caps_Lock)，供登录窗解除大写锁定"""
+    assert re.search(r"'capslock'\s*:\s*65509", source)
+
+
 def test_server_message_table(source):
     """RFB 6143 服务器消息表：1=SetColourMapEntries / 2=Bell / 3=ServerCutText"""
     assert re.search(r'hdr\[0\]\s*==\s*1.*SetColourMapEntries', source, re.S)
