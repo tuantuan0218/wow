@@ -184,3 +184,14 @@ tools/.claude/
 .longtask/*.jpg
 _vnc_*.pw
 .longtask/air_vnc2_report.md
+
+# ★2026-12-28 rebase 丢失找回：协作区扩容豁免块（d17feab 原样恢复）
+# KeyRepeat/暗牧色块循环两个成品 exe 是交付物，豁免上面的 *.exe 全局忽略。
+!tools/ahk/dist/*.exe
+# AHK toolchain（第三方便携全套，可重取）与构建日志不入库
+tools/ahk/toolchain/
+tools/ahk/dist/*.log
+tools/ahk/dist/logs/
+
+# ★2026-12-28 owner 凭据目录，绝不入库
+.longtask/_creds/

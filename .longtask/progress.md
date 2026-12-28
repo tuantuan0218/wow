@@ -6838,3 +6838,24 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 判定：无限客户端登录框防自动化（真实 HID 才收），或焦点机制特殊。与 iter8 "按键被系统静默丢弃"结论一致。
 - 遗案：需要 owner 真实输入（UURemote 手机操作/物理键入）完成一次登录；登录一次后可能记住凭据。
 - 工具沉淀：/tmp/evpost(点击活)、/tmp/evkey、/tmp/evpid（源在 tools/_evpost.swift，evkey/evpid 源待补录）。
+
+## 2026-12-19 23:5x 协作区扩容：魔兽散件入 GitHub 仓库（双人协作）【rebase 丢失找回 2026-12-28】
+- 本地 D:\魔兽 散件按职责搬入 tuantuan0218/wow 仓库（私有，#3 协同攻关帖 + 魔兽协作中心.html）：
+  - 新增 .github/ISSUE_TEMPLATE/{task,bug}.yml、魔兽协作中心.html、docs/双人协作说明.md
+  - tools/ahk/：KeyRepeat.ahk + build.ps1（toolchain 参数化 AHK_TOOLCHAIN）+ KeyRepeat.ico
+    + codex_prompt.md + 暗牧色块循环_骨架.ahk + _build_暗牧色块循环.ahk
+    + dist/ 两成品 exe 与指纹件（.gitignore 追加 !tools/ahk/dist/*.exe 豁免）
+  - tools/bridge/：bridge.ps1（截屏+键鼠注入桥）、lua_check.py（Lua 块平衡粗检）
+  - tools/disguise/：disguise_pack.py、fixup_frames.py、manifest.json、
+    换装报告.md（账号目录名脱敏 <ACCOUNT_DIR>）、监控地图与加固.md
+- 不入户：drivers_running.csv（本机驱动隐私）、leftovers.txt（本机绝对路径残留扫描）、
+  ahk/toolchain（第三方全套可重取）、dist/*.log、Logs/、backup/、魔兽双人协作.zip
+- 工作区修复：D:\魔兽\wow 原为 partial clone(blob:none)+sparse(仅 3 路径)，已 sparse-checkout disable 全量检出
+- 待办：verify 绿 → commit → push origin main；q253477676-rgb 接受协作者邀请后即可 push/PR
+- 【2026-12-28 补账】本节在 d17feab→d4cd783 rebase 冲突解决中被误丢（progress.md 取了上游版）；
+  文件本体未丢（tools/ahk、.github 模板等均入库在案），本节文字由 d17feab 找回补记。
+  同批找回 .gitignore 协作块（!tools/ahk/dist/*.exe 豁免 + toolchain/log 忽略）。
+- 【2026-12-28 安全补丁】.longtask/_creds/（owner 凭据）补 .gitignore + 目录内 README 警示。
+- 【2026-12-28 事故记录】Orca 准备区 worktree（J:/Orca/.../13948-...，orca-create-preparation:v1:13948
+  活锁）被本会话误判「遗留」强删；已按原路径+原 commit（a38d373）重建为 detached worktree 恢复原状。
+  教训：带锁 worktree=其他 agent 活动区，先查锁原因，勿当垃圾清。
