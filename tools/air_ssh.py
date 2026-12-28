@@ -12,7 +12,7 @@ try:
 except ImportError:
     _sse=None
 
-HOST = '192.168.1.5'  # 2026-12-28 IP 漂移跟进: 艾尔从 192.168.1.12 漂到 192.168.1.5
+HOST = '192.168.1.5'  # 2026-12-29 00:5x 实测连通(uptime 正常)。注: 艾尔 IP 漂移史 12→5→13→(5/10 均有响应, .5=Wi-Fi 随机 MAC 7a:58:e0:d5:ca:0f, .10=实体 MAC 7c:c3:85:84:20:f3 但 OpenSSH 立断身份未证); OpenSSH 客户端连它会怪异失败, 一律走本脚本(paramiko)。若超时先 arp -a 对 MAC 重定位再改此行
 PORT = 22
 USER = 'zhaozicheng'
 KEY = r'C:\Users\Administrator\.ssh\id_ed25519'
