@@ -38,6 +38,9 @@ _*.txt
 !tools/_aura3.py
 # 豁免：71346 标定复现链（2026-12-09 23:5x；npz 缓存忽略，生成器/扫描器源码入库）
 !tools/_find_l2_fast.py
+# 豁免：艾尔驾驶链常备工具（2026-12-29：magpie 直连识图 + VNC CmdV 粘贴）
+!tools/_vision_read2.py
+!tools/_paste_cmd.py
 !tools/_scan_svc_71346.py
 !tools/_scan_svc_full.py
 !tools/_scan_svc_deref.py
