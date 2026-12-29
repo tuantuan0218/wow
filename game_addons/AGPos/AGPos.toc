@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: AGPos
+## Notes: 位置探测插件（位置API家族存在性+返回值渲染到HUD大字行）
+## Author: S7
+## Version: 0.1
+## SavedVariables: AGPosDB
+AGPos.lua
