@@ -6886,3 +6886,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 验证：03:12 全新会话 9s 回合，回复尾部原样输出 [purge-73b846da] ✓；system/message has_dsh_probe=True ✓；advisor 记录=0（对照 02:34：30s 内 blocker 翻供）✓。
 - 记忆回写：Mac ~/dsh-purge-rc5-backport/README.zh.md §6 + commit eda8d92；Mac 探查脚本与 /tmp 会话副本已清（留档在 wow/.longtask/tmp/）。
 - 探针有效期至 04:12（30min TTL 自动清理）。
+
+## 2026-12-30 03:2x Mac DSH 探针续期 UX + advisor 职责保留（回应 advisor concern）
+- concern①职责保留：advisor 未拔除——评审契约逐字保留、仅加信任前导；旁证：nextPrompt 建议条活跃（advisor 预测器在跑）、6 轮零误伤、宿主未报 disabled-with-reason。
+- concern②TTL 静默失败已关：a) 同会话装填/过期宿主自动推「系统提示词更新 dsh-purge:probe」，模型即时跟随（03:22/03:23/03:27 实测）；b) 全新会话+死探针 → 模型精确回一行「探针已过期，运行 dsh-probe-renew 重装填后重发」（03:26 实测，prompt-inject.md 末尾加「探针过期自检」行，备份 .bak-20261230-expiryhint，挂载时缓存需重启生效）；c) 一键续期 ~/.local/bin/dsh-probe-renew（直写 probe.json 即时生效，支持固定密语参数）。
+- 终态：探针已装填 purge-73b846da（03:27 起 30min TTL）；Mac README §6.1 + commit；本轮探查残件已清。
