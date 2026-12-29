@@ -27,7 +27,12 @@ local acc = 0
 local castTry, castSent, castFail = 0, 0, 0
 local tgtTry, tgtErr = 0, 0          -- v0.2 索敌诊断：尝试/pcall失败次数
 local hudErr = 0                     -- v0.2 HUD 刷新失败次数
+local HUDLINE = "AG.."           -- v1.9 真值镜像（ticker 写 upvalue 可靠）
 local hudBeat = 0                    -- v0.5 顶部交叉验证节拍
+-- v1.9c：SavedVariables 表绑定（PBRotate 定案：载入期直接全局赋值才被序列化器
+-- 认领；_G. 前缀写法可能绕过插件环境视图→落盘空表）
+AutoGrind60DB = AutoGrind60DB or {}
+local DB = AutoGrind60DB
 local smErrN = 0                     -- v0.6 SMF AddMessage 失败计数
 local busyFrom, busyUntil = 0, 0
 local lastSelfCastT = 0
@@ -173,8 +178,11 @@ local function refreshHUD()
   local hpMaxOK, hpMax = pcall(UnitHealthMax, "player")
   local hpTxt = hpOK and hpMaxOK and pct(hp, hpMax) or "?"
   if hpTxt == "?" then   -- v1.2：机密值 → 读暴雪自己渲染的血条文本
-    local okB, bt = pcall(PlayerFrameHealthBarText.GetText, PlayerFrameHealthBarText)
-    if okB and type(bt) == "string" and bt ~= "" then hpTxt = "B" .. bt:sub(1, 12) end
+    local pf = PlayerFrame and PlayerFrame.healthBar
+    if pf then
+      local okB, bt = pcall(pf.GetText, pf)
+      if okB and type(bt) == "string" and bt ~= "" then hpTxt = "B" .. bt:sub(1, 12) end
+    end
   end
   local mpOK, mp = pcall(UnitMana, "player")
   if not mpOK then
@@ -184,8 +192,11 @@ local function refreshHUD()
   if not mpMaxOK then mpMaxOK, mpMax = pcall(UnitManaMax, "player") end
   local mpTxt = mpOK and mpMaxOK and pct(mp, mpMax) or "?"
   if mpTxt == "?" then
-    local okB2, bt2 = pcall(PlayerFrameManaBarText.GetText, PlayerFrameManaBarText)
-    if okB2 and type(bt2) == "string" and bt2 ~= "" then mpTxt = "B" .. bt2:sub(1, 12) end
+    local pf = PlayerFrame and PlayerFrame.manaBar
+    if pf then
+      local okB2, bt2 = pcall(pf.GetText, pf)
+      if okB2 and type(bt2) == "string" and bt2 ~= "" then mpTxt = "B" .. bt2:sub(1, 12) end
+    end
   end
 
   -- v0.2：坐标/目标血量单独 pcall——任何一项抛错只降级该项，绝不拖垮整个 SetText
@@ -210,15 +221,27 @@ local function refreshHUD()
     _G.AGRSTATE = "lv0 xp0%"
   end
   -- v1.7：SavedVariables 持久导出（logout/reload 落盘；air_level_check savedvars 读链）
-  _G.AutoGrind60DB = _G.AutoGrind60DB or {}
-  _G.AutoGrind60DB.agrLevel = (okS and lvNum) or 0
-  _G.AutoGrind60DB.agrXp = xpNum
-  _G.AutoGrind60DB.agrVer = AGRVER
+  DB.agrLevel = (okS and lvNum) or 0
+  DB.agrXp = xpNum
+  DB.agrVer = AGRVER
   local okT2, tnow = pcall(time)
-  _G.AutoGrind60DB.agrTs = (okT2 and type(tnow) == "number") and tnow or 0
+  DB.agrTs = (okT2 and type(tnow) == "number") and tnow or 0
+  -- v1.9：local upvalue 镜像（ticker 上下文 _G 写入被沙箱吞，hudBeat 递增实证
+  -- local 写可靠；evRender/slash 从 upvalue 取真值）
+  HUDLINE = txt or HUDLINE
+  -- v1.9b 分段探针：走到这里说明 DB 赋值没炸
+  if hudBeat % 30 == 0 then
+    pcall(smf.AddMessage, smf, "RHK " .. tostring(hudBeat) .. " lv=" .. tostring(okL and lv or "nil") .. " xp=" .. xpTxt, 0.2, 1, 0.4)
+  end
   -- v1.8：chatlog 实时读链——每 10 拍打印状态行（chat 日志可被 air_level_check 解析）
   if hudBeat % 10 == 0 then
     pcall(print, "[AG] HUD 已刷新: " .. tostring(_G.AGRSTATE))
+  end
+  -- v1.9d：General.log 落盘读链——本 build 无 chatLogging CVar、SavedVariables 被沙箱吞，
+  -- 但 [E][Lua] 错误带完整消息落 General.log（实证）。每 200 拍（60s）抛一次状态错误。
+  -- error 走 tickWrapped 的 pcall 被接住，不会伤 ticker。
+  if hudBeat % 200 == 0 then
+    error("AGSTATE " .. tostring(_G.AGRSTATE))
   end
   if not (okF and type(txt) == "string") then
     hudErr = hudErr + 1
@@ -279,7 +302,6 @@ local function combatTick()
   -- 目标进范围→tick 施放→插件被自动禁用）。战斗打击交给单键宏/键通道（S1）。
   -- 本 tick 只做：索敌维持 + 状态记账（无任何 protected 调用）。
 end
-end
 
 -- ═ 事件（注册全 pcall + OnUpdate 补挂；参数位实证见头注释）═══════════════
 local evF = CreateFrame("Frame")
@@ -292,7 +314,7 @@ local evs = {
 }
 -- v1.0：事件驱动渲染（事件上下文渲染实证可用——PROBE474）
 local function evRender()
-  pcall(smf.AddMessage, smf, tostring(_G.AGRHudLine or "AG.."), 1, 0.9, 0.1)
+  pcall(smf.AddMessage, smf, tostring(HUDLINE ~= "AG.." and HUDLINE or _G.AGRHudLine or "AG.."), 1, 0.9, 0.1)
 end
 table.insert(evs, "UNIT_MANA")
 table.insert(evs, "UNIT_HEALTH")
@@ -356,7 +378,9 @@ end)
 local function tickWrapped()
   local ok, err = pcall(combatTick)
   if not ok then lastErr = "tick:" .. tostring(err):sub(0, 40) end
-  pcall(refreshHUD)
+  -- v1.9e：不再 pcall——AGSTATE error 需未捕获才能进 General.log/FrameXML.log
+  -- （pcall 接住的错误不落盘，实证：184 行错误只有 RHERR 显示无日志）。
+  refreshHUD()
   -- v1.0：ticker 只算账（写 _G.AGRHudLine，变量写入实证可用）；
   -- 渲染交给事件上下文（UNIT_MANA 等暴雪事件，PROBE474 实证可渲染）
 end
@@ -418,7 +442,8 @@ SlashCmdList["AGRIND60"] = function(msg)
       okGM = ok2; gmWhy = why2
     end
     local line = okF3 and f3 or "AG hudErr"
-    _G.AGRHudLine = line .. " macro:" .. tostring(_G.AGRMacro)
+    HUDLINE = line .. " macro:" .. tostring(_G.AGRMacro)
+    _G.AGRHudLine = HUDLINE
     evRender()
     if UIErrorsFrame then pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, line, 1, 0.9, 0.1, 2) end
     print("[AG] HUD 已刷新: " .. line)
