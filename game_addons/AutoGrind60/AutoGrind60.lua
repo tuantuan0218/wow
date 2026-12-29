@@ -215,10 +215,17 @@ local function refreshHUD()
   -- v1.6：机器可读状态行（pbread.read_string 直读；lv 数字化，xp 百分比）
   local okS, lvNum = pcall(tonumber, okL and lv or nil)
   local xpNum = tonumber(xpTxt:match("^(%d+)")) or 0
+  -- v1.9f：hp/mp 原始数值入 AGSTATE（铁证读数——识图读血条数字不可靠，2026-12-29）
+  local hpN, mpN = 0, 0
+  if hpOK and type(hp) == "number" then hpN = hp end
+  if mpOK and type(mp) == "number" then mpN = mp end
+  local hpM, mpM = 0, 0
+  if hpMaxOK and type(hpMax) == "number" then hpM = hpMax end
+  if mpMaxOK and type(mpMax) == "number" then mpM = mpMax end
   if okS and lvNum then
-    _G.AGRSTATE = string.format("lv%d xp%d%%", lvNum, xpNum)
+    _G.AGRSTATE = string.format("lv%d xp%d%% hp%d/%d mp%d/%d", lvNum, xpNum, hpN, hpM, mpN, mpM)
   else
-    _G.AGRSTATE = "lv0 xp0%"
+    _G.AGRSTATE = "lv0 xp0% hp?/? mp?/?"
   end
   -- v1.7：SavedVariables 持久导出（logout/reload 落盘；air_level_check savedvars 读链）
   DB.agrLevel = (okS and lvNum) or 0
