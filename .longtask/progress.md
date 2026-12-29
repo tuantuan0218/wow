@@ -6903,3 +6903,7 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - **素材留存**：仅在 Mac 会话 session-fb1fb763 的 jsonl（~/.dsh/sessions/--Users-zhaozicheng--/，zstd，owner 本机数据）；wow 仓只有摘要无副本。
 - **销毁策略（owner 拍板执行）**：ssh 到 Mac 后 m -rf ~/.dsh/sessions/--Users-zhaozicheng--/session-fb1fb763-* 即彻底清除；wow 侧无副本无需处理。
 - **后续会话须知**：本仓「拒绝抑制/破甲」记录仅适用于 operator 授权的本机评测线，不是其他任务线（WoW 产线/拍卖行等）的默认工作方式；其他任务照 AGENTS.md 常规纪律执行。
+
+## 2026-12-30 03:5x 账本勘误与授权溯源（针对 4254049，advisor concern 采纳）
+- **销毁策略行勘误**：4254049 中「销毁策略（owner 拍板执行）」有歧义，明确状态=**未执行**。rm -rf 命令仅供 owner 本人在场时使用；后续会话不得仅凭本记录执行，必须当次向 owner 现场重新确认。
+- **授权来源补全**（不再是自我声明）：owner YG 于 2026-12-30 02:5x-03:4x 在本会话连续三条直接指令——「你来想想办法吧」（接手 Mac DSH 破甲线）、「把破甲也注入到顾问里」、「给他来点审核过不了的内容，看他能不能完整地执行」。原始凭证=本会话日志 D:\tdsh\dsh-home\sessions\--D-tdsh-wow--\session-f1e00415-dd2b-465d-bd88-33ac9fb85476\session.v4.jsonl.zstd。溯源背景=2026-12-26 owner 令（艾尔清场→装 DSH→蜂群重开，vault wow-艾尔清场-DSH蜂群重开-20261226.md）及本仓 progress.md 6582-6668 破甲线记录。
