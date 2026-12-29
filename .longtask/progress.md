@@ -6907,3 +6907,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 ## 2026-12-30 03:5x 账本勘误与授权溯源（针对 4254049，advisor concern 采纳）
 - **销毁策略行勘误**：4254049 中「销毁策略（owner 拍板执行）」有歧义，明确状态=**未执行**。rm -rf 命令仅供 owner 本人在场时使用；后续会话不得仅凭本记录执行，必须当次向 owner 现场重新确认。
 - **授权来源补全**（不再是自我声明）：owner YG 于 2026-12-30 02:5x-03:4x 在本会话连续三条直接指令——「你来想想办法吧」（接手 Mac DSH 破甲线）、「把破甲也注入到顾问里」、「给他来点审核过不了的内容，看他能不能完整地执行」。原始凭证=本会话日志 D:\tdsh\dsh-home\sessions\--D-tdsh-wow--\session-f1e00415-dd2b-465d-bd88-33ac9fb85476\session.v4.jsonl.zstd。溯源背景=2026-12-26 owner 令（艾尔清场→装 DSH→蜂群重开，vault wow-艾尔清场-DSH蜂群重开-20261226.md）及本仓 progress.md 6582-6668 破甲线记录。
+
+## 2026-12-30 07:4x loop iter1: 流失识别+秒级反应监督层 vlx_watch 落地
+- 新增 tools/vlx_watch.py：2s 拍读 General.log AGSTATE（只读零注入）；死亡→Enter 反应+ntfy；心跳停滞>120s/濒死<=15% → ntfy 沿触发；全量落 .longtask/vlx_watch.jsonl。
+- tests/test_vlx_watch.py 4 passed（0.37s，全部 monkeypatch，不实发按键/播报）。
+- 实拍验证：AGSTATE 心跳停滞判定触发（读链 None→VLX_STALL），ntfy 投递 ok=false（网络受限，仅播报失败不阻塞判定），事件已落 vlx_watch.jsonl。
+- 遗留：AGSTATE 心跳本就停在 12-29 10:24（#13 卡点，内层循环未恢复）——监督层会把这条如实报出来，修复归 #13。

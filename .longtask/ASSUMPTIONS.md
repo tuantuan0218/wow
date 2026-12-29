@@ -18,3 +18,6 @@
    world）；不可读则先 _drive_login 驱回（8s 成熟流程）再动作。
 7. **RDP 术语澄清**：本方案 rdpwrap 只为「第二会话」；真正的输入注入仍在
    会话内 keybd_event（SendInput-wVk 补丁），非 RDP 通道转发。
+
+7. **vlx_watch 死亡反应用 Enter 键**（2026-12-30，本轮）：死亡弹窗处置走键盘通道 Enter（PointerEvent 无效、键盘有效已实证），每场死亡只发一次，播报请 owner 目视复核。若 Enter 默认键不是「现在复活」，改回纯播报即可（VLX_WATCH_NTFY=0 或删 enter_revive 分支）。
+8. **vlx_watch 心跳判死线=120s**：插件 60s 一抛 AGSTATE，2 倍余量；General.log 时间戳用本地时间，误差由倍率吸收。

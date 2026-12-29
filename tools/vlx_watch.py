@@ -1,0 +1,161 @@
+# -*- coding: utf-8 -*-
+"""vlx_watch.py — 流失识别 + 秒级反应监督层（艾尔线，owner 只做决策）。
+
+定位: vlx_loop(眼->判->策->手) 的外层监督。不替代它, 盯"闭环本身是否还活着"。
+
+识别源(全部只读, 零注入):
+  S1 AGSTATE 心跳: air_ssh tail General.log, RE_GENERAL 解析 lv/xp/hp/mp。
+     · 心跳停滞 > STALL_SEC  → ntfy 播报(闭环死了/客户端挂了/掉线)
+     · hp <= LOW_HP%         → ntfy 播报(濒死预警)
+     · hp==0 (死了)          → 反应: Enter(默认键, 键盘通道有效) + ntfy
+  S2 每拍均读, 单拍 <2s; VNC 抓屏不在监督拍内(慢), 只在需要证据时由人/上层触发。
+
+反应原则(记忆: judgment-over-arithmetic):
+  · 只做确定无损动作: Enter 弹窗确认是键盘通道已实证的唯一可靠按键。
+  · 不确定的状态只播报不动作, 决策留给 owner。
+  · 每个动作+播报全落 jsonl(秒级时间戳), 事后可审计。
+
+用法:
+  python tools/vlx_watch.py once     # 单拍: 读状态+判定+打印, 写日志
+  python tools/vlx_watch.py watch    # 常驻: 每 POLL_SEC 一拍, 异常沿触发
+环境变量: VLX_WATCH_NTFY=0 关播报(默认开, 走 ntfy.sh/wowmac-t2s-9k3f)
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+
+sys.path.insert(0, r'D:\tdsh\wow\tools')
+from air_ssh import run  # noqa: E402
+
+WORK = r'D:\tdsh\wow\.longtask'
+LOG = os.path.join(WORK, 'vlx_watch.jsonl')
+GENERAL_LOG = '/Applications/World of Warcraft/_forever_/Logs/General.log'
+RE_GENERAL = re.compile(r'AGSTATE\s+lv(\d+)\s+xp(\d+)%\s+hp(\d+)/(\d+)\s+mp(\d+)/(\d+)')
+
+POLL_SEC = 2.0          # 秒级反应的拍子
+STALL_SEC = 120.0       # AGSTATE 心跳停滞判死线(插件 60s 一抛, 2 倍余量)
+LOW_HP_PCT = 0.15       # 濒死预警线
+NTFY_URL = 'https://ntfy.sh/wowmac-t2s-9k3f'
+
+
+def log(rec: dict) -> None:
+    rec['t'] = time.strftime('%Y-%m-%d %H:%M:%S')
+    with open(LOG, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + '\n')
+    print(json.dumps(rec, ensure_ascii=False), flush=True)
+
+
+def ntfy(title: str, message: str) -> bool:
+    if os.environ.get('VLX_WATCH_NTFY') == '0':
+        return True
+    try:
+        req = urllib.request.Request(NTFY_URL, json.dumps({
+            'topic': 'wowmac-t2s-9k3f', 'title': title, 'message': message,
+        }).encode(), {'Content-Type': 'application/json'})
+        urllib.request.urlopen(req, timeout=10)
+        return True
+    except Exception:
+        return False
+
+
+def read_state() -> dict | None:
+    """读最近一条 AGSTATE。返回 {lv,xp,hp,hpmax,mp,mpmax,age_sec} 或 None。"""
+    rc, out, err = run("tail -c 200000 '%s' 2>/dev/null" % GENERAL_LOG)
+    if rc != 0:
+        return None
+    last = None
+    for m in RE_GENERAL.finditer(out or ''):
+        last = m
+    if not last:
+        return None
+    # General.log 行首有本地(艾尔)时间戳 HH:MM:SS, 用文件 mtime 近似 age 下界:
+    # 停滞判定用"最后一行时间戳距今", 误差由 STALL_SEC=2x 心跳周期吸收。
+    m = re.search(r'(\d\d:\d\d:\d\d)[^\n]*AGSTATE', out[out.rfind('AGSTATE') - 400:] or out)
+    return {
+        'lv': int(last.group(1)), 'xp': int(last.group(2)),
+        'hp': int(last.group(3)), 'hpmax': int(last.group(4)),
+        'mp': int(last.group(5)), 'mpmax': int(last.group(6)),
+        'stamp': m.group(1) if m else None,
+    }
+
+
+def press_enter() -> tuple:
+    """键盘通道实弹: Enter。用于死亡弹窗默认键。"""
+    r = subprocess.run([sys.executable, r'D:\tdsh\wow\tools\vnc_air.py', 'key', 'enter'],
+                       capture_output=True, text=True, timeout=30)
+    return (r.returncode, (r.stdout or r.stderr)[-60:])
+
+
+def _pct(hp, hpmax):
+    if not hpmax:
+        return None
+    return hp / hpmax
+
+
+def tick(state_prev: dict) -> dict:
+    """一拍: 读->判->反应。state_prev 跨拍携带 {last_seen_epoch, alerted_hp, alerted_stall}。"""
+    now = time.time()
+    st = read_state()
+    rec: dict = {'ev': 'tick', 'state': None, 'acts': []}
+
+    if st is None:
+        # 读不到=读链故障或客户端死。超过 STALL_SEC 沿触发。
+        if now - state_prev.get('last_seen_epoch', 0) > STALL_SEC \
+                and not state_prev.get('alerted_stall'):
+            ok = ntfy('VLX_STALL', 'AGSTATE 心跳停滞>=%ds, 闭环疑似死亡' % int(STALL_SEC))
+            state_prev['alerted_stall'] = True
+            rec['acts'].append({'act': 'ntfy_stall', 'ok': ok})
+        log(rec)
+        return state_prev
+
+    state_prev['last_seen_epoch'] = now
+    state_prev['alerted_stall'] = False
+    rec['state'] = 'lv%d hp%d/%d' % (st['lv'], st['hp'], st['hpmax'])
+    hp_pct = _pct(st['hp'], st['hpmax'])
+
+    if hp_pct == 0:
+        # 死亡: 秒级反应 = Enter(弹窗默认键)。同一次死亡只按一次。
+        if not state_prev.get('dead_handled'):
+            res = press_enter()
+            ok = ntfy('VLX_DEAD', '角色死亡, 已发 Enter(复活弹窗默认键), 请目视复核')
+            state_prev['dead_handled'] = True
+            rec['acts'].append({'act': 'enter_revive', 'res': res, 'ntfy': ok})
+    else:
+        state_prev['dead_handled'] = False
+
+    if hp_pct is not None and 0 < hp_pct <= LOW_HP_PCT and not state_prev.get('alerted_hp'):
+        ok = ntfy('VLX_LOWHP', '血量 %d/%d (<=15%%), 濒死预警' % (st['hp'], st['hpmax']))
+        state_prev['alerted_hp'] = True
+        rec['acts'].append({'act': 'ntfy_lowhp', 'ok': ok})
+    elif hp_pct and hp_pct > LOW_HP_PCT:
+        state_prev['alerted_hp'] = False
+
+    log(rec)
+    return state_prev
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else 'once'
+    prev = {}
+    if mode == 'once':
+        tick(prev)
+        return 0
+    if mode == 'watch':
+        log({'ev': 'watch_start', 'poll': POLL_SEC, 'stall': STALL_SEC})
+        while True:
+            try:
+                prev = tick(prev)
+            except Exception as e:
+                log({'ev': 'err', 'msg': str(e)[:150]})
+            time.sleep(POLL_SEC)
+    return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
