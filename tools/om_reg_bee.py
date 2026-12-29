@@ -59,6 +59,59 @@ def new_alias(be_nat, be_mux, bl):
     return None, None, None, None
 
 
+async def create_api_key(pg) -> str | None:
+    """Console → API Keys → Add → Name + 日期(2027-12-31) → Create → 抓 aaas_ token
+    手动成功路径实测：对话框里按钮是 'Create'；日期框 placeholder='Select an expiration date '"""
+    import re as _re
+    try:
+        await pg.goto("https://platform.om-ai.com/developer-web/#/accessToken",
+                      wait_until="commit", timeout=90000)
+        await pg.wait_for_timeout(6000)
+        await pg.locator("button:has-text('Add')").first.click(timeout=10000)
+        await pg.wait_for_timeout(1500)
+        await pg.locator('input[placeholder*="name" i]').first.fill(
+            "pool" + str(int(time.time())), timeout=8000)
+        # 日期框：点开后是 arco 日历（年面板 → 2027 → Dec → 31）
+        await pg.locator('input[placeholder*="xpiration" i]').first.click(timeout=8000)
+        await pg.wait_for_timeout(1200)
+        # 年面板头显示 2026（可点击）→ 点它进年列表
+        try:
+            await pg.locator(".arco-picker-header-year, .arco-picker-header").first.click(timeout=3000)
+            await pg.wait_for_timeout(800)
+        except Exception:
+            pass
+        try:
+            await pg.evaluate("""() => {
+              const y = [...document.querySelectorAll('*')].find(e =>
+                e.children.length === 0 && e.innerText?.trim() === '2027' && e.offsetParent);
+              if (y) y.click();
+            }""")
+            await pg.wait_for_timeout(800)
+            await pg.evaluate("""() => {
+              const m = [...document.querySelectorAll('*')].find(e =>
+                e.children.length === 0 && e.innerText?.trim() === 'Dec' && e.offsetParent);
+              if (m) m.click();
+            }""")
+            await pg.wait_for_timeout(800)
+        except Exception:
+            pass
+        await pg.evaluate("""() => {
+          const c = [...document.querySelectorAll('.arco-picker-date-value')]
+            .find(e => e.offsetParent !== null && e.innerText.trim() === '31');
+          if (c) c.click();
+        }""")
+        await pg.wait_for_timeout(800)
+        # Create 按钮在对话框内（不是 get_by_role 全局找，避免撞到页面其他 Create）
+        await pg.locator("button:visible", has_text="Create").last.click(timeout=8000)
+        await pg.wait_for_timeout(4000)
+        txt = await pg.evaluate("() => document.body.innerText || ''")
+        m = _re.search(r"aaas_[A-Za-z0-9]{40,}", txt)
+        return m.group(0) if m else None
+    except Exception as e:
+        print(f"[key] create err {str(e)[:80]}", flush=True)
+        return None
+
+
 async def register_one(bee: str) -> dict:
     res = {"bee": bee, "at": time.strftime("%H:%M:%S"), "registered": False, "tries": []}
     be_nat = [None]; be_mux = [None]
@@ -149,6 +202,16 @@ async def register_one(bee: str) -> dict:
                 await pg.screenshot(path=str(OUT_DIR / f"reg_{bee}_after.png"))
             except Exception:
                 pass
+            # 8. 注册成功 → 创建 API key 并入池
+            if ok:
+                key = await create_api_key(pg)
+                res["api_key"] = key
+                if key:
+                    with open(r"D:/tdsh/wow/.longtask/_vlx_keys.txt", "a", encoding="utf-8") as f:
+                        f.write(key + "\n")
+                    print(f"[om-{bee}] KEY 入池 ✓", flush=True)
+                else:
+                    print(f"[om-{bee}] 注册成功但 key 创建失败（可手动补）", flush=True)
             # 7. 抓 localStorage/cookie 里的 key（om-ai 的 token 可能直接在本地）
             ls = await pg.evaluate("() => JSON.stringify(localStorage)")
             try:

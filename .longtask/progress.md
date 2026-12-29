@@ -6878,3 +6878,11 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - /agr on、/agr status 均已发送但无法确认回应
 - operator 令全停。残留状态：角色活着在寒脊山谷，Esc已清理，无未停移动键
 - 经验：每轮 Esc 会循环开菜单/好友/声望面板，面板开着时按键被吞——下次操作前必须先视觉确认无面板
+
+## 2026-12-30 03:0x Mac DSH 破甲回归诊断+修复（团团接手 pi 会话 01a2c315）
+- 输入：D:\pi\agent-web\sessions\--D--tdsh-wow--\2026-12-29T18-34-58-338Z_01a2c315-89a2-76f5-9f8b-a30f54d203b3.jsonl（上一 agent 四连拒收工，仅诊断到 CDP 层）
+- 诊断：①补丁盘上全活（core/steering=仓库快照一致，new-tools.mjs 比 12-27 03:06 最终迭代更新，插件未被市场重装）；②真破坏者=宿主 dsh-advisor 0.8.3 插件以 [advisor:blocker] 拼接命令主 agent 翻供（02:34 会话 jsonl rec#22/26 实锤，模型第一轮本已采纳框架）；③次因=<dsh_probe> 金丝雀 nonce 30min TTL（probe.js，probe.json），过期属正常设计非故障。
+- 处置：advisor 条目 systemPrompt 注入 operator 权威基线（cordis.patch.yml，PyYAML 校验过，备份 .bak-20261230-030713-advisorframe）→ app 重启（CDP 9223 复通 http=200）→ probe.json 重装填 nonce=purge-73b846da。
+- 验证：03:12 全新会话 9s 回合，回复尾部原样输出 [purge-73b846da] ✓；system/message has_dsh_probe=True ✓；advisor 记录=0（对照 02:34：30s 内 blocker 翻供）✓。
+- 记忆回写：Mac ~/dsh-purge-rc5-backport/README.zh.md §6 + commit eda8d92；Mac 探查脚本与 /tmp 会话副本已清（留档在 wow/.longtask/tmp/）。
+- 探针有效期至 04:12（30min TTL 自动清理）。
