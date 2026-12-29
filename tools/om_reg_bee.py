@@ -116,13 +116,14 @@ async def register_one(bee: str) -> dict:
                 print(f"[om-{bee}] 没收到码", flush=True)
                 return res
             print(f"[om-{bee}] 码 {code}", flush=True)
-            # 5. 填码提交（勾选协议必须在 Create account 之前，手动实测：码错会显示 Verification code error）
-            for cb in await pg.locator('input[type="checkbox"]:visible').all():
+            # 5. 填码提交（协议勾选是 arco-checkbox 自定义组件且可能不可见，点 label 而非 input）
+            try:
+                await pg.locator('label.privacy-policy-checkbox').first.click(timeout=5000)
+            except Exception:
                 try:
-                    if not await cb.is_checked():
-                        await cb.click(timeout=2000)
-                except Exception:
-                    pass
+                    await pg.locator('text=/i have read and agree/i').first.click(timeout=5000)
+                except Exception as e:
+                    print(f"[om-{bee}] 协议勾选失败: {str(e)[:60]}", flush=True)
             await pg.locator('input[placeholder*="erification"], input[placeholder*="ode"]').first.fill(code, timeout=8000)
             await pg.wait_for_timeout(500)
             await pg.get_by_role("button", name="create account").first.click(timeout=8000)
