@@ -18,9 +18,11 @@ from air_ssh import run  # noqa: E402
 WOW_ROOT = '/Applications/World of Warcraft/_forever_'
 CHATLOG = WOW_ROOT + '/Logs/WoWChatLog.txt'
 SAVED = (WOW_ROOT + '/WTF/Account/155878451#2/SavedVariables/AutoGrind60.lua')
+GENERAL_LOG = WOW_ROOT + '/Logs/General.log'
 
 RE_CHAT = re.compile(r'lv(\d+)\s+xp(\d+)%')
 RE_SAVED = re.compile(r'\["agrLevel"\]\s*=\s*(\d+)')
+RE_GENERAL = re.compile(r'AGSTATE\s+lv(\d+)\s+xp(\d+)%')
 
 
 def parse_level_chat(text):
@@ -53,7 +55,14 @@ def read_level():
     lv = parse_level_saved(txt)
     if lv:
         return lv, 'savedvars', SAVED
-    return None, 'none', 'chatlog+savedvars 均无 lv 数据；备用通道：VNC 眼 tools/vnc_air.py 已可用'
+    # v1.9e 读链：插件每 60s 裸抛 AGSTATE error → General.log [E][Lua] 行（2026-12-29 实证）
+    txt = _remote_read(GENERAL_LOG)
+    lv = None
+    for m in RE_GENERAL.finditer(txt or ''):
+        lv = int(m.group(1))
+    if lv:
+        return lv, 'general_log', GENERAL_LOG
+    return None, 'none', 'chatlog+savedvars+general_log 均无 lv 数据；备用通道：VNC 眼 tools/vnc_air.py 已可用'
 
 
 def main():
