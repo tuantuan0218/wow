@@ -6921,3 +6921,4 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 新增：tools/vision_ask.py（识图 fallback 从 .longtask/tmp 转正，含注释）；tools/vlx_watch.py 追加 grab_frame/classify_stage（agegate/login/charselect/world/loading/other）。
 - 实拍验证：grab_frame=True，classify_stage→other（画面被 Harness 遮挡，返回 other 正确，不乱反应）。
 - 下一步：owner 授权辅助访问（或人工点一次「确定」）后，vlx_watch stage 可驱动 agegate→login→charselect→world 的阶段推进。
+- 门禁现状：verify-longtask FAIL 1 项「git 工作区净」——残留为本会话之前就存在的未跟踪文件（_look*.out/_check_s.b64/根目录截图等，非本批产生，未删）；vlx_watch.jsonl 已入 .gitignore。pytest 5 passed。
