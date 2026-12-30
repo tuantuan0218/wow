@@ -7069,3 +7069,7 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 实测: 当前 stage=login → SKIP 正确(未到选人页不按)。--dry-run 支持。
 - 登录全链就绪度: 凭据到位后 bnet_login(登录)→自动 post_login(进世界)→AGSTATE 心跳恢复→vlx_watch 全闭环接管, 全自动无人工。
 - 全套 312 passed。
+
+## 2026-12-30 loop iter100: watch 凭据到位哨兵
+- 新增 check_credentials(): watch 模式每 ~60s 查 _creds/bnet_*.txt; 首次出现→BNET_CRED 播报一次(带文件名), 不自动输密码(登录动作留决策层, 防风控误触发)。
+- glob 提为模块级(单测可 patch); tests +1(到位播报一次/不重复), 全套 313 passed。

@@ -22,6 +22,7 @@
 """
 from __future__ import annotations
 
+import glob
 import json
 import os
 import re
@@ -268,6 +269,8 @@ def main():
                 i += 1
                 if i % 15 == 0:          # ~30s 一次阶段监督
                     prev = stage_tick(prev)
+                if i % 30 == 0:          # ~60s 一次凭据到位检查
+                    check_credentials()
             except Exception as e:
                 log({'ev': 'err', 'msg': str(e)[:150]})
             # 拍子不漂移: sleep = POLL_SEC - 本拍耗时(ssh ~2.5s 时拍距=实际读耗时)
@@ -314,6 +317,25 @@ def classify_stage(frame_png: str) -> str:
 
 
 FRONTMOST_CMD = "lsappinfo info -only name $(lsappinfo front) 2>/dev/null"
+CRED_GLOB = r'D:\tdsh\wow\.longtask\_creds\bnet_*.txt'
+_cred_alerted = {'v': False}
+
+
+def check_credentials() -> bool:
+    """战网凭据到位检查: 首次出现→gh 播报一次(登录动作留给决策层, 不自动输密码)。"""
+    global _cred_alerted
+    if _cred_alerted['v']:
+        return True
+    try:
+        files = glob.glob(CRED_GLOB)
+    except Exception:
+        return False
+    if files:
+        _cred_alerted['v'] = True
+        ok = ntfy('BNET_CRED', '战网凭据已到位: %s — 可跑 tools/bnet_login.py 自动登录' % os.path.basename(files[-1]))
+        log({'ev': 'cred_ready', 'file': os.path.basename(files[-1]), 'ntfy': ok})
+        return True
+    return False
 
 
 def frontmost_app() -> str | None:

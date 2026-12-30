@@ -246,3 +246,20 @@ def test_gh_alert_same_title_gap(monkeypatch):
     assert vw.gh_alert('STALL', 'm3') is True
     vw._gh_last['t'] = _t.time() - 3600
     assert vw.gh_alert('OTHER', 'm4') is True   # 不同类不受同窗限制
+
+
+def test_check_credentials_alert_once(monkeypatch):
+    """凭据到位→播报一次; 已提醒过→不再播。"""
+    import glob as _g
+    monkeypatch.setattr(vw, 'CRED_GLOB', r'D:\tdsh\nonexist\bnet_*.txt')
+    vw._cred_alerted['v'] = False
+    fired = []
+    monkeypatch.setattr(vw, 'ntfy', lambda t, m: fired.append(t) or True)
+    monkeypatch.setattr(vw, 'log', lambda rec: None)
+    assert vw.check_credentials() is False
+    # 模拟凭据出现
+    monkeypatch.setattr(vw.glob, 'glob', lambda p: ['D:/fake/bnet_zzc.txt'])
+    assert vw.check_credentials() is True
+    assert fired == ['BNET_CRED']
+    assert vw.check_credentials() is True
+    assert fired == ['BNET_CRED']   # 不重复
