@@ -7243,3 +7243,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - /agr status OCR 乱码破译: cast 成功=1 失败=0 hudErr=0 lastErr="目..."——插件在跑, 惩击已发 1 次!
 - loop=ticker 确认。索敌计数被乱码遮蔽, lastErr=目标相关(待明)。
 - 里程碑补全: 免密→进世界→插件 on→战斗循环活性实证( casts≥1 )。
+
+## 2026-12-30 loop iter152: 🎯tgtTry=0 之谜破案——角色死亡幽灵态!
+- 链条: hp1/51=幽灵假血 → UnitIsDeadOrGhost=true → combatTick 死亡分支早退 → 索敌停(设计如此, 安全门生效✓)。
+- 证据: ghost gray screen 全屏命中 + release spirit 按钮(VLX 双确认)。
+- 已反应: 点"释放灵魂" dispatched→弹窗消失, 现跑尸中(灰屏)。
+- 死因: 之前 hp1/51 濒死没干预→死。教训: 读链断的窗口期恰好错过濒死干预。
+- 下批: 跑尸/复活确认→复活后 AGSTATE 复跳(VLX_ALIVE)→战斗循环恢复。
