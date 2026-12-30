@@ -6950,3 +6950,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - tick() 新增: 读到 AGSTATE 但 age_sec > STALL_SEC(120s) → 按僵尸心跳处理, 播报 VLX_STALE_HEARTBEAT(沿触发一次), 不走低血/死亡反应(避免对陈旧数据误按 Enter)。
 - age 新鲜时行为不变; read_state 无 age 字段(旧 mock)兼容。
 - tests: +2(僵尸拦截/新鲜对照), test_vlx_watch 14 passed; 全套 304 passed。
+
+## 2026-12-30 loop iter32: 决策卡 + stage 落盘 + brief 命令
+- tick 实测: ntfy 429 → gh_alert 兜底发 #13 成功(ok:true), 告警链路闭环实证。
+- 新增: vlx_watch.py brief 模式(打印心跳摘要+决策卡指针, 决策层最小上下文); stage_tick 把 classify_stage 结果落 .longtask/vlx_stage.txt; 新建 .longtask/VLX_BRIEF.md 决策卡(现状/阻塞A-B/3个决策项)。
+- tests 304 passed(无代码行为变化, brief 为只读输出)。

@@ -210,6 +210,20 @@ def main():
             return 2
         print('STAGE: ' + classify_stage(png))
         return 0
+    if mode == 'brief':
+        # 决策卡: 给"只负责决策"的那一层看的最小上下文(<=15 行)
+        st = read_state()
+        lines = []
+        age = st.get('age_sec') if st else None
+        if st and age is not None and age <= STALL_SEC:
+            lines.append('心跳: lv%d xp%d%% hp%d/%d mp%d/%d age=%.0fs' % (
+                st['lv'], st['xp'], st['hp'], st['hpmax'], st['mp'], st['mpmax'], age))
+        else:
+            lines.append('心跳: 停滞(General.log 无 AGSTATE 或 age>%ds)' % int(STALL_SEC))
+        lines.append('阶段: 见 .longtask/vlx_stage.txt(最近一次 classify_stage)')
+        lines.append('决策项: 见 .longtask/VLX_BRIEF.md')
+        print('\n'.join(lines))
+        return 0
     if mode == 'watch':
         log({'ev': 'watch_start', 'poll': POLL_SEC, 'stall': STALL_SEC})
         i = 0
@@ -273,6 +287,11 @@ def stage_tick(prev: dict, frame_png: str | None = None) -> dict:
             log({'ev': 'stage', 'stage': 'grab_fail'})
             return prev
     st = classify_stage(frame_png)
+    try:
+        open(os.path.join(WORK, 'vlx_stage.txt'), 'w', encoding='utf-8').write(
+            '%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), st))
+    except OSError:
+        pass
     if st == 'unknown':
         log({'ev': 'stage', 'stage': 'unknown'})
         return prev
