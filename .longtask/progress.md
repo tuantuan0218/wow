@@ -7152,3 +7152,7 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 背景: 现场 login 已停 6.5h——客户端长挂风险不可见。
 - 新增 check_stale_login(): login/agegate/charselect 停留>2h(可调)→VLX_STALE_LOGIN 播报一次; world 复位。
 - tests +1(超时沿/不重复/复位), 全套 317 passed。
+
+## 2026-12-30 loop iter122: STALE_LOGIN 接通 CLI+首报送达
+- CLI stage 拍补挂 check_stale_login(与 watch 同源)。实测: 模拟 2h+ 停留→VLX_STALE_LOGIN 触发, gh 兜底送达 issue #13 ✓。
+- 现场 login 停留 6.5h 正式进入告警账本。全套 317 passed。

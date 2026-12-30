@@ -241,6 +241,8 @@ def main():
                 '%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), st))
         except OSError:
             pass
+        if st != 'world':
+            check_stale_login(st)      # CLI 拍也吃陈旧检测(与 watch 同源)
         return 0
     if mode == 'brief':
         # 决策卡: 最小上下文 + 自动刷新 .longtask/VLX_BRIEF.md 的现场段
