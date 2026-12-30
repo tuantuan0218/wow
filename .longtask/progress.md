@@ -7093,3 +7093,7 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 ## 2026-12-30 loop iter106: 架构总纲文档化
 - 新增 docs/vlx架构总纲.md: 三层(识别/反应/决策)+CUA 协议破译记录+坐标系统一定径+关键教训+待办。新会话/新 agent 恢复现场单点入口。
 - 全套 314 passed。
+
+## 2026-12-30 loop iter107: 架构总纲上卡(#14)
+- gh issue 14 评论: VLX 监督架构三层落地+协议破译+唯一缺口(密码)+入口文档。GitHub Issues=记忆, 新会话 gh issue list 即见。
+- 全套 314 passed。
