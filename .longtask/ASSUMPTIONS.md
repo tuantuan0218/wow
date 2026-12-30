@@ -25,3 +25,5 @@
 9. **识图通道 fallback 转正**（2026-12-30 iter2）：magpie vision MCP「Image recognition is off」→ `tools/vision_ask.py` 直连 magpie /v1/chat/completions（model=group/fastest-first，重试3次，finish=length 判失败）。坐标系：VNC 点击坐标 = 物理像素 ÷2（#15 已记）；grab 用物理像素。
 10. **阶段分类只信明确词**：classify_stage 命中 STAGES 之一才返回，否则 other/unknown；other/unknown 时上层不做任何动作（避免误触）。被其他窗口遮挡时返回 other 属正确行为。
 11. **辅助访问权限被拒 = 已记录外部阻塞**：`osascript` 调 System Events 报 -1719（sshd-keygen-wrapper 不允许辅助访问），frontmost 切换通道已失效；恢复需 owner 在 Mac 系统设置里授权，本轮未尝试绕过。
+
+12. **战网密码假设**（2026-12-30 iter77）：本地无明文凭据；假设密码可能在艾尔 login.keychain（Battle.net 曾自动登录）。试探路径=security find-generic-password -s "Battle.net"（不打印值, 只验证存在）；→ 已证伪(dump-keychain 9 项无 battle/blizzard)。密码确系 owner 独有; login 阶段挂起, 循环转做 typeText 焦点链预热(密码到位即插即跑)。

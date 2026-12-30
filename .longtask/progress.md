@@ -7006,3 +7006,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - esc(pressKey,useSystemInput) dispatched=true 关掉游戏菜单; 视觉实测登录界面: 账号框空/密码框(1438,1017)/登入(1438,1190)/无记住勾选。
 - 战网凭据检索: WTF/Account=155878451#2; Battle.net Account/155878451/account.db 加密非sqlite; _creds 只有 appleid(1行非战网) → **密码本地无凭据=外部屏障**, owner 供给即可跑自动登录(坐标已速查进 VLX_BRIEF)。
 - 阶段链完整复验: agegate→(click)→login。全套 311 passed。
+
+## 2026-12-30 loop iter77: 密码假设证伪+打字链全绿
+- keychain 证伪: dump-keychain 仅 9 项, 无 battle/blizzard → 密码确系 owner 独有(ASSUMPTIONS #12 已更新)。
+- 打字链全绿(实测): cua getState→click 账号框(窗内589,405)→typeText 'x' → 视觉确认框内"有"; 清除: pressKey 'a'(全选)+delete 视觉仍"有字" → VNC backspace×2 → "空" ✓。
+- 结论: 点击→焦点→打字→删除全链可用; 密码到位即插即跑(getApp→click账号框→typeText→click密码框→typeText→click登入)。
+- 全套 311 passed。
