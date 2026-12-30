@@ -6961,3 +6961,13 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 发现: lsappinfo front 不需要辅助功能 → frontmost_app() 接入 stage_tick: frontmost 非 WoW → 不抓屏不识图, 确定性判 other 并落盘 frontmost=xxx(省一次识图+30s 节流窗); WoW 前台才走 classify_stage。
 - TCC 实录: sshd-keygen-wrapper Accessibility=0(12-24 起), ScreenCapture=0(12-26 起)——曾被改没过; com.deepseek.dsh/computer-use/dev.zcode.cua-helper/UURemote 均=2。
 - tests: +3(短路/对照/旧用例补 frontmost mock), test_vlx_watch 16 passed; 全套 306 passed。
+
+## 2026-12-30 loop iter35: CUA helper 协议破译 + cua_bridge 转正
+- 突破: dsh-cua-native unix socket 协议完全破译(源码实证):
+  · hello = {"type":"hello","protocol":1,"runtimeKey":<key>,"config":{恰好9键}} (Runtime.swift:157-160; 少 recentActivityWindowMs 会 NATIVE_PROTOCOL——probe5 补齐后 ready ✓)
+  · 请求帧扁平 {"id":"<str>","method":..,"params":..}, 不得带 jsonrpc 键 (Protocol.swift:73)
+  · readHello 按 \n 分帧, 16KB 上限 (SharedHelperRuntime.swift:225)
+- 实证: listApps 返回全应用列表(Wow pid 1427 实锤)。
+- 转正 tools/cua_bridge.py: discover(ready 文件)→远端执行最小客户端→JSON 回传; 用法 python tools/cua_bridge.py <method> [paramsJSON]。零注入, 只读起点。
+- 下一步候选: app.activate(name=Wow) 抢前台(经 helper 的 AX 权限, 可能绕过 -1719); getWindows/observe/getAccessibilityTree 只读眼。
+- tests/test_cua_bridge.py 3 passed; 全套 309 passed。
