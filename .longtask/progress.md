@@ -7106,3 +7106,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 ## 2026-12-30 loop iter110: 遗留模型名修正入库+识图路由状态
 - _vision_read2.py 模型名 auto/qwen3.8-27b→-free(会话前遗留, 与 vision_ask 实证一致), commit。
 - magpie 识图路由仍 403(纯文本 OK)——VLX-Seek 兜底在役, stage 判定不受影响。
+
+## 2026-12-30 loop iter110: 工作区清零+门禁回绿
+- 根目录 25 个会话残留探测产物(_look*.out/_now*.b64/_now*.jpg/_check_s.b64)→备份 .longtask/backups/root-probe-residue-20261230/(不入库)。
+- verify-longtask: PASS (9/9) 回绿(此前 iter95 后一直因 git 工作区净 FAIL)。
+- gitignore 补: VLX_BRIEF.md/vlx_stage.txt(运行期自动刷新文件)。
+- 全套 314 passed。
