@@ -62,6 +62,17 @@ def read_level():
         lv = int(m.group(1))
     if lv:
         return lv, 'general_log', GENERAL_LOG
+    # iter81 第4读链: cua 活性检查(等级不可知但可判"客户端活着且在世界窗")——
+    # 供监督面区分"客户端死了"vs"活着但读链缺"; 返回 None 不改变 SCORE 语义。
+    try:
+        from cua_bridge import call
+        r = call('listWindows', {'appHandle': '$APP_HANDLE'})
+        wins = ((r.get('last') or {}).get('result')) or []
+        wow_win = [w for w in wins if w.get('isOnScreen') and w.get('title')]
+        if wow_win:
+            print('CUA_ALIVE: %s winId=%s' % (wow_win[0].get('title'), wow_win[0].get('windowId')))
+    except Exception as e:
+        print('CUA_CHECK_FAIL: %s' % str(e)[:120])
     return None, 'none', 'chatlog+savedvars+general_log 均无 lv 数据；备用通道：VNC 眼 tools/vnc_air.py 已可用'
 
 

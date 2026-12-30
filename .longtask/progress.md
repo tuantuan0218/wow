@@ -7018,3 +7018,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 修: sleep = max(0, POLL_SEC - 本拍耗时), 拍距=读耗时(实测 45s 15 tick≈3s/tick, 无空等)。
 - stage 变化沿: ntfy 失败时 gh_alert 再兜底(此前 ntfy 429 后 stage 变化 owner 看不到)。
 - 现场: STAGE=login, AGSTATE 停(等密码)。全套 311 passed。
+
+## 2026-12-30 loop iter81: air_level_check 第4读链(cua活性)
+- 发现: SavedVariables AutoGrind60DB 空(序化被沙箱吞, #13 已知定案复确认)。
+- 新增: air_level_check 在三读链全空时追加 cua 活性检查(listWindows→在屏窗 title)——区分"客户端死了"vs"活着但读链缺"; 不改 SCORE 语义(等级仍 N/A)。实测 CUA_ALIVE 魔兽世界 winId=182。
+- 全套 311 passed。
