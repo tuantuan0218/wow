@@ -7097,3 +7097,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 ## 2026-12-30 loop iter107: 架构总纲上卡(#14)
 - gh issue 14 评论: VLX 监督架构三层落地+协议破译+唯一缺口(密码)+入口文档。GitHub Issues=记忆, 新会话 gh issue list 即见。
 - 全套 314 passed。
+
+## 2026-12-30 loop iter109: 慢拍可观测(slow_tick)
+- 风险评估: air_ssh connect 有 45s 超时+4 重试, 但 exec_command 后 o.read() 无读超时——远端挂起会拖死拍子且不可见。
+- 修: watch 主循环 tick 耗时>60s → slow_tick 事件落 jsonl(监督降级可观测)。
+- 全套 314 passed。

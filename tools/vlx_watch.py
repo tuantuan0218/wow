@@ -299,6 +299,10 @@ def main():
                     check_credentials()
             except Exception as e:
                 log({'ev': 'err', 'msg': str(e)[:150]})
+            elapsed = time.time() - t0
+            if elapsed > 60:
+                # 慢拍可观测: ssh 挂起/网络劣化, 提醒决策层监督在降级
+                log({'ev': 'slow_tick', 'sec': round(elapsed, 1)})
             # 拍子不漂移: sleep = POLL_SEC - 本拍耗时(ssh ~2.5s 时拍距=实际读耗时)
             time.sleep(max(0.0, POLL_SEC - (time.time() - t0)))
     return 1
