@@ -7238,3 +7238,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - casts 0 tgt 0 两帧不变(45s+8s)——自动索敌循环未启动。怪在视野(VLX enemy 命中 832-878,549-611)。
 - Tab 辅助选中已发(dispatched)。HUD 出现地名"石炉穴"(丹莫罗寒脊山谷)——位置实锤。
 - 疑: v1.8 索敌逻辑或 hp 低保守; 下批查 AGON HUD tick 是否真跑(对照 tickWrapped/RHK)。
+
+## 2026-12-30 loop iter151: 插件活性实证(战斗已开始)
+- /agr status OCR 乱码破译: cast 成功=1 失败=0 hudErr=0 lastErr="目..."——插件在跑, 惩击已发 1 次!
+- loop=ticker 确认。索敌计数被乱码遮蔽, lastErr=目标相关(待明)。
+- 里程碑补全: 免密→进世界→插件 on→战斗循环活性实证( casts≥1 )。
