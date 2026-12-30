@@ -7170,3 +7170,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 ## 2026-12-30 loop iter126: selfcheck 三疵修复
 - ①chk_win 恒真式(o==(59,65) or True)→只靠异常判存在; ②chk_stage 判据 'STAGE:' in st 会把 grab_fail 判 PASS→改 returncode==0+前缀; ③chk_vnc 发 f15 按键有副作用→改 1px 抓帧只读探测, docstring 改"零凭据零按键"。
 - 实测复跑: ALL_PASS(5/5) 不变。全套 317 passed。
+
+## 2026-12-30 loop iter128: Battle.net session alive discovery
+- Battle.net(95625) logged in: game library + WoW icon + blue play button (VLX 71,1262-631,1387, main color (40,80,200)).
+- No password needed! play -> Battle.net launches WoW with ticket, bypasses login password wall.
+- Decision: not clicking this batch (next batch rehearsal: click play -> stage watch, may restart WoW 1427).
