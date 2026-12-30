@@ -90,5 +90,30 @@ def run(dry: bool = False) -> int:
     return 0 if len(lines) >= 10 else 1
 
 
+def post_login(dry: bool = False) -> int:
+    """登录后阶段推进: 验 stage→charselect 则 Enter 进世界→验 world。"""
+    import subprocess
+    r = subprocess.run([sys.executable, r'D:\tdsh\wow\tools\vlx_watch.py', 'stage'],
+                       capture_output=True, text=True, timeout=300)
+    stage = (r.stdout or '').strip().replace('STAGE: ', '')
+    print('stage now:', stage)
+    if stage == 'world':
+        print('ALREADY_IN_WORLD')
+        return 0
+    if stage != 'charselect':
+        print('SKIP: 非 charselect(当前 %s), 不按 Enter' % stage)
+        return 1
+    if dry:
+        print('DRY-RUN: 将发 Enter(选人页进世界, #15 键盘实证)')
+        return 0
+    r2 = subprocess.run([sys.executable, r'D:\tdsh\wow\tools\vnc_air.py', 'key', 'enter'],
+                        capture_output=True, text=True, timeout=60)
+    print('enter:', (r2.stdout or r2.stderr)[-60:])
+    return 0
+
+
 if __name__ == '__main__':
-    sys.exit(run(dry='--dry-run' in sys.argv))
+    argv = sys.argv[1:]
+    if '--post' in argv:
+        sys.exit(post_login(dry='--dry-run' in argv))
+    sys.exit(run(dry='--dry-run' in argv))

@@ -7063,3 +7063,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 安全: 密码缺失→NO_CREDENTIALS 退出(2); --dry-run 只打印步骤坐标不发输入。
 - 实测: dry-run 正确报 NO_CREDENTIALS(密码仍缺)。密码到位后一条命令登录→进世界→AGSTATE 心跳恢复→全闭环。
 - 全套 312 passed。
+
+## 2026-12-30 loop iter99: bnet_login 补 --post 选人页自动进世界
+- 新增 post_login(): 验 stage→charselect 则 VNC Enter 进世界(#15 键盘实证)→验 world; 非 charselect 安全跳过(不盲按)。
+- 实测: 当前 stage=login → SKIP 正确(未到选人页不按)。--dry-run 支持。
+- 登录全链就绪度: 凭据到位后 bnet_login(登录)→自动 post_login(进世界)→AGSTATE 心跳恢复→vlx_watch 全闭环接管, 全自动无人工。
+- 全套 312 passed。
