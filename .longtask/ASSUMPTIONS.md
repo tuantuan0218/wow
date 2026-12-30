@@ -21,3 +21,7 @@
 
 7. **vlx_watch 死亡反应用 Enter 键**（2026-12-30，本轮）：死亡弹窗处置走键盘通道 Enter（PointerEvent 无效、键盘有效已实证），每场死亡只发一次，播报请 owner 目视复核。若 Enter 默认键不是「现在复活」，改回纯播报即可（VLX_WATCH_NTFY=0 或删 enter_revive 分支）。
 8. **vlx_watch 心跳判死线=120s**：插件 60s 一抛 AGSTATE，2 倍余量；General.log 时间戳用本地时间，误差由倍率吸收。
+
+9. **识图通道 fallback 转正**（2026-12-30 iter2）：magpie vision MCP「Image recognition is off」→ `tools/vision_ask.py` 直连 magpie /v1/chat/completions（model=group/fastest-first，重试3次，finish=length 判失败）。坐标系：VNC 点击坐标 = 物理像素 ÷2（#15 已记）；grab 用物理像素。
+10. **阶段分类只信明确词**：classify_stage 命中 STAGES 之一才返回，否则 other/unknown；other/unknown 时上层不做任何动作（避免误触）。被其他窗口遮挡时返回 other 属正确行为。
+11. **辅助访问权限被拒 = 已记录外部阻塞**：`osascript` 调 System Events 报 -1719（sshd-keygen-wrapper 不允许辅助访问），frontmost 切换通道已失效；恢复需 owner 在 Mac 系统设置里授权，本轮未尝试绕过。

@@ -159,3 +159,35 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
+
+# ── 阶段分类器(iter2): 眼(抓屏)→判(阶段) 复用同一拍子 ─────────────
+STAGE_PROMPT = ('这是Mac屏幕截图。魔兽世界客户端处于哪个阶段? 只答一个词: '
+                'agegate(适龄提示页) / login(登录框) / charselect(选人) / '
+                'world(游戏内) / loading(黑屏加载) / other(其他/被遮挡)。'
+                '若画面里出现"适龄提示"或16+徽章=agegate; 出现账号密码输入框=login; '
+                '能看到血条动作条=world。')
+STAGES = ('agegate', 'login', 'charselect', 'world', 'loading', 'other')
+
+
+def classify_stage(frame_png: str) -> str:
+    """抓屏+识图分阶段。失败→unknown(上层按 unknown 处理, 不乱反应)。"""
+    from vision_ask import ask  # 延迟 import, 避免无 MAGPIE_API_KEY 时崩
+    txt = ''
+    import io, contextlib
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = ask(frame_png, STAGE_PROMPT)
+        txt = buf.getvalue().strip().lower()
+    if rc != 0:
+        return 'unknown'
+    for s in STAGES:
+        if s in txt:
+            return s
+    return 'other'
+
+
+def grab_frame(out_png: str) -> bool:
+    r = subprocess.run([sys.executable, r'D:\tdsh\wow\tools\vnc_air.py', 'grab',
+                        '0', '0', '2880', '1800', out_png],
+                       capture_output=True, text=True, timeout=120)
+    return os.path.exists(out_png) and os.path.getsize(out_png) > 10000

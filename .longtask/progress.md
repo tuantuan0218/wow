@@ -6913,3 +6913,11 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - tests/test_vlx_watch.py 4 passed（0.37s，全部 monkeypatch，不实发按键/播报）。
 - 实拍验证：AGSTATE 心跳停滞判定触发（读链 None→VLX_STALL），ntfy 投递 ok=false（网络受限，仅播报失败不阻塞判定），事件已落 vlx_watch.jsonl。
 - 遗留：AGSTATE 心跳本就停在 12-29 10:24（#13 卡点，内层循环未恢复）——监督层会把这条如实报出来，修复归 #13。
+
+## 2026-12-30 07:5x–10:0x loop iter2: 现场恢复 + 阶段分类器
+- 现场：艾尔 WoW 进程 PID 1427（06:42 重启），停在「适龄提示页」；General.log 0 字节 → AGSTATE 心跳停滞（=iter1 报警的正是这个）。
+- 障碍：`osascript`→System Events 报 -1719（sshd-keygen-wrapper 不允许辅助访问）→ frontmost 切换通道失效；前台被 DeepSeek Harness 占用，WoW 只能看到边缘。
+- 输入通道复验：VNC click 用逻辑坐标（物理/2）点「确定」无效；space/enter/esc 也不生效（游戏对合成键过滤，与 #13 结论一致）。
+- 新增：tools/vision_ask.py（识图 fallback 从 .longtask/tmp 转正，含注释）；tools/vlx_watch.py 追加 grab_frame/classify_stage（agegate/login/charselect/world/loading/other）。
+- 实拍验证：grab_frame=True，classify_stage→other（画面被 Harness 遮挡，返回 other 正确，不乱反应）。
+- 下一步：owner 授权辅助访问（或人工点一次「确定」）后，vlx_watch stage 可驱动 agegate→login→charselect→world 的阶段推进。
