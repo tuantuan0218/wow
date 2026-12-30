@@ -25,8 +25,9 @@ CREDS = os.path.join(WORK, '_creds', 'bnet_*.txt')
 ACCOUNT = '155878451'
 WOW_APP = '/Applications/World of Warcraft/_forever_/World of Warcraft.app'
 
-# 物理像素坐标(iter72 视觉实测, 窗口原点实时换算)
-PHYS = {'account': (1438, 940), 'password': (1438, 1017), 'login': (1438, 1190)}
+# 窗口本地坐标(iter118 VLX 现测: cua 窗图 2880x1542 → /2.18 缩放)。
+# 原.iter72 PHYS 物理坐标系在 cua 截图上错位(账号框差142px)——统一窗口本地系。
+WIN_PT = {'account': (599, 398), 'password': (606, 458), 'login': (605, 377)}
 
 
 def load_password() -> str | None:
@@ -60,9 +61,9 @@ def run(dry: bool = False) -> int:
     if not pwd:
         print('NO_CREDENTIALS: .longtask/_creds/bnet_*.txt 不存在——等 owner 供给')
         return 2
+    pts = dict(WIN_PT)
     origin = window_origin()
-    pts = {k: phys_to_win(v, origin) for k, v in PHYS.items()}
-    print('origin:', origin, 'points:', pts)
+    print('origin:', origin, 'points(win-local):', pts)
     if dry:
         print('DRY-RUN: 5 步(getApp+getState+click/type*4) 未发送')
         return 0

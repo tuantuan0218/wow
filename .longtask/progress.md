@@ -7141,3 +7141,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 全文件审计: vlx_watch 反应全 cua(press_enter 已修), VNC 仅 grab_frame 兜底(设计如此)。
 - bnet_login post_login 升级双通道: VNC enter(选人页 #15 实证有效)→stage 复核→无效则 cua pressKey 兜底→再验 stage。每步 6s 沉淀。
 - 实测: --post --dry-run 正确 SKIP(login 非选人)。全套 316 passed。
+
+## 2026-12-30 loop iter118b: bnet_login 坐标体系统一(免换算错位)
+- 发现: iter72 的 PHYS 物理坐标在 cua 窗口截图坐标系上错位(账号框差142px)——VNC 全屏抓帧与 cua 窗图(2880x1542)缩放因子不同(2.18x vs 2x)。
+- VLX 现测三要素(cua窗图→窗内逻辑): 账号(599,398) 密码(606,458) 登入(605,377)。
+- 修: bnet_login 改 WIN_PT 窗内坐标直存(免三系换算), run() 不再调 phys_to_win。
+- 实测 dry-run: NO_CREDENTIALS 正常(流程不变)。
