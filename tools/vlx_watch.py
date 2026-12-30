@@ -447,6 +447,20 @@ def check_disconnect(frame_png: str, do_click: bool = True) -> dict:
         r = detect_any(frame_png, DISC_QUERY)
         boxes = r.get('bbox_list') or []
         if boxes:
+            # 误报闸: login 界面的红"登入"按钮会被 'reconnect dialog button red' 误命中
+            # (iter114 实测)。双确认: 同帧查 'login button', 若命中且位置重叠→不是断线弹窗。
+            r2 = detect_any(frame_png, 'login button')
+            for lb in (r2.get('bbox_list') or []):
+                lcx = (lb.get('xmin', 0) + lb.get('xmax', 0)) / 2
+                lcy = (lb.get('ymin', 0) + lb.get('ymax', 0)) / 2
+                for b in boxes:
+                    bcx = (b.get('xmin', 0) + b.get('xmax', 0)) / 2
+                    bcy = (b.get('ymin', 0) + b.get('ymax', 0)) / 2
+                    if abs(lcx - bcx) < 150 and abs(lcy - bcy) < 60:
+                        log({'ev': 'disc_false_positive', 'note': 'login-button-overlap'})
+                        _disc_state['last_hit'] = False
+                        return {'found': False, 'note': 'login-button-overlap'}
+        if boxes:
             b = boxes[0]
             if not do_click:
                 return {'found': True, 'bbox': b, 'acted': False, 'note': 'click-disabled'}

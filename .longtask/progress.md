@@ -7123,3 +7123,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 机制: 迟滞两帧(首帧记录 await-confirm, 连续命中才 cua click 窗内 bbox 中心+useSystemInput); 点后复位; miss 复位; do_click=False 保守模式(单测/可关)。
 - 反应后 VLX_DISCONNECT 播报(带坐标+acted 结果)。
 - tests +2(迟滞两帧/miss复位), 全套 316 passed。
+
+## 2026-12-30 loop iter114: 断线检测误报闸(实战彩排抓出)
+- 彩排抓出关键 bug: VLX 'reconnect dialog button red' 在 login 界面误命中红"登入"按钮(bbox 2370,1440-2609,1476)——若直上自动点会错点登录!
+- 修: 双查询误报闸——命中 reconnect 后同帧查 'login button', 位置重叠(±150,±60)→判 false_positive 不点不复位迟滞。
+- 实测: 同图修复前 found=true(会误点), 修复后 login-button-overlap ✓。
+- 教训: 开放词汇检测必须做"负例核实"(反向查询重叠判定), 否则自动反应=定时炸弹。
+- 全套 316 passed。
