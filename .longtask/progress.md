@@ -6971,3 +6971,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 转正 tools/cua_bridge.py: discover(ready 文件)→远端执行最小客户端→JSON 回传; 用法 python tools/cua_bridge.py <method> [paramsJSON]。零注入, 只读起点。
 - 下一步候选: app.activate(name=Wow) 抢前台(经 helper 的 AX 权限, 可能绕过 -1719); getWindows/observe/getAccessibilityTree 只读眼。
 - tests/test_cua_bridge.py 3 passed; 全套 309 passed。
+
+## 2026-12-30 loop iter52: CUA 乱码闭合 + bundleId 认 WoW
+- 乱码根因两层: ①远端回传层——REMOTE_CLIENT 改 base64 出口(字节无损); ②CLI 出口——cua_bridge main 缺 sys.stdout.reconfigure(utf-8), Windows cp936 编码 print 把「访达」打花。自证: ensure_ascii=True 显示 \u8bbf\u8fbe → 数据无损纯出口问题。两层都修, 「访达」正确回显。
+- 认 WoW 改 bundleId: frontmost_app(显示名)→cua_bridge listApps 对回 bundleId; stage_tick 判 'worldofwarcraft' in bundleId。实测 frontmost_bundle=com.deepseek.dsh(Harness 前台, 正确)。
+- getCapabilities 实证: accessibility=true, screenRecording=true, sessionLocked=false → helper 眼通道权限全开, 只差 method 级探索。
+- 已知 method 表(AXWorker.swift): getActionSchema/sendKeyEvent/getCapabilities/listApps/getApp/launchApp/listWindows/getState/pressKey/typeText/mouseMove/click/scroll。
+- tests/test_vlx_watch.py +test_cua_bridge.py 修后 310 passed。

@@ -282,6 +282,25 @@ def frontmost_app() -> str | None:
     return None
 
 
+def frontmost_bundle() -> str | None:
+    """前台应用的 bundleId(cua_bridge listApps 按 PID 对)。走不动→None。"""
+    try:
+        from cua_bridge import call
+        res = call('listApps', timeout=60)
+        apps = res.get('result') or []
+        apps.sort(key=lambda a: 0 if a.get('isRunning') else 1)
+        # listApps 无 frontmost 标记 → 先取 frontmost 名再按名/pid 对回 bundleId
+        name = frontmost_app()
+        if not name:
+            return None
+        for a in apps:
+            if a.get('isRunning') and (a.get('name') == name or name.lower() in str(a.get('name', '')).lower()):
+                return a.get('bundleId')
+        return name  # 对不回时退回名字本身(行为同旧)
+    except Exception:
+        return None
+
+
 def grab_frame(out_png: str) -> bool:
     r = subprocess.run([sys.executable, r'D:\tdsh\wow\tools\vnc_air.py', 'grab',
                         '0', '0', '2880', '1800', out_png],
@@ -303,8 +322,8 @@ def stage_tick(prev: dict, frame_png: str | None = None) -> dict:
         if not grab_frame(frame_png):
             log({'ev': 'stage', 'stage': 'grab_fail'})
             return prev
-    app = frontmost_app()
-    if app and 'warcraft' not in app.lower():
+    app = frontmost_bundle()  # bundleId 匹配, 不信显示名(我方进程名就叫 "Wow")
+    if app and 'worldofwarcraft' not in app.lower():
         # 被别的窗口占满: 不必花一次识图, 直接判 other(确定性, 省 30s 节流窗口)
         st = 'other'
         try:

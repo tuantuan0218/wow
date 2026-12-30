@@ -91,7 +91,7 @@ while b"\n" not in buf2 and time.time() < deadline:
     if not chunk:
         break
     buf2 += chunk
-print(buf2.decode("utf-8", "replace")[:8000])
+sys.stdout.buffer.write(__import__("base64").b64encode(buf2[:8000]))
 """
 
 
@@ -104,7 +104,13 @@ def _remote_call(runtime_key: str, method: str, params: dict, timeout: int = 90)
     rc, out, err = _ssh(cmd, timeout=timeout)
     if rc != 0 and not (out or '').strip():
         raise RuntimeError('remote client rc=%s err=%s' % (rc, (err or '')[:200]))
-    return (out or '').strip()
+    # 远端回 base64(保 UTF-8 字节), 本地解码——绕开 Windows GBK 解码乱码
+    import base64 as _b64
+    txt = (out or '').strip()
+    try:
+        return _b64.b64decode(txt.splitlines()[-1]).decode('utf-8', 'replace').strip()
+    except Exception:
+        return txt
 
 
 def call(method: str, params: dict | None = None, timeout: int = 90):
@@ -131,6 +137,7 @@ def main(argv: list[str]) -> int:
     except Exception as e:
         print('CONNECT_FAIL: %s' % e, file=sys.stderr)
         return 2
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     print(json.dumps(res, ensure_ascii=False)[:8000])
     return 0
 

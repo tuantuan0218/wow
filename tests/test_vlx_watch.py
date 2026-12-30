@@ -97,7 +97,7 @@ def test_stage_tick_edge_trigger(monkeypatch):
     monkeypatch.setattr(vw, 'ntfy', lambda t, m: fired.append(t) or True)
     monkeypatch.setattr(vw, 'log', lambda rec: None)
     monkeypatch.setattr(vw, 'grab_frame', lambda p: True)
-    monkeypatch.setattr(vw, 'frontmost_app', lambda: 'World of Warcraft')
+    monkeypatch.setattr(vw, 'frontmost_bundle', lambda: 'com.blizzard.worldofwarcraft')
     seq = iter(['agegate', 'agegate', 'unknown', 'world'])
     monkeypatch.setattr(vw, 'classify_stage', lambda p: next(seq))
     prev = {'last_stage_at': 0}
@@ -208,19 +208,19 @@ def test_frontmost_short_circuits_to_other(monkeypatch):
     monkeypatch.setattr(vw, 'log', lambda rec: None)
     monkeypatch.setattr(vw, 'grab_frame', lambda p: (_ for _ in ()).throw(
         AssertionError('被遮挡时不应抓屏')))
-    monkeypatch.setattr(vw, 'frontmost_app', lambda: 'DeepSeek Harness')
+    monkeypatch.setattr(vw, 'frontmost_bundle', lambda: 'com.deepseek.dsh')
     prev = {'last_stage_at': 0}
     prev = vw.stage_tick(prev, 'f.png')
     assert prev.get('stage') is None          # other 不覆盖已知阶段
     txt = open(vw.WORK + '/vlx_stage.txt', encoding='utf-8').read()
-    assert 'frontmost=DeepSeek Harness' in txt
+    assert 'frontmost=com.deepseek.dsh' in txt
 
 
 def test_frontmost_wow_falls_through(monkeypatch):
     """iter34 对照: frontmost=WoW → 走正常识图分类。"""
     monkeypatch.setattr(vw, 'log', lambda rec: None)
     monkeypatch.setattr(vw, 'grab_frame', lambda p: True)
-    monkeypatch.setattr(vw, 'frontmost_app', lambda: 'World of Warcraft')
+    monkeypatch.setattr(vw, 'frontmost_bundle', lambda: 'com.blizzard.worldofwarcraft')
     seq = iter(['agegate'])
     monkeypatch.setattr(vw, 'classify_stage', lambda p: next(seq))
     prev = {'last_stage_at': 0}

@@ -32,3 +32,12 @@ def test_request_frame_flat_schema():
     m = re.search(r'"id": method \+ "-1", "method": method, "params": params', cb.REMOTE_CLIENT)
     assert m, '请求帧必须是 {"id":..,"method":..,"params":..}'
     assert '"jsonrpc"' not in cb.REMOTE_CLIENT, '不得混入 jsonrpc 键'
+
+
+def test_output_utf8_safe(capsys):
+    """CLI 出口必须 UTF-8(不能按 cp936 编码 stdout 把中文名变 ?)。"""
+    import io
+    assert hasattr(cb.sys.stdout, 'reconfigure')
+    # main 的 reconfigure 在 argv 错误分支之前不会被触发, 这里只验静态约定
+    src = open(cb.__file__, encoding='utf-8').read()
+    assert "sys.stdout.reconfigure(encoding='utf-8'" in src
