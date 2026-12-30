@@ -7206,3 +7206,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - esc 后无游戏菜单 + charselect 命中 → 当前在选人页(world 判定撤销, HUD 投票误判——选人页背景也有 minimap 类元素)。
 - enter 已发两次无推进——选人页进世界可能需双击角色或点"进入世界"按钮(VLX 未定位到)。
 - 下批: 双击角色列表/点按钮; 或查 AGON HUD 行在选人页=插件选人页也载入(v1.8 tick 从载入就跑)。
+
+## 2026-12-30 loop iter140: enter world 按钮点击未推进
+- 双击角色→弹菜单(bbox 1126,220-1518,316), VLX 定位菜单内 enter world button→点(606,131) dispatched, 30s 后仍 charselect。
+- 疑点: 点的可能是菜单别的项; 或"进入世界"按钮常驻选人页右下(VLX 没扫到)。
+- 下批: 'red button' 大按钮全扫+点击; AGSTATE 监控在役。
