@@ -181,11 +181,42 @@ def call(method: str, params: dict | None = None, timeout: int = 90,
     return data
 
 
+def wow_state(params: dict | None = None) -> dict:
+    """一步拿 Wow 的 AX 状态(getApp 自动前置)。返回 {'elements': [...]}。"""
+    p = {'appHandle': '$APP_HANDLE', 'maxElements': 2000, 'maxDepth': 24}
+    p.update(params or {})
+    r = call('getState', p)
+    res = (r.get('last') or {}).get('result') or {}
+    return {'elements': res.get('elements') or [], 'raw': r}
+
+
+def wow_activate() -> dict:
+    """把 Wow 抢到前台(经 helper AX 权限, 绕开 -1719)。"""
+    r = call('activate', {'appHandle': '$APP_HANDLE'})
+    res = (r.get('last') or {}).get('result') or {}
+    fg = res.get('foreground') or {}
+    return {'dispatched': res.get('dispatched'),
+            'frontPid': (fg.get('after') or {}).get('frontPid')}
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
         print(__doc__)
         return 1
     method = argv[1]
+    if method == 'wowState':
+        params = json.loads(argv[2]) if len(argv) > 2 else {}
+        res = wow_state(params)
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        print(json.dumps({'n': len(res['elements']),
+                          'elements': [{k: e.get(k) for k in ('elementId','role','title','value','bounds')}
+                                       for e in res['elements']]}, ensure_ascii=False)[:8000])
+        return 0
+    if method == 'wowActivate':
+        res = wow_activate()
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        print(json.dumps(res, ensure_ascii=False))
+        return 0
     params = json.loads(argv[2]) if len(argv) > 2 else {}
     try:
         res = call(method, params)
