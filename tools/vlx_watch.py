@@ -247,6 +247,27 @@ def main():
         except OSError:
             pass
         lines.append('阶段: %s' % (stage_txt or 'unknown(未跑过 stage)'))
+        # 24h 告警摘要(vlx_report 数据源内联, 避免多进程)
+        try:
+            counts, recent = {}, []
+            since = time.time() - 24 * 3600
+            for line in open(LOG, encoding='utf-8'):
+                try:
+                    rec = json.loads(line)
+                except Exception:
+                    continue
+                if rec.get('ev') == 'stage' or not rec.get('acts'):
+                    continue
+                for act in rec.get('acts') or []:
+                    name = act.get('act', '?')
+                    counts[name] = counts.get(name, 0) + 1
+                    recent.append('%s %s' % (rec.get('t', ''), name))
+            top = sorted(counts.items(), key=lambda kv: -kv[1])[:3]
+            lines.append('24h告警: %s | 最近: %s' % (
+                ', '.join('%s=%d' % kv for kv in top) or '无',
+                recent[-1] if recent else '无'))
+        except OSError:
+            pass
         lines.append('决策项: 见 .longtask/VLX_BRIEF.md')
         print('\n'.join(lines))
         # 自动刷新决策卡头部(只动 [现场] 与时间戳, 保留决策项正文)

@@ -7084,3 +7084,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 新增 tools/vlx_report.py [hours]: vlx_watch.jsonl 告警计数+最近5条, 单行 JSON(决策卡/脚本数据源); 过滤 tick/stage 噪音。实测 24h 窗输出正常。
 - 全套 314 passed。
 - 修 vlx_report bug: 过滤条件误杀带 acts 的 tick 行("ev=tick 且有 acts"才是告警行) → 实测 24h 计数 ntfy_stall=7 + 最近5条正常输出。
+
+## 2026-12-30 loop iter104: brief 整合 24h 告警摘要
+- brief 命令新增第 4 行: 24h 告警 top3 计数 + 最近一条(内联解析 vlx_watch.jsonl, 免多进程)。
+- 实测: 心跳停滞 + 阶段 login(13:13) + 24h告警 ntfy_stall=7 一屏全见。
+- 全套 314 passed。
