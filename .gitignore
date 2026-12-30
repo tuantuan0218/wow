@@ -219,3 +219,4 @@ tools/om_*.py
 # vlx 决策卡(brief 自动刷新, 运行期文件)
 .longtask/VLX_BRIEF.md
 .longtask/vlx_stage.txt
+_longtask/_*.bundle
