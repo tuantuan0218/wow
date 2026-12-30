@@ -7233,3 +7233,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - /agr on(打字链)执行成功, 自动练级循环已启动(casts 0=刚开)。
 - hp 读数不一致: 聊天帧 hp1/51 vs HUD h10——OCR 数字噪声, 待 AGSTATE 读数稳定。
 - 里程碑: 免密(Battle.net session)→进世界→插件 on, 全闭环只差 AGSTATE 读数回归(读链: 聊天帧+WinRT OCR 已通)。
+
+## 2026-12-30 loop iter149: 插件 on 但循环未索敌
+- casts 0 tgt 0 两帧不变(45s+8s)——自动索敌循环未启动。怪在视野(VLX enemy 命中 832-878,549-611)。
+- Tab 辅助选中已发(dispatched)。HUD 出现地名"石炉穴"(丹莫罗寒脊山谷)——位置实锤。
+- 疑: v1.8 索敌逻辑或 hp 低保守; 下批查 AGON HUD tick 是否真跑(对照 tickWrapped/RHK)。
