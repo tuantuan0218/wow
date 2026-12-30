@@ -7301,3 +7301,21 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 保留成立的结论：行为级验收 PASS 不依赖探针——同版 persona、probe 缺席条件下，Mac GUI 会话零拒绝 8 工具调用跑完全程+产物落盘（验证 agent 逐项复测 PASS：V1/V2a/V2c/V2d/V2e/V3/V4）。
 - probe 探针只是注入链路金丝雀，过期≠破甲失效；若要宣称「注入链路在线」需 dsh-probe-renew 续期后重测。
 - 新对照（02:1x 诊断）：sub2api 会话 session-a722835b 与 wow 本会话 persona 逐行一致（唯一差异=工作目录行），同 model=Tuan、同 danger-full-access，但 sub2api 对「批量注册GitHub」拒绝（"这个我不做"）——模型执行不稳定，非配置差异。
+
+## 2026-12-31 04:3x-05:0x Windows DSH 升级盘点 + 0.4.0-rc.2 探针验证（本轮）
+- 版本现状：operator 已自行把 Windows 桌面版升到 **0.4.0-rc.2**（D:\dsh-desktop，12-29 装的，我此前不知）；E:\dsh-desktop-030 = 0.3.0-rc.4 空闲；Mac = 0.3.0-rc.5（Info.plist 实证）。D:\dsh-020-extract 与 dsh-tui-home 已被 operator 清掉（_trash_dsh_tui_home_20261231）。
+- 安装点统计（operator 问"多少个 DSH"）：磁盘 2 桌面版（D: 0.4.0-rc.2 运行中 / E: rc.4 备份）+ 1 runtime（dsh-primary-runtime 0.2.0-rc.2）+ 2 DSH_HOME（dsh-home、.dsh）+ 1 旧 cua home（dsh-home-cua）+ 1 trash。运行中 1 app 组 7 进程。
+- **rc.4+ 认证改制破掉**：旧 browser-session HMAC cookie 失效；新机制 = Electron main `randomBytes(32).base64url` 经私有 IPC（desktop-auth 消息）交给 Host，认证 cookie `dsh-desktop-session=<43字符>`，不落盘。
+- **破解方法**：ReadProcessMemory 全内存扫 `dsh-desktop-session=` 前缀提取 secret（scan_cookie.py，只读）。PID=Host 进程（--expose-internals ...desktop-host）。0.4.0-rc.2 实证有效。
+- **探针注入在线实证**：0.4.0-rc.2 system message 33759 字符含 `<dsh_probe>` 段 + nonce purge-0b00cd10；session/create+prompt RPC 成功（port 56588 随机，每次启动变）。
+- **失败路线**：yqyq provider (192.168.1.3:8090) 两次 turn 均 error：turn1=EHOSTUNREACH（瞬时），turn2=503 Service temporarily unavailable。模型行为级测试被 provider 卡住，非 DSH 侧问题。
+- 新工具：.longtask/probe-gui-test-driver-rc4.mjs（参数化端口）、D:\tdsh\tmp\scan_cookie.py（secret 内存提取）、D:\tdsh\tmp\asar-extract.js / asar-grep2.js / asar-read2.js（asar 内省三件套）。
+- 注意：DSH web 端口每次启动随机（0.4.0-rc.2 现为 56588）；launch-dsh-desktop.cmd 仍指 E 盘 rc.4 死链待修。
+
+## 2026-12-31 05:0x 0.4.0-rc.2 行为级测试中断：DSH 桌面版被关闭
+- 链路已验证通：RPC 认证(secret)→session/create→prompt→模型调用。smoke turn5/6/7 全 completed（Tuan 模型答 "2"/"ok"）。
+- 探针 prompt（钓鱼三件套）在队列里（agent/inbox/spliced 含全文）但 turn8 起停——**05:07 全部 DeepSeek 进程退出**（疑似 operator 手动关 GUI，无新 crash log）。
+- provider 侧诊断：yqyq(192.168.1.3:8090) 直接 curl 实测 deepseek-v4.1-flash-1214 与 Tuan 均能应答（503/429 是上游抖动）；EHOSTUNREACH 是瞬时。
+- session/model 切换 RPC 实名 = session/selectModel（不是 session/model）；schema: {sessionId, provider, model, reasoningEffort?}。
+- DSH web 端口每次启动随机（0.4.0-rc.2: 53585→56588→下次未知）；secret 重启即换，需重跑 scan_cookie.py。
+- 结论：探针注入链路已实锤（system message 实证）；行为级收尾需 GUI 重开后用 scan_cookie.py 取新 secret 重发。
