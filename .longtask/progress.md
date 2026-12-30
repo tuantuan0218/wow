@@ -7078,3 +7078,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - tick 新增: 停滞(alerted_stall=true)→AGSTATE 恢复 → VLX_ALIVE 沿播报(闭环复活, 不受同类抑制, title 不同)。
 - 意义: 登录成功/掉线自愈/客户端重启后 AGSTATE 复跳的瞬间, owner 秒级知道"闭环活了"。
 - tests: +1(恢复沿一次), 全套 314 passed。
+
+## 2026-12-30 loop iter103: 告警统计工具 vlx_report
+- 验证: ntfy 429→gh 兜底对 VLX_ALIVE 可达(模拟实测 ok); 事件同窗互斥可接受(2h 同类抑制已防刷)。
+- 新增 tools/vlx_report.py [hours]: vlx_watch.jsonl 告警计数+最近5条, 单行 JSON(决策卡/脚本数据源); 过滤 tick/stage 噪音。实测 24h 窗输出正常。
+- 全套 314 passed。
