@@ -7211,3 +7211,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 双击角色→弹菜单(bbox 1126,220-1518,316), VLX 定位菜单内 enter world button→点(606,131) dispatched, 30s 后仍 charselect。
 - 疑点: 点的可能是菜单别的项; 或"进入世界"按钮常驻选人页右下(VLX 没扫到)。
 - 下批: 'red button' 大按钮全扫+点击; AGSTATE 监控在役。
+
+## 2026-12-30 loop iter143: 插件活/写链断矛盾
+- General.log 14:36(新实例启动)truncate 0 后 45min 零写入; 但 AGON HUD 行在屏(插件 tick 跑着)。
+- 全图无红按钮/金字 → 选人页主界面排除, world 高概率(HUD 投票佐证)。
+- 新疑点: error()→General.log 写链在新实例失效(可能 error() 输出被吞或日志 level 变)。读链修复=下批主活(否则监督失明)。
