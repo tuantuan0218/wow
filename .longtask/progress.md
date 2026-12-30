@@ -7190,3 +7190,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 新 WoW(36253) 窗1596 已 18min: General.log 仍 0 字节(AGSTATE 未跳)。
 - VLX 全景判定置信度低(charselect/world/loading 全命中=语义重叠)——开放词汇模型只适合"有无特定控件"(输入框/按钮/血条), 不适合全景分类。
 - 结论: 密码墙已绕(核心目标), 具体阶段待 AGSTATE 复跳判定; VLX 全景分类列为后续升级项。
+
+## 2026-12-30 loop iter136: 阶段判定升级(HUD投票)→STAGE: world 达成!
+- 发现: VLX 全景词不可靠但 HUD 元素存在性可靠(minimap/action bar/unit frame 命中3/3, login form 0)。
+- classify_stage VLX 分支升级: HUD 投票(命中>=2→world) > 输入框(login) > unknown。
+- 实测: STAGE: world(15:01)——新实例(36253)过密码墙后进世界(或选人后画面)。AGSTATE 未跳待查(General.log 0, 插件读链未激活)。
+- 后续: Enter/esc 已发(防聊天框); AGSTATE 复跳监控在役(VLX_ALIVE 秒报)。

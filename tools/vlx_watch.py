@@ -342,16 +342,21 @@ def classify_stage(frame_png: str) -> str:
         txt = buf.getvalue().strip().lower()
     if rc != 0:
         # iter86: magpie 识图路由 403 时走 VLX-Seek 兜底(号池, 实测可用)。
-        # 有输入框 bbox→login; 检测失败/无框→unknown(不乱反应)。
+        # iter136: HUD 元素存在性投票——world 独有控件(minimap/action bar/unit frame)
+        # 命中≥2 → world; 输入框命中 → login; 其余 unknown(不乱反应)。
         try:
             from _vlx_seeker import detect_any
-            hit = False
+            hud_hits = 0
+            for q in ('minimap circular', 'action bar with spell icons',
+                      'player unit frame health'):
+                if detect_any(frame_png, q).get('bbox_list'):
+                    hud_hits += 1
+            if hud_hits >= 2:
+                return 'world'
             for q in ('text input box', 'login button password field'):
-                r = detect_any(frame_png, q)
-                if r.get('bbox_list'):
-                    hit = True
-                    break
-            return 'login' if hit else 'unknown'
+                if detect_any(frame_png, q).get('bbox_list'):
+                    return 'login'
+            return 'unknown'
         except Exception:
             return 'unknown'
     for s in STAGES:
