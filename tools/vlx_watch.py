@@ -51,6 +51,29 @@ def log(rec: dict) -> None:
     print(json.dumps(rec, ensure_ascii=False), flush=True)
 
 
+GH_ALERT_ISSUE = '13'          # fallback 播报通道: GitHub issue 评论(owner 有通知)
+GH_ALERT_MIN_GAP = 1800        # gh 通道节流 30min, 防刷屏
+_gh_last = {'t': 0.0}
+
+
+def gh_alert(title: str, message: str) -> bool:
+    """ntfy 失败时的 fallback: gh issue comment(30min 节流)。"""
+    import time as _t
+    if _t.time() - _gh_last['t'] < GH_ALERT_MIN_GAP:
+        return False
+    try:
+        r = subprocess.run(
+            ['gh', 'issue', 'comment', GH_ALERT_ISSUE,
+             '--body', '**[%s]** %s (vlx_watch 自动告警, ntfy 每日额度已满)' % (title, message)],
+            capture_output=True, text=True, timeout=60)
+        if r.returncode == 0:
+            _gh_last['t'] = _t.time()
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def ntfy(title: str, message: str) -> bool:
     if os.environ.get('VLX_WATCH_NTFY') == '0':
         return True
@@ -61,7 +84,7 @@ def ntfy(title: str, message: str) -> bool:
         urllib.request.urlopen(req, timeout=10)
         return True
     except Exception:
-        return False
+        return gh_alert(title, message)
 
 
 def read_state() -> dict | None:

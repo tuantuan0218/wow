@@ -117,3 +117,33 @@ def test_stage_tick_throttled(monkeypatch):
     prev = {'last_stage_at': _t.time()}
     vw.stage_tick(prev, 'f.png')
     assert calls == []
+
+
+def test_ntfy_falls_back_to_gh(monkeypatch):
+    """ntfy 失败(429 额度满)→gh_alert 兜底。"""
+    fired = []
+    monkeypatch.setattr(vw, 'gh_alert', lambda t, m: fired.append((t, m)) or True)
+
+    class FakeErr(Exception):
+        pass
+    import urllib.error as ue
+    def boom(req, timeout):
+        raise ue.HTTPError('url', 429, 'limit reached', {}, None)
+    import urllib.request as ur
+    monkeypatch.setattr(ur, 'urlopen', boom)
+    ok = vw.ntfy('VLX_STALL', 'test')
+    assert ok is True and fired and fired[0][0] == 'VLX_STALL'
+
+
+def test_gh_alert_throttle(monkeypatch):
+    """gh 通道 30min 节流: 首次发, 窗口内拒发。"""
+    monkeypatch.setattr(vw, 'GH_ALERT_MIN_GAP', 1800)
+    calls = []
+    class R:
+        returncode = 0
+    monkeypatch.setattr(vw.subprocess, 'run',
+                        lambda *a, **k: calls.append(1) or R())
+    vw._gh_last['t'] = 0.0
+    assert vw.gh_alert('T', 'm1') is True
+    assert vw.gh_alert('T', 'm2') is False   # 节流窗内
+    assert calls == [1]

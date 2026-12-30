@@ -6935,3 +6935,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 新增 stage_tick(30s 节流, 沿触发): 阶段变化→ntfy VLX_STAGE; unknown/grab_fail 不覆盖已知阶段; watch 模式每 15 拍(~30s)执行一次。
 - 新增 CLI: python tools/vlx_watch.py stage → 打印 STAGE: <词>。实测: STAGE: other(Harness 遮挡, 正确不乱反应)。
 - tests: +2 用例(沿触发/节流), test_vlx_watch 7 passed; 全套 297 passed; preflight ALL GREEN(6)。
+
+## 2026-12-30 loop iter27: 播报通道真因+GH fallback
+- 实锤: ntfy.sh 返回 429 "daily message quota reached" → 之前 ntfy ok=false 全是额度满, 不是网络。
+- 修: vlx_watch.py ntfy 失败→gh_alert(issue #13 评论, 30min 节流防刷屏); 实测 ALERT_SENT: True。
+- tests: +2(ntfy 兜底/gh 节流), 9 passed; 全套 299 passed。
