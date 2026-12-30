@@ -323,7 +323,29 @@ def frontmost_bundle() -> str | None:
         return None
 
 
-def grab_frame(out_png: str) -> bool:
+def grab_frame(out_png: str, prefer_cua: bool = True) -> bool:
+    """抓帧: 优先 cua screenshot(helper ScreenCapture 权限, 窗口级), 失败落 VNC。"""
+    if prefer_cua:
+        try:
+            from cua_bridge import call
+            import air_push as ap
+            steps = [
+                {'method': 'getApp', 'params': {'selector':
+                    '/Applications/World of Warcraft/_forever_/World of Warcraft.app'}},
+                {'method': 'screenshot', 'params': {'appHandle': '$APP_HANDLE',
+                                                    'windowId': '182'}},
+            ]
+            r = call('seq', {}, steps=steps)
+            res = ((r.get('steps') or [{}])[-1].get('result') or {})
+            mac = res.get('data')
+            if mac and str(mac).startswith('/tmp/') and res.get('dataBytes', 0) > 10000:
+                cli = ap.connect()
+                sftp = cli.open_sftp()
+                sftp.get(mac, out_png)
+                cli.close()
+                return os.path.getsize(out_png) > 10000
+        except Exception as e:
+            log({'ev': 'grab_cua_fail', 'msg': str(e)[:120]})
     r = subprocess.run([sys.executable, r'D:\tdsh\wow\tools\vnc_air.py', 'grab',
                         '0', '0', '2880', '1800', out_png],
                        capture_output=True, text=True, timeout=120)

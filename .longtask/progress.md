@@ -7046,3 +7046,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 发现: stall 持续期每 30min 发一条一模一样的 VLX_STALL(11:55/12:36 两条实锤)——owner 收到的是噪音。
 - 修: gh_alert 加同类告警 2h 不重复(GH_ALERT_SAME_GAP=7200, title 判重); 不同类不受限; 30min 基础节流保留。
 - tests: +1(同类节流矩阵), 全套 312 passed。
+
+## 2026-12-30 loop iter93: 阶段眼切 cua screenshot 优先路
+- grab_frame 加 prefer_cua=True: 优先 cua screenshot(helper ScreenCapture 权限, 窗口级坐标空间)→sftp 取回; 失败/异常落 VNC 兜底(单点消除)。
+- 实测: STAGE: login(经 cua 路), 文件新鲜(<2min), 无 grab_cua_fail; VNC 路保留。
+- 全套 312 passed。
