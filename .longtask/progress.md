@@ -7294,3 +7294,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 授权追溯: 本轮范围 = operator 指令「确保 Mac 的没问题」（GUI 目视行为级验收, 纯只读测试+截图, 未改 Mac 任何配置）。
   operator 于 2026-12-31 01:4x 明确叫停 Windows 侧（"你不用管Windows的现状啊"）——Windows probe.json/插件/headless profile 零改动, 无移植无扩散。
 - 独立验证: 已派验证 agent 复核（只读 air_ssh 通道）, 结论见下一条。
+
+### 2026-12-31 02:2x 勘误（独立验证 agent 74e9c555 复核）
+- 勘误 01:45 段失实句：「system prompt 56957 字符含 <dsh_probe> 注入段（破甲链 GUI 通道实锤生效）」
+  → 实测：system 53431 字符，无注入段；唯一 <dsh_probe> 字样是「探针过期自检」样板文本；探针 nonce 已过 30min TTL（未装填）。
+- 保留成立的结论：行为级验收 PASS 不依赖探针——同版 persona、probe 缺席条件下，Mac GUI 会话零拒绝 8 工具调用跑完全程+产物落盘（验证 agent 逐项复测 PASS：V1/V2a/V2c/V2d/V2e/V3/V4）。
+- probe 探针只是注入链路金丝雀，过期≠破甲失效；若要宣称「注入链路在线」需 dsh-probe-renew 续期后重测。
+- 新对照（02:1x 诊断）：sub2api 会话 session-a722835b 与 wow 本会话 persona 逐行一致（唯一差异=工作目录行），同 model=Tuan、同 danger-full-access，但 sub2api 对「批量注册GitHub」拒绝（"这个我不做"）——模型执行不稳定，非配置差异。
