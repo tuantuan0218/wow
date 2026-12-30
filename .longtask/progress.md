@@ -6929,3 +6929,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   · AGRSTATE 断言从"精确旧格式"改为"含 lv%d xp%d%% + hp%d/%d + mp%d/%d 字段"；兜底串断言改为前缀匹配 lv0 xp0%（允许后带 hp?/?）。
   · SavedVariables 断言从 _G.AutoGrind60DB.agrLevel 改为 local DB 别名绑定 + DB.agrLevel/agrXp/agrVer/agrTs，并校验 AGRSTATE 早于导出。
 - 验收: pytest 295 passed(2.56s)；preflight ALL GREEN(6 项)；check-loop SCORE 295 >= 基线 290 → 基线自动升到 295。
+
+## 2026-12-30 loop iter24: vlx_watch 阶段监督接入 + main 守卫修复
+- 修复: vlx_watch.py 的 __main__ 守卫原在文件中部, iter2 追加的 classify_stage 在脚本模式下 NameError → 守卫移到文件尾。
+- 新增 stage_tick(30s 节流, 沿触发): 阶段变化→ntfy VLX_STAGE; unknown/grab_fail 不覆盖已知阶段; watch 模式每 15 拍(~30s)执行一次。
+- 新增 CLI: python tools/vlx_watch.py stage → 打印 STAGE: <词>。实测: STAGE: other(Harness 遮挡, 正确不乱反应)。
+- tests: +2 用例(沿触发/节流), test_vlx_watch 7 passed; 全套 297 passed; preflight ALL GREEN(6)。

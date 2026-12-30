@@ -89,3 +89,31 @@ def test_classify_stage_maps_words(monkeypatch):
 
     fake.ask = mk('login', 1)          # 识图失败
     assert vw.classify_stage('x.png') == 'unknown'
+
+
+def test_stage_tick_edge_trigger(monkeypatch):
+    """阶段沿触发: 变才播报; unknown 不覆盖已知阶段; 节流窗口内不再抓屏。"""
+    fired = []
+    monkeypatch.setattr(vw, 'ntfy', lambda t, m: fired.append(t) or True)
+    monkeypatch.setattr(vw, 'log', lambda rec: None)
+    monkeypatch.setattr(vw, 'grab_frame', lambda p: True)
+    seq = iter(['agegate', 'agegate', 'unknown', 'world'])
+    monkeypatch.setattr(vw, 'classify_stage', lambda p: next(seq))
+    prev = {'last_stage_at': 0}
+    for _ in range(4):
+        prev['last_stage_at'] = 0      # 绕过 30s 节流
+        prev = vw.stage_tick(prev, 'f.png')
+    assert fired == ['VLX_STAGE', 'VLX_STAGE']   # agegate→world 两次
+    assert prev['stage'] == 'world'
+
+
+def test_stage_tick_throttled(monkeypatch):
+    """节流: 窗口内不抓屏不播报。"""
+    calls = []
+    monkeypatch.setattr(vw, 'grab_frame', lambda p: calls.append(1) or True)
+    monkeypatch.setattr(vw, 'classify_stage', lambda p: 'world')
+    monkeypatch.setattr(vw, 'log', lambda rec: None)
+    import time as _t
+    prev = {'last_stage_at': _t.time()}
+    vw.stage_tick(prev, 'f.png')
+    assert calls == []

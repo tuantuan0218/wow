@@ -146,19 +146,28 @@ def main():
     if mode == 'once':
         tick(prev)
         return 0
+    if mode == 'stage':
+        # 单次: 抓屏->分阶段, 打印 STAGE: <词> (供脚本/人工验收)
+        png = os.path.join(WORK, '_vlx_full.png')
+        if not grab_frame(png):
+            print('STAGE: grab_fail')
+            return 2
+        print('STAGE: ' + classify_stage(png))
+        return 0
     if mode == 'watch':
         log({'ev': 'watch_start', 'poll': POLL_SEC, 'stall': STALL_SEC})
+        i = 0
         while True:
             try:
                 prev = tick(prev)
+                i += 1
+                if i % 15 == 0:          # ~30s 一次阶段监督
+                    prev = stage_tick(prev)
             except Exception as e:
                 log({'ev': 'err', 'msg': str(e)[:150]})
             time.sleep(POLL_SEC)
     return 1
 
-
-if __name__ == '__main__':
-    sys.exit(main())
 
 # ── 阶段分类器(iter2): 眼(抓屏)→判(阶段) 复用同一拍子 ─────────────
 STAGE_PROMPT = ('这是Mac屏幕截图。魔兽世界客户端处于哪个阶段? 只答一个词: '
@@ -191,3 +200,34 @@ def grab_frame(out_png: str) -> bool:
                         '0', '0', '2880', '1800', out_png],
                        capture_output=True, text=True, timeout=120)
     return os.path.exists(out_png) and os.path.getsize(out_png) > 10000
+
+# ── 阶段监督(iter24): 阶段变化沿触发, 秒级播报 ─────────────────────
+STAGE_EVERY_SEC = 30.0   # 识图一次要几秒, 不占 2s 心跳拍
+
+def stage_tick(prev: dict, frame_png: str | None = None) -> dict:
+    """阶段沿触发: 变了才播报; 识图失败(unknown)不覆盖上次已知阶段。"""
+    import time as _t
+    now = _t.time()
+    if now - prev.get('last_stage_at', 0) < STAGE_EVERY_SEC:
+        return prev
+    prev['last_stage_at'] = now
+    if frame_png is None:
+        frame_png = os.path.join(WORK, '_vlx_full.png')
+        if not grab_frame(frame_png):
+            log({'ev': 'stage', 'stage': 'grab_fail'})
+            return prev
+    st = classify_stage(frame_png)
+    if st == 'unknown':
+        log({'ev': 'stage', 'stage': 'unknown'})
+        return prev
+    if st != prev.get('stage'):
+        ok = ntfy('VLX_STAGE', '阶段变化: %s -> %s' % (prev.get('stage', '?'), st))
+        log({'ev': 'stage', 'stage': st, 'prev': prev.get('stage'), 'ntfy': ok})
+        prev['stage'] = st
+    else:
+        log({'ev': 'stage', 'stage': st})
+    return prev
+
+
+if __name__ == '__main__':
+    sys.exit(main())
