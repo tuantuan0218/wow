@@ -6940,3 +6940,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 实锤: ntfy.sh 返回 429 "daily message quota reached" → 之前 ntfy ok=false 全是额度满, 不是网络。
 - 修: vlx_watch.py ntfy 失败→gh_alert(issue #13 评论, 30min 节流防刷屏); 实测 ALERT_SENT: True。
 - tests: +2(ntfy 兜底/gh 节流), 9 passed; 全套 299 passed。
+
+## 2026-12-30 loop iter29: read_state 真实时钟差 age_sec
+- 改: read_state 一次 ssh 同时取 General.log 尾部 + 艾尔 date；行首 HH:MM:SS 拼当前日期算真实 age_sec(跨午夜 +86400 修正)；log 空→None(上游按停滞, 行为不变)。
+- 实测: 当前艾尔 General.log 空 → None(正确反映客户端卡适龄页)。
+- tests: +3(解析+age/空log/跨午夜), test_vlx_watch 12 passed; 全套 302 passed。

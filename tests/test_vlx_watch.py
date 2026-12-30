@@ -147,3 +147,26 @@ def test_gh_alert_throttle(monkeypatch):
     assert vw.gh_alert('T', 'm1') is True
     assert vw.gh_alert('T', 'm2') is False   # 节流窗内
     assert calls == [1]
+
+
+def test_read_state_parses_and_computes_age(monkeypatch):
+    """iter29: 行首时间戳 + 艾尔 date 行 → 真实 age_sec(跨午夜也要对)。"""
+    fake = ('[E][Lua] 10:20:00 AGSTATE lv5 xp21% hp30/53 mp40/60\n'
+            '2026-12-30 10:21:30\n')
+    monkeypatch.setattr(vw, 'run', lambda cmd: (0, fake, ''))
+    st = vw.read_state()
+    assert st['lv'] == 5 and st['hp'] == 30 and st['hpmax'] == 53
+    assert st['age_sec'] == 90.0
+
+
+def test_read_state_none_when_no_agstate(monkeypatch):
+    """General.log 空(客户端卡适龄页) → None, 上游按停滞处理。"""
+    monkeypatch.setattr(vw, 'run', lambda cmd: (0, '2026-12-30 10:21:30\n', ''))
+    assert vw.read_state() is None
+
+
+def test_read_state_midnight_wrap(monkeypatch):
+    """23:59:50 的心跳, 艾尔当前 00:00:20 → age=30s(不是负数)。"""
+    fake = '23:59:50 AGSTATE lv5 xp21% hp30/53 mp40/60\n2026-12-31 00:00:20\n'
+    monkeypatch.setattr(vw, 'run', lambda cmd: (0, fake, ''))
+    assert vw.read_state()['age_sec'] == 30.0

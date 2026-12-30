@@ -88,23 +88,45 @@ def ntfy(title: str, message: str) -> bool:
 
 
 def read_state() -> dict | None:
-    """读最近一条 AGSTATE。返回 {lv,xp,hp,hpmax,mp,mpmax,age_sec} 或 None。"""
-    rc, out, err = run("tail -c 200000 '%s' 2>/dev/null" % GENERAL_LOG)
-    if rc != 0:
+    """读最近一条 AGSTATE。返回 {lv,xp,hp,hpmax,mp,mpmax,age_sec} 或 None。
+
+    iter29: age 用真实时钟差(艾尔 date vs 本机 date), 不再用 mtime 近似;
+    ssh 读失败→None(上游按停滞处理, 与旧行为一致)。"""
+    import datetime
+    rc, out, err = run("tail -c 200000 '%s' 2>/dev/null; date '+%%Y-%%m-%%d %%H:%%M:%%S'" % GENERAL_LOG)
+    if rc != 0 or not (out or '').strip():
         return None
+    lines = [ln for ln in out.splitlines() if ln.strip()]
+    air_now = None
+    try:
+        air_now = datetime.datetime.strptime(lines[-1].strip(), '%Y-%m-%d %H:%M:%S')
+        lines = lines[:-1]
+    except ValueError:
+        pass
+    body = '\n'.join(lines)
     last = None
-    for m in RE_GENERAL.finditer(out or ''):
+    for m in RE_GENERAL.finditer(body):
         last = m
     if not last:
         return None
-    # General.log 行首有本地(艾尔)时间戳 HH:MM:SS, 用文件 mtime 近似 age 下界:
-    # 停滞判定用"最后一行时间戳距今", 误差由 STALL_SEC=2x 心跳周期吸收。
-    m = re.search(r'(\d\d:\d\d:\d\d)[^\n]*AGSTATE', out[out.rfind('AGSTATE') - 400:] or out)
+    # 行首本地时间戳 HH:MM:SS → 用艾尔当前日期拼全天, 算真实 age
+    m = re.search(r'(\d\d:\d\d:\d\d)[^\n]*AGSTATE', body[body.rfind('AGSTATE') - 400:] or body)
+    age_sec = None
+    if m and air_now:
+        try:
+            t = datetime.datetime.strptime(
+                air_now.strftime('%Y-%m-%d ') + m.group(1), '%Y-%m-%d %H:%M:%S')
+            age_sec = (air_now - t).total_seconds()
+            if age_sec < 0:            # 跨午夜
+                age_sec += 86400
+        except ValueError:
+            pass
     return {
         'lv': int(last.group(1)), 'xp': int(last.group(2)),
         'hp': int(last.group(3)), 'hpmax': int(last.group(4)),
         'mp': int(last.group(5)), 'mpmax': int(last.group(6)),
         'stamp': m.group(1) if m else None,
+        'age_sec': age_sec,
     }
 
 
