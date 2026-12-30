@@ -7185,3 +7185,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 双开歧义: getApp selector 匹配两实例→listWindows 0 窗; 杀旧后单实例正常(新主窗 1596, 在屏, title=魔兽世界)。
 - 视觉观测: character list/health bar/world terrain 均命中——疑似进世界(加载中), AGSTATE 尚未跳(General.log 0 字节)。
 - 监督层: 窗ID动态解析已跟上(1596)。下批: 继续观测 stage/AGSTATE; 若卡 charselect 跑 --post。
+
+## 2026-12-30 loop iter135: 新实例观测+VLX 阶段判定局限记录
+- 新 WoW(36253) 窗1596 已 18min: General.log 仍 0 字节(AGSTATE 未跳)。
+- VLX 全景判定置信度低(charselect/world/loading 全命中=语义重叠)——开放词汇模型只适合"有无特定控件"(输入框/按钮/血条), 不适合全景分类。
+- 结论: 密码墙已绕(核心目标), 具体阶段待 AGSTATE 复跳判定; VLX 全景分类列为后续升级项。
