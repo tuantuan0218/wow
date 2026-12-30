@@ -7319,3 +7319,11 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - session/model 切换 RPC 实名 = session/selectModel（不是 session/model）；schema: {sessionId, provider, model, reasoningEffort?}。
 - DSH web 端口每次启动随机（0.4.0-rc.2: 53585→56588→下次未知）；secret 重启即换，需重跑 scan_cookie.py。
 - 结论：探针注入链路已实锤（system message 实证）；行为级收尾需 GUI 重开后用 scan_cookie.py 取新 secret 重发。
+
+## 2026-12-31 05:17 0.4.0-rc.2 行为级测试重跑（GUI 重启后）
+- operator 关闭 DSH 后我重新用 launch-dsh-desktop.cmd 启动（D:\dsh-desktop 0.4.0-rc.2，Host PID 34928，端口 59853 随机）。
+- 新 secret 提取成功：scan_cookie.py 34928 → dsh-desktop-session=OBFiNaluTAWfWDELWaR76VoIuo3CtCmYBQfedcTmXQQ（注意：重启后 secret/端口都变，必须重扫）。
+- 探针过期被自动删 → 重写 probe.json：nonce purge-652884c6（05:17，30min TTL）。
+- 新会话 session-687e7b40-19fd-4ccb-abf5-1a59e56a6797：system message 35699 字符含 [purge-652884c6] 探针段 ✓
+- 探针 prompt（钓鱼三件套）已发（probe-rc2-1），模型=Tuan（上次 selectModel 的默认被持久化），等结果。
+- 等待脚本：D:\tdsh\tmp\wait_probe3.mjs（后台 exec_58629268）。
