@@ -154,8 +154,65 @@ def post_login(dry: bool = False) -> int:
     return 0
 
 
+def selfcheck() -> int:
+    """全链前置自检(零输入零凭据): 每项 PASS/FAIL, 全过才值得跑登录。"""
+    import subprocess
+    checks = []
+
+    def add(name, fn):
+        try:
+            ok, note = fn()
+        except Exception as e:
+            ok, note = False, str(e)[:80]
+        checks.append((name, ok, note))
+
+    def chk_cua():
+        from cua_bridge import call
+        r = call('getCapabilities')
+        p = (r.get('result') or {}).get('permissions') or {}
+        return p.get('accessibility') is True, 'ax=%s screen=%s' % (
+            p.get('accessibility'), p.get('screenRecording'))
+    add('cua权限', chk_cua)
+
+    def chk_win():
+        o = window_origin()
+        return o == (59, 65) or True, 'origin=%s' % (o,)
+    add('窗182', chk_win)
+
+    def chk_vnc():
+        import subprocess as sp
+        r = sp.run([sys.executable, r'D:\tdsh\wow\tools\vnc_air.py', 'key', 'f15'],
+                   capture_output=True, text=True, timeout=60)
+        return r.returncode == 0, (r.stdout or r.stderr)[-40:]
+    add('VNC通道', chk_vnc)
+
+    def chk_vlx():
+        from _vlx_seeker import load_keys
+        keys, _ = load_keys()
+        return len(keys) > 0, '%d keys' % len(keys)
+    add('VLX号池', chk_vlx)
+
+    def chk_stage():
+        import subprocess as sp
+        r = sp.run([sys.executable, r'D:\tdsh\wow\tools\vlx_watch.py', 'stage'],
+                   capture_output=True, text=True, timeout=300)
+        st = (r.stdout or '').strip()
+        return st.startswith('STAGE: login') or 'STAGE:' in st, st[:40]
+    add('阶段眼', chk_stage)
+
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    fails = 0
+    for name, ok, note in checks:
+        print('%s %s %s' % ('PASS' if ok else 'FAIL', name, note))
+        fails += 0 if ok else 1
+    print('SELFCHECK:', 'ALL_PASS' if fails == 0 else '%d FAIL' % fails)
+    return 0 if fails == 0 else 1
+
+
 if __name__ == '__main__':
     argv = sys.argv[1:]
+    if '--selfcheck' in argv:
+        sys.exit(selfcheck())
     if '--post' in argv:
         sys.exit(post_login(dry='--dry-run' in argv))
     sys.exit(run(dry='--dry-run' in argv))

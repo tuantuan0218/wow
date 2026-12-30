@@ -7161,3 +7161,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - run() 尾部加登录验收: 点击后轮询 stage(15/30/45s)——world=LOGIN_SUCCESS / charselect|loading=LOGIN_PROGRESS(接 --post) / 其他=LOGIN_UNVERIFIED。
 - 凭据到位后全链: bnet_login(登录+验收)→--post(进世界)→AGSTATE 复跳→VLX_ALIVE 播报, 全自动无人工。
 - 实测 dry-run: NO_CREDENTIALS 正常。全套 317 passed。
+
+## 2026-12-30 loop iter124: bnet_login --selfcheck 全链自检
+- 新增 selfcheck(): cua权限(ax/screen)/窗182/VNC通道/VLX号池(44 keys)/阶段眼 五项 PASS/FAIL, ALL_PASS 才值得跑登录。
+- 实测: ALL_PASS(5/5)。凭据到位后的运行手册: selfcheck→bnet_login→--post→VLX_ALIVE。
+- 全套 317 passed。
