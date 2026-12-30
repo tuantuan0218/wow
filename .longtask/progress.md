@@ -7261,3 +7261,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - VLX 'resurrect/dialog/confirm' 全部指同一黑底 bbox(主色 0,0,0)——语义漂移假阳性, 不是按钮! 点击路线放弃。
 - 角色幽灵态跑尸中: cua pressKey w 单击式推进(20s 灰屏仍在), 尸体可能远。
 - 下批: pressKey holdMs(若有)持续移动; 或 AGSTATE 复活跳点监控在役。
+
+## 2026-12-30 loop iter159: 跑尸方向未知暂停
+- pressKey 无 hold 参数(sendKeyEvent 只支持 up); w×14 单击推进 2.5min 仍灰屏。
+- 方向未知(盲走可能远离尸体)——暂停盲走。待解: 小地图尸体箭头定位(VLX 'corpse arrow' 未命中)。
+- 备选: AGSTATE 复活跳点监控在役——复活(如果发生)即播报; 或等 owner 一次目视/干预。
