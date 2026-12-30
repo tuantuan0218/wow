@@ -7201,3 +7201,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - AGON HUD 行在屏(VLX bbox 11,79-475,150)=插件活着; 但 General.log 27min 0 写入(读链悖论)。
 - 'Gpt Skydive' 角色名命中——选人页/玩家名牌两可。world 判定(HUD投票)存疑待核。
 - 下批判据: esc 弹游戏菜单=世界内特征; 或看有无'进入魔兽世界'按钮(选人页特征)。
+
+## 2026-12-30 loop iter139: esc 判据落地=选人页
+- esc 后无游戏菜单 + charselect 命中 → 当前在选人页(world 判定撤销, HUD 投票误判——选人页背景也有 minimap 类元素)。
+- enter 已发两次无推进——选人页进世界可能需双击角色或点"进入世界"按钮(VLX 未定位到)。
+- 下批: 双击角色列表/点按钮; 或查 AGON HUD 行在选人页=插件选人页也载入(v1.8 tick 从载入就跑)。
