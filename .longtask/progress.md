@@ -7057,3 +7057,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - stage CLI 补落盘 vlx_stage.txt(此前只有 watch 的 stage_tick 落, CLI 判定结果决策卡看不到 → 曾显示 40min 前 agegate 旧值误导)。
 - 实测: brief 显示 心跳停滞+阶段 login(12:52) 一致新鲜。
 - 全套 312 passed。
+
+## 2026-12-30 loop iter97: bnet_login 自动登录脚本预置(密码即插即跑)
+- 新增 tools/bnet_login.py: 点账号框→typeText 账号(155878451)→点密码框→typeText 密码→点登入; 窗182 原点 listWindows 实时取(禁硬编码); 密码读 _creds/bnet_*.txt(最新, 不入库不上卡)。
+- 安全: 密码缺失→NO_CREDENTIALS 退出(2); --dry-run 只打印步骤坐标不发输入。
+- 实测: dry-run 正确报 NO_CREDENTIALS(密码仍缺)。密码到位后一条命令登录→进世界→AGSTATE 心跳恢复→全闭环。
+- 全套 312 passed。
