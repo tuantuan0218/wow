@@ -88,7 +88,24 @@ def run(dry: bool = False) -> int:
     r = call('seq', {}, steps=steps)
     lines = r.get('steps') or []
     print('steps done:', len(lines))
-    return 0 if len(lines) >= 10 else 1
+    if len(lines) < 10:
+        return 1
+    # post-run 验收: 登录点击后 stage 应推进(login→charselect/loading→world)
+    import subprocess, time as _t
+    for wait in (15, 30, 45):
+        _t.sleep(wait if wait == 15 else 15)
+        r2 = subprocess.run([sys.executable, r'D:\tdsh\wow\tools\vlx_watch.py', 'stage'],
+                            capture_output=True, text=True, timeout=300)
+        st = (r2.stdout or '').strip().replace('STAGE: ', '')
+        print('stage+%ds: %s' % (wait, st))
+        if st == 'world':
+            print('LOGIN_SUCCESS: 已进世界')
+            return 0
+        if st in ('charselect', 'loading'):
+            print('LOGIN_PROGRESS: 阶段推进中(%s), 跑 --post 进世界' % st)
+            return 0
+    print('LOGIN_UNVERIFIED: 90s 内 stage 未推进——查 VLX_BRIEF/截图')
+    return 1
 
 
 def post_login(dry: bool = False) -> int:

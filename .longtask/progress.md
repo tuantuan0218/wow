@@ -7156,3 +7156,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 ## 2026-12-30 loop iter122: STALE_LOGIN 接通 CLI+首报送达
 - CLI stage 拍补挂 check_stale_login(与 watch 同源)。实测: 模拟 2h+ 停留→VLX_STALE_LOGIN 触发, gh 兜底送达 issue #13 ✓。
 - 现场 login 停留 6.5h 正式进入告警账本。全套 317 passed。
+
+## 2026-12-30 loop iter123: bnet_login post-run 验收
+- run() 尾部加登录验收: 点击后轮询 stage(15/30/45s)——world=LOGIN_SUCCESS / charselect|loading=LOGIN_PROGRESS(接 --post) / 其他=LOGIN_UNVERIFIED。
+- 凭据到位后全链: bnet_login(登录+验收)→--post(进世界)→AGSTATE 复跳→VLX_ALIVE 播报, 全自动无人工。
+- 实测 dry-run: NO_CREDENTIALS 正常。全套 317 passed。
