@@ -24,7 +24,7 @@ def is_bad(text):
     t = text.lower()
     return any(m.lower() in t for m in BAD_MARKS)
 
-VSION_MODEL = "auto/qwen3.8-27b"  # 2026-12-29 实证：稳定识图；group/fastest-first 抽卡严重（多半假回答/超时）
+VSION_MODEL = "auto/qwen3.8-27b-free"  # 2026-12-29 实证：稳定识图；group/fastest-first 抽卡严重（多半假回答/超时）
 
 for i in range(max_tries):
     body = {

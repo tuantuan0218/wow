@@ -7102,3 +7102,7 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 风险评估: air_ssh connect 有 45s 超时+4 重试, 但 exec_command 后 o.read() 无读超时——远端挂起会拖死拍子且不可见。
 - 修: watch 主循环 tick 耗时>60s → slow_tick 事件落 jsonl(监督降级可观测)。
 - 全套 314 passed。
+
+## 2026-12-30 loop iter110: 遗留模型名修正入库+识图路由状态
+- _vision_read2.py 模型名 auto/qwen3.8-27b→-free(会话前遗留, 与 vision_ask 实证一致), commit。
+- magpie 识图路由仍 403(纯文本 OK)——VLX-Seek 兜底在役, stage 判定不受影响。
