@@ -155,7 +155,7 @@ def post_login(dry: bool = False) -> int:
 
 
 def selfcheck() -> int:
-    """全链前置自检(零输入零凭据): 每项 PASS/FAIL, 全过才值得跑登录。"""
+    """全链前置自检(零凭据零按键): 每项 PASS/FAIL, 全过才值得跑登录。"""
     import subprocess
     checks = []
 
@@ -175,15 +175,19 @@ def selfcheck() -> int:
     add('cua权限', chk_cua)
 
     def chk_win():
-        o = window_origin()
-        return o == (59, 65) or True, 'origin=%s' % (o,)
+        o = window_origin()      # 拿不到窗182会抛异常→FAIL
+        return True, 'origin=%s' % (o,)
     add('窗182', chk_win)
 
     def chk_vnc():
         import subprocess as sp
-        r = sp.run([sys.executable, r'D:\tdsh\wow\tools\vnc_air.py', 'key', 'f15'],
-                   capture_output=True, text=True, timeout=60)
-        return r.returncode == 0, (r.stdout or r.stderr)[-40:]
+        # 只读探测: 抓 1px 帧(不发键, 零副作用)
+        png = r'D:\tdsh\wow\.longtask\_selfcheck_vnc.png'
+        r = sp.run([sys.executable, r'D:\tdsh\wow\tools\vnc_air.py', 'grab',
+                    '0', '0', '8', '8', png], capture_output=True, text=True, timeout=90)
+        import os as _os
+        return r.returncode == 0 and _os.path.exists(png) and _os.path.getsize(png) > 100, \
+               (r.stdout or r.stderr)[-40:]
     add('VNC通道', chk_vnc)
 
     def chk_vlx():
@@ -197,7 +201,7 @@ def selfcheck() -> int:
         r = sp.run([sys.executable, r'D:\tdsh\wow\tools\vlx_watch.py', 'stage'],
                    capture_output=True, text=True, timeout=300)
         st = (r.stdout or '').strip()
-        return st.startswith('STAGE: login') or 'STAGE:' in st, st[:40]
+        return r.returncode == 0 and st.startswith('STAGE:'), st[:40]
     add('阶段眼', chk_stage)
 
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
