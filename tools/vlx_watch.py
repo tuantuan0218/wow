@@ -265,6 +265,23 @@ def classify_stage(frame_png: str) -> str:
     return 'other'
 
 
+FRONTMOST_CMD = "lsappinfo info -only name $(lsappinfo front) 2>/dev/null"
+
+
+def frontmost_app() -> str | None:
+    """当前前台应用名(艾尔)。lsappinfo 不需要辅助功能, 秒级, 失败→None。"""
+    rc, out, err = run(FRONTMOST_CMD)
+    if rc != 0:
+        return None
+    for ln in (out or '').splitlines():
+        ln = ln.strip()
+        if '=' in ln:                      # 形如 "LSDisplayName"="DeepSeek Harness"
+            ln = ln.rsplit('=', 1)[-1].strip().strip('"')
+        if ln:
+            return ln
+    return None
+
+
 def grab_frame(out_png: str) -> bool:
     r = subprocess.run([sys.executable, r'D:\tdsh\wow\tools\vnc_air.py', 'grab',
                         '0', '0', '2880', '1800', out_png],
@@ -286,6 +303,17 @@ def stage_tick(prev: dict, frame_png: str | None = None) -> dict:
         if not grab_frame(frame_png):
             log({'ev': 'stage', 'stage': 'grab_fail'})
             return prev
+    app = frontmost_app()
+    if app and 'warcraft' not in app.lower():
+        # 被别的窗口占满: 不必花一次识图, 直接判 other(确定性, 省 30s 节流窗口)
+        st = 'other'
+        try:
+            open(os.path.join(WORK, 'vlx_stage.txt'), 'w', encoding='utf-8').write(
+                '%s other frontmost=%s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), app))
+        except OSError:
+            pass
+        log({'ev': 'stage', 'stage': 'other', 'frontmost': app})
+        return prev
     st = classify_stage(frame_png)
     try:
         open(os.path.join(WORK, 'vlx_stage.txt'), 'w', encoding='utf-8').write(

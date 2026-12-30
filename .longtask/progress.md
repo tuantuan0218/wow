@@ -6955,3 +6955,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - tick 实测: ntfy 429 → gh_alert 兜底发 #13 成功(ok:true), 告警链路闭环实证。
 - 新增: vlx_watch.py brief 模式(打印心跳摘要+决策卡指针, 决策层最小上下文); stage_tick 把 classify_stage 结果落 .longtask/vlx_stage.txt; 新建 .longtask/VLX_BRIEF.md 决策卡(现状/阻塞A-B/3个决策项)。
 - tests 304 passed(无代码行为变化, brief 为只读输出)。
+
+## 2026-12-30 loop iter34: frontmost 确定性短路 + CUA 通道侦察
+- 侦察: ①axtool 存在但 AXIsProcessTrusted=false(过不了 TCC, progress.md 6211 旧结论复确认); ②DSH dsh-cua-native(1358) 持 kTCCServiceAccessibility=2、unix socket /tmp/dsh-cua-501/*.sock 在服务——但 hello 协议形状未知('Expected shared helper protocol 1 hello'), ready 记录只得 protocol=1+instanceId, 多种 hello 均拒 → 暂封存。
+- 发现: lsappinfo front 不需要辅助功能 → frontmost_app() 接入 stage_tick: frontmost 非 WoW → 不抓屏不识图, 确定性判 other 并落盘 frontmost=xxx(省一次识图+30s 节流窗); WoW 前台才走 classify_stage。
+- TCC 实录: sshd-keygen-wrapper Accessibility=0(12-24 起), ScreenCapture=0(12-26 起)——曾被改没过; com.deepseek.dsh/computer-use/dev.zcode.cua-helper/UURemote 均=2。
+- tests: +3(短路/对照/旧用例补 frontmost mock), test_vlx_watch 16 passed; 全套 306 passed。
