@@ -7196,3 +7196,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - classify_stage VLX 分支升级: HUD 投票(命中>=2→world) > 输入框(login) > unknown。
 - 实测: STAGE: world(15:01)——新实例(36253)过密码墙后进世界(或选人后画面)。AGSTATE 未跳待查(General.log 0, 插件读链未激活)。
 - 后续: Enter/esc 已发(防聊天框); AGSTATE 复跳监控在役(VLX_ALIVE 秒报)。
+
+## 2026-12-30 loop iter137: 阶段观测矛盾记录
+- AGON HUD 行在屏(VLX bbox 11,79-475,150)=插件活着; 但 General.log 27min 0 写入(读链悖论)。
+- 'Gpt Skydive' 角色名命中——选人页/玩家名牌两可。world 判定(HUD投票)存疑待核。
+- 下批判据: esc 弹游戏菜单=世界内特征; 或看有无'进入魔兽世界'按钮(选人页特征)。
