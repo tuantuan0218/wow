@@ -132,12 +132,17 @@ for i, rq in enumerate(reqs):
             import base64 as _b
             try:
                 raw = _b.b64decode(img.split(",", 1)[1]) if "," in img[:64] else _b.b64decode(img)
-                with open("/tmp/cua_shot.png", "wb") as f:
+                import os as _os, time as _tm
+                _shot = "/tmp/cua_shot_%d_%d.png" % (_os.getpid(), int(_tm.time() * 1000))
+                _tmp = _shot + ".part"
+                with open(_tmp, "wb") as f:
                     f.write(raw)
+                _os.replace(_tmp, _shot)          # 原子落盘, 防并发覆盖
+                raw_len = len(raw)
                 for k in ("data", "image", "png"):
                     if k in r2:
-                        r2[k] = "/tmp/cua_shot.png"
-                r2["dataBytes"] = len(img)
+                        r2[k] = _shot
+                r2["dataBytes"] = raw_len
                 line2 = json.dumps(probe2).encode()
             except Exception:
                 pass

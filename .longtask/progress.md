@@ -7030,3 +7030,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 实证: data=/tmp/cua_shot.png bytes=5328848; file 确认 PNG 2880x1542 RGBA。
 - 意义: 眼通道升级——cua screenshot 走 helper 的 ScreenCapture 权限, 比 VNC 抓屏更权威(窗口级坐标空间, bounds 同步返回); stage_tick 眼可切换到此通道。
 - 全套 311 passed。
+
+## 2026-12-30 loop iter86: cua 截图→VLX 识图双路兜底
+- cua screenshot 整链: 截图→sftp 取回→md5 对齐→PIL verify ✓。竞态修复: REMOTE_CLIENT 唯一文件名(cua_shot_<pid>_<ms>.png)+.part 原子 os.replace; dataBytes 改记 len(raw) 真实字节。
+- magpie 识图路由现状: 纯文本 OK, 识图全 403(group/Tuan/glm 均拒, 5 连发非抽卡) → 识图路由不可用期。
+- 兜底落地: classify_stage 失败时走 VLX-Seek 号池(_vlx_seeker 成熟通道): 'text input box' 命中 bbox(1170,1017)-(1472,1086)→判 login。实测 STAGE: login(与 vision 判定一致)。
+- 眼通道终态: VNC 抓屏 / cua screenshot(helper ScreenCapture 权限) 双源; 识图 magpie→VLX 双路。

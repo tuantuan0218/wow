@@ -260,7 +260,14 @@ def classify_stage(frame_png: str) -> str:
         rc = ask(frame_png, STAGE_PROMPT)
         txt = buf.getvalue().strip().lower()
     if rc != 0:
-        return 'unknown'
+        # iter86: magpie 识图路由 403 时走 VLX-Seek 兜底(号池, 实测可用)。
+        # 有输入框 bbox→login; 检测失败/无框→unknown(不乱反应)。
+        try:
+            from _vlx_seeker import detect_any
+            r = detect_any(frame_png, 'text input box')
+            return 'login' if (r.get('bbox_list') or []) else 'unknown'
+        except Exception:
+            return 'unknown'
     for s in STAGES:
         if s in txt:
             return s
