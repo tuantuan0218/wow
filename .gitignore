@@ -212,3 +212,6 @@ tools/om_*.py
 .longtask/vlx_loop.jsonl
 # 插件带时间戳备份
 *.bak-*
+
+# vlx_watch 运行期证据日志(迭代2)
+.longtask/vlx_watch.jsonl
