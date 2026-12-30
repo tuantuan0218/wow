@@ -23,8 +23,7 @@ def main() -> int:
                 rec = json.loads(line)
             except Exception:
                 continue
-            ev = rec.get('ev', '?')
-            if ev in ('tick', 'stage'):
+            if rec.get('ev') == 'stage' or not rec.get('acts'):
                 continue
             for act in rec.get('acts', []) or []:
                 name = act.get('act', '?')

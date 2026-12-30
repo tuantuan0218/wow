@@ -7083,3 +7083,4 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 验证: ntfy 429→gh 兜底对 VLX_ALIVE 可达(模拟实测 ok); 事件同窗互斥可接受(2h 同类抑制已防刷)。
 - 新增 tools/vlx_report.py [hours]: vlx_watch.jsonl 告警计数+最近5条, 单行 JSON(决策卡/脚本数据源); 过滤 tick/stage 噪音。实测 24h 窗输出正常。
 - 全套 314 passed。
+- 修 vlx_report bug: 过滤条件误杀带 acts 的 tick 行("ev=tick 且有 acts"才是告警行) → 实测 24h 计数 ntfy_stall=7 + 最近5条正常输出。
