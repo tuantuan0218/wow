@@ -6945,3 +6945,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 改: read_state 一次 ssh 同时取 General.log 尾部 + 艾尔 date；行首 HH:MM:SS 拼当前日期算真实 age_sec(跨午夜 +86400 修正)；log 空→None(上游按停滞, 行为不变)。
 - 实测: 当前艾尔 General.log 空 → None(正确反映客户端卡适龄页)。
 - tests: +3(解析+age/空log/跨午夜), test_vlx_watch 12 passed; 全套 302 passed。
+
+## 2026-12-30 loop iter30: 僵尸心跳防线(age_sec>STALL_SEC 拦截)
+- tick() 新增: 读到 AGSTATE 但 age_sec > STALL_SEC(120s) → 按僵尸心跳处理, 播报 VLX_STALE_HEARTBEAT(沿触发一次), 不走低血/死亡反应(避免对陈旧数据误按 Enter)。
+- age 新鲜时行为不变; read_state 无 age 字段(旧 mock)兼容。
+- tests: +2(僵尸拦截/新鲜对照), test_vlx_watch 14 passed; 全套 304 passed。

@@ -159,6 +159,17 @@ def tick(state_prev: dict) -> dict:
         log(rec)
         return state_prev
 
+    # iter30: age_sec 真值优先——心跳太老即使读到了也按停滞算(僵尸心跳防线)
+    age = st.get('age_sec')
+    if age is not None and age > STALL_SEC:
+        if not state_prev.get('alerted_stall'):
+            ok = ntfy('VLX_STALE_HEARTBEAT',
+                      'AGSTATE 心跳年龄 %.0fs > %ds (僵尸心跳), 读到但太老'
+                      % (age, STALL_SEC))
+            state_prev['alerted_stall'] = True
+            rec['acts'].append({'act': 'ntfy_stale_hb', 'age': age, 'ok': ok})
+        log(rec)
+        return state_prev
     state_prev['last_seen_epoch'] = now
     state_prev['alerted_stall'] = False
     rec['state'] = 'lv%d hp%d/%d' % (st['lv'], st['hp'], st['hpmax'])

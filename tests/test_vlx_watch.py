@@ -170,3 +170,31 @@ def test_read_state_midnight_wrap(monkeypatch):
     fake = '23:59:50 AGSTATE lv5 xp21% hp30/53 mp40/60\n2026-12-31 00:00:20\n'
     monkeypatch.setattr(vw, 'run', lambda cmd: (0, fake, ''))
     assert vw.read_state()['age_sec'] == 30.0
+
+
+def test_stale_heartbeat_blocked(monkeypatch):
+    """iter30: 读到心跳但 age>STALL_SEC → 僵尸心跳, 播报一次且不触发低血/死亡反应。"""
+    fired = []
+    pressed = []
+    monkeypatch.setattr(vw, 'ntfy', lambda t, m: fired.append(t) or True)
+    monkeypatch.setattr(vw, 'press_enter', lambda: pressed.append(1) or (0, 'ok'))
+    monkeypatch.setattr(vw, 'log', lambda rec: None)
+    monkeypatch.setattr(vw, 'read_state',
+                        lambda: dict(_mkstate(0), age_sec=999))   # 死亡但心跳999s老
+    prev = vw.tick({})
+    assert fired == ['VLX_STALE_HEARTBEAT'] and pressed == []
+    prev = vw.tick(prev)   # 沿触发: 不重复
+    assert fired == ['VLX_STALE_HEARTBEAT'] and pressed == []
+
+
+def test_fresh_heartbeat_normal_react(monkeypatch):
+    """iter30 对照: age 新鲜时正常走死亡反应。"""
+    fired = []
+    pressed = []
+    monkeypatch.setattr(vw, 'ntfy', lambda t, m: fired.append(t) or True)
+    monkeypatch.setattr(vw, 'press_enter', lambda: pressed.append(1) or (0, 'ok'))
+    monkeypatch.setattr(vw, 'log', lambda rec: None)
+    monkeypatch.setattr(vw, 'read_state',
+                        lambda: dict(_mkstate(0), age_sec=5))
+    vw.tick({})
+    assert pressed == [1] and 'VLX_DEAD' in fired
