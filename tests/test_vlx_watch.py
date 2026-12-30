@@ -294,7 +294,11 @@ def test_disconnect_latch_two_frames(monkeypatch):
     monkeypatch.setattr(vw, '_disc_state', {'last_hit': False})
     import types
     box = {'xmin': 100, 'ymin': 100, 'xmax': 200, 'ymax': 150}
-    fake = types.SimpleNamespace(detect_any=lambda img, q: {'bbox_list': [dict(box)]})
+    def fake_detect(img, q):
+        if q == 'login button':
+            return {'bbox_list': []}          # 无登录按钮(真 world 场景)
+        return {'bbox_list': [dict(box)]}
+    fake = types.SimpleNamespace(detect_any=fake_detect)
     monkeypatch.setitem(__import__('sys').modules, '_vlx_seeker', fake)
     # 首帧: do_click=True 但迟滞拦
     r1 = vw.check_disconnect('f.png')
