@@ -179,6 +179,11 @@ def tick(state_prev: dict) -> dict:
             rec['acts'].append({'act': 'ntfy_stale_hb', 'age': age, 'ok': ok})
         log(rec)
         return state_prev
+    if state_prev.get('alerted_stall'):
+        # 停滞→恢复沿: 闭环活了, 关键事件必播(不受同类抑制——title 不同)
+        ok = ntfy('VLX_ALIVE', 'AGSTATE 心跳恢复: lv%d hp%d/%d (闭环复活)' % (
+            st['lv'], st['hp'], st['hpmax']))
+        rec['acts'].append({'act': 'ntfy_alive', 'ok': ok})
     state_prev['last_seen_epoch'] = now
     state_prev['alerted_stall'] = False
     rec['state'] = 'lv%d hp%d/%d' % (st['lv'], st['hp'], st['hpmax'])

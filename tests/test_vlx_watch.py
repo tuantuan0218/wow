@@ -263,3 +263,21 @@ def test_check_credentials_alert_once(monkeypatch):
     assert fired == ['BNET_CRED']
     assert vw.check_credentials() is True
     assert fired == ['BNET_CRED']   # 不重复
+
+
+def test_stall_recovery_alert(monkeypatch):
+    """停滞(报过 VLX_STALL)→AGSTATE 恢复 → VLX_ALIVE 沿播报一次。"""
+    fired = []
+    monkeypatch.setattr(vw, 'ntfy', lambda t, m: fired.append(t) or True)
+    monkeypatch.setattr(vw, 'log', lambda rec: None)
+    monkeypatch.setattr(vw, 'press_enter', lambda: (0, 'ok'))
+    st = _mkstate(30)
+    st['age_sec'] = 5
+    monkeypatch.setattr(vw, 'read_state', lambda: st)
+    prev = {'alerted_stall': True}          # 停滞中
+    vw.tick(prev)
+    assert 'VLX_ALIVE' in fired
+    assert prev.get('alerted_stall') is False
+    n = fired.count('VLX_ALIVE')
+    vw.tick(prev)                            # 第二拍不再报(沿已过)
+    assert fired.count('VLX_ALIVE') == n

@@ -7073,3 +7073,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 ## 2026-12-30 loop iter100: watch 凭据到位哨兵
 - 新增 check_credentials(): watch 模式每 ~60s 查 _creds/bnet_*.txt; 首次出现→BNET_CRED 播报一次(带文件名), 不自动输密码(登录动作留决策层, 防风控误触发)。
 - glob 提为模块级(单测可 patch); tests +1(到位播报一次/不重复), 全套 313 passed。
+
+## 2026-12-30 loop iter102: 心跳恢复沿播报(VLX_ALIVE)
+- tick 新增: 停滞(alerted_stall=true)→AGSTATE 恢复 → VLX_ALIVE 沿播报(闭环复活, 不受同类抑制, title 不同)。
+- 意义: 登录成功/掉线自愈/客户端重启后 AGSTATE 复跳的瞬间, owner 秒级知道"闭环活了"。
+- tests: +1(恢复沿一次), 全套 314 passed。
