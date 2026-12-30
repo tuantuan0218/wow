@@ -64,3 +64,28 @@ def test_healthy_quiet(monkeypatch):
     monkeypatch.setattr(vw, 'read_state', lambda: _mkstate(53, 53))
     vw.tick({})
     assert fired == [] and pressed == []
+
+
+def test_classify_stage_maps_words(monkeypatch):
+    """classify_stage: 命中阶段词才返回, 失败→unknown, 无词→other。"""
+    import io, sys as _s
+    fake = types.ModuleType('vision_ask')
+
+    def mk(ans, rc=0):
+        def ask(img, prompt):
+            print(ans)
+            return rc
+        return ask
+
+    fake.ask = mk('agegate')
+    monkeypatch.setitem(_s.modules, 'vision_ask', fake)
+    assert vw.classify_stage('x.png') == 'agegate'
+
+    fake.ask = mk('答案: world', 0)
+    assert vw.classify_stage('x.png') == 'world'
+
+    fake.ask = mk('other', 0)
+    assert vw.classify_stage('x.png') == 'other'
+
+    fake.ask = mk('login', 1)          # 识图失败
+    assert vw.classify_stage('x.png') == 'unknown'
