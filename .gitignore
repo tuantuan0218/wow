@@ -220,3 +220,11 @@ tools/om_*.py
 .longtask/VLX_BRIEF.md
 .longtask/vlx_stage.txt
 _longtask/_*.bundle
+# 长程任务大文件（bundle 备份不入库，另行保管）
+.longtask/_*.bundle
+# 临时 GUI 测试工作区
+_tmp_gui/
+# 意外重定向产物（nul 文件名 / 编码名）
+nul
+D*_b64.txt
+air_region_*.png

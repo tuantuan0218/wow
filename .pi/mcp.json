@@ -1,5 +1,6 @@
 {
   "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "autoEnableCodemode": false,
   "mcpServers": {
     "vision": {
       "type": "http",
