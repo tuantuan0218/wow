@@ -7216,3 +7216,7 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - General.log 14:36(新实例启动)truncate 0 后 45min 零写入; 但 AGON HUD 行在屏(插件 tick 跑着)。
 - 全图无红按钮/金字 → 选人页主界面排除, world 高概率(HUD 投票佐证)。
 - 新疑点: error()→General.log 写链在新实例失效(可能 error() 输出被吞或日志 level 变)。读链修复=下批主活(否则监督失明)。
+
+## 2026-12-30 loop iter145: tick 活性存疑
+- AGON 文本在但 RHK(hudBeat%30)无——HUD 可能冻结在旧渲染(或 RHK 查询 miss)。
+- General.log 45min 零写 + RHK 缺 → tick 疑似停摆/沙箱吞。读链修复转下批(error 链→别的读链)。
