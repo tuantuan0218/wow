@@ -7220,3 +7220,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 ## 2026-12-30 loop iter145: tick 活性存疑
 - AGON 文本在但 RHK(hudBeat%30)无——HUD 可能冻结在旧渲染(或 RHK 查询 miss)。
 - General.log 45min 零写 + RHK 缺 → tick 疑似停摆/沙箱吞。读链修复转下批(error 链→别的读链)。
+
+## 2026-12-30 loop iter146: 🎯读链修复——聊天帧+WinRT OCR 打通!
+- /agr hud(聊天输入链: enter→typeText→enter 全 dispatched)→聊天帧出多行 "lvl xp21% hp1/51 mp196/215"。
+- WinRT OCR(_ocr_screen.ps1, powershell 非 pwsh)读聊天裁图成功(乱码但结构可读, 数字清晰)。
+- 角色 Gpt Skydive: lv1 xp21% hp1/51(2%濒死!) mp196/215 —— **已在游戏内**, 插件活着。
+- 读链定案: cua截图→裁聊天区→WinRT OCR→正则 lvl xp hp mp。General.log 写链失效不再致命。
+- 下批: hp1/51=2% 濒死! VLX_LOWHP 应响应。
