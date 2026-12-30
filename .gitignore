@@ -215,3 +215,7 @@ tools/om_*.py
 
 # vlx_watch 运行期证据日志(迭代2)
 .longtask/vlx_watch.jsonl
+
+# vlx 决策卡(brief 自动刷新, 运行期文件)
+.longtask/VLX_BRIEF.md
+.longtask/vlx_stage.txt
