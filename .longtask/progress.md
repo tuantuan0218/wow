@@ -7089,3 +7089,7 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - brief 命令新增第 4 行: 24h 告警 top3 计数 + 最近一条(内联解析 vlx_watch.jsonl, 免多进程)。
 - 实测: 心跳停滞 + 阶段 login(13:13) + 24h告警 ntfy_stall=7 一屏全见。
 - 全套 314 passed。
+
+## 2026-12-30 loop iter106: 架构总纲文档化
+- 新增 docs/vlx架构总纲.md: 三层(识别/反应/决策)+CUA 协议破译记录+坐标系统一定径+关键教训+待办。新会话/新 agent 恢复现场单点入口。
+- 全套 314 passed。
