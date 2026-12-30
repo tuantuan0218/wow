@@ -140,10 +140,22 @@ def read_state() -> dict | None:
 
 
 def press_enter() -> tuple:
-    """键盘通道实弹: Enter。用于死亡弹窗默认键。"""
-    r = subprocess.run([sys.executable, r'D:\tdsh\wow\tools\vnc_air.py', 'key', 'enter'],
-                       capture_output=True, text=True, timeout=30)
-    return (r.returncode, (r.stdout or r.stderr)[-60:])
+    """死亡弹窗 Enter——必须走 cua pressKey(VNC 合成键被游戏过滤, #15/#13 实证)。
+    返回 (dispatched, note)。"""
+    try:
+        from cua_bridge import call
+        steps = [
+            {'method': 'getApp', 'params': {'selector':
+                '/Applications/World of Warcraft/_forever_/World of Warcraft.app'}},
+            {'method': 'pressKey', 'params': {'appHandle': '$APP_HANDLE',
+                'key': 'enter', 'useSystemInput': True}},
+        ]
+        r = call('seq', {}, steps=steps)
+        line = (r.get('steps') or [{}])[-1]
+        dispatched = '"dispatched": true' in json.dumps(line)
+        return (0 if dispatched else 1, json.dumps(line, ensure_ascii=True)[:100])
+    except Exception as e:
+        return (1, str(e)[:100])
 
 
 def _pct(hp, hpmax):

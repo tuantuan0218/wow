@@ -7130,3 +7130,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 实测: 同图修复前 found=true(会误点), 修复后 login-button-overlap ✓。
 - 教训: 开放词汇检测必须做"负例核实"(反向查询重叠判定), 否则自动反应=定时炸弹。
 - 全套 316 passed。
+
+## 2026-12-30 loop iter116: 死亡反应通道修复(VNC→cua pressKey)
+- 彩排审计抓出潜伏 bug: press_enter 用 VNC key enter——VNC 合成键被游戏过滤(#15/#13 结论), 死亡反应按了游戏也收不到!
+- 修: press_enter 改 cua pressKey enter(useSystemInput), 返回 (dispatched, note)。
+- 实弹彩排: login 界面按 Enter dispatched:true, stage 不变(login) 无副作用 ✓。死亡反应通道真正打通。
+- 全套 316 passed。
