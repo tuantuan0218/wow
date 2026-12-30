@@ -211,15 +211,22 @@ def main():
         tick(prev)
         return 0
     if mode == 'stage':
-        # 单次: 抓屏->分阶段, 打印 STAGE: <词> (供脚本/人工验收)
+        # 单次: 抓屏->分阶段, 打印 STAGE: <词> (供脚本/人工验收); 同步落盘供 brief 读
         png = os.path.join(WORK, '_vlx_full.png')
         if not grab_frame(png):
             print('STAGE: grab_fail')
             return 2
-        print('STAGE: ' + classify_stage(png))
+        st = classify_stage(png)
+        print('STAGE: ' + st)
+        try:
+            open(os.path.join(WORK, 'vlx_stage.txt'), 'w', encoding='utf-8').write(
+                '%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), st))
+        except OSError:
+            pass
         return 0
     if mode == 'brief':
-        # 决策卡: 给"只负责决策"的那一层看的最小上下文(<=15 行)
+        # 决策卡: 最小上下文 + 自动刷新 .longtask/VLX_BRIEF.md 的现场段
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
         st = read_state()
         lines = []
         age = st.get('age_sec') if st else None
@@ -228,9 +235,28 @@ def main():
                 st['lv'], st['xp'], st['hp'], st['hpmax'], st['mp'], st['mpmax'], age))
         else:
             lines.append('心跳: 停滞(General.log 无 AGSTATE 或 age>%ds)' % int(STALL_SEC))
-        lines.append('阶段: 见 .longtask/vlx_stage.txt(最近一次 classify_stage)')
+        stage_txt = ''
+        try:
+            stage_txt = open(os.path.join(WORK, 'vlx_stage.txt'), encoding='utf-8').read().strip()
+        except OSError:
+            pass
+        lines.append('阶段: %s' % (stage_txt or 'unknown(未跑过 stage)'))
         lines.append('决策项: 见 .longtask/VLX_BRIEF.md')
         print('\n'.join(lines))
+        # 自动刷新决策卡头部(只动 [现场] 与时间戳, 保留决策项正文)
+        try:
+            bf = os.path.join(WORK, 'VLX_BRIEF.md')
+            body = open(bf, encoding='utf-8').read() if os.path.exists(bf) else ''
+            head = '## 现场自动刷新 %s\n- %s\n- %s\n\n' % (
+                time.strftime('%Y-%m-%d %H:%M'), lines[0], lines[1])
+            # 重建: 头部(标题+现场自动刷新段) + 从 "## 决策项" 起的正文(决策项/告警链路/坐标速查保留)
+            import re
+            pos = body.rfind('## 决策项')
+            tail = body[pos:] if pos >= 0 else body
+            open(bf, 'w', encoding='utf-8').write(
+                '# VLX 决策卡（loop 自动维护）\n\n' + head + '\n' + tail)
+        except OSError:
+            pass
         return 0
     if mode == 'watch':
         log({'ev': 'watch_start', 'poll': POLL_SEC, 'stall': STALL_SEC})

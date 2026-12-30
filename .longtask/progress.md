@@ -7051,3 +7051,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - grab_frame 加 prefer_cua=True: 优先 cua screenshot(helper ScreenCapture 权限, 窗口级坐标空间)→sftp 取回; 失败/异常落 VNC 兜底(单点消除)。
 - 实测: STAGE: login(经 cua 路), 文件新鲜(<2min), 无 grab_cua_fail; VNC 路保留。
 - 全套 312 passed。
+
+## 2026-12-30 loop iter95: brief 自动刷新决策卡(幂等)+stage CLI 落盘
+- brief 命令升级: 读心跳+vlx_stage.txt→重建决策卡头部"现场自动刷新"段(保留决策项/告警链路/坐标速查正文); 连跑两次 5 段 1 标题=幂等 ✓(中间踩了 3 处段重复, hard reset 后修 rfind 取尾)。
+- stage CLI 补落盘 vlx_stage.txt(此前只有 watch 的 stage_tick 落, CLI 判定结果决策卡看不到 → 曾显示 40min 前 agegate 旧值误导)。
+- 实测: brief 显示 心跳停滞+阶段 login(12:52) 一致新鲜。
+- 全套 312 passed。
