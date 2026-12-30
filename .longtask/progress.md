@@ -6922,3 +6922,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 实拍验证：grab_frame=True，classify_stage→other（画面被 Harness 遮挡，返回 other 正确，不乱反应）。
 - 下一步：owner 授权辅助访问（或人工点一次「确定」）后，vlx_watch stage 可驱动 agegate→login→charselect→world 的阶段推进。
 - 门禁现状：verify-longtask FAIL 1 项「git 工作区净」——残留为本会话之前就存在的未跟踪文件（_look*.out/_check_s.b64/根目录截图等，非本批产生，未删）；vlx_watch.jsonl 已入 .gitignore。pytest 5 passed。
+
+## 2026-12-30 loop iter21: 测试回归修复(插件 v1.9f 后测试漂移)
+- 现象: pytest 3 failed/292 passed（tests/test_autogrind60_static.py 2 + tests/test_autogrind60_state.py 1），均因插件 v1.9c/v1.9f 升级后断言未跟进。
+- 修法(只改测试, 不动插件):
+  · AGRSTATE 断言从"精确旧格式"改为"含 lv%d xp%d%% + hp%d/%d + mp%d/%d 字段"；兜底串断言改为前缀匹配 lv0 xp0%（允许后带 hp?/?）。
+  · SavedVariables 断言从 _G.AutoGrind60DB.agrLevel 改为 local DB 别名绑定 + DB.agrLevel/agrXp/agrVer/agrTs，并校验 AGRSTATE 早于导出。
+- 验收: pytest 295 passed(2.56s)；preflight ALL GREEN(6 项)；check-loop SCORE 295 >= 基线 290 → 基线自动升到 295。

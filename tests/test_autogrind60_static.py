@@ -11,13 +11,17 @@ def read_lua():
 
 
 def test_agrstate_exported_in_refreshhud():
+    """AGRSTATE 必须在 refreshHUD 内导出, 且字段 lv/xp/hp/mp 齐(v1.9f 起含 hp/mp)。"""
     src = read_lua()
-    assert '_G.AGRSTATE = string.format("lv%d xp%d%%"' in src
+    assert '_G.AGRSTATE = string.format(' in src
+    assert 'lv%d xp%d%%' in src
+    assert 'hp%d/%d' in src and 'mp%d/%d' in src
 
 
 def test_agrstate_fallback_never_nil():
+    """兜底串必须以 lv0 xp0% 开头(永不为 nil), 允许其后带 hp?/? mp?/?。"""
     src = read_lua()
-    assert '_G.AGRSTATE = "lv0 xp0%"' in src
+    assert '_G.AGRSTATE = "lv0 xp0%' in src
 
 
 def test_agrstate_inside_refreshhud():

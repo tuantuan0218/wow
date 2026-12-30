@@ -53,12 +53,14 @@ def test_savedvars_export_v17():
     """v1.7：SavedVariables 持久导出（agrLevel/agrXp/agrVer/agrTs）。"""
     import io, os
     src = io.open(os.path.join(os.path.dirname(__file__), '..', 'game_addons', 'AutoGrind60', 'AutoGrind60.lua'), encoding='utf-8').read()
-    for kw in ['_G.AutoGrind60DB.agrLevel', '_G.AutoGrind60DB.agrXp',
-               '_G.AutoGrind60DB.agrVer', '_G.AutoGrind60DB.agrTs', 'pcall(time)']:
+    # v1.9c 起插件走 local DB = AutoGrind60DB 别名写字段 → 断言别名绑定 + 字段齐
+    assert 'local DB = AutoGrind60DB' in src, 'DB 别名绑定丢失'
+    for kw in ['DB.agrLevel', 'DB.agrXp', 'DB.agrVer', 'DB.agrTs', 'pcall(time)']:
         assert kw in src, kw
+    assert 'AutoGrind60DB = AutoGrind60DB or {}' in src
     toc = io.open(os.path.join(os.path.dirname(__file__), '..', 'game_addons', 'AutoGrind60', 'AutoGrind60.toc'), encoding='utf-8').read()
     assert '## SavedVariables: AutoGrind60DB' in toc
-    db_at = src.index('_G.AutoGrind60DB')
+    db_at = src.index('DB.agrLevel')   # v1.9c: 走 local DB 别名写字段
     assert src.index('_G.AGRSTATE') < db_at, '导出须紧跟 AGRSTATE 之后（同一拍刷新）'
 
 
