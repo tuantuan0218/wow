@@ -226,3 +226,23 @@ def test_frontmost_wow_falls_through(monkeypatch):
     prev = {'last_stage_at': 0}
     prev = vw.stage_tick(prev, 'f.png')
     assert prev.get('stage') == 'agegate'
+
+
+def test_gh_alert_same_title_gap(monkeypatch):
+    """同类告警 2h 不重复: 越过 30min 节流但仍拦。"""
+    import time as _t
+    calls = []
+    class R:
+        returncode = 0
+    monkeypatch.setattr(vw.subprocess, 'run', lambda *a, **k: calls.append(1) or R())
+    monkeypatch.setattr(vw, 'GH_ALERT_MIN_GAP', 1800)
+    monkeypatch.setattr(vw, 'GH_ALERT_SAME_GAP', 7200)
+    vw._gh_last['t'] = 0.0
+    vw._gh_last_key['k'] = None
+    assert vw.gh_alert('STALL', 'm1') is True
+    vw._gh_last['t'] = _t.time() - 3600      # 1h 后, 过了 30min 但没到 2h
+    assert vw.gh_alert('STALL', 'm2') is False
+    vw._gh_last['t'] = _t.time() - 7300      # 2h+ 后
+    assert vw.gh_alert('STALL', 'm3') is True
+    vw._gh_last['t'] = _t.time() - 3600
+    assert vw.gh_alert('OTHER', 'm4') is True   # 不同类不受同窗限制

@@ -53,13 +53,20 @@ def log(rec: dict) -> None:
 
 GH_ALERT_ISSUE = '13'          # fallback 播报通道: GitHub issue 评论(owner 有通知)
 GH_ALERT_MIN_GAP = 1800        # gh 通道节流 30min, 防刷屏
+GH_ALERT_SAME_GAP = 7200       # 同类告警 2h 内不重复(停滞没变化就别刷)
 _gh_last = {'t': 0.0}
 
 
+_gh_last_key = {'k': None}
+
+
 def gh_alert(title: str, message: str) -> bool:
-    """ntfy 失败时的 fallback: gh issue comment(30min 节流)。"""
+    """ntfy 失败时的 fallback: gh issue comment。同类告警 2h 不重复。"""
     import time as _t
-    if _t.time() - _gh_last['t'] < GH_ALERT_MIN_GAP:
+    now = _t.time()
+    if now - _gh_last['t'] < GH_ALERT_MIN_GAP:
+        return False
+    if title == _gh_last_key['k'] and now - _gh_last['t'] < GH_ALERT_SAME_GAP:
         return False
     try:
         r = subprocess.run(
@@ -68,6 +75,7 @@ def gh_alert(title: str, message: str) -> bool:
             capture_output=True, text=True, timeout=60)
         if r.returncode == 0:
             _gh_last['t'] = _t.time()
+            _gh_last_key['k'] = title
             return True
     except Exception:
         pass

@@ -7041,3 +7041,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 实测发现: VLX 单查询有抖动('text input box' 一次 miss→stage unknown, 复跑命中)。查证: 同图三查询 text input box/login button password field/character selection screen 分别命中 input/login/全屏——登录框仍在。
 - 修: classify_stage VLX 分支改双查询投票, 任一命中→login。
 - 实测: STAGE: login 恢复(此前误报 unknown)。全套 311 passed。
+
+## 2026-12-30 loop iter92: 告警噪音治理(同类 2h 抑制)
+- 发现: stall 持续期每 30min 发一条一模一样的 VLX_STALL(11:55/12:36 两条实锤)——owner 收到的是噪音。
+- 修: gh_alert 加同类告警 2h 不重复(GH_ALERT_SAME_GAP=7200, title 判重); 不同类不受限; 30min 基础节流保留。
+- tests: +1(同类节流矩阵), 全套 312 passed。
