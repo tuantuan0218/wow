@@ -7023,3 +7023,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 发现: SavedVariables AutoGrind60DB 空(序化被沙箱吞, #13 已知定案复确认)。
 - 新增: air_level_check 在三读链全空时追加 cua 活性检查(listWindows→在屏窗 title)——区分"客户端死了"vs"活着但读链缺"; 不改 SCORE 语义(等级仍 N/A)。实测 CUA_ALIVE 魔兽世界 winId=182。
 - 全套 311 passed。
+
+## 2026-12-30 loop iter82: cua screenshot 眼通道全通(5.3MB PNG→Mac 侧落盘)
+- screenshot method 实测: result.data=裸base64(5.3MB, 2642x1542 PNG, mimeType 独立字段), 非数据 URI。
+- 修: ①REMOTE_CLIENT 输出 cap 1MB→16MB(截断是 JSONDecodeError 根因); ②diagnostic 帧跳过循环(geometry/capture 等中间帧); ③data 裸 base64 落 Mac 侧 /tmp/cua_shot.png, 回传只带路径+dataBytes(5MB 不在 ssh 上走两遍)。
+- 实证: data=/tmp/cua_shot.png bytes=5328848; file 确认 PNG 2880x1542 RGBA。
+- 意义: 眼通道升级——cua screenshot 走 helper 的 ScreenCapture 权限, 比 VNC 抓屏更权威(窗口级坐标空间, bounds 同步返回); stage_tick 眼可切换到此通道。
+- 全套 311 passed。

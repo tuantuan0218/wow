@@ -89,7 +89,6 @@ reqs = json.loads(sys.argv[4])         # [{"method":..,"params":{..}}, ...]
 for i, rq in enumerate(reqs):
     m2 = rq.get("method", "")
     p2 = rq.get("params") or {}
-    # 替换占位符: 参数里 "$APP_HANDLE" 会换成 getApp 拿到的真实 handle
     if isinstance(p2, dict) and "$APP_HANDLE" in json.dumps(p2):
         if handle is None:
             out_lines.append(json.dumps({"error": "PLACEHOLDER_BEFORE_GETAPP: $APP_HANDLE 需要先跑 getApp 步"}).encode())
@@ -97,27 +96,58 @@ for i, rq in enumerate(reqs):
         p2 = json.loads(json.dumps(p2).replace("$APP_HANDLE", handle))
     s.sendall(json.dumps({"id": m2 + "-" + str(i), "method": m2, "params": p2}).encode() + b"\n")
     fr = buf
-    deadline = time.time() + 25
-    while b"\n" not in fr and time.time() < deadline:
-        try:
-            chunk = s.recv(262144)
-        except socket.timeout:
+    deadline = time.time() + 60
+    line2 = b""
+    for _ in range(40):                      # diagnostic 帧最多跳 40 次
+        while b"\n" not in fr and time.time() < deadline:
+            try:
+                chunk = s.recv(262144)
+            except socket.timeout:
+                break
+            if not chunk:
+                break
+            fr += chunk
+        if b"\n" not in fr:
             break
-        if not chunk:
-            break
-        fr += chunk
-    if b"\n" in fr:
         line2, fr = fr.split(b"\n", 1)
         buf = fr
-    else:
-        line2 = fr; buf = b""
-    out_lines.append(line2)
-    if m2 == "getApp":
+        try:
+            probe = json.loads(line2)
+        except Exception:
+            probe = {}
+        if probe.get("type") == "diagnostic":
+            continue                          # 非结果帧, 继续读
+        break
+    if line2:
+        # screenshot 的 image 是多 MB base64 PNG: 写 Mac 侧 /tmp/cua_shot.png, 回传只带路径+尺寸
+        try:
+            probe2 = json.loads(line2)
+        except Exception:
+            probe2 = {}
+        img = None
+        if isinstance(probe2.get("result"), dict):
+            r2 = probe2["result"]
+            img = r2.get("data") or r2.get("image") or r2.get("png")
+        if img and isinstance(img, str) and len(img) > 1000:
+            import base64 as _b
+            try:
+                raw = _b.b64decode(img.split(",", 1)[1]) if "," in img[:64] else _b.b64decode(img)
+                with open("/tmp/cua_shot.png", "wb") as f:
+                    f.write(raw)
+                for k in ("data", "image", "png"):
+                    if k in r2:
+                        r2[k] = "/tmp/cua_shot.png"
+                r2["dataBytes"] = len(img)
+                line2 = json.dumps(probe2).encode()
+            except Exception:
+                pass
+        out_lines.append(line2)
+    if m2 == "getApp" and line2:
         try:
             handle = json.loads(line2)["result"]["appHandle"]
         except Exception:
             pass
-sys.stdout.buffer.write(__import__("base64").b64encode(b"\n".join(out_lines)[:1048576]))
+sys.stdout.buffer.write(__import__("base64").b64encode(b"\n".join(out_lines)[:16777216]))
 """
 
 
