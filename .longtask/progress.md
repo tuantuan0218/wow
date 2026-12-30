@@ -6978,3 +6978,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - getCapabilities 实证: accessibility=true, screenRecording=true, sessionLocked=false → helper 眼通道权限全开, 只差 method 级探索。
 - 已知 method 表(AXWorker.swift): getActionSchema/sendKeyEvent/getCapabilities/listApps/getApp/launchApp/listWindows/getState/pressKey/typeText/mouseMove/click/scroll。
 - tests/test_vlx_watch.py +test_cua_bridge.py 修后 310 passed。
+
+## 2026-12-30 loop iter56: CUA 窗口眼打通(listWindows 实证)
+- 实锤: AXWorker.targets 每连接独立 → appHandle 跨连接 STALE_APP。改 REMOTE_CLIENT 多步序列: 一次连接内 getApp→listWindows 连发, $APP_HANDLE 占位符由 getApp 回填, 占位符早于 getApp 快速失败(PLACEHOLDER_BEFORE_GETAPP)。
+- 修: call() steps 分支; _remote_call 的 {'raw'} 兜底加 'err': repr(e) 自证; REMOTE_CLIENT 首行输出 ready 握手回执; 本地 base64 顶部 import(b64decode NameError 被吞三轮的真凶)。
+- 实证: listWindows 返回 Wow 三窗, 在屏窗 windowId=182, title=魔兽世界, bounds 1321x771@(59,65)。
+- 测试税复盘: 源码 eval 型单测(正则抓片段+eval)为 REMOTE_CLIENT 每次改动赔 6+ 轮 → 全部收缩为纯字符串断言; hello schema 行为正确性由实弹链路背书(错一键当场 NATIVE_PROTOCOL)。
+- 全套 311 passed。

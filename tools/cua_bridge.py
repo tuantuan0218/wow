@@ -24,6 +24,7 @@
 """
 from __future__ import annotations
 
+import base64
 import json
 import socket
 import subprocess
@@ -66,6 +67,7 @@ import socket, json, sys, time
 RUNTIME = sys.argv[1]
 method = sys.argv[2]
 params = json.loads(sys.argv[3]) if len(sys.argv) > 3 else {}
+handle = None                          # getApp 后由响应回填
 s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 s.settimeout(30)
 s.connect("/tmp/dsh-cua-501/%s.sock" % RUNTIME)
@@ -80,18 +82,42 @@ while b"\n" not in buf:
 line, buf = buf.split(b"\n", 1)
 if b'"ready"' not in line:
     print("HANDSHAKE_REJECTED " + line.decode("utf-8", "replace")[:200]); sys.exit(2)
-s.sendall(json.dumps({"id": method + "-1", "method": method, "params": params}).encode() + b"\n")
-buf2 = buf
-deadline = time.time() + 25
-while b"\n" not in buf2 and time.time() < deadline:
-    try:
-        chunk = s.recv(262144)
-    except socket.timeout:
-        break
-    if not chunk:
-        break
-    buf2 += chunk
-sys.stdout.buffer.write(__import__("base64").b64encode(buf2[:8000]))
+# 多请求序列: AXWorker.targets 是每连接的(appHandle 跨连接即 STALE_APP),
+# 所以一条连接内: 先 getApp 拿 handle, 再把后续 method 逐个发完, 输出多行 JSONL。
+out_lines = [line]                     # 第 1 行 = ready 握手回执
+reqs = json.loads(sys.argv[4])         # [{"method":..,"params":{..}}, ...]
+for i, rq in enumerate(reqs):
+    m2 = rq.get("method", "")
+    p2 = rq.get("params") or {}
+    # 替换占位符: 参数里 "$APP_HANDLE" 会换成 getApp 拿到的真实 handle
+    if isinstance(p2, dict) and "$APP_HANDLE" in json.dumps(p2):
+        if handle is None:
+            out_lines.append(json.dumps({"error": "PLACEHOLDER_BEFORE_GETAPP: $APP_HANDLE 需要先跑 getApp 步"}).encode())
+            break
+        p2 = json.loads(json.dumps(p2).replace("$APP_HANDLE", handle))
+    s.sendall(json.dumps({"id": m2 + "-" + str(i), "method": m2, "params": p2}).encode() + b"\n")
+    fr = buf
+    deadline = time.time() + 25
+    while b"\n" not in fr and time.time() < deadline:
+        try:
+            chunk = s.recv(262144)
+        except socket.timeout:
+            break
+        if not chunk:
+            break
+        fr += chunk
+    if b"\n" in fr:
+        line2, fr = fr.split(b"\n", 1)
+        buf = fr
+    else:
+        line2 = fr; buf = b""
+    out_lines.append(line2)
+    if m2 == "getApp":
+        try:
+            handle = json.loads(line2)["result"]["appHandle"]
+        except Exception:
+            pass
+sys.stdout.buffer.write(__import__("base64").b64encode(b"\n".join(out_lines)[:1048576]))
 """
 
 
@@ -99,7 +125,8 @@ def _remote_call(runtime_key: str, method: str, params: dict, timeout: int = 90)
     """把最小客户端经 ssh 送到艾尔执行, 返回原始 JSON 行。"""
     import base64
     payload = base64.b64encode(REMOTE_CLIENT.encode()).decode()
-    args = "'%s' '%s' '%s'" % (runtime_key, method, json.dumps(params))
+    reqs = json.dumps([{"method": method, "params": params}])
+    args = "'%s' 'seq' '{}' '%s'" % (runtime_key, reqs.replace("'", "'\\''"))
     cmd = ("echo %s | base64 -d | python3 - %s" % (payload, args))
     rc, out, err = _ssh(cmd, timeout=timeout)
     if rc != 0 and not (out or '').strip():
@@ -113,17 +140,45 @@ def _remote_call(runtime_key: str, method: str, params: dict, timeout: int = 90)
         return txt
 
 
-def call(method: str, params: dict | None = None, timeout: int = 90):
+WOW_APP = '/Applications/World of Warcraft/_forever_/World of Warcraft.app'
+
+
+def call(method: str, params: dict | None = None, timeout: int = 90,
+         steps: list | None = None) -> dict:
     key = discover()
     if not key:
         raise RuntimeError('cua_bridge: 未发现 ready 记录(runtimeKey)')
+    if steps is not None:
+        # 多步序列: 一次连接内顺序执行, $APP_HANDLE 占位符由 getApp 步回填
+        reqs = json.dumps(steps)
+        args = "'%s' 'seq' '{}' '%s'" % (key, reqs.replace("'", "'\\''"))
+        cmd = ("echo %s | base64 -d | python3 - %s" % (
+            __import__('base64').b64encode(REMOTE_CLIENT.encode()).decode(), args))
+        rc, out, err = _ssh(cmd, timeout=timeout)
+        raw = (out or '').strip()
+        try:
+            b64 = ''.join(raw.split())          # ssh 层可能折行/夹空行
+            lines = [json.loads(l) for l in base64.b64decode(b64).decode('utf-8', 'replace').splitlines() if l.strip()]
+        except Exception as e:
+            return {'raw': raw[:2000], 'err': repr(e)}
+        # 返回最后一步结果, 附带全部步骤
+        return {'steps': lines, 'last': lines[-1] if lines else None}
+    if params and '$APP_HANDLE' in json.dumps(params):
+        steps = [{'method': 'getApp', 'params': {'selector': WOW_APP}},
+                 {'method': method, 'params': params}]
+        return call(method, params, timeout=timeout, steps=steps)
     raw = _remote_call(key, method, params or {}, timeout=timeout)
     if raw.startswith('HANDSHAKE_REJECTED'):
         raise RuntimeError(raw[:200])
     try:
-        return json.loads(raw.splitlines()[-1])
+        data = json.loads(raw.splitlines()[-1])
     except Exception:
         return {'raw': raw[:2000]}
+    # applicationIcon 是巨型 base64 PNG, 只占字节数——剥掉再回
+    res = data.get('result')
+    if isinstance(res, dict) and 'applicationIcon' in res:
+        res['applicationIcon'] = '<stripped:%d bytes>' % len(res['applicationIcon'])
+    return data
 
 
 def main(argv: list[str]) -> int:
