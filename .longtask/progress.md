@@ -7179,3 +7179,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 ## 2026-12-30 loop iter130: 窗ID动态解析(play重启复苏预案)
 - play 彩排前预修: grab_frame 硬编码 windowId='182' 在 WoW 重启后会失效。新增 wow_main_window_id()(在屏+有标题优先, 兜底182), grab_frame 改动态取。实测 wid=182(当前)。
 - 全套 317 passed。
+
+## 2026-12-30 loop iter132: 🎯play 彩排——免密拉起新 WoW 实例!
+- 点 Battle.net play(窗内175,662, dispatched)→新 WoW 进程 36253(带 ticket, 无密码墙)! 旧 1427(卡 login 8h)已 kill -9 清理。
+- 双开歧义: getApp selector 匹配两实例→listWindows 0 窗; 杀旧后单实例正常(新主窗 1596, 在屏, title=魔兽世界)。
+- 视觉观测: character list/health bar/world terrain 均命中——疑似进世界(加载中), AGSTATE 尚未跳(General.log 0 字节)。
+- 监督层: 窗ID动态解析已跟上(1596)。下批: 继续观测 stage/AGSTATE; 若卡 charselect 跑 --post。
