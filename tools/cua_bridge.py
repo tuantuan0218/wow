@@ -199,6 +199,40 @@ def wow_activate() -> dict:
             'frontPid': (fg.get('after') or {}).get('frontPid')}
 
 
+WOW_COORD_NOTE = ('坐标系: 视觉=物理fb(2880x1800) → 逻辑=/2 → 窗口内=(-bounds原点). '
+                  '窗182 bounds 由 listWindows 实时取, 勿硬编码。')
+
+
+def wow_click_window_point(win_pt: tuple, window_id: str = '182') -> dict:
+    """点 WoW 窗口内的点: 同连接 getState(建快照)→mouseMove→click。"""
+    x, y = int(win_pt[0]), int(win_pt[1])
+    steps = [
+        {'method': 'getApp', 'params': {'selector': WOW_APP}},
+        {'method': 'getState', 'params': {'appHandle': '$APP_HANDLE',
+         'windowId': window_id, 'maxElements': 2000, 'maxDepth': 24}},
+        {'method': 'mouseMove', 'params': {'appHandle': '$APP_HANDLE',
+         'windowId': window_id, 'x': x, 'y': y, 'useSystemInput': True}},
+        {'method': 'click', 'params': {'appHandle': '$APP_HANDLE',
+         'windowId': window_id, 'x': x, 'y': y, 'useSystemInput': True}},
+    ]
+    r = call('seq', {}, steps=steps)
+    lines = r.get('steps') or []
+    ok = len(lines) >= 5 and '"dispatched": true' in json.dumps(lines[-1])
+    return {'ok': ok, 'click': lines[-1] if lines else None}
+
+
+def wow_press_key(key: str, use_system: bool = True) -> dict:
+    """向 WoW 发按键(系级, 用于游戏内键位)。"""
+    steps = [
+        {'method': 'getApp', 'params': {'selector': WOW_APP}},
+        {'method': 'pressKey', 'params': {'appHandle': '$APP_HANDLE',
+         'key': key, 'useSystemInput': use_system}},
+    ]
+    r = call('seq', {}, steps=steps)
+    lines = r.get('steps') or []
+    return {'last': lines[-1] if lines else None}
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
         print(__doc__)
@@ -211,6 +245,19 @@ def main(argv: list[str]) -> int:
         print(json.dumps({'n': len(res['elements']),
                           'elements': [{k: e.get(k) for k in ('elementId','role','title','value','bounds')}
                                        for e in res['elements']]}, ensure_ascii=False)[:8000])
+        return 0
+    if method == 'wowClick':
+        # 用法: wowClick <window_pt_x> <window_pt_y> [windowId]
+        x, y = int(argv[2]), int(argv[3])
+        wid = argv[4] if len(argv) > 4 else '182'
+        res = wow_click_window_point((x, y), wid)
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        print(json.dumps(res, ensure_ascii=False))
+        return 0
+    if method == 'wowKey':
+        res = wow_press_key(argv[2])
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        print(json.dumps(res, ensure_ascii=False))
         return 0
     if method == 'wowActivate':
         res = wow_activate()

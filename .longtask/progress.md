@@ -6993,3 +6993,11 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 连锁: WoW 前台后 vlx_watch 阶段判定第一次真识别 STAGE: agegate(适龄页); frontmost_bundle 通道恢复。
 - 转正 CLI: cua_bridge wowState(AX 元素摘要)/wowActivate(抢前台, 返回 dispatched+frontPid)。
 - 下一步: WoW 已在前台+适龄页——试键盘通道(VNC key 或 cua pressKey)能否点掉适龄页; pressKey 需 sessionLock 判定, getCapabilities sessionLocked=false。
+
+## 2026-12-30 loop iter66: 🎉适龄页点掉→STAGE: login(手通道突破)
+- 链路: cua activate 抢前台(已通) → 视觉定位确定按钮(物理1420,1600)→逻辑(710,800)→窗口内(651,735)(窗182 bounds 59,65 实时) → cua 多步序列 getState(建快照,快照每连接)→mouseMove→click(useSystemInput:true) → dispatched:true → **vlx stage 判 STAGE: login**。
+- 三坐标系统一定径: 视觉物理/2=逻辑; 逻辑-窗口原点=窗口内。窗 bounds 从 listWindows 实时取勿硬编码。
+- 快照机制同 STALE_APP: 观察每连接, click 不能单发, 必须与 getState 同连接连发。
+- 转正 CLI: cua_bridge wowClick <x> <y> [winId] / wowKey <key>(pressKey, 备用)。实测 wowClick ok:true。
+- 现场当前: STAGE=login(登录框), AGSTATE 仍停(未登录)。
+- 全套 311 passed。
