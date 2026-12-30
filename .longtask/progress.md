@@ -7250,3 +7250,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 已反应: 点"释放灵魂" dispatched→弹窗消失, 现跑尸中(灰屏)。
 - 死因: 之前 hp1/51 濒死没干预→死。教训: 读链断的窗口期恰好错过濒死干预。
 - 下批: 跑尸/复活确认→复活后 AGSTATE 复跳(VLX_ALIVE)→战斗循环恢复。
+
+## 2026-12-30 loop iter154: 复活按钮 5 击不中——VLX 弹窗误判嫌疑
+- resurrect bbox 稳定(1126-1518,220-316)但 click(606,123/131/134/142)+enter 全无效。
+- 矛盾: iter146 同位置点"释放灵魂"成功过。可能: ①VLX 把别的 UI 误判为 resurrect(旧 bbox 缓存/假阳性); ②弹窗在别的窗口层级。
+- 证据缺口: 无 magpie 识图(403)无人工目视——无法确证弹窗内容。
+- 下批: VLX 查多查询交叉弹窗内容; 或试 esc 关弹窗。
