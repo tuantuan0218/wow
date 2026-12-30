@@ -7136,3 +7136,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 修: press_enter 改 cua pressKey enter(useSystemInput), 返回 (dispatched, note)。
 - 实弹彩排: login 界面按 Enter dispatched:true, stage 不变(login) 无副作用 ✓。死亡反应通道真正打通。
 - 全套 316 passed。
+
+## 2026-12-30 loop iter118: 反应通道审计收官+post_login 双通道
+- 全文件审计: vlx_watch 反应全 cua(press_enter 已修), VNC 仅 grab_frame 兜底(设计如此)。
+- bnet_login post_login 升级双通道: VNC enter(选人页 #15 实证有效)→stage 复核→无效则 cua pressKey 兜底→再验 stage。每步 6s 沉淀。
+- 实测: --post --dry-run 正确 SKIP(login 非选人)。全套 316 passed。

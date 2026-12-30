@@ -106,9 +106,33 @@ def post_login(dry: bool = False) -> int:
     if dry:
         print('DRY-RUN: 将发 Enter(选人页进世界, #15 键盘实证)')
         return 0
+    # 双通道: VNC enter(选人页实证有效)→stage 复核, 无效则 cua pressKey 兜底
     r2 = subprocess.run([sys.executable, r'D:\tdsh\wow\tools\vnc_air.py', 'key', 'enter'],
                         capture_output=True, text=True, timeout=60)
-    print('enter:', (r2.stdout or r2.stderr)[-60:])
+    print('vnc enter:', (r2.stdout or r2.stderr)[-60:])
+    import time as _t
+    _t.sleep(6)
+    r3 = subprocess.run([sys.executable, r'D:\tdsh\wow\tools\vlx_watch.py', 'stage'],
+                        capture_output=True, text=True, timeout=300)
+    stage2 = (r3.stdout or '').strip().replace('STAGE: ', '')
+    print('stage after vnc enter:', stage2)
+    if stage2 == 'world':
+        print('IN_WORLD via vnc enter')
+        return 0
+    # VNC 无效(游戏内不收合成键)→cua pressKey 兜底
+    from cua_bridge import call
+    steps = [
+        {'method': 'getApp', 'params': {'selector': WOW_APP}},
+        {'method': 'pressKey', 'params': {'appHandle': '$APP_HANDLE',
+            'key': 'enter', 'useSystemInput': True}},
+    ]
+    r4 = call('seq', {}, steps=steps)
+    ok = '"dispatched": true' in json.dumps(r4.get('steps') or [])
+    print('cua enter dispatched:', ok)
+    _t.sleep(6)
+    r5 = subprocess.run([sys.executable, r'D:\tdsh\wow\tools\vlx_watch.py', 'stage'],
+                        capture_output=True, text=True, timeout=300)
+    print('stage after cua enter:', (r5.stdout or '').strip())
     return 0
 
 
