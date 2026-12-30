@@ -228,6 +228,7 @@ def main():
         log({'ev': 'watch_start', 'poll': POLL_SEC, 'stall': STALL_SEC})
         i = 0
         while True:
+            t0 = time.time()
             try:
                 prev = tick(prev)
                 i += 1
@@ -235,7 +236,8 @@ def main():
                     prev = stage_tick(prev)
             except Exception as e:
                 log({'ev': 'err', 'msg': str(e)[:150]})
-            time.sleep(POLL_SEC)
+            # 拍子不漂移: sleep = POLL_SEC - 本拍耗时(ssh ~2.5s 时拍距=实际读耗时)
+            time.sleep(max(0.0, POLL_SEC - (time.time() - t0)))
     return 1
 
 
@@ -344,6 +346,10 @@ def stage_tick(prev: dict, frame_png: str | None = None) -> dict:
         return prev
     if st != prev.get('stage'):
         ok = ntfy('VLX_STAGE', '阶段变化: %s -> %s' % (prev.get('stage', '?'), st))
+        # ntfy 429 额度满时 gh_alert 兜底已在 ntfy() 内; 但 GH_ALERT_MIN_GAP 30min
+        # 会拦高频 stage 变化——stage 变化属低频关键事件, 直接确保发一条 gh
+        if not ok:
+            ok = gh_alert('VLX_STAGE', '阶段变化: %s -> %s' % (prev.get('stage', '?'), st))
         log({'ev': 'stage', 'stage': st, 'prev': prev.get('stage'), 'ntfy': ok})
         prev['stage'] = st
     else:

@@ -7012,3 +7012,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 打字链全绿(实测): cua getState→click 账号框(窗内589,405)→typeText 'x' → 视觉确认框内"有"; 清除: pressKey 'a'(全选)+delete 视觉仍"有字" → VNC backspace×2 → "空" ✓。
 - 结论: 点击→焦点→打字→删除全链可用; 密码到位即插即跑(getApp→click账号框→typeText→click密码框→typeText→click登入)。
 - 全套 311 passed。
+
+## 2026-12-30 loop iter79: 监督常驻实跑+拍子防漂移+stage 告警兜底
+- watch 模式首次实跑(75s): 16 tick/75s≈4.7s/tick——air_ssh 每拍 ~2.5s 硬成本把 2s 拍拖长。
+- 修: sleep = max(0, POLL_SEC - 本拍耗时), 拍距=读耗时(实测 45s 15 tick≈3s/tick, 无空等)。
+- stage 变化沿: ntfy 失败时 gh_alert 再兜底(此前 ntfy 429 后 stage 变化 owner 看不到)。
+- 现场: STAGE=login, AGSTATE 停(等密码)。全套 311 passed。
