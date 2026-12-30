@@ -7112,3 +7112,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - verify-longtask: PASS (9/9) 回绿(此前 iter95 后一直因 git 工作区净 FAIL)。
 - gitignore 补: VLX_BRIEF.md/vlx_stage.txt(运行期自动刷新文件)。
 - 全套 314 passed。
+
+## 2026-12-30 loop iter111: 断线弹窗检测(world 阶段)
+- 新增 check_disconnect(): VLX 查 'reconnect dialog button red'; stage_tick world 阶段同帧复用(免二次抓屏)。
+- 反应保守: 命中只播报 VLX_DISCONNECT+bbox(防误触), wowClick 重连由决策层确认后执行——#15 实证断线需点重连, 但自动点风险(坐标漂移误触)高于收益。
+- 实测 miss 路径正常(纯色图→found=False)。全套 314 passed。

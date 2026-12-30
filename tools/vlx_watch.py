@@ -432,6 +432,29 @@ def grab_frame(out_png: str, prefer_cua: bool = True) -> bool:
 # ── 阶段监督(iter24): 阶段变化沿触发, 秒级播报 ─────────────────────
 STAGE_EVERY_SEC = 30.0   # 识图一次要几秒, 不占 2s 心跳拍
 
+DISC_QUERY = 'reconnect dialog button red'
+
+
+def check_disconnect(frame_png: str) -> dict:
+    """断线弹窗检测(world 阶段防降级): VLX 查 reconnect 按钮, 命中→click 反应。
+    坐标: VLX bbox 是 cua 截图像素(2880x1542 或窗口级)——用 cua click 走窗内坐标需换算,
+    这里保守: 只播报不自动点(防误触), 反应由决策层确认后 wowClick。"""
+    try:
+        from _vlx_seeker import detect_any
+        r = detect_any(frame_png, DISC_QUERY)
+        boxes = r.get('bbox_list') or []
+        if boxes:
+            b = boxes[0]
+            ok = ntfy('VLX_DISCONNECT',
+                      '断线弹窗疑似出现 bbox=(%d,%d)-(%d,%d), 请确认后 wowClick 重连'
+                      % (b.get('xmin', 0), b.get('ymin', 0), b.get('xmax', 0), b.get('ymax', 0)))
+            log({'ev': 'disconnect', 'bbox': b, 'ntfy': ok})
+            return {'found': True, 'bbox': b, 'ntfy': ok}
+    except Exception as e:
+        log({'ev': 'disc_check_err', 'msg': str(e)[:120]})
+    return {'found': False}
+
+
 def stage_tick(prev: dict, frame_png: str | None = None) -> dict:
     """阶段沿触发: 变了才播报; 识图失败(unknown)不覆盖上次已知阶段。"""
     import time as _t
@@ -464,6 +487,8 @@ def stage_tick(prev: dict, frame_png: str | None = None) -> dict:
     if st == 'unknown':
         log({'ev': 'stage', 'stage': 'unknown'})
         return prev
+    if st == 'world':
+        check_disconnect(frame_png)      # world 阶段才查断线弹窗(同帧复用, 免二次抓屏)
     if st != prev.get('stage'):
         ok = ntfy('VLX_STAGE', '阶段变化: %s -> %s' % (prev.get('stage', '?'), st))
         # ntfy 429 额度满时 gh_alert 兜底已在 ntfy() 内; 但 GH_ALERT_MIN_GAP 30min
