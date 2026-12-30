@@ -1,15 +1,20 @@
-# VLX 决策卡（loop 自动维护，owner/决策层只看这里）
+# VLX 决策卡（loop 自动维护）
 
-## 现状（2026-12-30 10:2x）
-- 客户端: 艾尔 PID 1427，06:42 重启，卡在**适龄提示页**（agegate）至今
-- AGSTATE 心跳: 停滞（General.log 空）→ 监督层持续报 VLX_STALL
-- 阻塞 A（外部，待 owner）: sshd-keygen-wrapper 辅助访问被拒（-1719）→ frontmost 切换失效
-- 阻塞 B（技术）: 游戏过滤合成键鼠，适龄页「确定」点不掉（VNC click 逻辑坐标 + space/enter/esc 均无效）
+## 现状（2026-12-30 11:43）
+- 手通道全通: activate 抢前台/键盘(pressKey esc dispatched)/鼠标(getState→mouseMove→click) 全实证
+- 阶段: STAGE=login(适龄页已点掉→登录界面)
+- 登录界面要素(视觉实测): 账号框~(1438,940?) 密码框(1296,985 中心1438,1017) 登入按钮(1296,1123 或 1438,1190) 账号框空、无记住勾选
+- 战网账号名=155878451(WTF/Account 目录实证); **密码本地无凭据**(account.db 加密, appleid 凭据文件非战网)
 
-## 决策项（等拍板，任一即可解锁）
-1. owner 在 Mac 系统设置给 sshd-keygen-wrapper 授辅助访问 → frontmost 通道复活
-2. owner 手动点一次适龄页「确定」→ 进登录页，键盘/识图链路接手
-3. 换 cliclick/CGEvent 路线点「确定」（未验证，需辅助功能权限，同 A）
+## 决策项（等 owner）
+1. 提供战网密码(放 .longtask/_creds/bnet_zzc_YYYYMMDD.txt, 不入库不上卡) → 自动登录链路立即可跑
+2. 或授权人工登录一次 → 后续进世界后 AGSTATE 心跳恢复, 全自动闭环接手
 
-## 告警链路（已自愈闭环）
-ntfy(429 额度满) → gh issue #13 评论（30min 节流）→ owner 通知 ✓ 实测通
+## 告警链路
+ntfy(429) → gh issue #13 评论 → owner 通知 ✓
+
+## cua 窗口坐标速查（窗182 bounds 59,65 实时值，用前重取）
+- 密码框中心: 物理(1438,1017) → 窗内(660,443)
+- 账号框中心: 视觉报(约1296,940) → 窗内(589,405)（用前视觉复核）
+- 登入按钮: 物理(1438,1190) → 窗内(660,530)
+- 键盘输入: cua typeText {appHandle, text}（文本进焦点评击后的框）

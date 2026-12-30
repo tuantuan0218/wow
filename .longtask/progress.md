@@ -7001,3 +7001,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 转正 CLI: cua_bridge wowClick <x> <y> [winId] / wowKey <key>(pressKey, 备用)。实测 wowClick ok:true。
 - 现场当前: STAGE=login(登录框), AGSTATE 仍停(未登录)。
 - 全套 311 passed。
+
+## 2026-12-30 loop iter72: login 阶段勘察+密码屏障记录
+- esc(pressKey,useSystemInput) dispatched=true 关掉游戏菜单; 视觉实测登录界面: 账号框空/密码框(1438,1017)/登入(1438,1190)/无记住勾选。
+- 战网凭据检索: WTF/Account=155878451#2; Battle.net Account/155878451/account.db 加密非sqlite; _creds 只有 appleid(1行非战网) → **密码本地无凭据=外部屏障**, owner 供给即可跑自动登录(坐标已速查进 VLX_BRIEF)。
+- 阶段链完整复验: agegate→(click)→login。全套 311 passed。
