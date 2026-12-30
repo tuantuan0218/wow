@@ -7352,3 +7352,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - launch-dsh-desktop.cmd（bin）→ D:\dsh-desktop ✓；launch-dsh-desktop-030.cmd → E 盘 rc.4 封存入口。
 - probe.json 续期 purge-0a7ba721（05:34）。
 - operator 决定：全部不删。封存件仅当回滚备份用。
+
+## 2026-12-31 05:4x 快捷方式纠偏（防误点打架）
+- "DeepSeek Harness 0.3.0-rc.4.lnk" 原名实不符（目标 D:\dsh-desktop=现 0.4）→ 已改指 E:\dsh-desktop-030（真 rc.4 封存）。
+- "DeepSeek Harness.exe.lnk"（E 盘 0.2 封存）→ 加 Description "DSH 0.2.0-rc.2 (封存)" 标识。
+- "DeepSeek Harness.lnk"（桌面+开始菜单）→ D:\dsh-desktop 0.4 现役，未动。
+- "DSH-TUI.lnk" 死链（dsh-tui-home 已删）——按 operator「别乱动」指令暂留未删，仅留痕。
