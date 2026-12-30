@@ -7117,3 +7117,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 新增 check_disconnect(): VLX 查 'reconnect dialog button red'; stage_tick world 阶段同帧复用(免二次抓屏)。
 - 反应保守: 命中只播报 VLX_DISCONNECT+bbox(防误触), wowClick 重连由决策层确认后执行——#15 实证断线需点重连, 但自动点风险(坐标漂移误触)高于收益。
 - 实测 miss 路径正常(纯色图→found=False)。全套 314 passed。
+
+## 2026-12-30 loop iter112: 断线自动重连升级(迟滞两帧)
+- 权衡: 断线挂死 2.5h 代价 >> 重连误触代价(可逆, #15 VLX 定位一击命中) → check_disconnect 升级反应式。
+- 机制: 迟滞两帧(首帧记录 await-confirm, 连续命中才 cua click 窗内 bbox 中心+useSystemInput); 点后复位; miss 复位; do_click=False 保守模式(单测/可关)。
+- 反应后 VLX_DISCONNECT 播报(带坐标+acted 结果)。
+- tests +2(迟滞两帧/miss复位), 全套 316 passed。

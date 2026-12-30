@@ -433,23 +433,50 @@ def grab_frame(out_png: str, prefer_cua: bool = True) -> bool:
 STAGE_EVERY_SEC = 30.0   # 识图一次要几秒, 不占 2s 心跳拍
 
 DISC_QUERY = 'reconnect dialog button red'
+_disc_state = {'last_hit': False}
 
 
-def check_disconnect(frame_png: str) -> dict:
-    """断线弹窗检测(world 阶段防降级): VLX 查 reconnect 按钮, 命中→click 反应。
-    坐标: VLX bbox 是 cua 截图像素(2880x1542 或窗口级)——用 cua click 走窗内坐标需换算,
-    这里保守: 只播报不自动点(防误触), 反应由决策层确认后 wowClick。"""
+def check_disconnect(frame_png: str, do_click: bool = True) -> dict:
+    """断线弹窗检测(world 阶段防降级): VLX 查 reconnect 按钮。
+
+    iter112: 断线挂死 2.5h 代价 >> 重连误触代价(可逆, #15 实证 VLX 定位一击命中)。
+    反应: 迟滞两帧——首帧只记录, 连续命中才 cua click(窗内 bbox 中心, useSystemInput)。
+    do_click=False 供单测/保守模式(只播报)。"""
     try:
         from _vlx_seeker import detect_any
         r = detect_any(frame_png, DISC_QUERY)
         boxes = r.get('bbox_list') or []
         if boxes:
             b = boxes[0]
-            ok = ntfy('VLX_DISCONNECT',
-                      '断线弹窗疑似出现 bbox=(%d,%d)-(%d,%d), 请确认后 wowClick 重连'
-                      % (b.get('xmin', 0), b.get('ymin', 0), b.get('xmax', 0), b.get('ymax', 0)))
-            log({'ev': 'disconnect', 'bbox': b, 'ntfy': ok})
-            return {'found': True, 'bbox': b, 'ntfy': ok}
+            if not do_click:
+                return {'found': True, 'bbox': b, 'acted': False, 'note': 'click-disabled'}
+            if not _disc_state.get('last_hit'):
+                _disc_state['last_hit'] = True
+                return {'found': True, 'bbox': b, 'acted': False, 'note': 'first-hit-await-confirm'}
+            cx = int((b.get('xmin', 0) + b.get('xmax', 0)) / 2)
+            cy = int((b.get('ymin', 0) + b.get('ymax', 0)) / 2)
+            acted = None
+            try:
+                from cua_bridge import call
+                steps = [
+                    {'method': 'getApp', 'params': {'selector':
+                        '/Applications/World of Warcraft/_forever_/World of Warcraft.app'}},
+                    {'method': 'getState', 'params': {'appHandle': '$APP_HANDLE',
+                        'windowId': '182', 'maxElements': 2000, 'maxDepth': 24}},
+                    {'method': 'mouseMove', 'params': {'appHandle': '$APP_HANDLE',
+                        'windowId': '182', 'x': cx, 'y': cy, 'useSystemInput': True}},
+                    {'method': 'click', 'params': {'appHandle': '$APP_HANDLE',
+                        'windowId': '182', 'x': cx, 'y': cy, 'useSystemInput': True}},
+                ]
+                r2 = call('seq', {}, steps=steps)
+                acted = '"dispatched": true' in json.dumps(r2.get('steps') or [])
+            except Exception as e:
+                log({'ev': 'disc_click_err', 'msg': str(e)[:120]})
+            ok = ntfy('VLX_DISCONNECT', '断线弹窗连续2帧命中, 已自动点重连(%d,%d) acted=%s' % (cx, cy, acted))
+            _disc_state['last_hit'] = False
+            log({'ev': 'disconnect', 'bbox': b, 'acted': acted, 'ntfy': ok})
+            return {'found': True, 'bbox': b, 'acted': acted, 'ntfy': ok}
+        _disc_state['last_hit'] = False
     except Exception as e:
         log({'ev': 'disc_check_err', 'msg': str(e)[:120]})
     return {'found': False}

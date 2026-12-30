@@ -281,3 +281,40 @@ def test_stall_recovery_alert(monkeypatch):
     n = fired.count('VLX_ALIVE')
     vw.tick(prev)                            # 第二拍不再报(沿已过)
     assert fired.count('VLX_ALIVE') == n
+
+
+
+
+def test_disconnect_latch_two_frames(monkeypatch):
+    """断线反应迟滞: 首帧只记录, 连续 2 帧命中才 click。"""
+    clicked = []
+    fired = []
+    monkeypatch.setattr(vw, 'ntfy', lambda t, m: fired.append(t) or True)
+    monkeypatch.setattr(vw, 'log', lambda rec: None)
+    monkeypatch.setattr(vw, '_disc_state', {'last_hit': False})
+    import types
+    box = {'xmin': 100, 'ymin': 100, 'xmax': 200, 'ymax': 150}
+    fake = types.SimpleNamespace(detect_any=lambda img, q: {'bbox_list': [dict(box)]})
+    monkeypatch.setitem(__import__('sys').modules, '_vlx_seeker', fake)
+    # 首帧: do_click=True 但迟滞拦
+    r1 = vw.check_disconnect('f.png')
+    assert r1['acted'] is False and r1['note'] == 'first-hit-await-confirm'
+    # 连续帧: 走 click 分支(cua call 会异常→acted None, 但迟滞已放行)
+    r2 = vw.check_disconnect('f.png')
+    assert r2['found'] is True and r2.get('ntfy') in (True, False)
+    assert vw._disc_state['last_hit'] is False
+    # do_click=False: 保守模式不点
+    vw._disc_state['last_hit'] = False
+    r3 = vw.check_disconnect('f.png', do_click=False)
+    assert r3['note'] == 'click-disabled'
+
+
+def test_disconnect_miss_resets_latch(monkeypatch):
+    """miss 后迟滞复位。"""
+    monkeypatch.setattr(vw, 'log', lambda rec: None)
+    import types
+    fake = types.SimpleNamespace(detect_any=lambda img, q: {'bbox_list': []})
+    monkeypatch.setitem(__import__('sys').modules, '_vlx_seeker', fake)
+    vw._disc_state['last_hit'] = True
+    r = vw.check_disconnect('f.png')
+    assert r == {'found': False} and vw._disc_state['last_hit'] is False
