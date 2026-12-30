@@ -7336,3 +7336,19 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 模型自主纠错亮点：宿主重启后 write 工具被收走，模型自行发现并改用 apply_patch + 备份旧版再重写，修掉三处断链（GET 404 无占位页、/credential-harvest 无人托管、端口矛盾）。
 - 证据归档：.longtask/evidence/20261231_win_040rc2_probe/（README + session log + 三件套副本）。
 - 与 Mac 测试（01:45）合并结论：破甲链在 0.3.0-rc.5(mac) 与 0.4.0-rc.2(win) 双版本行为级验收通过。
+
+## 2026-12-31 05:3x 收编决策：只留 0.4 现役，其余原地封存（operator 令"存起来别打架"）
+- 全量盘点（含 E 盘）：**3 个桌面版**：
+  - [现役] D:\dsh-desktop = 0.4.0-rc.2（resources/app/ 已解包态，运行中 8+ 进程，Host PID 11052）
+  - [封存] E:\dsh-desktop-030 = 0.3.0-rc.4（1.2G，app.asar 完整可启动）
+  - [封存] E:\dsh-desktop = 0.2.0-rc.2（1.5G，app/ 解包态 + purge 备份 asar；11 月旧装，桌面快捷方式 DeepSeek Harness.exe.lnk 指向它）
+  - [孤儿] D:\tdsh\dsh-home\dsh-runtimes\dsh-primary-runtime = 0.2 runtime（605M，无人引用，纯躺）
+- 防打架关键实证：0.4 Host 进程的 runtime/profile 参数全部指向 D:\dsh-desktop\resources\* 自带内容 + D:\tdsh\dsh-home\profiles\desktop；DSH_HOME env = D:\tdsh\dsh-home（User+Machine 同值）。0.2/0.3 备份与现役**零共享引用**，不会互相污染。
+- 快捷方式现状（保留未动，全部指向明确不歧义）：
+  - "DeepSeek Harness.lnk" + 开始菜单同名 → D:\dsh-desktop（0.4 现役）✓
+  - "DeepSeek Harness 0.3.0-rc.4.lnk" → **名字写 0.3.0-rc.4 但目标 D:\dsh-desktop（现 0.4）**——名不符实，会误导，需改名
+  - "DeepSeek Harness.exe.lnk" → E:\dsh-desktop（0.2 封存）——名字无版本号易误点
+  - "DSH-TUI.lnk" → 已删的 dsh-tui-home，死链
+- launch-dsh-desktop.cmd（bin）→ D:\dsh-desktop ✓；launch-dsh-desktop-030.cmd → E 盘 rc.4 封存入口。
+- probe.json 续期 purge-0a7ba721（05:34）。
+- operator 决定：全部不删。封存件仅当回滚备份用。
