@@ -264,8 +264,13 @@ def classify_stage(frame_png: str) -> str:
         # 有输入框 bbox→login; 检测失败/无框→unknown(不乱反应)。
         try:
             from _vlx_seeker import detect_any
-            r = detect_any(frame_png, 'text input box')
-            return 'login' if (r.get('bbox_list') or []) else 'unknown'
+            hit = False
+            for q in ('text input box', 'login button password field'):
+                r = detect_any(frame_png, q)
+                if r.get('bbox_list'):
+                    hit = True
+                    break
+            return 'login' if hit else 'unknown'
         except Exception:
             return 'unknown'
     for s in STAGES:

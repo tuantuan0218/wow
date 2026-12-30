@@ -7036,3 +7036,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - magpie 识图路由现状: 纯文本 OK, 识图全 403(group/Tuan/glm 均拒, 5 连发非抽卡) → 识图路由不可用期。
 - 兜底落地: classify_stage 失败时走 VLX-Seek 号池(_vlx_seeker 成熟通道): 'text input box' 命中 bbox(1170,1017)-(1472,1086)→判 login。实测 STAGE: login(与 vision 判定一致)。
 - 眼通道终态: VNC 抓屏 / cua screenshot(helper ScreenCapture 权限) 双源; 识图 magpie→VLX 双路。
+
+## 2026-12-30 loop iter90: VLX 兜底多查询投票(抖动抑制)
+- 实测发现: VLX 单查询有抖动('text input box' 一次 miss→stage unknown, 复跑命中)。查证: 同图三查询 text input box/login button password field/character selection screen 分别命中 input/login/全屏——登录框仍在。
+- 修: classify_stage VLX 分支改双查询投票, 任一命中→login。
+- 实测: STAGE: login 恢复(此前误报 unknown)。全套 311 passed。
