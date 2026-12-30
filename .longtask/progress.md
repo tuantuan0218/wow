@@ -7227,3 +7227,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 角色 Gpt Skydive: lv1 xp21% hp1/51(2%濒死!) mp196/215 —— **已在游戏内**, 插件活着。
 - 读链定案: cua截图→裁聊天区→WinRT OCR→正则 lvl xp hp mp。General.log 写链失效不再致命。
 - 下批: hp1/51=2% 濒死! VLX_LOWHP 应响应。
+
+## 2026-12-30 loop iter148: 🎯/agr on 成功——插件开启!
+- HUD OCR 破译: "AGON h10 xp21% ... casts 0 tgt0 ... AutoGrind loot 0"——AGON=on!
+- /agr on(打字链)执行成功, 自动练级循环已启动(casts 0=刚开)。
+- hp 读数不一致: 聊天帧 hp1/51 vs HUD h10——OCR 数字噪声, 待 AGSTATE 读数稳定。
+- 里程碑: 免密(Battle.net session)→进世界→插件 on, 全闭环只差 AGSTATE 读数回归(读链: 聊天帧+WinRT OCR 已通)。
