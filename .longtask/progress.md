@@ -7266,3 +7266,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - pressKey 无 hold 参数(sendKeyEvent 只支持 up); w×14 单击推进 2.5min 仍灰屏。
 - 方向未知(盲走可能远离尸体)——暂停盲走。待解: 小地图尸体箭头定位(VLX 'corpse arrow' 未命中)。
 - 备选: AGSTATE 复活跳点监控在役——复活(如果发生)即播报; 或等 owner 一次目视/干预。
+
+## 2026-12-30 loop iter162: 跑尸推进持续但未达尸体
+- 画面在动(moved=True, 动画/移动), 85 键 5min 仍灰屏——寒脊山谷尸体距离远或方向仍偏。
+- VLX resurrect bbox 疑似常驻假阳性(位置不变)。
+- 策略调整: 停止高频盲走, 转低频推进(每 5min 1min)——监控在役(VLX_ALIVE 复活即报), 避免烧探测轮。
