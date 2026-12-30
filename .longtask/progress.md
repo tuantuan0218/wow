@@ -7175,3 +7175,7 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - Battle.net(95625) logged in: game library + WoW icon + blue play button (VLX 71,1262-631,1387, main color (40,80,200)).
 - No password needed! play -> Battle.net launches WoW with ticket, bypasses login password wall.
 - Decision: not clicking this batch (next batch rehearsal: click play -> stage watch, may restart WoW 1427).
+
+## 2026-12-30 loop iter130: 窗ID动态解析(play重启复苏预案)
+- play 彩排前预修: grab_frame 硬编码 windowId='182' 在 WoW 重启后会失效。新增 wow_main_window_id()(在屏+有标题优先, 兜底182), grab_frame 改动态取。实测 wid=182(当前)。
+- 全套 317 passed。

@@ -435,17 +435,39 @@ def frontmost_bundle() -> str | None:
         return None
 
 
+WOW_APP = '/Applications/World of Warcraft/_forever_/World of Warcraft.app'
+
+
+def wow_main_window_id() -> str:
+    """WoW 主窗 ID: 在屏+有标题优先, 其次第一个有标题的; 兜底 '182'(旧值)。"""
+    try:
+        from cua_bridge import call
+        r = call('listWindows', {'appHandle': '$APP_HANDLE'})
+        wins = ((r.get('last') or {}).get('result')) or []
+        titled = [w for w in wins if w.get('title') and w.get('isOnScreen')]
+        if titled:
+            return titled[0]['windowId']
+        titled = [w for w in wins if w.get('title')]
+        if titled:
+            return titled[0]['windowId']
+    except Exception:
+        pass
+    return '182'
+
+
 def grab_frame(out_png: str, prefer_cua: bool = True) -> bool:
     """抓帧: 优先 cua screenshot(helper ScreenCapture 权限, 窗口级), 失败落 VNC。"""
     if prefer_cua:
         try:
             from cua_bridge import call
             import air_push as ap
+            # 窗ID动态解析: play 重启后 windowId 会变, 按"在屏+有标题"选主窗
+            wid = wow_main_window_id()
             steps = [
                 {'method': 'getApp', 'params': {'selector':
                     '/Applications/World of Warcraft/_forever_/World of Warcraft.app'}},
                 {'method': 'screenshot', 'params': {'appHandle': '$APP_HANDLE',
-                                                    'windowId': '182'}},
+                                                    'windowId': wid}},
             ]
             r = call('seq', {}, steps=steps)
             res = ((r.get('steps') or [{}])[-1].get('result') or {})
