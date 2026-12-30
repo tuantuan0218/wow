@@ -7256,3 +7256,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 矛盾: iter146 同位置点"释放灵魂"成功过。可能: ①VLX 把别的 UI 误判为 resurrect(旧 bbox 缓存/假阳性); ②弹窗在别的窗口层级。
 - 证据缺口: 无 magpie 识图(403)无人工目视——无法确证弹窗内容。
 - 下批: VLX 查多查询交叉弹窗内容; 或试 esc 关弹窗。
+
+## 2026-12-30 loop iter154-158: 断线弹窗假阳性+幽灵跑尸中
+- VLX 'resurrect/dialog/confirm' 全部指同一黑底 bbox(主色 0,0,0)——语义漂移假阳性, 不是按钮! 点击路线放弃。
+- 角色幽灵态跑尸中: cua pressKey w 单击式推进(20s 灰屏仍在), 尸体可能远。
+- 下批: pressKey holdMs(若有)持续移动; 或 AGSTATE 复活跳点监控在役。
