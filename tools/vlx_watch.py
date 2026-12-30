@@ -359,6 +359,26 @@ def classify_stage(frame_png: str) -> str:
 
 
 FRONTMOST_CMD = "lsappinfo info -only name $(lsappinfo front) 2>/dev/null"
+STALE_LOGIN_SEC = 7200.0     # login 阶段停留超 2h→播报(客户端长挂风险)
+_login_since = {'t': None, 'alerted': False}
+
+
+def check_stale_login(stage: str) -> None:
+    """login/agegate 停留超时检测: 凭据未到 or 登录失败循环的信号。"""
+    import time as _t
+    if stage in ('login', 'agegate', 'charselect'):
+        if _login_since['t'] is None:
+            _login_since['t'] = _t.time()
+        elif not _login_since['alerted'] and _t.time() - _login_since['t'] > STALE_LOGIN_SEC:
+            ok = ntfy('VLX_STALE_LOGIN', '登录前阶段已停留>%.0fh, 客户端可能长挂/凭据未到' % (
+                (_t.time() - _login_since['t']) / 3600))
+            _login_since['alerted'] = True
+            log({'ev': 'stale_login', 'stage': stage, 'ntfy': ok})
+    else:
+        _login_since['t'] = None
+        _login_since['alerted'] = False
+
+
 CRED_GLOB = r'D:\tdsh\wow\.longtask\_creds\bnet_*.txt'
 _cred_alerted = {'v': False}
 
@@ -542,6 +562,8 @@ def stage_tick(prev: dict, frame_png: str | None = None) -> dict:
         return prev
     if st == 'world':
         check_disconnect(frame_png)      # world 阶段才查断线弹窗(同帧复用, 免二次抓屏)
+    else:
+        check_stale_login(st)            # 登录前阶段停留超时检测
     if st != prev.get('stage'):
         ok = ntfy('VLX_STAGE', '阶段变化: %s -> %s' % (prev.get('stage', '?'), st))
         # ntfy 429 额度满时 gh_alert 兜底已在 ntfy() 内; 但 GH_ALERT_MIN_GAP 30min

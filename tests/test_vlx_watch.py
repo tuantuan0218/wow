@@ -322,3 +322,21 @@ def test_disconnect_miss_resets_latch(monkeypatch):
     vw._disc_state['last_hit'] = True
     r = vw.check_disconnect('f.png')
     assert r == {'found': False} and vw._disc_state['last_hit'] is False
+
+
+def test_stale_login_alert(monkeypatch):
+    """login 停留>2h→VLX_STALE_LOGIN 一次; world 后复位。"""
+    import time as _t
+    fired = []
+    monkeypatch.setattr(vw, 'ntfy', lambda t, m: fired.append(t) or True)
+    monkeypatch.setattr(vw, 'log', lambda rec: None)
+    monkeypatch.setattr(vw, 'STALE_LOGIN_SEC', 0.05)
+    vw._login_since.update(t=None, alerted=False)
+    vw.check_stale_login('login')            # 起点
+    _t.sleep(0.06)
+    vw.check_stale_login('login')            # 超时→报
+    assert fired == ['VLX_STALE_LOGIN']
+    vw.check_stale_login('login')            # 已报过不重复
+    assert fired == ['VLX_STALE_LOGIN']
+    vw.check_stale_login('world')            # 复位
+    assert vw._login_since['t'] is None and vw._login_since['alerted'] is False

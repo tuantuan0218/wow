@@ -7147,3 +7147,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - VLX 现测三要素(cua窗图→窗内逻辑): 账号(599,398) 密码(606,458) 登入(605,377)。
 - 修: bnet_login 改 WIN_PT 窗内坐标直存(免三系换算), run() 不再调 phys_to_win。
 - 实测 dry-run: NO_CREDENTIALS 正常(流程不变)。
+
+## 2026-12-30 loop iter120: 登录前阶段陈旧检测(VLX_STALE_LOGIN)
+- 背景: 现场 login 已停 6.5h——客户端长挂风险不可见。
+- 新增 check_stale_login(): login/agegate/charselect 停留>2h(可调)→VLX_STALE_LOGIN 播报一次; world 复位。
+- tests +1(超时沿/不重复/复位), 全套 317 passed。
