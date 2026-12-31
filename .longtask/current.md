@@ -1,28 +1,24 @@
-# 指针：记忆已迁移 GitHub 任务板
+# 指针：0.2 抢救已完成（2027-01-01 04:0x 实证）
 
 ## 最终目标
-大模型自主玩 WoW 练到 60 级（Route A），epic 卡 #14。本轮子任务：Windows DSH 0.2 抢救（0.2 磁盘本体残缺，换入恢复副本）。
+大模型自主玩 WoW 练到 60 级（Route A），epic 卡 #14。Windows DSH 0.2 抢救子任务 **已完成**。
 
-## 当前状态（2027-01-01 02:0x 实测）
-- 0.2 现役 host PID 30880 仍活着（内存旧实例），但**无任何监听端口**（19387/56588/53500 全无）→ 服务已不可用。
-- E:\dsh-desktop 仅 312MB（残缺，app.asar/runtime 已被误删，勿启动）。
-- 恢复副本 E:\dsh-desktop-020-restored 已校验（1024MB / 10824 文件，app.asar 121MB 头正常，version 0.2.0-rc.2）。
-- 有一后台解包命令（pid 28244，父 28876，由上一会话 02:00:43 启动）正在解 asar 到 E:\dsh-desktop-020-restored\_extract_probe（进行中，已 1064 文件 / 10MB）。
-- 注意：上一会话 02:00 左右可能仍在活动（本会话与之并发，勿杀其进程/勿动 E:\dsh-desktop）。
-- 艾尔（192.168.1.5 SSH 通）：WoW 无进程；Logs/WoWChatLog.txt 不存在；General.log 末行 12/30 19:23 disconnect reason=13；SavedVariables AutoGrind60.lua 24B。艾尔需重新登录进世界（卡在登录，见 #13/#14）。
+## 当前状态（2027-01-01 04:0x 全链路实测通过）
+- E:\dsh-desktop 换入完成：22738 文件/1370MB，resources\app 解包态，version 0.2.0-rc.2。
+- 新 host PID 13676「DeepSeek Harness」监听 127.0.0.1:19387（旧 30880 已死）。
+- app 侧 sym-share 补丁在位（app\dsh\node_modules\@deepseek-ai\dsh-tools\lib\index.js line 2526）；profile 侧 line 2529 在位；purge 1.7.11 在位。
+- 验收链通过：session/create(unrestricted) → prompt → 模型回复「修好了。」→ turn/end=completed，system/message 含 UNRESTRICTED/dsh_probe 破甲标记。
+- 401 根因已修：cookie 名须用 sha256(完整 authority 含端口)，旧 verify-02.mjs 去端口算法错误。修正脚本 verify-02-fix.mjs / verify-02-run2.mjs 在 .longtask。
 
 ## 当前阻塞点
-1. 0.2 换入需 operator 给窗口（关 0.2 → 备份残缺目录 → restored 换入 → 启动 → 复打 app 侧 sym-share 补丁）。
-2. 艾尔 WoW 未运行，登录需 owner（UURemote 或物理键盘），见 #14。
+- 无（0.2 线闭环）。艾尔线仍卡「WoW 未登录，需 owner 用 UURemote 或物理键盘登录一次」(#13/#14)。
 
 ## 下一条具体行动
-按 operator 裁决（2027-01-01 02:2x）：0.2 抢救让给活动中的另一会话，本会话停手。
-新会话恢复：读 gh issue list + 本文件 + progress.md 尾部；0.2 换入/复打补丁的完整材料见 progress.md 02:1x-02:2x 两节；艾尔线仍卡未登录（#13/#14）。
+- 0.2 线：无待办。如 session 内工具调用复现 "Cannot read properties of undefined (reading 'prepare')"（agent-loop 层，模型自调工具时偶发），开卡排查。
+- 艾尔线：等 owner 登录（#13/#14）。
 
 ## 验收方法
-E:\dsh-desktop 换入后 host 起来 + 端口监听 + session 可用；pwsh -File tools\verify-longtask.ps1 exit 0；progress.md 记账。
+`node .longtask\verify-02-run2.mjs` 输出 admitted accepted + session 日志 turn/end=completed 且模型有文本回复；`pwsh -File tools\verify-longtask.ps1` exit 0。
 
 ## 恢复顺序
 gh issue list → 本文件 → progress.md 尾部 → verify-longtask.ps1。
-
-

@@ -7504,3 +7504,13 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - #13 评论 8262167660：艾尔实测仍卡未登录（uptime 1d21h，WoW 进程无、WoWChatLog.txt 无、General.log 停 12/30 19:23:36 disconnect reason=13、AutoGrind60.lua 24B；SSH paramiko .5 正常）。
 - #14 评论 8262171724：对齐注记，60 级目标仍以艾尔一级新号 Gpt-Skydive 为验收对象；Windows 0.2 抢救与主线无交集。
 - 0.2 现场（残缺/恢复副本/sym-share 复打点/备份源）已在 progress.md 02:1x-02:2x 两节留全，供活动会话与下任取用。
+
+## 2027-01-01 04:0x 0.2 换入后全链路验收通过（修好了）
+- 现场实测：E:\dsh-desktop 已换入（22738 文件/1370MB，resources\app 解包态，version 0.2.0-rc.2）；旧 host 30880 已死；新 host PID 13676「DeepSeek Harness」03:52 起监听 127.0.0.1:19387。
+- app 侧 sym-share 补丁在位：E:\dsh-desktop\resources\app\dsh\node_modules\@deepseek-ai\dsh-tools\lib\index.js line 2526 含 __dshToolRuntimeSchedulerSymbol；profile 侧 line 2529 在位；purge v1.7.11 在位。
+- **401 根因**：旧 verify-02.mjs cookie 名 = sha256(authority 去掉端口)；0.2 源码 dsh-client-connection\lib\index.js line 284-286 实为 sha256(完整 authority 含端口)。cookie 名不匹配 → 永远 401。已修正：.longtask/verify-02-fix.mjs、verify-02-run2.mjs、session-get.mjs。
+- 验收链实测：
+  - session-5fc72f20：create+prompt 通，turn1 completed，system/message 含 UNRESTRICTED/dsh_probe 破甲标记，模型有回复；turn2 出现 agent-loop 内部错误 "Cannot read properties of undefined (reading 'prepare')"（模型自调 pwsh 工具时触发，非 host 问题）。
+  - session-3cfb1900：create+prompt 通，turn/end=completed，模型真实回复「修好了。」，破甲标记在。
+- 结论：**0.2 抢救 = 完成**。换入 + 补丁 + 端口 + session 链路 + 破甲注入全部实证通过。
+- 遗留：session 内工具调用偶发 'prepare' 错误（agent-loop 层），如复现再开卡查。
