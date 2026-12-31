@@ -7396,3 +7396,24 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 0.2 host 30880 存活，19387 在听，purge 还是 HardLink + 1.7.11 ✅（全程未动）
 
 **遗留**：0.4 的 dsh-desktop-host 被 host 自动写回 bundles，可能触发插件面板 not-bundle 异常（同 0.2 之前的问题）。但 0.4 现在能跑，purge 生效，核心目标达成。若要彻底消 badge，需查 0.4 的 plugin-manager 为什么容忍 desktop-host 在 bundles 里（0.2 不容忍）。
+## 2027-01-01 00:2x 0.4「开不了对话」根因 + 修复
+**现象**：0.4 host 起来、端口监听、控制台正常，但 session/create 带 unrestricted 报 agent-preset/not-found，可用列表只剩 standard/chat/ptc/minimal/cordis/redteam。
+
+**根因**：040 的 dsh-purge-community 1.7.11 的 presets-plugin.js 要注册 unrestricted preset，走 migratePresetDefinition（preset-compat.js）做旧版 toolFilter→子预设迁移。迁移要求 	ool-subagent.toolFilter.deny = [subagent_fork, workflow, ralph] 里的名字必须在预设插件行里有对应工具（	ool-workflow/	ool-ralph 行）。而 0.4 没有这 2 个包 → 行被删/缺 → 迁移抛 cannot preserve toolFilter for workflow, ralph → register 失败回滚 → preset 从未注册 → 默认 preset 找不到 → 建会话直接失败 = 「开不了对话」。
+
+**修法**：D:\tdsh\dsh-home-040\.agent-presets\unrestricted\agent.cordis.yml 里给缺失包对应的行加 disabled: true（保留行本体当 deny 锚点）：
+- workflow-ptc → disabled:true（原无）
+- tool-workflow → disabled:true（原无）
+- tool-ralph → disabled:true（原无）
+- workflow-worker-thread → 原本就 disabled:true，未动
+备份 .longtask\backups\agent.cordis.yml.unrestricted.bak-20261231-presetfix。
+
+**验收**：
+- diag-preset2.mjs：migratePresetDefinition PASS，definitions: unrestricted-child-b5beb73b2d / unrestricted-child-66972e41dc / unrestricted（各 19 plugins）
+- 0.4 host 重启（DSH_HOME=dsh-home-040，explorer 拉起），端口 53500
+- session/create agentPreset=unrestricted → ok:true，session-515da474
+- session/prompt accepted → turn/start + step/start + request/header（provider yqyq model Tuan）+ request/context
+- **turn/end 报错**：shield upstream gave no response head in 50s after commit (model=Tuan) → 上游模型慢/超时，不是 0.4 bug
+- 0.2 host 30880 / 19387 全程未动
+
+**遗留**：上游 yqyq/Tuan 模型 50s 无 response head（curl 直连 90s 才回 5 个 token，确认慢）；换模型或等上游即可，0.4 侧已通。

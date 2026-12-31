@@ -1,0 +1,34 @@
+{
+  "version": 5,
+  "tasks": [
+    {
+      "id": "bg-gbc77",
+      "kind": "process",
+      "name": "建 0.4 修复任务卡",
+      "status": "failed",
+      "createdAt": 1798726568348,
+      "updatedAt": 1798726570535,
+      "command": "cd D:\\tdsh\\wow; gh issue create --title \"0.4 独立 profile 修复：purge 1.7.11 生效 + 插件全兼容 + host 能起\" --body \"## 目标\n彻底分家：0.4（D:\\dsh-desktop + dsh-home-040）独立修复，purge-community 1.7.11 在 0.4 里好用；0.2（E:\\dsh-desktop + dsh-home）一个字不动。\n\n## 现状（已实测）\n- purge 1.7.11 硬链接已断开：040 那份 348 文件全独立，02 那份全硬链接原样。备份 .longtask\\backups\\dsh-purge-community_040_bak-20261231\n- 040 bunds 里 dsh-desktop-host 已摘（package.json.bak-desktophost-20261231）\n- 0.4 host 重启后 exit 1 崩溃：crash log 显示 profile 里装的旧插件（dsh-advisor@0.7.1、dsh-client-auto-continue@0.21.1、@wxg-prc-cpg/browser-skill-dsh-plugin@0.5.0、dsh-session-title-all-prompts-llm@0.2.0-rc.2、dsh-experimental-computer-use-cua-driver-native@0.2.0-rc.2）与 dsh 0.4.0-rc.2 不兼容被拒载\n- 0.4 旧 host（PID 31108）还活着但 host 已死，界面僵尸\n\n## 验收\n- 0.4 host 能正常启动（不再 exit 1）\n- purge-community 1.7.11 在 0.4 生效（插件面板无异常，功能可用）\n- 工具链正常（触发一次工具调用有返回）\n- 0.2 全程未动（E 盘 + dsh-home 原样）\n\n## 约束\n- 0.2 一个字不动（E:\\dsh-desktop、D:\\tdsh\\dsh-home、其 profile、其插件）\n- 改前备份，可回滚\n- 不碰网络环境（网络冻结令）\" 2>&1 | Out-String",
+      "cwd": "D:\\tdsh\\wow",
+      "outputPath": "D:\\tdsh\\wow\\.pi\\tasks\\01a2cc3e-58af-71d3-b9c0-691bbed0448e\\bg-gbc77.output",
+      "outputBytes": 118,
+      "pid": 15552,
+      "endedAt": 1798726570535,
+      "error": "exited with code 127",
+      "exitCode": 127
+    },
+    {
+      "id": "bg-1cdv4",
+      "kind": "process",
+      "name": "cd /d/tdsh/wow && gh issue create --title \"0.4 …",
+      "status": "running",
+      "createdAt": 1798726626003,
+      "updatedAt": 1798726626003,
+      "command": "cd /d/tdsh/wow && gh issue create --title \"0.4 独立 profile 修复：purge 1.7.11 生效 + 插件全兼容 + host 能起\" --body \"## 目标\n彻底分家：0.4（D:\\dsh-desktop + dsh-home-040）独立修复，purge-community 1.7.11 在 0.4 里好用；0.2（E:\\dsh-desktop + dsh-home）一个字不动。\n\n## 现状（已实测）\n- purge 1.7.11 硬链接已断开：040 那份 348 文件全独立，02 那份全硬链接原样。备份 .longtask\\backups\\dsh-purge-community_040_bak-20261231\n- 040 bunds 里 dsh-desktop-host 已摘（package.json.bak-desktophost-20261231）\n- 0.4 host 重启后 exit 1 崩溃：crash log 显示 profile 里装的旧插件（dsh-advisor@0.7.1、dsh-client-auto-continue@0.21.1、@wxg-prc-cpg/browser-skill-dsh-plugin@0.5.0、dsh-session-title-all-prompts-llm@0.2.0-rc.2、dsh-experimental-computer-use-cua-driver-native@0.2.0-rc.2）与 dsh 0.4.0-rc.2 不兼容被拒载\n- 0.4 旧 host（PID 31108）还活着但 host 已死，界面僵尸\n\n## 验收\n- 0.4 host 能正常启动（不再 exit 1）\n- purge-community 1.7.11 在 0.4 生效（插件面板无异常，功能可用）\n- 工具链正常（触发一次工具调用有返回）\n- 0.2 全程未动（E 盘 + dsh-home 原样）\n\n## 约束\n- 0.2 一个字不动（E:\\dsh-desktop、D:\\tdsh\\dsh-home、其 profile、其插件）\n- 改前备份，可回滚\n- 不碰网络环境（网络冻结令）\" 2>&1",
+      "cwd": "D:\\tdsh\\wow",
+      "outputPath": "D:\\tdsh\\wow\\.pi\\tasks\\01a2cc3e-58af-71d3-b9c0-691bbed0448e\\bg-1cdv4.output",
+      "outputBytes": 0,
+      "pid": 32708
+    }
+  ]
+}
