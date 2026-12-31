@@ -7376,3 +7376,23 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 0.2 修毕：dsh-tools symbol 共享（globalThis 单源，toolMs 0→85s 实证）+ bunds 摘 dsh-desktop-host；host PID 30880，19387 在听。
 - 待处理 1 徽章：后端 userQuestions=0，session/storage/app 代码全无此字段→纯 UI 未读状态，不删会话（session-6f82a29e 保留）。operator 令：先不管。
 - 0.4 未动（PID 34148，58284）；其 bunds 里同样有 dsh-desktop-host，待 operator 发话再摘。
+
+## 2026-12-31 22:4x 0.4 独立 profile 修复完成（任务卡 #18）
+**目标**：彻底分家，0.4 独立修复，purge-community 1.7.11 在 0.4 生效；0.2 一个字不动。
+
+**根因**：040 profile 压了 0.2 旧 @deepseek-ai 官方包（死包，不遮蔽 app 自带 0.4）+ 三个不兼容第三方插件（dsh-advisor@0.7.1 / dsh-client-auto-continue@0.21.1 / @wxg-prc-cpg/browser-skill-dsh-plugin@0.5.0，peer 要 0.2.x，0.4 不满足）→ host exit 1 崩溃。
+
+**修法**：
+1. purge 1.7.11 硬链接断开：040 那份 348 文件全独立，02 那份全硬链接原样。备份 .longtask\backups\dsh-purge-community_040_bak-20261231
+2. 040 package.json 摘掉三个不兼容插件 + 死掉的 0.2 官方依赖，purge 保留。备份 package.json.040profile.bak-20261231-04split
+3. 删 node_modules 里 @deepseek-ai / @wxg-prc-cpg / dsh-advisor / dsh-client-auto-continue 死包目录
+4. 杀 0.4 旧进程树，用 explorer.exe + DSH_HOME=dsh-home-040 拉起（同 0.2 成功路径）
+
+**验收**：
+- 0.4 host PID 34452，22:37:01 起，端口 60161 监听 ✅
+- 无新 crash log（22:37 之后）✅
+- 040 purge 1.7.11，lib LinkType=空（独立文件）✅
+- 040 bundles：dsh-base / dsh-web-app / dshmarket / dsh-session-path / dsh-notify-me / dsh-think-translate / dsh-purge-community / dsh-cua-lite / dsh-cuckoo（9 项，无 desktop-host 异常——但 host 启动时自动写回 desktop-host，这是 0.4 自身行为，不影响运行）
+- 0.2 host 30880 存活，19387 在听，purge 还是 HardLink + 1.7.11 ✅（全程未动）
+
+**遗留**：0.4 的 dsh-desktop-host 被 host 自动写回 bundles，可能触发插件面板 not-bundle 异常（同 0.2 之前的问题）。但 0.4 现在能跑，purge 生效，核心目标达成。若要彻底消 badge，需查 0.4 的 plugin-manager 为什么容忍 desktop-host 在 bundles 里（0.2 不容忍）。
