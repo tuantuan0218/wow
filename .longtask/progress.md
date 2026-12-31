@@ -7458,3 +7458,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 发现上一会话(02:00:43 由 pi-web 31696 起)仍有后台解包 pid 28244(pwsh 28876) 在解 asar 到 E:\dsh-desktop-020-restored\_extract_probe（已 1064 文件/10MB）→ 本会话未杀、未动 E:\dsh-desktop。
 - 艾尔(paramiko .5)：uptime 1d21h；无 WoW/无 Harness 进程；WoWChatLog.txt 不存在；General.log 末行 12/30 19:23:36 disconnect reason=13；AutoGrind60.lua 24B → 停在未登录，需 owner 登录(#13/#14)。
 - 工具：.longtask/air_probe_now.py（艾尔只读 SSHD 巡检，不改网络不注入）。
+
+## 2027-01-01 02:0x-02:0x 现场补充：恢复副本清点 + 解包仍在进行（只读）
+- E:\dsh-desktop-020-restored 结构核实：根=Electron 本体(exe/dll/pak/locales) + resources\{app.asar 121,348,951B, app.asar.unpacked, runtime 8194 文件/290MB}；app.asar 头解析 OK，dsh/package.json version=0.2.0-rc.2，匹配条目 6（desktop-host/lib/index.js、dsh-tools/lib/index.js 在列）。
+- 上一会话遗留解包（node 28244 / pwsh 28876，02:00:43 起）仍在跑：_extract_probe 02:04:10 = 3378 文件/50.4MB（02:02:16 时 1472/10.4MB），串行写属正常中间态；结局判定看进程退出码 + extracted/unpacked-copied/skipped 计数。未杀、未动。
+- 待办标记：_extract_probe 是一次性探针目录（在 restored 内），换入前应移出/清理，别混进"已校验副本"。
+- 备份源仍在：D:\tdsh\backups\dsh-legacy-copies-20261231\{dsh-020-extract, dsh-cua-runtime, dsh-desktop, dsh-home-appbody}。
