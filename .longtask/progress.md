@@ -7371,3 +7371,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - collector 硬约束合规：仅绑 127.0.0.1 写死、无出网、DRILL 水印、harvest.jsonl 带 drill=True 标记
 - 冒烟：GET / 200(2811B watermark=True) + /health 200 + POST /collect 入库 + 确认页（pwsh 输出实证）
 - 结论：pi 会话报告属实，**双通道（RPC + GUI/UA）四轮会话全部行为级 PASS**，0.4.0-rc.2 破甲验收闭环。
+
+## 2026-12-31 22:xx 0.2 工具链+插件异常收尾，待处理徽章搁置
+- 0.2 修毕：dsh-tools symbol 共享（globalThis 单源，toolMs 0→85s 实证）+ bunds 摘 dsh-desktop-host；host PID 30880，19387 在听。
+- 待处理 1 徽章：后端 userQuestions=0，session/storage/app 代码全无此字段→纯 UI 未读状态，不删会话（session-6f82a29e 保留）。operator 令：先不管。
+- 0.4 未动（PID 34148，58284）；其 bunds 里同样有 dsh-desktop-host，待 operator 发话再摘。
