@@ -1,0 +1,20 @@
+{
+  "version": 5,
+  "tasks": [
+    {
+      "id": "bg-jo13b",
+      "kind": "process",
+      "name": "验证 git push 走代理",
+      "status": "completed",
+      "createdAt": 1798671828808,
+      "updatedAt": 1798672072446,
+      "command": "cd /d D:\\tmp\\gh_verify_20261231 2>nul || (git clone --depth 1 https://github.com/tuantuan0218/okx-trading-system.git D:\\tmp\\gh_verify_20261231 && cd /d D:\\tmp\\gh_verify_20261231)\ncd /d D:\\tmp\\gh_verify_20261231\ngit config user.email \"test@local\"\ngit config user.name \"verify\"\ngit checkout -b verify-push-20261231 2>&1\necho verify-proxy-fix > .gh_verify.txt\ngit add .gh_verify.txt\ngit commit -m \"verify: git proxy fix\"\ngit push origin verify-push-20261231\necho PUSH_EXIT=%ERRORLEVEL%\ngit push origin --delete verify-push-20261231\necho CLEANUP_EXIT=%ERRORLEVEL%",
+      "cwd": "D:\\tdsh\\wow",
+      "outputPath": "D:\\tdsh\\wow\\.pi\\tasks\\01a2c87b-fd5a-71d3-b9c0-68b57ca091fe\\bg-jo13b.output",
+      "outputBytes": 4379,
+      "pid": 34364,
+      "endedAt": 1798672072446,
+      "exitCode": 0
+    }
+  ]
+}

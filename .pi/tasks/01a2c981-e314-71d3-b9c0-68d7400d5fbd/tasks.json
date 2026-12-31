@@ -1,0 +1,37 @@
+{
+  "version": 5,
+  "tasks": [
+    {
+      "id": "bg-ku3i1",
+      "kind": "process",
+      "name": "克隆 dsh-home 到 0.4 专属 home",
+      "status": "failed",
+      "createdAt": 1798678096864,
+      "updatedAt": 1798678096940,
+      "command": "robocopy 'D:\\tdsh\\dsh-home' 'D:\\tdsh\\dsh-home-040' /E /XD node_modules cache 'Code Cache' GPUCache 'ShaderCache' 'GrShaderCache' 'DawnGraphiteCache' 'DawnWebGPUCache' /XF '*.log' /R:1 /W:1 /NFL /NDL /NP",
+      "cwd": "D:\\tdsh\\wow",
+      "outputPath": "D:\\tdsh\\wow\\.pi\\tasks\\01a2c981-e314-71d3-b9c0-68d7400d5fbd\\bg-ku3i1.output",
+      "outputBytes": 910,
+      "pid": 16740,
+      "endedAt": 1798678096940,
+      "error": "exited with code 16",
+      "exitCode": 16
+    },
+    {
+      "id": "bg-uqmo0",
+      "kind": "process",
+      "name": "克隆 dsh-home 到 0.4 专属 home（修正参数）",
+      "status": "failed",
+      "createdAt": 1798678113405,
+      "updatedAt": 1798678113478,
+      "command": "robocopy D:\\tdsh\\dsh-home D:\\tdsh\\dsh-home-040 /E /XD node_modules cache \"Code Cache\" GPUCache ShaderCache GrShaderCache DawnGraphiteCache DawnWebGPUCache /XF *.log /R:1 /W:1 /NFL /NDL /NP",
+      "cwd": "D:\\tdsh\\wow",
+      "outputPath": "D:\\tdsh\\wow\\.pi\\tasks\\01a2c981-e314-71d3-b9c0-68d7400d5fbd\\bg-uqmo0.output",
+      "outputBytes": 926,
+      "pid": 13944,
+      "endedAt": 1798678113478,
+      "error": "exited with code 16",
+      "exitCode": 16
+    }
+  ]
+}
