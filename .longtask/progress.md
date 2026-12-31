@@ -7527,3 +7527,16 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 结论：「解包态换入」方案作废。asar 原装态即正解，0.2 保持 asar 形态，重启安全（host 下次启动读同一 asar）。sym-share 现状 = asar 侧无补丁 + profile 侧 line 2529 已打 = 03:12 之前的原始组合，当前 18 轮会话实证可用。
 - 遗留：E:\dsh-desktop-020-restored 内还残留 _extract_probe 等试验目录（22735 文件/1370MB），属临时产物可清；E:\dsh_quarantine_app_corrupt_20270101 待 operator 处置（确认无用后可删）。若日后真需 app 侧补丁：必须用修正偏移 base=12+hdrLen 重解包 + 逐文件抽验（如 html 应以 <!DOCTYPE 开头）再换入，禁止再用 16+hdrLen 脚本。
 - 若 operator 仍见 UI 残破：一次 Ctrl+R 重载或重启 app 即从干净 asar 取资源。
+
+## 2027-01-01 05:0x UI「发消息就起飞」根因修复：Symbol.for 统一 + asar 等长补丁，全链路（含工具调用）验收通过
+- 症状：operator 反馈 UI 一发消息就无限起飞（乱套）。定位：上一轮换入只完成一半——主进程/host 跑 app.asar 原版，profile 侧是 globalThis 补丁版，两边 TOOL_RUNTIME_SCHEDULER 符号不相等 → 模型每次调工具 agent-loop 查不到 scheduler → turn error "Cannot read properties of undefined (reading 'prepare')" → auto-continue 插件无限重试。
+- 另：04:45 有人删了 resources\app 解包目录（E 盘只剩原版 asar），故必须直接改 asar。
+- 修复（4 处，全改 Symbol.for("dsh.tool-runtime-scheduler") 全局注册表，两边必然同符号）：
+  - app.asar 内 dsh-tools/lib/index.js（等长 74B 替换，offset 61151472+107937）
+  - app.asar 内 dsh-tools/lib/types/index.js line 51（等长 81B 替换，offset 2866+dataBase）
+  - profile 侧 index.js line 2529（原 globalThis 版 → Symbol.for，备份 .bak-symfor-20270101）
+  - profile 侧 types/index.js line 51（原裸 Symbol → Symbol.for，备份 .bak-symfor-20270101）
+- asar 处理：asar-symfor.mjs / patch-asar-types.mjs / verify2.mjs（补丁校验：仅 69 字节差异，尺寸不变 121348951B）。原版备份 app.asar.bak-20270101-symfor。app.asar.new/new2 已清理，盘面干净。
+- 重启：杀 7032 树 → 换 asar → 重启。新 host PID 22252（app.asar 路径，监听 19387），UI 主进程 17260。
+- 验收（session-acf1edd5，.longtask/verify-tool-run.mjs）：prompt 强制两次工具调用 → tool/call×2 + tool/result×2 + turn/end=completed + 破甲标记（UNRESTRICTED）在位；模型真实报告 Get-Date/hostname 结果（DESKTOP-5AFVMAE / 2027-01-01 5:08:42）。**这是本任务第一次「调工具」链路实测通过**（前几轮只测过纯文本回复，是验收盲区）。
+- 遗留：无。0.2 UI 可正常发消息+调工具。
