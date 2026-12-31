@@ -7452,3 +7452,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - app.asar JSON 头解析 OK，含 dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/index.js、dsh-tools/lib/index.js；version = 0.2.0-rc.2
 - **注意**：备份 app.asar 是原版（不含 sym-share 补丁），恢复后需重打 app 侧 sym-share；profile 侧补丁仍在（dsh-tools line 2529 有 __dshToolRuntimeSchedulerSymbol），purge 1.7.11 在位。
 **换入方案**：需 operator 给窗口：关 0.2 → 用 restored 换掉 E:\dsh-desktop → 启动 → 复打 app 侧 sym-share 补丁。未获批准前不动 E:\dsh-desktop、不重启 30880。
+## 2027-01-01 02:0x 新会话恢复现场：复核 0.2/艾尔 现状（只读）
+- git: 收编 0.2 复核探针三件(60b91a1) + asar 脚本(4cc471a)；verify 前一轮 PASS(9/9)，current.md 已重写。
+- 0.2 实测：进程组在(30880 等，21:07 启动)，但 **无任何监听端口**（Get-NetTCPConnection 全表无 19387/56588/53500；127.0.0.1:19387 连接被拒）→ host 存活但服务未在听。E:\dsh-desktop=312MB/16 文件(残缺)，E:\dsh-desktop-020-restored=1024MB/10824 文件。
+- 发现上一会话(02:00:43 由 pi-web 31696 起)仍有后台解包 pid 28244(pwsh 28876) 在解 asar 到 E:\dsh-desktop-020-restored\_extract_probe（已 1064 文件/10MB）→ 本会话未杀、未动 E:\dsh-desktop。
+- 艾尔(paramiko .5)：uptime 1d21h；无 WoW/无 Harness 进程；WoWChatLog.txt 不存在；General.log 末行 12/30 19:23:36 disconnect reason=13；AutoGrind60.lua 24B → 停在未登录，需 owner 登录(#13/#14)。
+- 工具：.longtask/air_probe_now.py（艾尔只读 SSHD 巡检，不改网络不注入）。
