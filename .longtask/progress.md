@@ -7514,3 +7514,16 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   - session-3cfb1900：create+prompt 通，turn/end=completed，模型真实回复「修好了。」，破甲标记在。
 - 结论：**0.2 抢救 = 完成**。换入 + 补丁 + 端口 + session 链路 + 破甲注入全部实证通过。
 - 遗留：session 内工具调用偶发 'prepare' 错误（agent-loop 层），如复现再开卡查。
+
+## 2027-01-01 04:1x-04:5x 0.2 UI 坏根因定位 + 磁盘复原（operator 令「快修恢复以前」）
+- 现象（04:0x operator）：「0.2 的 UI 又坏了」。
+- 根因实锤：活动会话 ~02:25-03:12 执行「解包态换入」，把 asar 解包成 E:\dsh-desktop\resources\app，但解包脚本 base 偏移错 4 字节（base=16+hdrLen，应为 12+hdrLen）→ 15578 文件内容整体错位：welcome.html 缺首部 "<!Do"、app/package.json 与 app/dsh/package.json JSON 解析失败、dsh-tools index.js 03:41 打的 sym-share 也落在坏目录里。Electron 优先加载 resources\app → renderer 静态资源全错（02:25 renderer crash log 已见 Failed to fetch langs/markdown-Cvjx9yec.js）→ UI 坏。host（13676）按 asar 参数启动不受影响，19387 一直监听，会话照跑。
+- app.asar 全程无损：SHA256 983CA711…B23BC2 == 备份 dsh-desktop\resources\app.asar；asar 头 59 langs/12967 条目齐全。
+- 处置（零删除）：
+  1. 04:13 崩溃日志备份 → .longtask\backups\dsh02-logs-20270101-0413（10 文件）。
+  2. 04:44 坏 app 目录整体 Move-Item 隔离 → E:\dsh_quarantine_app_corrupt_20270101（12969 文件/355.3MB，保留错位证据可回溯）。
+  3. 磁盘回到原装形态：E:\dsh-desktop=9769 文件/1014.7MB == 备份 dsh-020-extract 同构；resources = app.asar + app.asar.unpacked(1497) + runtime(8194，含 primary-runtime 7736 文件/272MB)。
+- 验收（04:50 全绿）：host 13676 存活、19387 监听、UI AX 树完整（侧栏/输入框/状态条建议/轮次 18 轮 86 步推进）、无新 crash log、pwsh tools\verify-longtask.ps1 9/9 PASS exit 0、git 净。
+- 结论：「解包态换入」方案作废。asar 原装态即正解，0.2 保持 asar 形态，重启安全（host 下次启动读同一 asar）。sym-share 现状 = asar 侧无补丁 + profile 侧 line 2529 已打 = 03:12 之前的原始组合，当前 18 轮会话实证可用。
+- 遗留：E:\dsh-desktop-020-restored 内还残留 _extract_probe 等试验目录（22735 文件/1370MB），属临时产物可清；E:\dsh_quarantine_app_corrupt_20270101 待 operator 处置（确认无用后可删）。若日后真需 app 侧补丁：必须用修正偏移 base=12+hdrLen 重解包 + 逐文件抽验（如 html 应以 <!DOCTYPE 开头）再换入，禁止再用 16+hdrLen 脚本。
+- 若 operator 仍见 UI 残破：一次 Ctrl+R 重载或重启 app 即从干净 asar 取资源。
