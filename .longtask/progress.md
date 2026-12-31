@@ -7480,3 +7480,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
   - app 侧（restored/_extract_probe 解出来的原版 dsh-tools/lib/index.js）仍是 Symbol(...) 原样 → 印证「备份 app.asar 不含补丁，换入后需重打 app 侧」。
   - 复打方法：在解包后的 app 侧 index.js 同位置（原版 3715 行版，TOOL_RUNTIME_SCHEDULER = Symbol(…) 行）做同样替换，再重打包 asar 或直接以解包态运行（0.2 E 盘原安装即解包态 resources\app 形态，需核对：当前 E:\dsh-desktop 残缺目录的 resources 下曾是 app 目录形态——由上一会话确认）。
 - 结论：换入 + 复打补丁的完整材料已就绪，唯一前置仍是 operator 窗口（关 0.2、动 E:\dsh-desktop）。本会话继续不动。
+
+## 2027-01-01 02:2x operator 裁决：0.2 抢救让给活动中的另一会话，本会话停手
+- operator 原话「你先停吧，等你先停，让它干就完事了」→ 0.2 磁盘残缺抢救（关进程、备份 E:\dsh-desktop、restored 换入、复打 app 侧 sym-share、验收）**全权由那个活动会话推进**，本会话不再轮询、不再插手动 E:\dsh-desktop、不碰恢复副本、不重启 30880。
+- 本会话本轮已落盘：探针三件+巡检脚本收编、_asar_count.mjs、恢复现场记账、app 侧 sym-share 补丁定位、extract-asar-fast/resume 脚本收编（verify 9/9 PASS，末 commit d1e6098 之后还有本轮记账）。
+- 移交信息（给接手的会话/下任）：0.2 host 30880 组仍活但无监听端口；E:\dsh-desktop 残缺 312MB；E:\dsh-desktop-020-restored 校验 OK（app.asar 头 files=12967/unpacked=1497/links=0）；_extract_probe 全量解包试验目录（末测 12968 文件/355.2MB，解包进程已退）；app 侧 sym-share 补丁复打点 = 原版 dsh-tools/lib/index.js 的 TOOL_RUNTIME_SCHEDULER = Symbol(…) 行（对照 profile 侧 line 2529 的 globalThis 单源版）；备份源 D:\tdsh\backups\dsh-legacy-copies-20261231\。
+- 未决事项归本仓任务板：#14/#13 艾尔线仍卡「WoW 未登录，需 owner 用 UURemote 或物理键盘登录一次」。
