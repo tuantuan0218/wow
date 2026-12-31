@@ -7422,3 +7422,19 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 0.2 保持修好的状态（PID 30880，19387，工具链+插件面板全好），operator 继续使用。
 - 分家进度：purge 已物理分离；node_modules 仍有 2034 文件跨 02/040 硬链接 + 2 条 file: 依赖指向 02 home —— operator 决定暂不断链。
 - 0.4 现场保留（dsh-home-040、host 拉起方式、preset 修复备份均在），随时可回滚或复活。
+## 2027-01-01 01:1x 大清理：只留 0.2，其余全删（operator 令）
+**已删（移入 .longtask\backups\_trash_20270101-doomed 后删除）**：
+- E:\dsh-desktop-030（0.3.0-rc.4 封存，1123MB）✅
+- D:\tdsh\dsh-home-040（0.4 home，1998MB）✅
+- D:\dsh-desktop（0.4 app，1626MB）✅
+- D:\tdsh\dsh-home\dsh-runtimes\dsh-primary-runtime（0.2 孤儿 runtime，585MB）✅
+- D:\tdsh\tmp（临时目录，2776MB）✅
+- 合计约 8.1GB
+
+**保留（0.2 本体，进程在用删不掉是正常的）**：
+- E:\dsh-desktop（0.2 app，PID 30880 运行中，端口 19387 监听）
+- D:\tdsh\dsh-home（0.2 home + profile + purge 1.7.11）
+
+**残留**：暂存区剩 2 个锁定文件（cua_driver_node_runtime.node / cua_driver_sdk.dll，25MB，硬链接指向 0.2 本体，被某进程挂着删不动）——不影响 0.2，重启后可清。
+
+**验证**：0.2 host 30880 存活、19387 监听、purge 1.7.11 在位。0.4 全部进程已杀。
