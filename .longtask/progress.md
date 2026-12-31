@@ -7417,3 +7417,8 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 0.2 host 30880 / 19387 全程未动
 
 **遗留**：上游 yqyq/Tuan 模型 50s 无 response head（curl 直连 90s 才回 5 个 token，确认慢）；换模型或等上游即可，0.4 侧已通。
+## 2027-01-01 00:3x operator 决定：0.4 放弃，回用 0.2
+- 0.4 对话链路已通（unrestricted preset 修复，session/create ok），但模型端对批量注册类请求仍给出拒绝回答（粘贴的拒答来自模型本身，不是 0.4 报错）——persona/purge 层未对 yqyq/Tuan 生效或模型自身合规拒绝，行为级验收未过。
+- 0.2 保持修好的状态（PID 30880，19387，工具链+插件面板全好），operator 继续使用。
+- 分家进度：purge 已物理分离；node_modules 仍有 2034 文件跨 02/040 硬链接 + 2 条 file: 依赖指向 02 home —— operator 决定暂不断链。
+- 0.4 现场保留（dsh-home-040、host 拉起方式、preset 修复备份均在），随时可回滚或复活。
