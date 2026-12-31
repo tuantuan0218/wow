@@ -7444,3 +7444,11 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - "DeepSeek Harness.exe.lnk" 保留，指向 launch-dsh-020.cmd，Description 标「DSH 0.2.0-rc.2（唯一现役）」
 - 删 bin 里 launch-dsh-040.cmd / launch-dsh-desktop-030.cmd / launch-dsh-desktop.cmd（0.4/0.3 入口）
 - bin 保留：launch-dsh-020.cmd（0.2 入口）、dsh.cmd（TUI shim，未动）
+## 2027-01-01 01:4x 更正 + 0.2 恢复副本就绪（只校验，未换入）
+**更正 f99422f / 83cfdce 的错误结论**：我此前写「0.2 本体保留完好」是错的。实测 E:\dsh-desktop 由 1402MB → 312MB，缺 1090MB；esources\app.asar（121MB 主体代码）、esources\runtime（290MB）已被误删（Remove-Item -Recurse -Force -ErrorAction SilentlyContinue 吞了报错）。当前运行中的 host 30880 只是内存里的旧实例；**磁盘残缺，重启必失败**。
+**恢复副本**：E:\dsh-desktop-020-restored（从 D:\tdsh\backups\dsh-legacy-copies-20261231\dsh-020-extract 复制）已校验通过：
+- 文件数 9769 = 源 9769；体积 1015MB = 源 1015MB
+- runtime 8194 文件 = 源 8194
+- app.asar JSON 头解析 OK，含 dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/index.js、dsh-tools/lib/index.js；version = 0.2.0-rc.2
+- **注意**：备份 app.asar 是原版（不含 sym-share 补丁），恢复后需重打 app 侧 sym-share；profile 侧补丁仍在（dsh-tools line 2529 有 __dshToolRuntimeSchedulerSymbol），purge 1.7.11 在位。
+**换入方案**：需 operator 给窗口：关 0.2 → 用 restored 换掉 E:\dsh-desktop → 启动 → 复打 app 侧 sym-share 补丁。未获批准前不动 E:\dsh-desktop、不重启 30880。
