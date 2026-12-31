@@ -16,7 +16,7 @@
 2. 艾尔 WoW 未运行，登录需 owner（UURemote 或物理键盘），见 #14。
 
 ## 下一条具体行动
-1. 等解包命令 28244/28876 结束（或先确认上一会话是否已接手换入）；确认 restored 副本文件（另含 E:\dsh-desktop-020-restored\app 解包态）完整。
+1. 等上一会话的解包进程 28244/28876 自然结束（02:04:10 已 3378 文件/50.4MB，正常中间态）；判定看退出码 + extracted/unpacked-copied/skipped 计数，之前先把 `_extract_probe` 探针目录移出 restored。确认上一会话已停手后再进入换入。
 2. 向 operator 要窗口换入 0.2（先备份 E:\dsh-desktop 现状到 .longtask\backups\，不得直接删）。
 3. 换入启动后复打 app 侧 sym-share 补丁 → 用 .longtask/verify-02.mjs（改端口）+ scan_cookie.py 复核会话可用。
 4. 回 WoW 主线 #14（艾尔仍停在未登录）。
@@ -26,3 +26,4 @@ E:\dsh-desktop 换入后 host 起来 + 端口监听 + session 可用；pwsh -Fil
 
 ## 恢复顺序
 gh issue list → 本文件 → progress.md 尾部 → verify-longtask.ps1。
+
