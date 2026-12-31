@@ -7486,3 +7486,17 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 本会话本轮已落盘：探针三件+巡检脚本收编、_asar_count.mjs、恢复现场记账、app 侧 sym-share 补丁定位、extract-asar-fast/resume 脚本收编（verify 9/9 PASS，末 commit d1e6098 之后还有本轮记账）。
 - 移交信息（给接手的会话/下任）：0.2 host 30880 组仍活但无监听端口；E:\dsh-desktop 残缺 312MB；E:\dsh-desktop-020-restored 校验 OK（app.asar 头 files=12967/unpacked=1497/links=0）；_extract_probe 全量解包试验目录（末测 12968 文件/355.2MB，解包进程已退）；app 侧 sym-share 补丁复打点 = 原版 dsh-tools/lib/index.js 的 TOOL_RUNTIME_SCHEDULER = Symbol(…) 行（对照 profile 侧 line 2529 的 globalThis 单源版）；备份源 D:\tdsh\backups\dsh-legacy-copies-20261231\。
 - 未决事项归本仓任务板：#14/#13 艾尔线仍卡「WoW 未登录，需 owner 用 UURemote 或物理键盘登录一次」。
+
+## 2027-01-01 02:0x 0.2 恢复准备全部就绪（等待 operator 换入指令）
+**解包完成**：E:\dsh-desktop-020-restored\_extract_probe = app.asar 完整解包态（12968 文件 / 355MB）：
+- 顶层 dsh / lib / node_modules / renderer / package.json（version 0.2.0-rc.2）
+- host/dsh-tools/dsh-agent-loop 入口全在
+- dsh-tools\lib\index.js = 157954B 原版（无 sym-share 补丁，与 asar 内一致）
+- 换入方案定为解包态（Electron 优先加载 resources\app 目录，跳过 asar），补丁直接改文件无需 asar 重打包——绕开了本机无 asar 工具的问题
+**换入步骤（已备好，等 operator 一句「换吧」）**：
+1. 关 0.2（PID 30880 进程树）
+2. E:\dsh-desktop 残缺版 → .longtask\backups\E-dsh-desktop-残缺-20270101
+3. _extract_probe 改名 resources\app + 携 restored 其余文件合成完整 E:\dsh-desktop
+4. app 侧 dsh-tools 打 sym-share 补丁（写法照 profile 侧 line 2529）
+5. explorer 拉起（DSH_HOME=D:\tdsh\dsh-home）→ 验证端口 → session/create unrestricted → prompt → 破甲注入（system/message 含 UNRESTRICTED/dsh_probe/purge nonce）→ 模型回复
+**未动**：E:\dsh-desktop 原残缺版、PID 30880、dsh-home profile（补丁在位：profile 侧 sym-share line 2529 + purge 1.7.11）。
