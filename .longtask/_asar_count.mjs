@@ -1,0 +1,11 @@
+import fs from "node:fs";
+const p = process.argv[2];
+const fd = fs.openSync(p, "r");
+const b = Buffer.alloc(16); fs.readSync(fd, b, 0, 16, 0);
+const jsonLen = b.readUInt32LE(8);
+const jb = Buffer.alloc(jsonLen); fs.readSync(fd, jb, 0, jsonLen, 16); fs.closeSync(fd);
+let txt = jb.toString("utf8"); txt = txt.slice(0, txt.lastIndexOf("}")+1);
+const tree = JSON.parse(txt);
+let files=0, links=0, dirs=0, unpacked=0;
+(function walk(n){ for(const v of Object.values(n.files??{})){ if(v.files){dirs++; walk(v);} else if(v.link!==undefined){links++;} else {files++; if(v.unpacked) unpacked++;} } })(tree);
+console.log(JSON.stringify({files, links, dirs, unpacked}));

@@ -7464,3 +7464,11 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 上一会话遗留解包（node 28244 / pwsh 28876，02:00:43 起）仍在跑：_extract_probe 02:04:10 = 3378 文件/50.4MB（02:02:16 时 1472/10.4MB），串行写属正常中间态；结局判定看进程退出码 + extracted/unpacked-copied/skipped 计数。未杀、未动。
 - 待办标记：_extract_probe 是一次性探针目录（在 restored 内），换入前应移出/清理，别混进"已校验副本"。
 - 备份源仍在：D:\tdsh\backups\dsh-legacy-copies-20261231\{dsh-020-extract, dsh-cua-runtime, dsh-desktop, dsh-home-appbody}。
+
+## 2027-01-01 02:06 关键发现：上一会话仍在活动（不是停手），本会话保持只读不插手
+- 先前观察的 node 28244 已退出；随即 pi-web(31696) 于 02:05:58 又起了新 pwsh（pid 40280），跑 extract-asar-fast.mjs（整块读入内存切片）解同一 app.asar 到 E:\dsh-desktop-020-restored\_extract_probe —— **上一会话正在自行迭代解包速度**，本会话未杀、未改、未换入。
+- 结构澄清：restored 是**正常安装形态** = Electron 根 + resources\{app.asar(131?→121,348,951B), app.asar.unpacked(1497 个 unpacked 文件), runtime(8194 文件/290MB)}；盘上 9769 文件 ≈ 8194 runtime + 1497 unpacked + 根/资源 ~78。asar 头内条目：files=12967, links=0, dirs=2609, unpacked=1497 → 打包态文件本来只在 asar 内、不落盘，属正常，不是残缺。
+- _extract_probe 是上一会话为「复打 app 侧 sym-share 补丁」做的全量解包试验，不是恢复副本本体；换入前由上一会话处置。
+- 备份源：D:\tdsh\backups\dsh-legacy-copies-20261231\{dsh-020-extract(9769 文件/1014.7MB), dsh-desktop\dsh-desktop(同), dsh-home-appbody(9771/1015MB, 含 runtime 8194/290MB), dsh-cua-runtime(8032/1122.8MB)}。
+- 新增工具：.longtask/_asar_count.mjs（统计 asar 头条目 files/links/dirs/unpacked）。
+- 结论：0.2 抢救由活动中的上一会话推进；本会话不并发动 E:\dsh-desktop、不重启 30880，只记账。
