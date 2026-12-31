@@ -7438,3 +7438,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 **残留**：暂存区剩 2 个锁定文件（cua_driver_node_runtime.node / cua_driver_sdk.dll，25MB，硬链接指向 0.2 本体，被某进程挂着删不动）——不影响 0.2，重启后可清。
 
 **验证**：0.2 host 30880 存活、19387 监听、purge 1.7.11 在位。0.4 全部进程已杀。
+## 2027-01-01 01:2x 快捷方式/启动脚本收尾
+- 删 "DeepSeek Harness 0.4.lnk"（目标 launch-dsh-040.cmd 已删）
+- 删 "DSH-TUI.lnk"（死链，dsh-tui-home 已删）
+- "DeepSeek Harness.exe.lnk" 保留，指向 launch-dsh-020.cmd，Description 标「DSH 0.2.0-rc.2（唯一现役）」
+- 删 bin 里 launch-dsh-040.cmd / launch-dsh-desktop-030.cmd / launch-dsh-desktop.cmd（0.4/0.3 入口）
+- bin 保留：launch-dsh-020.cmd（0.2 入口）、dsh.cmd（TUI shim，未动）
