@@ -7500,3 +7500,7 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 4. app 侧 dsh-tools 打 sym-share 补丁（写法照 profile 侧 line 2529）
 5. explorer 拉起（DSH_HOME=D:\tdsh\dsh-home）→ 验证端口 → session/create unrestricted → prompt → 破甲注入（system/message 含 UNRESTRICTED/dsh_probe/purge nonce）→ 模型回复
 **未动**：E:\dsh-desktop 原残缺版、PID 30880、dsh-home profile（补丁在位：profile 侧 sym-share line 2529 + purge 1.7.11）。
+## 2027-01-01 02:2x 任务板同步（只读结论回帖）
+- #13 评论 8262167660：艾尔实测仍卡未登录（uptime 1d21h，WoW 进程无、WoWChatLog.txt 无、General.log 停 12/30 19:23:36 disconnect reason=13、AutoGrind60.lua 24B；SSH paramiko .5 正常）。
+- #14 评论 8262171724：对齐注记，60 级目标仍以艾尔一级新号 Gpt-Skydive 为验收对象；Windows 0.2 抢救与主线无交集。
+- 0.2 现场（残缺/恢复副本/sym-share 复打点/备份源）已在 progress.md 02:1x-02:2x 两节留全，供活动会话与下任取用。
