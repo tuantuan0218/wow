@@ -7472,3 +7472,11 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 备份源：D:\tdsh\backups\dsh-legacy-copies-20261231\{dsh-020-extract(9769 文件/1014.7MB), dsh-desktop\dsh-desktop(同), dsh-home-appbody(9771/1015MB, 含 runtime 8194/290MB), dsh-cua-runtime(8032/1122.8MB)}。
 - 新增工具：.longtask/_asar_count.mjs（统计 asar 头条目 files/links/dirs/unpacked）。
 - 结论：0.2 抢救由活动中的上一会话推进；本会话不并发动 E:\dsh-desktop、不重启 30880，只记账。
+
+## 2027-01-01 02:1x-02:2x 等待期产物：app 侧 sym-share 补丁定位（只读，已确认可复打）
+- 上一会话解包进程已全部退出（28244/28876/35960/40280 均不在），_extract_probe 末测 8095 文件/294.2MB，dsh 树完整（dsh-tools/lib/index.js 在位，3715 行）。
+- **补丁定位（对照实证）**：
+  - profile 侧（D:\tdsh\dsh-home\profiles\desktop\...\dsh-tools\lib\index.js，3743 行）line 2529 已打：const TOOL_RUNTIME_SCHEDULER = globalThis.__dshToolRuntimeSchedulerSymbol ?? (globalThis.__dshToolRuntimeSchedulerSymbol = Symbol(...))（带 20261231 注释头）；备份 index.js.bak-symshare-20261231 在旁。
+  - app 侧（restored/_extract_probe 解出来的原版 dsh-tools/lib/index.js）仍是 Symbol(...) 原样 → 印证「备份 app.asar 不含补丁，换入后需重打 app 侧」。
+  - 复打方法：在解包后的 app 侧 index.js 同位置（原版 3715 行版，TOOL_RUNTIME_SCHEDULER = Symbol(…) 行）做同样替换，再重打包 asar 或直接以解包态运行（0.2 E 盘原安装即解包态 resources\app 形态，需核对：当前 E:\dsh-desktop 残缺目录的 resources 下曾是 app 目录形态——由上一会话确认）。
+- 结论：换入 + 复打补丁的完整材料已就绪，唯一前置仍是 operator 窗口（关 0.2、动 E:\dsh-desktop）。本会话继续不动。
