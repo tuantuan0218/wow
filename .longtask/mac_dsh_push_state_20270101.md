@@ -5,10 +5,12 @@
 
 ## 核实结果
 
-### GitHub 远端
+### GitHub 远端（✅ 已同步，2027-01-01 18:3x 实证）
 - **仓库**: `https://github.com/tuantuan0218/dsh-purge-rc5-backport.git`
-- **最后 push**: 2026-12-26 17:20:21Z
-- **HEAD commit**: 3cf36ad "docs: cua_matrix.sh 用法改为实际 6 层探针矩阵说明"
+- **远端 main HEAD**: f36a28f（gh api 实证）= Air 本地 HEAD
+- 同步路径：Air 出网到 github 不稳 → Air 侧 `git bundle create`（2207B）→ scp 回 Windows → `git fetch bundle` → Windows 侧 `git push origin air-sync:main`（3cf36ad..f36a28f）→ gh api 验证远端 SHA=f36a28f ✓
+- 补推的 2 commit：eda8d92（advisor层对齐+probe TTL备忘）、f36a28f（dsh-probe-renew一键续期），均只改 README.zh.md
+- Air 侧 origin/main ref 因 Air fetch 超时暂显 ahead 2（假象），Air 网络好时 fetch 即消；临时分支 air-sync 与 bundle 已清理
 
 ### 本地仓库（Windows）
 - **路径**: `D:\tdsh\backports\dsh-purge-rc5-backport`
@@ -22,16 +24,18 @@
 - **远端状态**: eda8d92 在 GitHub 不存在（gh api 返回 422）
 
 ## 结论
-1. **Mac 侧有未 push 的本地 commit**（eda8d92，12-30 记忆回写）
-2. **当前 Mac 不可达**（192.168.1.12/13 均 ping 超时，SSH 连接超时）
-3. **Windows 本地无新增 commit**（与远端同步）
+1. ~~Mac 侧有未 push 的本地 commit~~ → **已解决**：eda8d92+f36a28f 经 bundle 中转推上 GitHub，远端 main=f36a28f 实证。
+2. Air IP 漂移记录：12-26 为 .12 → 12-28 漂到 .5 → 本次（01-01）为 **.4**（hostname=zhaozichengdeMacBook-Air.local / macOS 26.2 / MacBookAir10,1 实证）。
+3. Air 出网到 github.com 持续不稳（fetch/push 均超时），本机 Windows 到 GitHub 也偶发 TLS 握手失败——跨机 bundle 中转是可靠路线。
 
-## 待办（Mac 可达后）
+## 后续若再出现 Air 领先 commit
 ```bash
-ssh zhaozicheng@192.168.1.12  # 或 .13
-cd ~/dsh-purge-rc5-backport
-git log origin/main..main     # 应有 eda8d92
-git push origin main          # 补推
+# Air 侧打 bundle
+ssh zhaozicheng@<air当前IP> "cd ~/dsh-purge-rc5-backport && git bundle create /tmp/x.bundle origin/main..main"
+scp zhaozicheng@<air当前IP>:/tmp/x.bundle D:\tdsh\backports\
+# Windows 侧推
+cd D:\tdsh\backports\dsh-purge-rc5-backport
+git fetch <bundle> main:refs/heads/tmp-sync && git push origin tmp-sync:main && git branch -D tmp-sync
 ```
 
 ## 备注
