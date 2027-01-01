@@ -7569,3 +7569,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 顾问 print 疑虑闭环：被关 print 属 chatlog 通道（本 build 无 chatLogging、通道早已死）；心跳走 General.log error("AGSTATE") 独立路径未受影响；pytest 7/7；艾尔侧 lua 已含同款改动（上会话 1/1 23:38 部署）。
 - **00:5x operator 令「停一下，我们换方向」**：艾尔线冻结，停手前未向游戏发任何输入（仅只读 SSH + VNC 抓图）。current.md 已重写为暂停态。
 - 收尾：result_v3.md 副作用描述已修正（早期误发桌面点击如实记录）；D 盘目录清掉 193MB 临时件（frames/frames_hi/topcrop/全部 png/jpg/b64/临时脚本，video_1080.mp4 95MB 一并删了，需要可重下），仅留 plugin\wuxian-jinwu-0.6.9-full.zip + result.md/v2/v3 + comments_all.txt（23.9MB）。
+
+## 2027-01-01 无限劲舞 0.6.9 代码审查（只读，未安装）
+- 解压到 tools/_downloads/douyin_PUlxi5uRX2g/plugin/extracted（87MB/1457文件/198 lua），审查报告 code_audit.md。
+- 「能读技能」= 公开 API 只读轮询：C_Spell.GetSpellName/Info/Cooldown/Texture、C_SpellBook.IsSpellKnown、C_UnitAuras.GetPlayerAuraBySpellID/GetAuraDataByIndex、GetActionInfo/GetBindingKey/GetMacroSpell、UnitClass/Level/Power/GUID/Casting/Channel、C_Container、C_Traits；全部过 issecretvalue/open 包装（Core.lua:8），兼容 11.x 秘密值，读不到就降级 nil。非绕过。
+- 不代打：0 处真实 CastSpell*/RunMacroText/UseAction 调用（Press.lua 只挂名映射）；SecureActionButtonTemplate+SetOverrideBindingClick 是玩家按键的安全模板；纯提示。
+- 无联网（无 http/socket）；Crypto.lua 是标准 HPKE（X25519+HKDF+ChaCha20）用于官方方案字符串绑定角色防转卖，非木马；一键安装.bat 未签名但 reg/robocopy/tasklist 只读+复制，未运行。
+- Interface 16001/16002 对本仓 build 16001。未部署。
