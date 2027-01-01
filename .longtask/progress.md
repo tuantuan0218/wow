@@ -7556,3 +7556,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 评论 239 条核实：这是**付费定制 WA（痛苦术打地鼠）**，「单天赋 200+」「基础版 50 内」等用户说法；「wlk 痛苦术我就是问阿卫买的痛苦打地鼠 wa，定制款」。
 - 公网渠道核对：新手盒子 wclbox.com 网页搜 `无限地鼠`/`劲舞`/`vorrow` **0 个对应资源**（只有无关的万小九暗牧 WA）；GitHub 0；百度/Bing/DuckDuckGo 被验证码挡；视频地址栏 OCR 不可读拿不到官网域名。网易DD 在线但无公开搜索接口。
 - 结论：插件本体叫「无限地鼠」（现名无限劲舞），作者 卫先生Vorrow，**公网拉不到，需微信 vorrowss 付费/领字符串**。报告：`tools/_downloads/douyin_PUlxi5uRX2g/result_v2.md`。未部署、未改网络。
+
+## 2027-01-01 找到并下载：无限劲舞 0.6.9（原无限地鼠）
+- 来源：视频里的白皮书官网 **www.wowwx.com**（SPA，需渲染）。首页横幅「无限劲舞插件 一键跟打轻松99分…vorrowss」点击 → `/pages/member/purchase/index?plugin=1`（无限劲舞插件说明）→ 按钮「一键下载插件(免费)」→ hook window.open 得到直链 `https://download.wowwx.com/wuxian-jinwu-0.6.9-full.zip`。
+- 已下载到 `tools/_downloads/douyin_PUlxi5uRX2g/plugin/wuxian-jinwu-0.6.9-full.zip`（24,971,085 B，SHA256 7BD6B14F…CEA45A7，ZIP 头 50 4B 03 04 校过）。**未部署**：没解压到 AddOns、没运行一键安装.bat。
+- 包内：安装说明.txt + 一键安装.bat + DishuWuxianD/（1455 文件，toc Version 0.6.9-directed，Author 魔兽学者笛卡尔，Interface 16001/16002，Notes 内置九职业简化入门循环、仅提示不自动施放、/wxjw）。
+- 报告 `result_v3.md`。副作用：为渲染 SPA 曾 launch_app 拉起 H:\Chrome\Chrome-bin\chrome.exe（pid 29012）一个 profile-picker 窗口，无点击无输入。
