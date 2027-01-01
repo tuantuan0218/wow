@@ -7562,3 +7562,9 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 已下载到 `tools/_downloads/douyin_PUlxi5uRX2g/plugin/wuxian-jinwu-0.6.9-full.zip`（24,971,085 B，SHA256 7BD6B14F…CEA45A7，ZIP 头 50 4B 03 04 校过）。**未部署**：没解压到 AddOns、没运行一键安装.bat。
 - 包内：安装说明.txt + 一键安装.bat + DishuWuxianD/（1455 文件，toc Version 0.6.9-directed，Author 魔兽学者笛卡尔，Interface 16001/16002，Notes 内置九职业简化入门循环、仅提示不自动施放、/wxjw）。
 - 报告 `result_v3.md`。副作用：为渲染 SPA 曾 launch_app 拉起 H:\Chrome\Chrome-bin\chrome.exe（pid 29012）一个 profile-picker 窗口，无点击无输入。
+
+## 2027-01-02 00:4x-00:5x 会话接续：现场恢复 + 艾尔只读巡检 + operator 令暂停换方向
+- verify FAIL→PASS 9/9：收编上会话遗留（commit 663c743：AIR_HOST 环境变量覆盖 IP 漂移 / AutoGrind60 周期 print 默认关 / air_shot.py 收编），删 3 个引用已删 tmp 的临时 dump 探针。
+- 艾尔实测（只读）：IP 漂到 .4（.5 死）；SSH/paramiko 通；WoW pid 78036 在跑且**已到角色选择界面**（VNC 实拍 air_login_check.png：Gpt Skydive 等级1 牧师（幽灵）选中 + 「进入魔兽世界」钮）——#13/#14 卡点从「等 owner 登录」变为「幽灵态复活→进世界→/agr on」。SavedVariables 仍 24B 空壳，General.log 停 1/1 23:38，插件循环未跑。
+- 顾问 print 疑虑闭环：被关 print 属 chatlog 通道（本 build 无 chatLogging、通道早已死）；心跳走 General.log error("AGSTATE") 独立路径未受影响；pytest 7/7；艾尔侧 lua 已含同款改动（上会话 1/1 23:38 部署）。
+- **00:5x operator 令「停一下，我们换方向」**：艾尔线冻结，停手前未向游戏发任何输入（仅只读 SSH + VNC 抓图）。current.md 已重写为暂停态。
