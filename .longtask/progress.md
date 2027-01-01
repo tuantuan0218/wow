@@ -7568,3 +7568,4 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 艾尔实测（只读）：IP 漂到 .4（.5 死）；SSH/paramiko 通；WoW pid 78036 在跑且**已到角色选择界面**（VNC 实拍 air_login_check.png：Gpt Skydive 等级1 牧师（幽灵）选中 + 「进入魔兽世界」钮）——#13/#14 卡点从「等 owner 登录」变为「幽灵态复活→进世界→/agr on」。SavedVariables 仍 24B 空壳，General.log 停 1/1 23:38，插件循环未跑。
 - 顾问 print 疑虑闭环：被关 print 属 chatlog 通道（本 build 无 chatLogging、通道早已死）；心跳走 General.log error("AGSTATE") 独立路径未受影响；pytest 7/7；艾尔侧 lua 已含同款改动（上会话 1/1 23:38 部署）。
 - **00:5x operator 令「停一下，我们换方向」**：艾尔线冻结，停手前未向游戏发任何输入（仅只读 SSH + VNC 抓图）。current.md 已重写为暂停态。
+- 收尾：result_v3.md 副作用描述已修正（早期误发桌面点击如实记录）；D 盘目录清掉 193MB 临时件（frames/frames_hi/topcrop/全部 png/jpg/b64/临时脚本，video_1080.mp4 95MB 一并删了，需要可重下），仅留 plugin\wuxian-jinwu-0.6.9-full.zip + result.md/v2/v3 + comments_all.txt（23.9MB）。
