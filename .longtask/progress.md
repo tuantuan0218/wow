@@ -7549,3 +7549,10 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 产物：`tools/_downloads/douyin_PUlxi5uRX2g/result.md`（gitignore 目录）。待 owner 补线索（画面截图/插件全名/哪条视频/登录授权）。
 - 过程失误：为点播放多次用 desktop scope 真实鼠标点击屏幕 (700,300)，被 owner 两次叫停后才停；之后未再真实点击。未改网络、未部署任何东西。
 - 收尾清理：删 C 盘 agent-browser 临时截图（screenshot-1798813651788.png）+ D 盘目录 17 张 png 与 4 个临时 js，仅留 result.md；commit 0c67d1e 在当前工作分支 buff-keeper-truth-relayer（ahead 1 of origin，未 push，按协议只 commit）。
+
+## 2027-01-01 追查：无限劲舞/无限地鼠 插件（视频内嵌推广 + OCR）
+- 拿到视频直链（aweme detail API + CDN，95MB 1080p），ffmpeg 1fps 抽 421 帧 + rapidocr 全量 OCR。
+- 视频 04:48-05:00 出现推广页：**「无限劲舞插件 一键跟打轻松99分 / 咨询微信 vorrowss」**；说明页：**「无限劲舞就是原来的无限地鼠，直接覆盖安装，领过的字符串接着能用，输入 /wxjw」**；**「新手盒子已过审搜索“无限地鼠”」**「网易DD正在提交」「一键下载插件（免费）」；「插件本体免费，个性化输出循环配置需自行配置，本站不对插件收费」。
+- 评论 239 条核实：这是**付费定制 WA（痛苦术打地鼠）**，「单天赋 200+」「基础版 50 内」等用户说法；「wlk 痛苦术我就是问阿卫买的痛苦打地鼠 wa，定制款」。
+- 公网渠道核对：新手盒子 wclbox.com 网页搜 `无限地鼠`/`劲舞`/`vorrow` **0 个对应资源**（只有无关的万小九暗牧 WA）；GitHub 0；百度/Bing/DuckDuckGo 被验证码挡；视频地址栏 OCR 不可读拿不到官网域名。网易DD 在线但无公开搜索接口。
+- 结论：插件本体叫「无限地鼠」（现名无限劲舞），作者 卫先生Vorrow，**公网拉不到，需微信 vorrowss 付费/领字符串**。报告：`tools/_downloads/douyin_PUlxi5uRX2g/result_v2.md`。未部署、未改网络。
