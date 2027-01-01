@@ -241,7 +241,8 @@ local function refreshHUD()
     pcall(smf.AddMessage, smf, "RHK " .. tostring(hudBeat) .. " lv=" .. tostring(okL and lv or "nil") .. " xp=" .. xpTxt, 0.2, 1, 0.4)
   end
   -- v1.8：chatlog 实时读链——每 10 拍打印状态行（chat 日志可被 air_level_check 解析）
-  if hudBeat % 10 == 0 then
+  -- v1.8.1（2027-01-01）：默认关闭周期 print，避免刷屏淹没 /script 读回；按需 _G.AGR_CHATLOG=true 开启。
+  if _G.AGR_CHATLOG and hudBeat % 10 == 0 then
     pcall(print, "[AG] HUD 已刷新: " .. tostring(_G.AGRSTATE))
   end
   -- v1.9d：General.log 落盘读链——本 build 无 chatLogging CVar、SavedVariables 被沙箱吞，

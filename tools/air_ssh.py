@@ -12,7 +12,7 @@ try:
 except ImportError:
     _sse=None
 
-HOST = '192.168.1.5'  # 2026-12-29 00:5x paramiko 实测连通(uptime 正常)。注: 艾尔 IP 现状=.5 通/.13 空/.10 有响应但身份未证, 无逐时点停留证据(12→5 为 12-28 旧注释留痕未复核)。OpenSSH 客户端对 .5 未测(.13/.10 的失败不能归因艾尔), paramiko(.5) 为唯一已证通道, 优先用本脚本; 若超时先 arp -a 对 MAC 重定位再改此行
+HOST = os.environ.get('AIR_HOST', '192.168.1.5')  # 艾尔 IP 会漂移：用 AIR_HOST 覆盖（2027-01-01 实测漂到 .4）
 PORT = 22
 USER = 'zhaozicheng'
 KEY = r'C:\Users\Administrator\.ssh\id_ed25519'

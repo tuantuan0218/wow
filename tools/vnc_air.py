@@ -15,7 +15,7 @@ def type_from_pwfile():
                 return l.split('=', 1)[1]
     raise IOError(f'[vnc_air] {PW_FILE} 中无 ssh_pw= 行')
 
-HOST = '192.168.1.5'
+HOST = os.environ.get('AIR_HOST', '192.168.1.5')  # 艾尔 IP 会漂移：用 AIR_HOST 覆盖
 PORT = 5900
 TIMEOUT = 60               # socket 超时（秒）：局域网但链路差(28-86KB/s)，必须 60s+
 

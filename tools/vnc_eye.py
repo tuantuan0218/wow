@@ -4,11 +4,11 @@
 # (macOS 26.2 新服务端行为)。绕过：跳过 SetPixelFormat，用 ServerInit 默认格式(32bpp
 # 大端 RGBA) + raw 编码；ServerInit 的 name 字节留在缓冲区当作"伪 ServerCutText"处理。
 # 用法: python tools/vnc_eye.py x y w h out.png
-import socket, struct, sys, time, importlib.util
+import socket, struct, sys, time, importlib.util, os
 spec = importlib.util.spec_from_file_location("vnc_air", "tools/vnc_air.py")
 va = importlib.util.module_from_spec(spec); spec.loader.exec_module(va)
 
-HOST, PORT, TIMEOUT = '192.168.1.5', 5900, 60
+HOST = os.environ.get('AIR_HOST', '192.168.1.5'); PORT = 5900; TIMEOUT = 60
 
 def connect():
     from Crypto.Cipher import DES
