@@ -7576,3 +7576,4 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - 不代打：0 处真实 CastSpell*/RunMacroText/UseAction 调用（Press.lua 只挂名映射）；SecureActionButtonTemplate+SetOverrideBindingClick 是玩家按键的安全模板；纯提示。
 - 无联网（无 http/socket）；Crypto.lua 是标准 HPKE（X25519+HKDF+ChaCha20）用于官方方案字符串绑定角色防转卖，非木马；一键安装.bat 未签名但 reg/robocopy/tasklist 只读+复制，未运行。
 - Interface 16001/16002 对本仓 build 16001。未部署。
+- 补查「他都能读什么」：生成 api_data.txt（按次数排序的全部数据类 API 清单，剔除纯 UI 写/尺寸读）。除技能/光环/背包/天赋外，还读：C_Map.GetBestMapForUnit/GetAreaInfo（区域）、C_LossOfControl（控制技能）、C_CVar.GetCVar（enableMouseoverCast/nameplateShowEnemies）、C_Minimap.GetTrackingInfo（小地图追踪）、C_TooltipInfo.GetItemByID、C_Item.GetWeaponEnchantInfo/IsItemInRange、C_ClassTalents/C_Traits（天赋树全量）、C_AddOns.IsAddOnLoaded("SuperMole"/"SuperMoleShadow")（同类插件共存检测）。唯一写操作 C_ChatInfo.SendChatMessage×6（Ask.lua 代发队伍/团队/密语文本，Check.lua 明写不写角色名/服务器/目标/方案内容）。code_audit.md 已同步更新。
