@@ -26,5 +26,13 @@ log-redaction.js 的脱敏正则本身、sop-raw 内网 IP（已知悉）。无�
 - Windows push 前先 rebase origin/main（本地曾 behind 2）
 - 清理：Windows _extract/ 与 tar 已删；Air /tmp 清理命令两次超时未确认，**待核**（下次到 Air 跑 `rm -rf /tmp/dsh_air_assets* /tmp/collect_air_assets.sh`）
 
+## 2027-01-01 晚：operator 定调「只传插件配置」→ sop-raw 已剔除（历史重写）
+- 起因：sop-raw 含生产机免密通道情报（ssh administrator@192.168.1.2 + 2223 反向隧道），公开仓不可接受。
+- 处置：git filter-repo --path runtime/sop-raw/ --invert-paths 重写全历史 + README/MANIFEST 同步 + force push。
+- 远端实证：main=3d8cd79；重新 clone 验证全历史无 sop-raw、无 administrator@192 残留 ✓
+- 仓内仅剩：plugins/（7 插件）+ bin/dsh-probe-renew + README + MANIFEST。
+- 残留告知：profile-cordis.patch.yml 里 baseURL 192.168.1.3:7863/3425（Pro 机 API 端点，非凭据），README 已注明，operator 未要求 further 处理。
+- 教训：含内网拓扑/凭据情报的文档（SOP/KNOWLEDGE）永远不进公开仓；入库前扫描要包含「攻击路径」语义（免密直连/隧道/中转），不只是 token 模式。
+
 ## 下一条具体行动
-- 无强制待办。可选：Air /tmp 残件清理核实。
+- 无强制待办。可选：Air /tmp 残件清理核实（rm -rf /tmp/dsh_air_assets* /tmp/collect_air_assets.sh）。
