@@ -7548,3 +7548,4 @@ etworksetup -setairportnetwork en0 360WiFi-3646BF-5G → **Could not find networ
 - GitHub 搜索：`whack-a-mole wow` / `whack a mole weakaura` / `地鼠 插件 魔兽` 全 0 结果；`魔兽世界无限` 5 个仓库无对应物。→ 未找到该插件公开出处。
 - 产物：`tools/_downloads/douyin_PUlxi5uRX2g/result.md`（gitignore 目录）。待 owner 补线索（画面截图/插件全名/哪条视频/登录授权）。
 - 过程失误：为点播放多次用 desktop scope 真实鼠标点击屏幕 (700,300)，被 owner 两次叫停后才停；之后未再真实点击。未改网络、未部署任何东西。
+- 收尾清理：删 C 盘 agent-browser 临时截图（screenshot-1798813651788.png）+ D 盘目录 17 张 png 与 4 个临时 js，仅留 result.md；commit 0c67d1e 在当前工作分支 buff-keeper-truth-relayer（ahead 1 of origin，未 push，按协议只 commit）。
